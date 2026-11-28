@@ -1,9 +1,9 @@
 package v1
 
 import (
-	"github.com/alexfalkowski/einblick/internal/api/v1/logs"
-	"github.com/alexfalkowski/einblick/internal/api/v1/transport/grpc"
-	"github.com/alexfalkowski/einblick/internal/api/v1/transport/http"
+	"github.com/alexfalkowski/einblick/v2/internal/api/v1/logs"
+	"github.com/alexfalkowski/einblick/v2/internal/api/v1/transport/grpc"
+	"github.com/alexfalkowski/einblick/v2/internal/api/v1/transport/http"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 

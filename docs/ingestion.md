@@ -21,7 +21,7 @@ port `12000`.
 ```mermaid
 sequenceDiagram
     accTitle: Successful OTLP exports
-    accDescr: Nonempty log exports acknowledge the local commit. Empty log exports skip the write. Metrics and traces acknowledge receipt after logging the request. Archive work runs independently.
+    accDescr: Nonempty log exports acknowledge the local commit. Empty log exports skip the write. Metrics and traces acknowledge receipt after logging the request. Snapshot publication runs independently.
     participant C as OTLP client
     participant E as Einblick
     participant D as DuckDB
@@ -41,7 +41,7 @@ sequenceDiagram
 Use [recent-log queries](queries.md) to read acknowledged logs. Look for
 `component=logs` diagnostics for committed-record counts and write failures.
 These diagnostics omit the incoming log payload. The request writes directly to
-local storage and succeeds independently of background Parquet staging.
+local storage and succeeds independently of background snapshot publication.
 
 Metric and trace records are discarded after printing. Each request appears as one
 logger message with its complete Protobuf JSON, including resource and scope
@@ -64,8 +64,7 @@ The database stores typed Protobuf JSON, whose type tags and decimal-string
 unchanged, and receipt time is stored separately. [OTel log data model](https://opentelemetry.io/docs/specs/otel/logs/data-model/)
 
 Late and future timestamps are accepted without cutoffs, including the full
-OTLP unsigned range. Local Parquet staging partitions logs by the UTC day of
-the selected time. [Local Parquet staging](operations.md#-local-parquet-staging)
+OTLP unsigned range.
 
 Repeated exports create additional records, including identical logs. There is
 no deduplication index or time horizon. A lost response or ambiguous commit may

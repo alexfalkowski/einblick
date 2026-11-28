@@ -234,13 +234,10 @@ type ListLogsResponse struct {
 	// meta contains infrastructure metadata such as request_id and user_agent.
 	Meta map[string]string `protobuf:"bytes,1,rep,name=meta,proto3" json:"meta,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// logs orders records by event_time descending, then id descending.
-	// Archive records with identical time and ID from different volumes have a
-	// stable additional tie-breaker carried by the opaque page token.
 	Logs []*Log `protobuf:"bytes,3,rep,name=logs,proto3" json:"logs,omitempty"`
 	// next_page_token is empty at exhaustion. Membership is not frozen: newly
 	// committed records behind the cursor may enter later pages; refresh for
-	// arrivals ahead. Existing records do not repeat. Tokens survive restart and
-	// local eviction on the same database volume.
+	// arrivals ahead. Existing records do not repeat on the same database.
 	NextPageToken string `protobuf:"bytes,4,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -329,7 +326,7 @@ const file_einblick_v1_service_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x012T\n" +
 	"\aService\x12I\n" +
-	"\bListLogs\x12\x1c.einblick.v1.ListLogsRequest\x1a\x1d.einblick.v1.ListLogsResponse\"\x00BBZ1github.com/alexfalkowski/einblick/api/einblick/v1\xea\x02\fEinblick::V1b\x06proto3"
+	"\bListLogs\x12\x1c.einblick.v1.ListLogsRequest\x1a\x1d.einblick.v1.ListLogsResponse\"\x00BEZ4github.com/alexfalkowski/einblick/v2/api/einblick/v1\xea\x02\fEinblick::V1b\x06proto3"
 
 var (
 	file_einblick_v1_service_proto_rawDescOnce sync.Once

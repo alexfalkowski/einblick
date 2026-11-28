@@ -7,10 +7,7 @@ include bin/build/make/git.mak
 include bin/build/make/claude.mak
 include bin/build/make/codex.mak
 
-.PHONY: features-storage features-archive features-archive-staging features-archive-publication \
-	features-archive-upload features-archive-upload-transfer features-archive-upload-recovery \
-	features-archive-history features-archive-history-reads features-archive-history-availability \
-	features-queries features-site features-service \
+.PHONY: features-storage features-backup features-queries features-site features-service \
 	coverage-workspace-stage coverage-workspace-restore
 
 override export partition := $(value partition)
@@ -19,41 +16,9 @@ override export partition := $(value partition)
 features-storage:
 	@$(MAKE) features tags="@storage"
 
-# Run log staging and R2 publication features with Floci.
-features-archive:
-	@$(MAKE) features tags="@archive"
-
-# Run local Parquet staging and recovery features.
-features-archive-staging:
-	@$(MAKE) features tags="@archive and not @publication"
-
-# Run R2 archive publication, recovery, and historical query features with Floci.
-features-archive-publication:
-	@$(MAKE) features tags="@archive and @publication"
-
-# Run R2 archive uploads and publication recovery features with Floci.
-features-archive-upload:
-	@$(MAKE) features tags="@archive and @publication and not @archive_history"
-
-# Run archive transfers, multipart uploads, and acknowledgement recovery with Floci.
-features-archive-upload-transfer:
-	@$(MAKE) features tags="@archive and @publication and not @archive_history and not @archive_publication_recovery"
-
-# Run archive staging repair, cleanup, and publication scheduling with Floci.
-features-archive-upload-recovery:
-	@$(MAKE) features tags="@archive and @publication and not @archive_history and @archive_publication_recovery"
-
-# Run R2-backed historical log queries and local eviction features with Floci.
-features-archive-history:
-	@$(MAKE) features tags="@archive and @publication and @archive_history"
-
-# Run archive reads, pagination, and local eviction features with Floci.
-features-archive-history-reads:
-	@$(MAKE) features tags="@archive and @publication and @archive_history and not @archive_history_availability"
-
-# Run archive outage, retention, and cancellation features with Floci.
-features-archive-history-availability:
-	@$(MAKE) features tags="@archive and @publication and @archive_history and @archive_history_availability"
+# Run DuckDB snapshot features with Floci.
+features-backup:
+	@$(MAKE) features tags="@backup"
 
 # Run recent log query features.
 features-queries:
@@ -65,7 +30,7 @@ features-site:
 
 # Run health, telemetry receipt, and other features outside the four tagged groups.
 features-service:
-	@$(MAKE) features tags="not (@storage or @archive or @queries or @site)"
+	@$(MAKE) features tags="not (@storage or @backup or @queries or @site)"
 
 # Stage raw coverage profiles in a CircleCI workspace partition (set partition to the feature group).
 coverage-workspace-stage:

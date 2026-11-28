@@ -4,11 +4,15 @@ module Einblick
   module Startup
     # Runs the failing startup independently of the suite's healthy server.
     module World
-      def with_server_profile(profile)
+      def with_server_profile(profile, &)
+        with_server_config(".config/#{profile}.yaml", &)
+      end
+
+      def with_server_config(path)
         process = Nonnative.configuration.process_by_name('server')
         original = process.command
         Nonnative.stop
-        process.command = -> { Nonnative.go_argv([], 'reports', '../einblick', 'server', "-config file:.config/#{profile}.yaml") }
+        process.command = -> { Nonnative.go_argv([], 'reports', '../einblick', 'server', "-config file:#{path}") }
         Nonnative.start
         yield
       ensure

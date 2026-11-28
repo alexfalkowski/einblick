@@ -28,12 +28,10 @@ const (
 //
 // Service provides fixed telemetry query operations.
 type ServiceClient interface {
-	// ListLogs reads acknowledged logs within explicit absolute bounds. When
-	// configured, the archive is searched for bounds that can include evicted logs.
-	// InvalidArgument identifies invalid bounds, filters or tokens. Cancellation
-	// and deadlines propagate through queueing and database work. An active
-	// remote read may finish after cancellation. Storage failures return
-	// Unavailable. Failed queries never return partial pages.
+	// ListLogs reads acknowledged logs from the local database within explicit
+	// absolute bounds. InvalidArgument identifies invalid bounds, filters or tokens.
+	// Cancellation and deadlines propagate through queueing and database work.
+	// Storage failures return Unavailable. Failed queries never return partial pages.
 	ListLogs(ctx context.Context, in *ListLogsRequest, opts ...grpc.CallOption) (*ListLogsResponse, error)
 }
 
@@ -61,12 +59,10 @@ func (c *serviceClient) ListLogs(ctx context.Context, in *ListLogsRequest, opts 
 //
 // Service provides fixed telemetry query operations.
 type ServiceServer interface {
-	// ListLogs reads acknowledged logs within explicit absolute bounds. When
-	// configured, the archive is searched for bounds that can include evicted logs.
-	// InvalidArgument identifies invalid bounds, filters or tokens. Cancellation
-	// and deadlines propagate through queueing and database work. An active
-	// remote read may finish after cancellation. Storage failures return
-	// Unavailable. Failed queries never return partial pages.
+	// ListLogs reads acknowledged logs from the local database within explicit
+	// absolute bounds. InvalidArgument identifies invalid bounds, filters or tokens.
+	// Cancellation and deadlines propagate through queueing and database work.
+	// Storage failures return Unavailable. Failed queries never return partial pages.
 	ListLogs(context.Context, *ListLogsRequest) (*ListLogsResponse, error)
 	mustEmbedUnimplementedServiceServer()
 }

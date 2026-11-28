@@ -1,7 +1,7 @@
 package logs
 
 import (
-	"github.com/alexfalkowski/einblick/internal/site/logs/route"
+	"github.com/alexfalkowski/einblick/v2/internal/site/logs/route"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 

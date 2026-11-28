@@ -36,7 +36,7 @@ executors:
   go:
     docker:
       - image: &go_image alexfalkowski/go:5.27
-  go-archive:
+  go-backup:
     docker:
       - image: *go_image
       - image: floci/floci:2.5.0
@@ -101,11 +101,7 @@ jobs:
         type: enum
         enum:
           - storage
-          - archive-staging
-          - archive-upload-transfer
-          - archive-upload-recovery
-          - archive-history-reads
-          - archive-history-availability
+          - backup
           - queries
           - site
           - service
@@ -266,27 +262,23 @@ workflows:
           matrix:
             alias: feature-groups
             parameters:
-              partition: [storage, archive-staging, queries, site, service]
+              partition: [storage, queries, site, service]
           requires:
             - build-features
       - features:
           name: features-<< matrix.partition >>
-          runtime: go-archive
+          runtime: go-backup
           matrix:
-            alias: archive-feature-groups
+            alias: backup-feature-groups
             parameters:
-              partition:
-                - archive-upload-transfer
-                - archive-upload-recovery
-                - archive-history-reads
-                - archive-history-availability
+              partition: [backup]
           requires:
             - build-features
       - coverage:
           requires:
             - build-service
             - feature-groups
-            - archive-feature-groups
+            - backup-feature-groups
       - test-docker-amd64:
           filters:
             branches:

@@ -15,6 +15,7 @@ linters:
     - gomodguard
     - gomodguard_v2
     - ireturn
+    - nilnil
     - nlreturn
     - noinlineerr
     - paralleltest

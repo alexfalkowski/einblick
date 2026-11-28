@@ -1,6 +1,6 @@
 package logs
 
-import "github.com/alexfalkowski/einblick/internal/logs/storage"
+import "github.com/alexfalkowski/einblick/v2/internal/logs/storage"
 
 // NewService uses the existing log repository and its query budget.
 func NewService(repo storage.Repository) *Service {

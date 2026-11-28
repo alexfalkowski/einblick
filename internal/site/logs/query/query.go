@@ -3,8 +3,8 @@ package query
 import (
 	"strconv"
 
-	"github.com/alexfalkowski/einblick/internal/logs/storage"
-	"github.com/alexfalkowski/einblick/internal/site/timerange"
+	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/url"
 	"github.com/alexfalkowski/go-service/v3/strings"
@@ -23,7 +23,7 @@ type Search struct {
 }
 
 // Parse binds the Logs form and resolves its time selection against now.
-func Parse(form url.Values, now time.Time, limits timerange.Limits) (Search, error) {
+func Parse(form url.Values, now time.Time, maxRange time.Duration) (Search, error) {
 	filters := storage.Query{
 		Service: form.Get("service"), Severity: form.Get("severity"),
 		Text: form.Get("text"), TraceID: form.Get("trace_id"), PageToken: form.Get("page_token"),
@@ -38,12 +38,11 @@ func Parse(form url.Values, now time.Time, limits timerange.Limits) (Search, err
 		}
 	}
 
-	maxRange := limits.PresetLimit()
 	selection, err := resolveTime(form, filters.PageToken, now, maxRange)
 	if err != nil {
 		return Search{}, errors.Join(storage.ErrInvalidQuery, err)
 	}
-	custom, err := customSelection(form, selection, now, limits)
+	custom, err := customSelection(form, selection, now)
 	if err != nil {
 		return Search{}, errors.Join(storage.ErrInvalidQuery, err)
 	}

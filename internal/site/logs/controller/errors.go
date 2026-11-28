@@ -1,8 +1,8 @@
 package controller
 
 import (
-	"github.com/alexfalkowski/einblick/internal/logs/storage"
-	"github.com/alexfalkowski/einblick/internal/site/timerange"
+	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/http"
@@ -29,8 +29,6 @@ func invalidQueryLabel(req *http.Request, err error) string {
 	hasDates := form.Has("start_utc") || form.Has("end_utc")
 	isLink := !strings.IsEmpty(form.Get("page_token")) || (req.Method == http.MethodGet && !hasDates)
 	switch {
-	case errors.Is(err, timerange.ErrOutsideLookback):
-		return "logs.date_outside_history"
 	case isLink:
 		return "logs.invalid_link"
 	case errors.Is(err, storage.ErrTimeOrder):

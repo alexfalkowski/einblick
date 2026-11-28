@@ -21,7 +21,6 @@ function setupTimeFilters(form) {
   const customMode = form.querySelector("#custom-mode");
   const startPicker = form.querySelector("#start-utc");
   const endPicker = form.querySelector("#end-utc");
-  const startError = form.querySelector("#start-date-error");
   const startTimeField = form.querySelector("#start-time");
   const endTimeField = form.querySelector("#end-time");
   const searchWindow = form.querySelector("#search-window");
@@ -31,13 +30,6 @@ function setupTimeFilters(form) {
     { picker: startPicker, applied: startTimeField },
     { picker: endPicker, applied: endTimeField },
   ];
-  const language = form.closest("[lang]").lang;
-  const formatter = new Intl.DateTimeFormat(language, {
-    ...calendarFields,
-    ...clockFields,
-    year: "numeric",
-    second: "2-digit",
-  });
   const timeZone = browserTimeZone();
   zoneLabel.textContent = timeZone.label;
   let pickerVersion = 0;
@@ -96,29 +88,12 @@ function setupTimeFilters(form) {
 
     if (!preservePicker) {
       renderPickers();
-      clearStartError();
     }
     searchWindow.value = recentWindow;
     customMode.value = custom === "true" ? "1" : "picker";
     showCustom(preservePicker || custom === "true", bounds);
   }
 
-  function clearStartError() {
-    startError.hidden = true;
-    startError.textContent = "";
-    startPicker.removeAttribute("aria-invalid");
-  }
-
-  function showStartError(cutoff) {
-    const date = logDate(cutoff);
-    const cutoffTime = `${formatter.format(date)} ${timeZoneAt(timeZone, date)}`;
-    startPicker.setAttribute("aria-invalid", "true");
-    startError.textContent = startError.dataset.message.replace("{date}", cutoffTime);
-    startError.hidden = false;
-    startPicker.focus();
-  }
-
-  startPicker.addEventListener("input", clearStartError);
   customDates.addEventListener("input", () => {
     pickerVersion += 1;
   });
@@ -130,7 +105,6 @@ function setupTimeFilters(form) {
 
   return {
     apply,
-    showStartError,
     isCustomOpen: () => !customDates.hidden,
     version: () => pickerVersion,
   };

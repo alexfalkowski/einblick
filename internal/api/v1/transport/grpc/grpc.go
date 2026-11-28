@@ -1,8 +1,8 @@
 package grpc
 
 import (
-	v1 "github.com/alexfalkowski/einblick/api/einblick/v1"
-	"github.com/alexfalkowski/einblick/internal/api/v1/logs"
+	v1 "github.com/alexfalkowski/einblick/v2/api/einblick/v1"
+	"github.com/alexfalkowski/einblick/v2/internal/api/v1/logs"
 	"github.com/alexfalkowski/go-service/v3/net/grpc"
 )
 

@@ -16,12 +16,10 @@ module Einblick
         self.unmarshal_class_method = :decode
         self.service_name = 'einblick.v1.Service'
 
-        # ListLogs reads acknowledged logs within explicit absolute bounds. When
-        # configured, the archive is searched for bounds that can include evicted logs.
-        # InvalidArgument identifies invalid bounds, filters or tokens. Cancellation
-        # and deadlines propagate through queueing and database work. An active
-        # remote read may finish after cancellation. Storage failures return
-        # Unavailable. Failed queries never return partial pages.
+        # ListLogs reads acknowledged logs from the local database within explicit
+        # absolute bounds. InvalidArgument identifies invalid bounds, filters or tokens.
+        # Cancellation and deadlines propagate through queueing and database work.
+        # Storage failures return Unavailable. Failed queries never return partial pages.
         rpc :ListLogs, ::Einblick::V1::ListLogsRequest, ::Einblick::V1::ListLogsResponse
       end
 

@@ -169,15 +169,6 @@ function setupLogSearch(form) {
     }
 
     event.preventDefault();
-    const earliestStart = response.headers.get("Einblick-Earliest-Start");
-    if (earliestStart && timeFilters.isCustomOpen()) {
-      manualQueryFailed = true;
-      if (request.pickerVersion === timeFilters.version()) {
-        timeFilters.showStartError(earliestStart);
-      }
-      return;
-    }
-
     const reason = { 499: "cancelled", 504: "timeout" }[response.status];
     const fragment = hasFragment && reason !== "timeout" ? new DOMParser().parseFromString(text, "text/html") : undefined;
     const message = fragment?.querySelector(".query-alert[role=alert] > p")?.textContent;

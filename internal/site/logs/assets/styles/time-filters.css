@@ -92,13 +92,3 @@
 .custom-dates input {
   min-width: 0;
 }
-
-#start-date-error {
-  margin: .3rem 0 0;
-  font-size: var(--text-small);
-  color: var(--color-error);
-}
-
-.custom-dates #start-utc[aria-invalid="true"] {
-  --input-color: var(--color-error);
-}

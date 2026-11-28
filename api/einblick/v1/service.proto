@@ -5,7 +5,7 @@ package einblick.v1;
 import "google/protobuf/timestamp.proto";
 import "opentelemetry/proto/logs/v1/logs.proto";
 
-option go_package = "github.com/alexfalkowski/einblick/api/einblick/v1";
+option go_package = "github.com/alexfalkowski/einblick/v2/api/einblick/v1";
 option ruby_package = "Einblick::V1";
 
 // ListLogsRequest selects a bounded page of committed logs.
@@ -67,24 +67,19 @@ message ListLogsResponse {
   map<string, string> meta = 1;
 
   // logs orders records by event_time descending, then id descending.
-  // Archive records with identical time and ID from different volumes have a
-  // stable additional tie-breaker carried by the opaque page token.
   repeated Log logs = 3;
 
   // next_page_token is empty at exhaustion. Membership is not frozen: newly
   // committed records behind the cursor may enter later pages; refresh for
-  // arrivals ahead. Existing records do not repeat. Tokens survive restart and
-  // local eviction on the same database volume.
+  // arrivals ahead. Existing records do not repeat on the same database.
   string next_page_token = 4;
 }
 
 // Service provides fixed telemetry query operations.
 service Service {
-  // ListLogs reads acknowledged logs within explicit absolute bounds. When
-  // configured, the archive is searched for bounds that can include evicted logs.
-  // InvalidArgument identifies invalid bounds, filters or tokens. Cancellation
-  // and deadlines propagate through queueing and database work. An active
-  // remote read may finish after cancellation. Storage failures return
-  // Unavailable. Failed queries never return partial pages.
+  // ListLogs reads acknowledged logs from the local database within explicit
+  // absolute bounds. InvalidArgument identifies invalid bounds, filters or tokens.
+  // Cancellation and deadlines propagate through queueing and database work.
+  // Storage failures return Unavailable. Failed queries never return partial pages.
   rpc ListLogs(ListLogsRequest) returns (ListLogsResponse) {}
 }

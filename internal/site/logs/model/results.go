@@ -4,14 +4,13 @@ import (
 	"encoding/hex"
 	"unicode/utf8"
 
-	"github.com/alexfalkowski/einblick/internal/logs/storage"
-	"github.com/alexfalkowski/einblick/internal/site/logs/query"
-	"github.com/alexfalkowski/einblick/internal/site/timerange"
+	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/site/logs/query"
 	"github.com/alexfalkowski/go-service/v3/bytes"
 	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/encoding/codec"
 	"github.com/alexfalkowski/go-service/v3/encoding/proto"
 	"github.com/alexfalkowski/go-service/v3/strings"
+	"github.com/alexfalkowski/go-service/v3/time"
 	common "go.opentelemetry.io/proto/otlp/common/v1"
 	logs "go.opentelemetry.io/proto/otlp/logs/v1"
 )
@@ -27,9 +26,8 @@ var severityOptions = []FilterOption{
 }
 
 // NewLogs builds the view model for a page of logs.
-func NewLogs(ctx context.Context, search query.Search, results *storage.Page, limits timerange.Limits) (*Logs, error) {
+func NewLogs(ctx context.Context, search query.Search, results *storage.Page, maxRange time.Duration) (*Logs, error) {
 	filters := search.Query()
-	maxRange := limits.PresetLimit()
 	windows, selectedWindow := search.Time.Presets(maxRange)
 	viewModel := &Logs{
 		QueryURL:        search.ReloadURL(maxRange),
@@ -74,15 +72,15 @@ func newLogRow(stored *storage.Log, search string) (LogRow, error) {
 	var scope logs.ScopeLogs
 	decoder := proto.NewJSON()
 
-	if err := decoder.Decode(bytes.NewReader(stored.Record), &entry, codec.WithDiscardUnknown()); err != nil {
+	if err := decoder.Decode(bytes.NewReader(stored.Record), &entry); err != nil {
 		return LogRow{}, err
 	}
 
-	if err := decoder.Decode(bytes.NewReader(stored.Resource), &source, codec.WithDiscardUnknown()); err != nil {
+	if err := decoder.Decode(bytes.NewReader(stored.Resource), &source); err != nil {
 		return LogRow{}, err
 	}
 
-	if err := decoder.Decode(bytes.NewReader(stored.Scope), &scope, codec.WithDiscardUnknown()); err != nil {
+	if err := decoder.Decode(bytes.NewReader(stored.Scope), &scope); err != nil {
 		return LogRow{}, err
 	}
 
@@ -124,12 +122,16 @@ func messageMatch(message, search string) *MessageMatch {
 		end += right
 	}
 
-	prefix, suffix := before[start:], after[:end]
+	var prefix, suffix string
 	if start > 0 {
-		prefix = "…" + prefix
+		prefix = "…" + before[start:]
+	} else {
+		prefix = before[start:]
 	}
 	if end < len(after) {
-		suffix += "…"
+		suffix = after[:end] + "…"
+	} else {
+		suffix = after[:end]
 	}
 	return &MessageMatch{Before: prefix, Text: search, After: suffix}
 }

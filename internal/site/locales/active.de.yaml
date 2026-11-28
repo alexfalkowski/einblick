@@ -16,7 +16,6 @@ time_range.recent: Letzte Einträge
 time_range.custom: Benutzerdefiniert
 time_range.from: Von (UTC)
 time_range.to: Bis (UTC)
-time_range.start_too_early: 'Wähle ein Datum ab {{.Date}}.'
 time_range.invalid_local_time: 'Diese Uhrzeit gibt es in deiner Zeitzone nicht.'
 logs.event_format: 02.01., 15:04:05
 logs.level.debug: Debug
@@ -88,14 +87,12 @@ logs.invalid_filters: Prüfe die Suchfilter und versuche es erneut.
 logs.date_order: Das Ende muss nach dem Beginn liegen.
 logs.date_range_too_wide: Dieser Zeitraum überschreitet das Suchlimit.
 logs.invalid_dates: Gib einen gültigen Beginn und ein gültiges Ende ein.
-logs.date_outside_history: 'Wähle ein neueres Startdatum.'
 logs.activity: Protokollaktivität
 logs.count_updating: Treffer werden gezählt …
 logs.count_unavailable: Trefferzahl nicht verfügbar
 logs.activity_through: 'Bis {{.End}}'
 logs.activity_previous: Vorherige Suche
 logs.activity_unavailable: 'Diagramm nicht verfügbar'
-logs.activity_busy: 'Archiv ausgelastet'
 logs.activity_timeout: 'Zeitlimit für Diagramm erreicht'
 logs.activity_retry: 'Erneut versuchen'
 logs.matching_count: '{{.Count}} Treffer'

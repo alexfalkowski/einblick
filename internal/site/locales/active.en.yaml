@@ -16,7 +16,6 @@ time_range.recent: Recent
 time_range.custom: Custom
 time_range.from: From (UTC)
 time_range.to: To (UTC)
-time_range.start_too_early: 'Choose a date on or after {{.Date}}.'
 time_range.invalid_local_time: 'This time does not exist in your time zone.'
 logs.event_format: 02 Jan, 15:04:05
 logs.level.debug: Debug
@@ -88,14 +87,12 @@ logs.invalid_filters: Check the search filters and try again.
 logs.date_order: End time must be after start time.
 logs.date_range_too_wide: This time range exceeds the search limit.
 logs.invalid_dates: Enter a valid start and end time.
-logs.date_outside_history: 'Choose a more recent start date.'
 logs.activity: Log activity
 logs.count_updating: Updating count…
 logs.count_unavailable: Match count unavailable
 logs.activity_through: 'Through {{.End}}'
 logs.activity_previous: Previous search
 logs.activity_unavailable: 'Chart unavailable'
-logs.activity_busy: 'Archive busy'
 logs.activity_timeout: 'Chart timed out'
 logs.activity_retry: 'Retry'
 logs.matching_count: '{{.Count}} matches'

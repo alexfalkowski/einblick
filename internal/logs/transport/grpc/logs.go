@@ -1,7 +1,7 @@
 package grpc
 
 import (
-	"github.com/alexfalkowski/einblick/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/grpc/codes"

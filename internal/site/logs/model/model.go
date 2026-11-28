@@ -1,7 +1,7 @@
 package model
 
 import (
-	"github.com/alexfalkowski/einblick/internal/site/timerange"
+	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 

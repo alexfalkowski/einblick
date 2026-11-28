@@ -3,7 +3,6 @@ package storage
 import (
 	"strconv"
 
-	"github.com/alexfalkowski/einblick/internal/logs/archive"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/encoding/proto"
@@ -18,13 +17,11 @@ import (
 // repository writes one atomic transaction per nonempty OTLP export. It owns no
 // background queue, extra connection pool, retries or independent lifecycle.
 type repository struct {
-	config         *Config
-	db             *sql.DB
-	pool           *sync.BufferPool
-	localQueries   *sync.Semaphore
-	archiveQueries *sync.Semaphore
-	store          archive.ObjectStore
-	statements     statements
+	config     *Config
+	db         *sql.DB
+	pool       *sync.BufferPool
+	queries    *sync.Semaphore
+	statements statements
 }
 
 // Add commits all records and their resource/scope context before returning

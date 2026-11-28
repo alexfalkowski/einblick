@@ -10,34 +10,6 @@ import (
 // ErrInvalidDates identifies missing or malformed exact bounds.
 var ErrInvalidDates = errors.New("could not read the submitted dates")
 
-// ErrOutsideLookback identifies custom dates outside the browser's selectable history.
-var ErrOutsideLookback = errors.New("dates outside the selectable history")
-
-// Limits describes the interval length and history selectable in the browser.
-type Limits struct {
-	// MaxRange is the longest searchable interval.
-	MaxRange time.Duration
-
-	// Lookback limits event dates relative to now. Zero leaves historical dates available.
-	Lookback time.Duration
-}
-
-// PresetLimit returns the longest rolling window allowed by both limits.
-func (l Limits) PresetLimit() time.Duration {
-	if l.Lookback > 0 {
-		return min(l.Lookback, l.MaxRange)
-	}
-	return l.MaxRange
-}
-
-// Earliest returns the UTC lookback boundary, or the zero time with no lookback.
-func (l Limits) Earliest(now time.Time) time.Time {
-	if l.Lookback > 0 {
-		return now.UTC().Add(-l.Lookback.Duration())
-	}
-	return time.Time{}
-}
-
 const (
 	quarterHour  = 15 * time.Minute
 	day          = 24 * time.Hour
@@ -82,12 +54,15 @@ var presets = []Preset{
 // A supplied window takes precedence over exact bounds. With neither, Resolve uses the default window.
 // The query repository validates whether the resulting exact bounds are usable for its data.
 func Resolve(values url.Values, now time.Time, maxRange time.Duration) (Selection, error) {
-	window := values.Get("window")
-	if strings.IsEmpty(window) {
+	requestedWindow := values.Get("window")
+	var window string
+	if strings.IsEmpty(requestedWindow) {
 		if values.Has("start_time") || values.Has("end_time") {
 			return exactSelection(values.Get("start_time"), values.Get("end_time"))
 		}
 		window = defaultWindow(maxRange)
+	} else {
+		window = requestedWindow
 	}
 
 	duration := Duration(window, maxRange)
@@ -96,9 +71,13 @@ func Resolve(values url.Values, now time.Time, maxRange time.Duration) (Selectio
 	}
 
 	end := now.UTC()
-	start := end.Add(-duration.Duration())
-	if epoch := time.Unix(0).UTC(); start.Before(epoch) {
+	requestedStart := end.Add(-duration.Duration())
+	epoch := time.Unix(0).UTC()
+	var start time.Time
+	if requestedStart.Before(epoch) {
 		start = epoch
+	} else {
+		start = requestedStart
 	}
 
 	return Selection{StartTime: start, EndTime: end, SearchWindow: window}, nil

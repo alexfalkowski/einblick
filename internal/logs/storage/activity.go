@@ -40,13 +40,13 @@ func (r *repository) Activity(ctx context.Context, query Query) (*Activity, erro
 	}
 
 	var activity *Activity
-	err := r.search(ctx, query, activitySearch, func(ctx context.Context, query Query) error {
+	err := r.search(ctx, query, func(ctx context.Context, query Query) error {
 		span := time.Duration(query.EndTime.Sub(query.StartTime))
 		width := activityWidth(span)
 		origin := query.StartTime.Truncate(width.Duration())
 		args := append(filterArgs(query), unixNanoseconds(origin).String(), int64(width))
 
-		return r.queryLogs(ctx, query, "queries/log_activity.sql", args, func(rows *sql.Rows) error {
+		return r.queryLogs(ctx, "queries/log_activity.sql", args, func(rows *sql.Rows) error {
 			buckets := activityBuckets(query, origin, width)
 			for rows.Next() {
 				var index int
@@ -71,13 +71,22 @@ func (r *repository) Activity(ctx context.Context, query Query) (*Activity, erro
 func activityBuckets(query Query, origin time.Time, width time.Duration) []ActivityBucket {
 	buckets := make([]ActivityBucket, 0, activityBars)
 	for start := origin; start.Before(query.EndTime); start = start.Add(width.Duration()) {
-		first, last := start, start.Add(width.Duration())
-		if first.Before(query.StartTime) {
+		var first time.Time
+		if start.Before(query.StartTime) {
 			first = query.StartTime
+		} else {
+			first = start
 		}
-		if query.EndTime.Before(last) {
+
+		end := start.Add(width.Duration())
+
+		var last time.Time
+		if query.EndTime.Before(end) {
 			last = query.EndTime
+		} else {
+			last = end
 		}
+
 		buckets = append(buckets, ActivityBucket{StartTime: first, EndTime: last})
 	}
 	return buckets

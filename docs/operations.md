@@ -27,8 +27,7 @@ A locked database file fails startup; the previous process must close it before
 a replacement can open it for writing.
 
 On restart, Einblick recovers DuckDB and applies pending migrations before
-accepting traffic. Keep the volume to recover acknowledged logs. Staging
-Parquet files leaves the source rows in DuckDB, where they continue to use space.
+accepting traffic. Keep the volume to recover acknowledged logs.
 
 Disk write failures return retryable `UNAVAILABLE`. Restore writable capacity
 and allow clients to retry. Repeated exports can produce duplicate records.
@@ -48,145 +47,68 @@ An older binary refuses a database with a newer schema. There is no automatic
 schema downgrade, so use a binary that supports the stored schema. Deleting the
 database to bypass this check loses the retained logs.
 
-## 🗃️ Local Parquet staging
+## 💾 DuckDB snapshot publication
 
-When [enabled](configuration.md#-local-parquet-export), the exporter stages
-completed log batches under `v1/signal=logs/day=YYYY-MM-DD/<batch-id>.parquet`
-on its own quota-limited workspace. It uses the UTC day of the selected event
-time. A late record can create another batch for the same day.
+With [backups configured](configuration.md#-daily-duckdb-backups), the worker
+checks the newest completed snapshot in the background after startup. It takes
+a copy when there is no backup or the most recent capture is at least 24 hours
+old. It resumes an interrupted upload to the same R2 endpoint, bucket and
+prefix. A failed attempt is retried on the next daily run or after a restart.
+An intentional reset uses a fresh database file and a separate empty R2
+prefix. Staged snapshots for the previous destination remain in the workspace.
+Allow room for another full copy when reusing the workspace, or move the old
+`snapshots/` directory to another volume while Einblick is stopped.
 
-```mermaid
-flowchart TD
-    accTitle: Archive worker startup and first recovery
-    accDescr: Startup prepares the workspace. The worker verifies or requeues staged files before new exports and uploads. It can reconcile recorded publication and attempt eligible eviction on a tick while recovery is blocked.
-    Start[Prepare workspace and clear partial output] --> Verify[Check completed files on worker tick]
-    Verify -->|Missing or damaged| Requeue[Requeue with same batch ID]
-    Requeue -->|Continue scan| Verify
-    Verify -->|Recovery error| Reconcile[Try R2 publication reconciliation and cleanup]
-    Reconcile --> Eviction[Try eligible R2-backed eviction]
-    Eviction --> Retry[Retry recovery on next tick]
-    Retry --> Verify
-    Verify -->|Recovery complete| Work[Resume normal worker ticks]
-    Work --> Stage[Try export, publication and eviction in order]
-```
+A snapshot object key contains its UTC capture timestamp and the SHA-256 of
+the closed DuckDB copy. Discovery checks that checksum before accepting a
+marked or unmarked upload. The `.duckdb.sha256` marker contains the verified
+checksum and R2 ETag on separate lines. A snapshot counts toward the daily schedule
+when both values match the `.duckdb` object after marker verification. The
+worker checks newer candidates first and writes a marker only after
+verifying the uploaded database bytes. It can verify and mark an intact
+upload from R2 even when a staged retry of that upload fails or staging
+becomes unavailable. The worker removes abandoned captures in the background
+after startup validates the workspace. It reports retry and cleanup failures
+and defers new captures until those operations succeed. If a newer candidate
+is unreadable, discovery can still verify an older one and report both its
+capture time and the read error. Discovery uses a separate R2 circuit breaker
+from staged retries. A failed read-back of a staged snapshot's database or
+marker leaves the staged file and key available for retry when the remote
+checksum metadata still matches. The worker skips invalid markers and objects
+that expire or change during verification. Invalid objects stay at their original keys.
+Only capture times at or before the current time count toward the daily schedule.
+`component=backup` diagnostics report the latest known verified capture time
+and age, including on failure.
 
-Publication and eviction apply when R2 is configured. DuckDB records the
-batch's exact members before computing the logical digest.
-The exporter verifies the written rows, renames the file, and records its
-byte checksum.
-Recovery uses the retained rows to regenerate files while ingestion and recent
-queries stay available.
+The staging volume holds one full copy. If a separate R2 read confirms that
+an unmarked object's bytes differ from the SHA-256 in its key, retain the
+staged copy and have a trusted backup operator remove the corrupt R2 object.
+The worker can then publish the retained copy at the same key.
 
-When a batch fails to stage, it retains its identity and source rows and moves
-behind work already waiting. A daily file that exceeds the staging capacity
-can remain pending while smaller batches proceed. Inspect `component=log_archive`
-diagnostics and restore enough writable capacity for the blocked file. Keep the
-database and staging mount accessible at startup when export is enabled. If
-the prepared workspace is missing or changed, restore the original mount and
-its `v1` directory so the worker can retry. After intentionally replacing the
-workspace, mount the replacement and restart Einblick. Startup initializes the
-export directory on the new filesystem so the worker can regenerate missing
-files from retained logs.
+Until local retention is implemented, retained logs accumulate. A full copy
+can exceed staging capacity or the R2 verification timeout while ingestion
+is still healthy. The backup failure and last verified capture age show when
+the recovery point has stopped advancing.
 
-## ☁️ R2 publication and recovery
+Stop Einblick before replacing the staging volume and restart it to validate
+the new directory. During graceful shutdown, Einblick cancels active uploads
+and requests a multipart abort. A stalled abort can consume the shutdown
+budget.
 
-With [R2 configured](configuration.md#-r2-log-archives), the archive worker
-publishes each closed batch to the same versioned key as its staged path.
-OTLP acknowledges the local DuckDB commit. Publication and staging cleanup run
-in the background. Queries use the local copy until its batch is evicted.
+The startup download is a separate step in the
+[implementation queue](review-and-plan.md).
 
-Before sending a file, the worker records its SHA-256 in DuckDB. R2 writes are
-conditional on the key being absent. After upload or on retry, the worker
-checks the object's metadata and streams its bytes to verify a recorded
-checksum. This also recognizes a successful upload after restart, even if
-staging is missing, cannot be regenerated, or has been regenerated with
-different Parquet bytes. The worker can reconcile recorded upload attempts and
-retry cleanup while local recovery is blocked by unreadable staging. New
-exports and uploads resume after local recovery succeeds. Cleanup remains
-pending after confirmation until the staged file has been removed or is absent.
+## ⬆️ Upgrade to v2
 
-For publication failures, inspect `component=log_archive` diagnostics, the
-configured endpoint and bucket permissions, and the remaining staging
-capacity. The archive exports these OpenTelemetry gauges.
+The v2 cutover starts with empty `/data` and `/staging` volumes and an empty R2
+backup prefix. Remove the `archive` configuration. To enable `backup`, mount
+the separate quota-limited `/staging` volume and size it for a full database
+copy. Wiping v1 storage deletes the pre-cutover logs. The new service searches
+logs ingested after the cutover.
 
-| Metric | Unit | Meaning |
-| --- | --- | --- |
-| `log_archive.pending.records` | `{record}` | Accepted records awaiting publication. |
-| `log_archive.pending.size` | `By` | Pending record JSON size, excluding shared OTLP headers and Parquet encoding overhead. |
-| `log_archive.pending.oldest_age` | `s` | Age of the oldest pending record since receipt. |
-| `log_archive.last_publication.timestamp` | `s` | Unix timestamp of the latest confirmed publication. |
-
-An empty backlog reports zero pending records, bytes and age. An archive with
-no confirmed publication reports a zero timestamp. Metrics collections use the
-latest sample from the background sampler.
-Each read uses `queries.timeout`. After it returns, the sampler rests for the
-longer of `archive.interval` and the time spent reading. Until a sample
-succeeds, or after a failed refresh, these gauges are omitted. Unconfirmed batches
-retain their source rows. Publication and eviction attempts move each batch to
-the end of its durable retry queue. The worker retries damaged staging in the
-same publication rotation. A blocked repair leaves the export slot available
-for new logs on other days. If the key contains conflicting bytes, investigate the
-bucket and key ownership before changing the object. The worker preserves an
-existing object and leaves the batch pending when verification fails. If
-verification repeatedly times out, check that `archive.r2.client.timeout`
-covers the full download. If publication succeeds but workspace cleanup fails,
-restore staging access so the worker can reclaim the file.
-
-The S3 client can continue a multipart abort after worker cancellation. A
-stalled abort shares `archive.r2.client.timeout` with transfers, subject to the
-client's one-minute abort cap. If it uses the remaining time in the application's
-15-second shutdown budget, the process may exit before DuckDB closes cleanly.
-Incomplete multipart uploads follow the bucket's incomplete-upload lifecycle
-policy.
-
-## 🔎 Historical log availability
-
-When R2 is configured, the query API and Logs page discover Parquet objects in
-the selected UTC days. A fresh database volume can query existing objects as
-soon as it can reach the configured bucket. Keep the same bucket when reopening
-a database that has evicted batches. If R2 is unconfigured on that volume,
-searches overlapping UTC days with evicted batches report unavailable storage.
-
-Historical reads include existing `v1` Parquet objects. Einblick records object
-upload time at eviction and can also use the timestamp from the R2 listing.
-If a search requires a missing object and its upload time is unknown, the search
-reports unavailable history. For the database volume, follow the
-[schema rollback guidance](#-log-storage-and-recovery).
-
-With [R2 configured](configuration.md#-r2-log-archives), the worker downloads a
-confirmed object and verifies its checksum before deleting the batch's local
-source rows. The current and previous UTC event days remain local. Count this
-GET in the
-[R2 Class B operation budget](https://developers.cloudflare.com/r2/pricing/#class-b-operations).
-Look for `local log archive eviction failed` under `component=log_archive` when
-eligible batches stay local. A missing, unavailable or changed object leaves its
-source rows in DuckDB. The worker continues with other eligible batches and
-retries the blocked batch. A failed historical query reports unavailable storage.
-Restore access to the bucket and retry the same absolute interval.
-
-When `archive.r2.retention` is set, a successful archive listing can
-omit an expected object that has reached the configured age. Einblick reads
-eligible objects that R2 still lists until the bucket removes them. Missing
-objects within the retention guarantee and failed listings report unavailable
-storage. Queries use the listing timestamp when available. For an unlisted
-object, Einblick allows for the one-second precision of the recorded R2
-`Last-Modified` before treating it as expired. If an eligible listed object
-disappears during a read, Einblick refreshes the listing and retries the search
-once after confirming the object is gone. During an outage, choose a recent
-time preset or select **Open Logs** to return to the default recent range.
-Retry the original range after archive access returns.
-
-## ♻️ Changing archive retention
-
-Update the bucket lifecycle in Infraops and verify the effective remote rule
-before matching `archive.r2.retention` and restarting Einblick. R2 applies
-changes asynchronously. Increasing retention or disabling expiration cannot
-restore deleted objects, and the new guarantee can make previously expired
-objects show as unavailable. Use the Infraops procedure to explicitly remove
-or disable the remote lifecycle rule and verify the result. Removing the
-setting from either configuration leaves no evidence that the remote rule
-stopped running.
-[Infraops R2 object expiration](https://github.com/alexfalkowski/infraops#-r2-object-expiration)
+Go clients upgrading the generated bindings import
+`github.com/alexfalkowski/einblick/v2/api/einblick/v1`. The full RPC method is
+`/einblick.v1.Service/ListLogs` over gRPC and HTTP RPC.
 
 ## 🚢 Deployment
 

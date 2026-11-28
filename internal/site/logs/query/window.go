@@ -1,8 +1,8 @@
 package query
 
 import (
-	"github.com/alexfalkowski/einblick/internal/logs/storage"
-	"github.com/alexfalkowski/einblick/internal/site/timerange"
+	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/url"
 	"github.com/alexfalkowski/go-service/v3/strings"
@@ -24,7 +24,7 @@ func resolveTime(form url.Values, token string, now time.Time, maxRange time.Dur
 	}
 }
 
-func customSelection(form url.Values, selection timerange.Selection, now time.Time, limits timerange.Limits) (bool, error) {
+func customSelection(form url.Values, selection timerange.Selection, now time.Time) (bool, error) {
 	if !strings.IsEmpty(form.Get("window")) {
 		return false, nil
 	}
@@ -40,15 +40,7 @@ func customSelection(form url.Values, selection timerange.Selection, now time.Ti
 		return true, nil
 	}
 
-	if keepsAppliedDates(form, selection) {
-		return true, nil
-	}
-
-	earliest := limits.Earliest(now).Truncate(time.Second.Duration())
-	if selection.StartTime.Before(earliest) {
-		return false, timerange.ErrOutsideLookback
-	}
-	if selection.EndTime.After(now) {
+	if !keepsAppliedDates(form, selection) && selection.EndTime.After(now) {
 		return false, timerange.ErrInvalidDates
 	}
 	return true, nil

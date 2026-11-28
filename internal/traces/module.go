@@ -1,7 +1,7 @@
 package traces
 
 import (
-	"github.com/alexfalkowski/einblick/internal/traces/transport/grpc"
+	"github.com/alexfalkowski/einblick/v2/internal/traces/transport/grpc"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 

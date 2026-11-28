@@ -1,0 +1,50 @@
+# Accepted design for backups
+
+These entries are part of the [accepted design](../accepted-design.md).
+
+## Daily DuckDB snapshots
+
+Use local DuckDB for V1 searches over a rolling seven-day window. Store a
+verified snapshot in R2 at least daily. Store capture and migration timestamps
+in UTC. The backup transfer uses the existing go-service HTTPS endpoint
+validation. A local emulator can use a numeric loopback HTTP endpoint.
+
+## Startup restore for DuckDB snapshots
+
+The owner selected automatic restore when the local database file is missing.
+Startup checks for the file before opening DuckDB. It opens an existing file
+locally or restores the latest verified snapshot before serving traffic. A
+new installation can initialize a database after R2 confirms there is no
+completed snapshot. An R2 access error or failed restore keeps startup unready.
+
+The owner selected a clean cutover with a fresh DuckDB database and an empty R2
+backup prefix. Let the seven-day window fill from new ingestion. For later
+intentional resets, select an empty backup prefix and let previous backups
+follow their retention policy. [Recovery contract](../../requirements.md#9-durability-and-recovery-contract)
+
+## v2 release
+
+Ship the storage cutover as Einblick v2 with the `/v2` Go module path and the
+`einblick.v1` protobuf namespace. Start with empty data and staging volumes and
+an empty R2 backup prefix. Evaluate recovery from v2-created snapshots.
+[Upgrade instructions](../../operations.md#-upgrade-to-v2)
+
+## Backup staging volume
+
+Keep the existing quota-limited `/staging` volume for snapshot publication
+and `/data` for the live DuckDB file, WAL and spill. Restrict workspace writes
+to the service and trusted administrators. Stage a startup restore beside the
+live file so it can be installed atomically.
+[Backup configuration](../../configuration.md#-daily-duckdb-backups)
+
+## R2 backup retention
+
+Infraops owns R2 lifecycle rules. Expiration uses snapshot object age and deletion
+can be asynchronous. Local event-time retention has its own clock. Document and
+verify the active rule when changing or removing it. [Retention requirements](../../requirements.md#85-retention-and-delivery-semantics)
+
+## Multipart abort during shutdown
+
+The owner accepts that the S3 client can continue a stalled multipart abort
+after the worker is cancelled. The abort can consume the service's shutdown
+budget. [Backup operations](../../operations.md#-duckdb-snapshot-publication)

@@ -8,8 +8,7 @@ Open `http://localhost:11000/logs` with the development configuration.
 The page follows your device or browser’s light or dark appearance setting.
 Change that setting to switch themes while the page is open.
 
-The page opens on the last hour, capped by the configured query range and
-archive lookback. Use the exact service name, **Search messages**, a hexadecimal
+The page opens on the last hour, capped by the configured query range. Use the exact service name, **Search messages**, a hexadecimal
 **Trace ID**, or severity to narrow the results. An empty service filter includes
 unnamed services. A severity
 choice matches one exact level (Debug, Info, Warn, Error, or Fatal), while
@@ -27,16 +26,9 @@ choice matches one exact level (Debug, Info, Warn, Error, or Fatal), while
 | Follow a trace ID | Open **Timing and IDs** and choose **Find related logs**. The search keeps the current range and other filters. |
 
 The page offers **15 min**, **1 hour**, **24 hours**, **3 days**, and **7 days**
-as allowed by the query range and configured R2 retention. Below 15 minutes,
-**Recent** uses the allowed duration. A positive R2 retention duration sets the
-maximum event-time lookback for new dates submitted from the picker. The picker
-shows the current cutoff below the start field when an in-page search rejects
-an expired date. Chart selections and saved links keep their exact dates as
-the cutoff moves, subject to available history. Change filters and select
-**Search** to reuse the applied dates.
-R2 itself expires archive objects by upload age, so the cutoff can exclude
-older events from late arrivals. The configured query range also bounds the
-length of each interval. [Query limits](configuration.md#-recent-log-queries)
+as allowed by the configured query range. Below 15 minutes, **Recent** uses
+the allowed duration. Chart selections and saved links keep their exact dates.
+[Query limits](configuration.md#-recent-log-queries)
 
 The picker rejects times skipped by a clock change. For a newly entered time
 that occurs twice, it uses the earlier occurrence. Reopening and submitting a
@@ -56,15 +48,9 @@ ends. Search and timed refresh show new rows and count together when activity
 is fast. If activity takes longer, the new rows appear with **Updating count…**
 and **Previous search** identifies the retained chart. If activity fails,
 **Match count unavailable** replaces the number. In-place paging keeps the
-chart and count for the same query. Activity uses spare archive capacity,
-leaving an archive slot for a log search or page. If the archive is busy or
-the chart times out, **Retry** reloads activity for the displayed search.
-
-The Logs page chooses where to search based on the selected time range.
-Recent ranges covered by the current database volume can load during an R2
-outage. If a search needs unavailable archive history, the page shows a
-storage error. Choose a recent time preset or retry the same range after
-the archive recovers.
+chart and count for the same query. If the chart times out, **Retry** reloads
+activity for the displayed search. Both the table and chart query the local
+database.
 
 The **Custom** time-zone pill and the last chart tick use your browser’s
 time-zone city. Chart and table tooltips show the city and the UTC offset for
@@ -100,10 +86,8 @@ can reach the HTTP route can query the same data as the API without a site login
 
 Use `einblick.v1.Service/ListLogs` over gRPC or
 `POST /einblick.v1.Service/ListLogs` on the HTTP listener. Both use the
-[versioned protobuf contract](../api/einblick/v1/service.proto). With R2
-configured, queries combine local rows and archived Parquet for the selected
-UTC days. Each page reads a batch from a single source, including during
-publication and local eviction.
+[versioned protobuf contract](../api/einblick/v1/service.proto) and read
+committed records from local DuckDB.
 
 With the development configuration:
 
@@ -118,11 +102,6 @@ These absolute timestamp bounds match the synthetic log fixture; send logs
 first or expect an empty page. Use `application/pbjson` for canonical protobuf
 JSON, including RFC 3339 Timestamp strings. The shared HTTP RPC transport owns
 content negotiation. Generated gRPC clients call `ListLogs` on port `12000`.
-
-Regenerate Go and Ruby protobuf clients from the current schema and remove
-`searchScope` from requests. The server chooses sources from the time bounds.
-With R2 configured, a range that can include evicted logs also searches the
-archive. If that history is unavailable, the API returns an error.
 
 ## 🕒 Time and filter scope
 
@@ -167,8 +146,7 @@ the complete original typed content.
 Trace/span IDs inside the original record also use protobuf JSON's base64 form;
 the query filter accepts hexadecimal IDs.
 
-Results sort by event time descending, then ID descending. Archive batch
-identity breaks ties when different volumes reuse both values. Duplicate
+Results sort by event time descending, then ID descending. Duplicate
 exports remain separate records. Pass the returned token as `page_token` with
 the same bounds, filters and effective page size.
 
@@ -189,25 +167,19 @@ behind the cursor can appear on later pages. Records ahead of it, including
 equal-time arrivals with higher IDs, require a fresh query. Existing records
 appear once across pages.
 
-Archive-inclusive searches discover Parquet files for the remaining UTC
-days in the selected range. A continuation excludes days newer than its
-last returned record.
-
 An empty token means exhaustion. Token size is independent of filter length.
 An empty first page means no matches. Protobuf JSON omits default-valued fields, so
 `logs` and `nextPageToken` can be absent; generated
 clients expose an empty collection and empty string respectively.
-For a match count, use the Logs page's activity chart. Tokens survive service
-restarts and eviction on the same volume while the archived objects remain
-available. Open a fresh query after replacing the database volume. Treat tokens
-as opaque.
+Use the Logs page's activity chart for a match count. Tokens continue across
+ordinary restarts on the same database. Start a fresh query after replacing the
+database and treat tokens as opaque.
 
 ## ⏱️ Bounds and failures
 
 Required [query configuration](configuration.md#-recent-log-queries) limits page
 size, selected range, timeout and active queries. The query timeout covers queue
-waits, archive discovery and SQL work together. Cancellation propagates to
-DuckDB. An active native object read can hold query resources until it returns.
+waits and SQL work together. Cancellation propagates to DuckDB.
 The HTTP request timeout can end the client request earlier. Failed queries
 return an error without a page.
 
@@ -217,7 +189,7 @@ return an error without a page.
 | Invalid bounds, filters, page size or token; changed pagination parameters | `400`. | `InvalidArgument`. |
 | Cancelled request | `499` when the connection can still carry a response. | `Canceled`. |
 | Deadline exceeded | `504`. | `DeadlineExceeded`. |
-| Local or archive query failure, including an unavailable object store | `503`. | `Unavailable`. |
+| Local query failure | `503`. | `Unavailable`. |
 
 Errors use go-service's safe error responses. A disconnected client may receive
 no response. No partial coverage or successful empty result is substituted for

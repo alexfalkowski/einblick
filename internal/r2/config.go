@@ -6,7 +6,7 @@ import (
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/url"
 	"github.com/alexfalkowski/go-service/v3/os"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v3/strings"
 )
 
 // Config describes the R2 bucket and its S3 connection settings.
@@ -25,18 +25,14 @@ type Config struct {
 
 	// SecretAccessKey is a go-service source string read at startup.
 	SecretAccessKey string `yaml:"secret_access_key" json:"secret_access_key" toml:"secret_access_key" validate:"required"`
-
-	// Retention mirrors the bucket's object-age expiration rule. Zero
-	// leaves missing expected objects unavailable at any age.
-	Retention time.Duration `yaml:"retention" json:"retention" toml:"retention" validate:"gte=0"`
 }
 
-// BucketSettings contains the resolved S3 settings shared by the archive store and DuckDB.
+// BucketSettings contains the resolved S3 settings used by the backup store.
 type BucketSettings struct {
 	// Endpoint is the validated S3 API base URL.
 	Endpoint *url.SecureURL
 
-	// Bucket is the name of the existing archive bucket.
+	// Bucket is the name of the backup bucket.
 	Bucket string
 
 	// Region is the S3 signing region.
@@ -47,16 +43,10 @@ type BucketSettings struct {
 
 	// SecretAccessKey is the resolved S3 secret access key.
 	SecretAccessKey string
-
-	// Timeout is the effective per-request timeout of the Go S3 client.
-	Timeout time.Duration
-
-	// Retention is the bucket's configured object-age expiration duration.
-	Retention time.Duration
 }
 
 // Resolve loads the credential sources and combines them with the resolved HTTP settings.
-func (c *Config) Resolve(fs *os.FS, endpoint *url.SecureURL, timeout time.Duration) (*BucketSettings, error) {
+func (c *Config) Resolve(fs *os.FS, endpoint *url.SecureURL) (*BucketSettings, error) {
 	accessKeyID, err := readCredential(fs, c.AccessKeyID)
 	if err != nil {
 		return nil, errors.Prefix("R2 access key ID", err)
@@ -73,15 +63,13 @@ func (c *Config) Resolve(fs *os.FS, endpoint *url.SecureURL, timeout time.Durati
 		Region:          c.Region,
 		AccessKeyID:     accessKeyID,
 		SecretAccessKey: secretAccessKey,
-		Timeout:         timeout,
-		Retention:       c.Retention,
 	}, nil
 }
 
 func readCredential(fs *os.FS, source string) (string, error) {
 	key, err := fs.ReadSource(source)
 	if err == nil && len(key) == 0 {
-		err = errors.New("credential source is empty")
+		return strings.Empty, errors.New("credential source is empty")
 	}
 	return bytes.String(key), err
 }
