@@ -1,8 +1,8 @@
 package storage
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/duckdb"
 	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-sync"
 	collector "go.opentelemetry.io/proto/otlp/collector/logs/v1"
@@ -30,7 +30,7 @@ type Repository interface {
 
 // newRepository provides log persistence and queries over the service-owned database.
 // The migrate package initializes the schema before the listeners start.
-func newRepository(cfg *Config, db *sql.DB, pool *sync.BufferPool, statements statements) Repository {
+func newRepository(cfg *Config, db *duckdb.DB, pool *sync.BufferPool, statements statements) Repository {
 	return &repository{
 		config: cfg, db: db, pool: pool, statements: statements, queries: sync.NewSemaphore(1),
 	}

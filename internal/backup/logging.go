@@ -2,9 +2,29 @@ package backup
 
 import (
 	"github.com/alexfalkowski/go-service/v3/context"
+	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
+
+type loggingRecovery struct {
+	recovery *recovery
+	logger   *logger.Logger
+}
+
+func (r *loggingRecovery) restore(ctx context.Context) error {
+	restored, err := r.recovery.restore(ctx)
+	if err != nil {
+		return errors.Prefix("DuckDB restore failed", err)
+	}
+	if !restored.captured.IsZero() {
+		r.logger.Log(ctx, logger.NewText("DuckDB snapshot restored"),
+			logger.String("component", "backup"),
+			logger.String("captured_at", restored.captured.Format(time.RFC3339Nano)),
+		)
+	}
+	return nil
+}
 
 type loggingPublisher struct {
 	publisher

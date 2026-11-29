@@ -16,6 +16,16 @@ Startup checks for the file before opening DuckDB. It opens an existing file
 locally or restores the latest verified snapshot before serving traffic. A
 new installation can initialize a database after R2 confirms there is no
 completed snapshot. An R2 access error or failed restore keeps startup unready.
+Restore considers completed snapshots ahead of the replacement host's clock.
+A dangling database symlink keeps startup unready and requires operator repair.
+
+For E-13, the owner trusts R2 backup writers to supply databases safe for
+Einblick to open and accepts the risk to service-readable files if that write
+access is compromised. Restrict backup-prefix writes to Einblick and trusted
+backup operators. [Backup configuration](../../configuration.md#-daily-duckdb-backups)
+
+Keep one backup module. The server registers backup's restore hook explicitly
+before the live DuckDB connector opens and before migrations run.
 
 The owner selected a clean cutover with a fresh DuckDB database and an empty R2
 backup prefix. Let the seven-day window fill from new ingestion. For later

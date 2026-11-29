@@ -8,35 +8,25 @@ evidence. [AGENTS.md](../AGENTS.md) owns the implementation workflow.
 
 Say `Continue docs/review-and-plan.md`. Each continuation handles one step.
 
-**Current step:** E-13 — Restore a missing DuckDB file from R2 at startup.
+**Current step:** E-14 — Serve and expire the rolling seven-day local log window.
 
 **Status:** ready.
 
-**Next action:** After owner review, restore the latest verified snapshot
-before opening DuckDB. Exercise startup using an empty disposable volume
-and the dedicated Floci backup fixture.
+**Next action:** After owner review, enforce the rolling log window and derive
+the browser's oldest selectable date from it. Verify expiration against
+completed snapshots, including late arrivals and repeated checkpoint cycles.
 
 ### Resume context
 
-- The V1 redesign uses local DuckDB for the rolling query window and R2 for
-  daily database snapshots and missing-file recovery. The clean cutover uses
-  a fresh database and backup prefix.
-  [Accepted design](agents/accepted-design/backups.md#startup-restore-for-duckdb-snapshots)
-- The fresh bootstrap applies Goose version 1 and creates `logs`,
-  `log_resources`, `log_scopes`, and migration history. Use
-  `make features-backup` for signed Floci scenarios and `make features-storage`
-  for schema and record recovery. The snapshot publisher and interrupted-upload
-  recovery passed on this schema. Automatic startup restore is the next gate.
-- The publisher uses a UTC capture timestamp and the SHA-256 of the closed
-  copy in each immutable `.duckdb` object key. The publisher writes the
-  `.duckdb.sha256` marker after verifying the uploaded bytes. It contains the
-  lowercase SHA-256 and R2 ETag on separate lines.
-  Discover completed objects under the configured prefix. During restore,
-  check that the key and marker agree on the checksum, then verify the
-  downloaded database against the checksum and ETag.
-  Stage restore beside the live database for atomic installation. Keep backup
-  staging on its separate quota-limited PVC. Size both volumes using measured
-  retained bytes, including a full copy on the volume where the operation stages it.
+- Size the data volume for a full restore beside the live path and the
+  separate staging volume for a full snapshot awaiting publication.
+  In `make features-backup` against signed Floci, replacement-volume starts
+  reached readiness in 0.378 s for 2,371,584 bytes and 0.727 s for
+  73,936,896 bytes. Each recovered two acknowledged logs with DuckDB set to
+  64 MiB and one thread. The larger fixture used synthetic padding and
+  retried a partially downloaded snapshot. Measure representative-week
+  recovery under pod limits as part of E-14 capacity validation.
+  [Restore operations](operations.md#-restore-a-missing-duckdb-file)
 - The disposable DuckDB 2.0.1 CLI probe used 210,000 synthetic logs with 1 KiB
   repeated-hash bodies and one thread.
   Explicit transaction around `COPY FROM DATABASE`, then `DETACH`, produced
@@ -80,7 +70,6 @@ and the dedicated Floci backup fixture.
 
 | Unit | Phase / entry | Remaining deliverable | Evidence to close |
 | --- | --- | --- | --- |
-| E-13 | P7; E-12 reviewed | Restore the latest verified R2 snapshot at startup when the local file is missing. | AC-003/AC-011/AC-016/AC-017/AC-018/AC-020/AC-026 restore portions. Intact-file startup, empty prefix, corrupt or incompatible snapshot, interrupted restore and unavailable R2. Measure restored data and time to readiness. |
 | E-14 | P7; E-13 reviewed | Serve and expire the rolling seven-day log window in local DuckDB. Derive the browser's oldest selectable date from local retention. | AC-004/AC-007/AC-010/AC-012/AC-013/AC-019/AC-020/AC-021. Verify repeat query latency, late arrivals during backup, stable paging and repeated expiry/checkpoint cycles. Confirm covered queries run during R2 outage. |
 | E-15 | P7; E-14 reviewed | Render log rows when ready and make timed refresh update rows. Refresh activity and the exact count on explicit search or on demand. | AC-013/AC-015/AC-016/AC-025/AC-027 log UI portions. Verify retained chart scope, retry, timestamps, paging and scroll preservation. |
 | E-16 | P8; E-15 reviewed and trace fixtures, event time, support and duplicate policies recorded | Replace trace printing with bounded local persistence, preserving events/links and commit-backed responses. | Trace intake AC-001–AC-003 and AC-008, AC-012, AC-017. Verify typed nanosecond content after restart and snapshot restore. |

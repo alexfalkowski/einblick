@@ -106,12 +106,20 @@ module Einblick
         headers = response.to_hash.slice('content-type', 'content-length', 'last-modified', 'etag', 'x-amz-meta-sha256')
         body = response.body.to_s
         body.setbyte(0, body.getbyte(0) ^ 1) if corrupt_download?(incoming, response)
-        [response.code.to_i, headers.transform_values(&:first), [body]]
+        transfer = paused_download(incoming, body) || [body]
+        [response.code.to_i, headers.transform_values(&:first), transfer]
       end
 
-      def corrupt_download?(incoming, response)
-        @corrupt_verification && incoming.get? &&
-          incoming.path_info.end_with?(@corrupt_verification) && response.is_a?(Net::HTTPSuccess)
+      def paused_download(incoming, body)
+        gate = @download
+        return unless gate && incoming.get? && incoming.path_info == "#{BUCKET}/#{@held_download_key}"
+
+        split = 64 * 1024
+        Enumerator.new do |chunks|
+          chunks << body.byteslice(0, split)
+          gate.pop
+          chunks << body.byteslice(split..).to_s
+        end
       end
 
       def forward_headers(env)

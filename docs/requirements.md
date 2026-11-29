@@ -2,12 +2,13 @@
 
 **Status:** The V1 target serves retained telemetry from local DuckDB and backs up
 the database to R2. [Snapshot publication](operations.md#-duckdb-snapshot-publication)
-is implemented. Automatic restore and seven-day local retention are planned.
-Log queries use local DuckDB. Metrics and traces remain print-only.
+and [startup restore](operations.md#-restore-a-missing-duckdb-file) are
+implemented. Seven-day local retention is planned. Log queries use local DuckDB.
+Metrics and traces remain print-only.
 
-**Revision:** 0.29
+**Revision:** 0.30
 
-**Last updated:** 2026-11-28
+**Last updated:** 2026-11-29
 
 **Audience:** Implementing agents, reviewers, product owner, and operators.
 

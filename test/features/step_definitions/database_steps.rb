@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 When('the server starts with an unusable database file') do
-  attempt_database_start('unusable_database.yaml')
+  with_stopped_server { attempt_database_start('unusable_database.yaml') }
 end
 
 When('the server starts with configuration {string}') do |config|

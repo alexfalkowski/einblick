@@ -29,6 +29,8 @@ type ObjectVersion struct {
 	Checksum string
 	// ETag is the object store's validator for conditional reads.
 	ETag string
+	// Size is the object's size in bytes.
+	Size int64
 }
 
 // NewStore creates a store using the supplied HTTP client for signed requests.
@@ -45,23 +47,20 @@ func NewStore(settings *BucketSettings, httpClient *http.Client) (*Store, error)
 		res, err := transport.RoundTrip(req)
 		return res, err, false
 	})
-	connection, err := newClient(settings, httpClient)
-	if err != nil {
-		return nil, err
-	}
 
-	return &Store{client: connection, bucket: settings.Bucket}, nil
-}
-
-func newClient(settings *BucketSettings, httpClient *http.Client) (*client.Client, error) {
 	httpClient.CheckRedirect = http.IgnoreRedirect
-	return client.New(client.Config{
+	connection, err := client.New(client.Config{
 		Endpoint:        settings.Endpoint.String(),
 		Region:          settings.Region,
 		AccessKeyId:     settings.AccessKeyID,
 		SecretAccessKey: settings.SecretAccessKey,
 		HttpClient:      httpClient,
 	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &Store{client: connection, bucket: settings.Bucket}, nil
 }
 
 // Store transfers and verifies objects in the configured R2 bucket.
@@ -101,45 +100,47 @@ func (s *Store) Create(ctx context.Context, key, checksum string, file io.Reader
 // Stat reads the object's version without downloading its bytes.
 // It returns a zero version when the object is absent.
 func (s *Store) Stat(ctx context.Context, key string) (ObjectVersion, error) {
-	meta, err := s.stat(ctx, key)
-	if err != nil || meta == nil {
+	meta, err := s.client.Stat(ctx, s.bucket, key, nil)
+	if api.IsNotFound(err) {
+		return ObjectVersion{}, nil
+	}
+	if err != nil {
 		return ObjectVersion{}, err
 	}
-	return ObjectVersion{Checksum: meta.Metadata["sha256"], ETag: meta.ETag}, nil
+	checksum := meta.Metadata["sha256"]
+	if strings.IsEmpty(checksum) || strings.IsEmpty(meta.ETag) {
+		return ObjectVersion{}, errors.Prefix("remote object is missing checksum metadata or ETag", ErrObjectMetadata)
+	}
+	return ObjectVersion{Checksum: checksum, ETag: meta.ETag, Size: meta.Size}, nil
 }
 
 // Verify checks the expected SHA-256 against the metadata and downloaded bytes.
 // It returns a zero version when the object is absent.
 func (s *Store) Verify(ctx context.Context, key, checksum string) (ObjectVersion, error) {
-	meta, err := s.stat(ctx, key)
-	if err != nil || meta == nil {
+	version, err := s.Stat(ctx, key)
+	if err != nil || strings.IsEmpty(version.Checksum) {
 		return ObjectVersion{}, err
 	}
-	if meta.Metadata["sha256"] != checksum {
+	if version.Checksum != checksum {
 		return ObjectVersion{}, errors.Prefix("object checksum differs from expected: "+key, ErrObjectMetadata)
 	}
-	return s.verifyChecksum(ctx, key, meta)
+	return s.transfer(ctx, key, version, io.Discard)
 }
 
-func (s *Store) stat(ctx context.Context, key string) (*client.ObjectInfo, error) {
-	meta, err := s.client.Stat(ctx, s.bucket, key, nil)
-	if api.IsNotFound(err) {
-		return nil, nil
+// Download streams a verified object version into dst. Discard dst on error.
+func (s *Store) Download(ctx context.Context, key string, version ObjectVersion, dst io.Writer) error {
+	downloaded, err := s.transfer(ctx, key, version, dst)
+	if err == nil && strings.IsEmpty(downloaded.Checksum) {
+		return ErrObjectChanged
 	}
-	if err != nil {
-		return nil, err
-	}
-	if strings.IsEmpty(meta.Metadata["sha256"]) || strings.IsEmpty(meta.ETag) {
-		return nil, errors.Prefix("remote object is missing checksum metadata or ETag", ErrObjectMetadata)
-	}
-	return &meta, nil
+	return err
 }
 
-func (s *Store) verifyChecksum(ctx context.Context, key string, meta *client.ObjectInfo) (ObjectVersion, error) {
+func (s *Store) transfer(ctx context.Context, key string, version ObjectVersion, dst io.Writer) (ObjectVersion, error) {
 	object, err := s.client.Api().GetObject(ctx, &api.GetObjectInput{
 		Bucket:       s.bucket,
 		Key:          key,
-		ExtraHeaders: http.Header{"If-Match": {meta.ETag}},
+		ExtraHeaders: http.Header{"If-Match": {version.ETag}},
 	})
 	if err != nil {
 		response, ok := errors.AsType[*api.Error](err)
@@ -154,15 +155,17 @@ func (s *Store) verifyChecksum(ctx context.Context, key string, meta *client.Obj
 		return ObjectVersion{}, err
 	}
 	defer object.Body.Close()
+	if object.ETag != version.ETag {
+		return ObjectVersion{}, ErrObjectChanged
+	}
 
 	hash := sha256.New()
-	size, err := io.Copy(hash, object.Body)
+	size, err := io.Copy(io.MultiWriter(dst, hash), object.Body)
 	if err != nil {
 		return ObjectVersion{}, err
 	}
-	checksum := meta.Metadata["sha256"]
-	if size != meta.Size || hex.EncodeToString(hash.Sum(nil)) != checksum {
+	if size != version.Size || hex.EncodeToString(hash.Sum(nil)) != version.Checksum {
 		return ObjectVersion{}, ErrChecksumMismatch
 	}
-	return ObjectVersion{Checksum: checksum, ETag: meta.ETag}, nil
+	return version, nil
 }
