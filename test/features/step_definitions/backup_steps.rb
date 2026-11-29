@@ -8,7 +8,7 @@ Given('the service has acknowledged logs in a database large enough for multipar
   prepare_multipart_snapshot
 end
 
-When('the service publishes a database backup and restarts') do
+When('the service publishes a backup and restarts with group-accessible staging') do
   publish_and_reopen_snapshot
 end
 
@@ -36,8 +36,8 @@ When('the database object expires before its marker and the service restarts') d
   replace_missing_snapshot
 end
 
-When('the service starts with a staging directory accessible to other users') do
-  start_with_accessible_staging
+When('the client exports logs after a restart with unusable backup staging') do
+  export_with_unusable_staging
 end
 
 When('the staging directory is replaced before capture') do
@@ -161,9 +161,12 @@ Then('the interrupted upload had committed a multipart snapshot') do
   expect(@snapshot_completion_method).to eq('POST')
 end
 
-Then('backup startup fails with a private staging requirement') do
-  expect(@startup_status).not_to be_success
-  expect(@startup_output).to include('snapshot staging directory must be owned by Einblick with mode 0700')
+Then('the backup worker reports the staging failure') do
+  expect(@backup_log).to include('snapshot staging requires a directory')
+end
+
+Then('the backup prefix is empty') do
+  expect(@snapshot_keys).to be_empty
 end
 
 Then('the replacement staging directory and backup prefix stay empty') do

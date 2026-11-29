@@ -1,8 +1,8 @@
 @backup
 Feature: Daily database backups
-  Scenario: A verified backup contains committed logs and is reused on restart
+  Scenario: A restart reuses a verified backup with group-accessible staging
     Given the service has acknowledged a log export for backup
-    When the service publishes a database backup and restarts
+    When the service publishes a backup and restarts with group-accessible staging
     Then the verified backup contains the acknowledged logs
     And the restart reuses the completed backup
     And the backup workspace is clear
@@ -55,10 +55,12 @@ Feature: Daily database backups
     And the verified backup contains the acknowledged logs
 
   @backup_staging
-  Scenario: Startup rejects a staging directory accessible to other users
+  Scenario: Unusable backup staging leaves local ingestion available
     Given the service has acknowledged a log export for backup
-    When the service starts with a staging directory accessible to other users
-    Then backup startup fails with a private staging requirement
+    When the client exports logs after a restart with unusable backup staging
+    Then the log export should succeed without partial success
+    And the backup worker reports the staging failure
+    And the backup prefix is empty
 
   @backup_staging
   Scenario: Replacing staging requires a service restart

@@ -31,10 +31,10 @@ development settings, not production sizing recommendations.
 ## 💾 Daily DuckDB backups
 
 Add `backup` to publish closed database snapshots to R2 and recover a missing
-database file at startup. Use an existing
-workspace that only Einblick and trusted administrators can write or replace.
-Keep its parent directories under trusted control. Assign an R2 prefix to this
-database and start the cutover with an empty prefix.
+database file at startup. Use an existing workspace and allow only Einblick
+and trusted administrators to read, traverse, write or replace it. Keep its
+parent directories under trusted control. Assign an R2 prefix to this database
+and start the cutover with an empty prefix.
 
 Use a dedicated backup bucket or enforce write permissions on the backup prefix.
 Allow only Einblick and trusted backup operators to create, modify or delete
@@ -44,8 +44,9 @@ capture timestamps and checksums written in this namespace.
 Mount a separate quota-limited volume at `/staging` in production and size it
 for one full database copy. Keep the live database, WAL and spill files on
 `/data`. A staged snapshot awaiting upload continues to occupy staging space
-during an R2 outage. Einblick requires mode `0700` and service ownership on its
-staging subdirectories.
+during an R2 outage. Einblick creates private staging subdirectories by default
+and can use group access granted by the volume mount. Verify that Einblick can
+publish a snapshot after pod replacement.
 
 ```yaml
 backup:

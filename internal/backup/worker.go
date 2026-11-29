@@ -78,10 +78,6 @@ type worker struct {
 }
 
 func (w *worker) start(ctx context.Context) error {
-	if err := w.workspace.prepare(); err != nil {
-		return errors.Prefix("backup workspace", err)
-	}
-
 	runCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	w.cancel = cancel
 	w.task = sync.Go(runCtx, w.run)
@@ -94,7 +90,11 @@ func (w *worker) stop(ctx context.Context) error {
 }
 
 func (w *worker) run(ctx context.Context) (err error) {
-	defer func() { err = errors.Join(err, w.workspace.root.Close()) }()
+	defer func() {
+		if root := w.workspace.root; root != nil {
+			err = errors.Join(err, root.Close())
+		}
+	}()
 	delay := time.Duration(0)
 	for {
 		select {
