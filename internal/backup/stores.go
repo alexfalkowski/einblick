@@ -8,13 +8,9 @@ import (
 	"github.com/alexfalkowski/go-signal/v2"
 )
 
-type stores struct {
-	publication *r2.Store
-	discovery   *r2.Store
-	prefix      string
-}
-
-func newStores(lc signal.Lifecycle, cfg *Config, fs *os.FS) (*stores, error) {
+// NewStores configures the backup connections and registers their shutdown hooks.
+// A nil config disables remote backups and returns nil stores.
+func NewStores(lc signal.Lifecycle, cfg *Config, fs *os.FS) (*Stores, error) {
 	if cfg == nil {
 		return nil, nil
 	}
@@ -23,5 +19,12 @@ func newStores(lc signal.Lifecycle, cfg *Config, fs *os.FS) (*stores, error) {
 	if err != nil {
 		return nil, errors.Prefix("backup.r2", err)
 	}
-	return &stores{publication: publication, discovery: discovery, prefix: strings.TrimRight(cfg.Prefix, "/") + "/"}, nil
+	return &Stores{publication: publication, discovery: discovery, prefix: strings.TrimRight(cfg.Prefix, "/") + "/"}, nil
+}
+
+// Stores holds the publication and discovery connections for one backup destination.
+type Stores struct {
+	publication *r2.Store
+	discovery   *r2.Store
+	prefix      string
 }

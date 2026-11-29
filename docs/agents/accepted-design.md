@@ -10,5 +10,7 @@ the owner asks or new evidence changes the documented impact.
 
 - [Backups](accepted-design/backups.md) covers daily snapshots, startup restore,
   clean cutover, and R2 retention.
+- [Component composition](accepted-design/composition.md) covers direct Go
+  construction and lifecycle registration.
 - [Log queries](accepted-design/log-queries.md) covers the repository admission
   boundary and the deferred response resource policy.

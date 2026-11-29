@@ -6,43 +6,55 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/r2"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
-	"github.com/alexfalkowski/go-service/v3/io"
 	"github.com/alexfalkowski/go-service/v3/os"
 	"github.com/alexfalkowski/go-service/v3/strings"
-	"github.com/alexfalkowski/go-service/v3/telemetry/logger"
+	"github.com/alexfalkowski/go-service/v3/time"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 
-type snapshotReader interface {
-	snapshotStore
-	Download(ctx context.Context, key string, version r2.ObjectVersion, dst io.Writer) error
+// RestoreParams holds the dependencies for startup restore.
+type RestoreParams struct {
+	// In lets the server module resolve the fields through go-signal.
+	signal.In
+
+	// Stores supplies snapshot discovery and downloads. Nil disables restore.
+	Stores *Stores
+
+	// Config identifies the live DuckDB path and the limits for opening a staged copy.
+	Config *duckdb.Config
+
+	// FS provides access to the live database directory for staging and installation.
+	FS *os.FS
+
+	// Migrator validates the staged snapshot's schema before installation.
+	Migrator *migrate.Migrator
 }
 
-// RegisterRestore adds the restore hook before DuckDB opens the live file.
-func RegisterRestore(lc signal.Lifecycle, stores *stores, cfg *duckdb.Config, fs *os.FS, migrator *migrate.Migrator, log *logger.Logger) {
+// NewRestore prepares startup recovery. Nil stores disable recovery and return nil.
+func NewRestore(params RestoreParams) *Restore {
+	stores := params.Stores
 	if stores == nil {
-		return
+		return nil
 	}
 
-	r := &recovery{store: stores.discovery, cfg: cfg, fs: fs, prefix: stores.prefix, migrator: migrator}
-	logged := &loggingRecovery{recovery: r, logger: log}
-	lc.Append(signal.Hook{
-		OnStart: logged.restore,
-	})
+	return &Restore{store: stores.discovery, cfg: params.Config, fs: params.FS, prefix: stores.prefix, migrator: params.Migrator}
 }
 
-type recovery struct {
-	store    snapshotReader
+// Restore recovers a missing DuckDB file from a completed snapshot.
+type Restore struct {
+	store    *r2.Store
 	cfg      *duckdb.Config
 	fs       *os.FS
 	migrator *migrate.Migrator
 	prefix   string
 }
 
-func (r *recovery) restore(ctx context.Context) (_ snapshot, err error) {
+// Run restores a missing database before DuckDB opens the live file. On success
+// it returns the capture time, or zero when no restore was needed or available.
+func (r *Restore) Run(ctx context.Context) (_ time.Time, err error) {
 	file, err := openMissingDatabase(r.fs, r.cfg.Path)
 	if err != nil || file == nil {
-		return snapshot{}, err
+		return time.Time{}, err
 	}
 	defer func() {
 		err = errors.Join(err, file.clearStage(), file.close())
@@ -50,23 +62,23 @@ func (r *recovery) restore(ctx context.Context) (_ snapshot, err error) {
 
 	latest, err := r.latest(ctx)
 	if err != nil || latest.captured.IsZero() {
-		return snapshot{}, err
+		return time.Time{}, err
 	}
 
 	key := r.prefix + latest.name()
 
 	if err := r.fetch(ctx, key, latest.checksum, file); err != nil {
-		return snapshot{}, errors.Prefix(key, err)
+		return time.Time{}, errors.Prefix(key, err)
 	}
 
 	if err := r.validate(ctx, file.stagedPath()); err != nil {
-		return snapshot{}, errors.Prefix(key, err)
+		return time.Time{}, errors.Prefix(key, err)
 	}
 
-	return latest, file.install(ctx)
+	return latest.captured, file.install(ctx)
 }
 
-func (r *recovery) validate(ctx context.Context, path string) (err error) {
+func (r *Restore) validate(ctx context.Context, path string) (err error) {
 	db, err := duckdb.OpenReadOnly(r.cfg, path)
 	if err != nil {
 		return err
@@ -78,7 +90,7 @@ func (r *recovery) validate(ctx context.Context, path string) (err error) {
 	return r.migrator.ValidateSnapshot(ctx, db)
 }
 
-func (r *recovery) fetch(ctx context.Context, key, checksum string, file *databaseFile) (err error) {
+func (r *Restore) fetch(ctx context.Context, key, checksum string, file *databaseFile) (err error) {
 	version, err := markedVersion(ctx, r.store, key, checksum)
 	if err != nil {
 		return err
@@ -100,7 +112,7 @@ func (r *recovery) fetch(ctx context.Context, key, checksum string, file *databa
 	return dst.Sync()
 }
 
-func (r *recovery) latest(ctx context.Context) (snapshot, error) {
+func (r *Restore) latest(ctx context.Context) (snapshot, error) {
 	files, markers, err := listSnapshots(ctx, r.store, r.prefix)
 	if err != nil {
 		return snapshot{}, err

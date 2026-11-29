@@ -17,7 +17,6 @@ import (
 const (
 	captureLayout = "20060102T150405.000000000Z"
 	fileSuffix    = ".duckdb"
-	markerSuffix  = ".sha256"
 	workingDir    = ".working"
 	directoryMode = 0o700
 )
@@ -238,6 +237,18 @@ func snapshotChecksum(ctx context.Context, file io.Reader) (string, int64, error
 	}
 
 	return hex.EncodeToString(hash.Sum(nil)), size, nil
+}
+
+type contextReader struct {
+	ctx    context.Context
+	reader io.Reader
+}
+
+func (r contextReader) Read(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.reader.Read(p)
 }
 
 func syncDirectory(root *os.Root) error {

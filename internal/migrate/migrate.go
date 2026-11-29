@@ -11,13 +11,18 @@ import (
 	"github.com/alexfalkowski/go-service/v3/io"
 	"github.com/pressly/goose/v3"
 	"github.com/pressly/goose/v3/database"
-	"github.com/pressly/goose/v3/database/dialect"
 )
 
 //go:embed migrations/*.sql
 var migrations embed.FS
 
-func newMigrator(querier dialect.Querier) (*Migrator, error) {
+// NewMigrator loads the embedded migration files, history queries and snapshot check.
+func NewMigrator() (*Migrator, error) {
+	querier, err := loadHistoryQueries()
+	if err != nil {
+		return nil, err
+	}
+
 	store, err := database.NewStoreFromQuerier(goose.DefaultTablename, querier)
 	if err != nil {
 		return nil, err

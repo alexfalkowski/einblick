@@ -85,17 +85,17 @@ python3 tools/check_handoff.py
 
 ## 🦆 Storage
 
-`internal/duckdb` owns the shared SQL pool. Its startup hook opens the pool
-after restore and its shutdown hook closes it.
-`internal/logs/storage` keeps the `Repository` interface and its
-`newRepository` constructor in `storage.go`. The database implementation and
-transactional `Add` operation live in `repository.go`. Add SQL files under
-`queries/` and refer to them by their package-relative paths. The directory
-embed includes subdirectories. The storage module uses
-[`internal/database/query`](../internal/database/query) to load the SQL text once
-during construction.
-The Logs module applies the repository logging decorator in
-[`internal/logs/telemetry`](../internal/logs/telemetry).
+For direct Go composition, create the live handle with `duckdb.NewDB`, then
+call `Start` after any startup restore. Create the migrator with
+`migrate.NewMigrator` and run `Migrate` on the open pool before using the log
+repository. Call `db.Stop` after database users have stopped to close the pool
+and unregister its metrics.
+
+`storage.NewRepository` loads its embedded SQL once. Add SQL files under
+`internal/logs/storage/queries/` and refer to them by their package-relative
+paths. Use `telemetry.NewLoggingRepository` to apply diagnostics. Share one
+repository across ingestion, queries, and expiration so all queries use the
+same admission slot.
 
 ```mermaid
 flowchart TD
@@ -128,7 +128,12 @@ values or lower-precision timestamp types can lose data.
 The [backup package](../internal/backup) owns snapshot staging, scheduling,
 publication and startup restore. The [server module](../internal/cmd/module.go)
 registers restore before the live DuckDB connector opens. Migrations finish
-before the publication worker and listeners start. The
+before the publication worker and listeners start. For direct composition,
+use `backup.NewStores` once and share the result between `backup.NewRestore`
+and `backup.NewWorker`. When backups are enabled, call `Restore.Run` before
+opening the live database. Start the worker after migrations and stop it before
+closing DuckDB.
+With backups disabled, the worker still runs local expiration. The
 [DuckDB copy operation](../internal/duckdb/copy.go) creates a consistent database
 file. The [R2 adapter](../internal/r2) owns conditional S3 writes, object discovery
 and streamed verification.
@@ -193,8 +198,9 @@ Application migrations live in `internal/migrate/migrations/`. Goose discovers
 the numbered SQL files through `embed.FS` and applies pending migrations before
 the listeners start. Its DuckDB history queries live in
 [`internal/migrate/queries/`](../internal/migrate/queries).
-[`dialect.go`](../internal/migrate/dialect.go) embeds that directory and checks
-that all six required queries are present when it constructs the querier at startup.
+[`dialect.go`](../internal/migrate/dialect.go) embeds that directory.
+`migrate.NewMigrator` checks that all six required queries are present during
+construction.
 
 During the V1 experiment, refine the bootstrap schema directly and extend
 `test/features/migrate`. After release, preserve applied migrations and add a
