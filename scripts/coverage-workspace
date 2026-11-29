@@ -9,9 +9,10 @@ readonly workspace_directory="/tmp/einblick-reports"
 case "${1:-}" in
   stage)
     case "${2:-}" in
-      storage | backup | queries | site | service) ;;
+      storage | backup | backup-publication | backup-staging | backup-verification | queries | site | service) ;;
       *)
-        printf '%s\n' 'partition must be storage, backup, queries, site, or service' >&2
+        printf '%s %s\n' 'partition must be storage, backup, backup-publication, backup-staging,' \
+          'backup-verification, queries, site, or service' >&2
         exit 1
         ;;
     esac

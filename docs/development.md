@@ -46,8 +46,19 @@ test relay on `4567`. Set `EINBLICK_FLOCI_PORT` if the emulator listens on a
 different port. The tests create and remove a disposable bucket. The
 [backup executor](../.circleci/config.yml) pins the CI image.
 
+CircleCI runs the backup scenarios in three parallel Floci jobs. Use their
+Make targets to run one group locally.
+
+| Make target | Scenarios |
+| --- | --- |
+| `make features-backup-publication` | Snapshot publication, scheduling, and availability |
+| `make features-backup-staging` | Staging and staged retries (`@backup_staging`) |
+| `make features-backup-verification` | Verification failures and object changes (`@backup_verification`) |
+
 Put new scenarios in at most one of `@storage`, `@backup`, `@queries`, and
-`@site`. The service group covers the remaining scenarios.
+`@site`. Give backup scenarios at most one of `@backup_staging` and
+`@backup_verification`. The publication group covers the other backup
+scenarios. The service group covers scenarios outside the four main tags.
 `make features` runs every scenario.
 Use `make features tags=@printing` or `make features feature=features/migrate`
 to narrow a local run. Run groups one at a time locally because they share ports
@@ -121,14 +132,17 @@ query operation and its `NewServer`/`Register` transport adapters. HTTP uses
 `POST /einblick.v1.Service/ListLogs`; select `application/pbjson` for canonical
 protobuf JSON with RFC 3339 Timestamp values. See [query usage](queries.md).
 
-After changing the contract, regenerate Go and Ruby clients with:
+After changing the contract, regenerate the Go and Ruby clients and run the
+protobuf checks.
 
 ```sh
 make proto-format
 make proto-generate
 make proto-lint
+make proto-breaking
 ```
 
+`make proto-breaking` checks compatibility against `master`, as CI does.
 Buf downloads the dependencies pinned in [api/buf.lock](../api/buf.lock) and
 uses the remote plugins in [api/buf.gen.yaml](../api/buf.gen.yaml). Update the
 OTLP schema dependency together with the Go and Ruby OTLP messages. Generated

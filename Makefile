@@ -7,7 +7,8 @@ include bin/build/make/git.mak
 include bin/build/make/claude.mak
 include bin/build/make/codex.mak
 
-.PHONY: features-storage features-backup features-queries features-site features-service \
+.PHONY: features-storage features-backup features-backup-publication features-backup-staging \
+	features-backup-verification features-queries features-site features-service \
 	coverage-workspace-stage coverage-workspace-restore
 
 override export partition := $(value partition)
@@ -19,6 +20,18 @@ features-storage:
 # Run DuckDB snapshot features with Floci.
 features-backup:
 	@$(MAKE) features tags="@backup"
+
+# Run snapshot publication, scheduling, and backup availability features with Floci.
+features-backup-publication:
+	@$(MAKE) features tags="@backup and not (@backup_staging or @backup_verification)"
+
+# Run snapshot staging and staged retry features with Floci.
+features-backup-staging:
+	@$(MAKE) features tags="@backup and @backup_staging"
+
+# Run snapshot verification and object-change features with Floci.
+features-backup-verification:
+	@$(MAKE) features tags="@backup and @backup_verification"
 
 # Run recent log query features.
 features-queries:
