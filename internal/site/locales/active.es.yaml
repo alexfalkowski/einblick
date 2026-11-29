@@ -7,11 +7,6 @@ logs.time_range: Intervalo
 logs.current_range: Intervalo actual
 logs.auto_refresh: Actualización automática
 logs.refresh_off: Desactivada
-time_range.15_minutes: 15 min
-time_range.one_hour: 1 hora
-time_range.24_hours: 24 horas
-time_range.three_days: 3 días
-time_range.seven_days: 7 días
 time_range.recent: Reciente
 time_range.custom: Personalizado
 time_range.from: Desde (UTC)
@@ -102,6 +97,7 @@ logs.one_match: '1 coincidencia'
 logs.activity_search: Buscar
 logs.activity_tick_format: 02/01 15:04
 logs.activity_interval: 'Intervalos de {{.Size}} {{.Unit}}'
+logs.activity_interval_detail: Cada barra cuenta coincidencias. Arrastra para buscar en un intervalo.
 logs.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} registros'
 logs.activity_seconds: s
 logs.activity_minutes: min

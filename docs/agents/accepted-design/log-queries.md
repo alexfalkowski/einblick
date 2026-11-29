@@ -16,6 +16,7 @@ For rolling selections, the address bar keeps the duration so reloads start
 a fresh search up to now, including after paging. Pagination and investigation
 actions can use the exact
 applied bounds. Apply the shared controls on every time-filtered view.
+Use compact labels for duration presets, including `3d` and `7d` for days.
 [Time controls](../../requirements.md#time-controls) ·
 [Log queries](../../queries.md#-investigate-logs-in-the-browser)
 
@@ -49,10 +50,12 @@ Show the exact count on the right of the chart heading. Stack it below the
 heading when space is tight. Show **Partial range** beside the chart heading
 when local retention trims the displayed results.
 Show the bucket size beside the chart title and reuse the Custom time-zone label
-on the last time label. Show the full range end timestamp on hover or keyboard
-focus and defer timed updates while the chart has focus. Keep the localized
-**Through** format in activity responses for already-open tabs running the
-previous browser assets.
+on the last time label. Use the same custom tooltip style throughout Logs.
+Use the bucket-size tooltip to explain what each bar counts and how to drag
+across the chart to search a range. Show the full range end timestamp on hover
+or keyboard focus and defer timed updates while the chart has focus. Keep the
+localized **Through** format in activity responses for already-open tabs
+running the previous browser assets.
 Use the same time-zone label with the timestamp-specific UTC offset in chart
 and table tooltips and in **Timing and IDs**. Show the zone once for ranges
 whose endpoints have the same offset. Show bucket details on hover and the

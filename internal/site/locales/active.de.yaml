@@ -7,11 +7,6 @@ logs.time_range: Zeitraum
 logs.current_range: Aktueller Zeitraum
 logs.auto_refresh: Automatisch aktualisieren
 logs.refresh_off: Aus
-time_range.15_minutes: 15 Min.
-time_range.one_hour: 1 Stunde
-time_range.24_hours: 24 Stunden
-time_range.three_days: 3 Tage
-time_range.seven_days: 7 Tage
 time_range.recent: Letzte Einträge
 time_range.custom: Benutzerdefiniert
 time_range.from: Von (UTC)
@@ -102,6 +97,7 @@ logs.one_match: '1 Treffer'
 logs.activity_search: Suchen
 logs.activity_tick_format: 02.01. 15:04
 logs.activity_interval: '{{.Size}} {{.Unit}} pro Balken'
+logs.activity_interval_detail: Jeder Balken zählt Treffer. Ziehe, um im gewählten Zeitraum zu suchen.
 logs.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} Protokolle'
 logs.activity_seconds: s
 logs.activity_minutes: min

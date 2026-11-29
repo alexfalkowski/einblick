@@ -252,7 +252,7 @@ end
 Then('the new log should appear in the last 15 minutes') do
   expect(@search_before_arrival).to show_log_messages
   expect(@response).to show_log_messages(Einblick::Site::ARRIVING_MESSAGE)
-  expect(@response).to preserve_recent_window('15 min', 900, @search_time, @arrival_filters, 'full')
+  expect(@response).to preserve_recent_window('15m', 900, @search_time, @arrival_filters, 'full')
 end
 
 Then('clearing the filter should keep the exact time bounds') do
@@ -261,7 +261,7 @@ end
 
 Then('the next search should show the new log in a refreshed one-hour window') do
   expect(@response).to show_log_messages(Einblick::Site::ARRIVING_MESSAGE)
-  expect(@response).to preserve_recent_window('1 hour', 3600, @search_time, @cleared_filters, 'full')
+  expect(@response).to preserve_recent_window('1h', 3600, @search_time, @cleared_filters, 'full')
 end
 
 Then('the saved time range should be applied') do
@@ -329,13 +329,13 @@ end
 
 Then('the full pages should show {string} followed by {string} in the same filtered search') do |first_message, next_message|
   filters = @query.except('start_time', 'end_time')
-  expect(@native_pages.first).to preserve_recent_window('15 min', 900, @preset_started..@preset_finished, filters, 'full')
+  expect(@native_pages.first).to preserve_recent_window('15m', 900, @preset_started..@preset_finished, filters, 'full')
   expect(@native_pages).to continue_full_page_log_search(first_message, next_message)
 end
 
 Then('reloading should show the new matching log in a refreshed 15-minute window') do
   expect(@response).to show_log_messages(Einblick::Site::PAGED_ARRIVAL_MESSAGE)
-  expect(@response).to preserve_recent_window('15 min', 900, @search_time, @query.except('start_time', 'end_time'), 'full')
+  expect(@response).to preserve_recent_window('15m', 900, @search_time, @query.except('start_time', 'end_time'), 'full')
 end
 
 Then('I should see the matching trace with the same time range and filters') do

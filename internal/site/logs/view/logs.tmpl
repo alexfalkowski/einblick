@@ -36,7 +36,7 @@
           <div class="time-presets" role="group" aria-labelledby="time-range-label">
             {{range .Model.Filters.Windows}}
               <button name="window" value="{{.Value}}" type="submit" formnovalidate
-                      aria-pressed="{{eq .Value $.Model.Filters.SelectedWindow}}">{{$.Localizer.Text .Label}}</button>
+                      aria-pressed="{{eq .Value $.Model.Filters.SelectedWindow}}">{{if .LabelKey}}{{$.Localizer.Text .LabelKey}}{{else}}{{.Value}}{{end}}</button>
             {{end}}
             <div class="custom-range-control">
               <button id="custom-range" type="button" aria-controls="custom-dates"
@@ -110,7 +110,7 @@
         <header class="activity-header">
           <div class="activity-title">
             <h2 id="activity-heading" tabindex="-1">{{.Localizer.Text "logs.activity"}}</h2>
-            <span id="activity-interval" class="activity-interval"></span>
+            <span id="activity-interval" class="activity-interval" tabindex="0"></span>
             <span id="activity-range"></span>
           </div>
           <p class="activity-snapshot" role="status">
@@ -161,7 +161,7 @@
       </template>
     {{end}}
     {{if .Model.RetentionStart.After .Model.Filters.StartTime}}
-      <span class="activity-partial-range" title="{{.Localizer.Text "logs.partial_range_detail"}}">{{.Localizer.Text "logs.partial_range"}}</span>
+      <span class="activity-partial-range" tabindex="0" aria-description="{{.Localizer.Text "logs.partial_range_detail"}}">{{.Localizer.Text "logs.partial_range"}}</span>
     {{end}}
     {{if .Model.Rows}}
       <div class="table-card" tabindex="0" role="region" aria-label="{{.Localizer.Text "logs.results"}}">
@@ -367,7 +367,7 @@
 
 {{define "log-fields" -}}
   {{range .Fields -}}
-    <dt{{if and .Label .Name}} title="{{.Name}}"{{end}}>{{if .Label}}{{$.Localizer.Text .Label}}{{else}}<code>{{.Name}}</code>{{end}}</dt>
+    <dt{{if and .Label .Name}} tabindex="0" aria-description="{{.Name}}"{{end}}>{{if .Label}}{{$.Localizer.Text .Label}}{{else}}<code>{{.Name}}</code>{{end}}</dt>
     <dd>{{template "log-value" (dict "Value" .Value "Localizer" $.Localizer)}}</dd>
   {{- end}}
 {{- end}}
@@ -416,6 +416,7 @@
     {{/* Keep the Through format for tabs still running the previous browser assets. */}}
     <div class="activity-summary" lang="{{.Localizer.Tag}}" data-total-label="{{$totalLabel}}"
          data-interval-label="{{.Localizer.Message "logs.activity_interval" (dict "Size" .Activity.IntervalSize "Unit" (.Localizer.Text .Activity.IntervalUnit))}}"
+         data-interval-detail="{{.Localizer.Text "logs.activity_interval_detail"}}"
          data-through-format="{{.Localizer.Message "logs.activity_through" (dict "End" "{end}")}}"
          data-bucket-format="{{.Localizer.Message "logs.activity_bucket" (dict "Start" "{start}" "End" "{end}" "Count" "{count}")}}"
          data-tooltip-precision="{{$precision.Milliseconds}}">

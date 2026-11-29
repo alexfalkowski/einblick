@@ -7,11 +7,6 @@ logs.time_range: Time range
 logs.current_range: Current range
 logs.auto_refresh: Auto-refresh
 logs.refresh_off: 'Off'
-time_range.15_minutes: 15 min
-time_range.one_hour: 1 hour
-time_range.24_hours: 24 hours
-time_range.three_days: 3 days
-time_range.seven_days: 7 days
 time_range.recent: Recent
 time_range.custom: Custom
 time_range.from: From (UTC)
@@ -102,6 +97,7 @@ logs.one_match: '1 match'
 logs.activity_search: Search
 logs.activity_tick_format: 02 Jan 15:04
 logs.activity_interval: '{{.Size}}{{.Unit}} buckets'
+logs.activity_interval_detail: Each bar counts matches. Drag to search a range.
 logs.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} logs'
 logs.activity_seconds: s
 logs.activity_minutes: min

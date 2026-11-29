@@ -10,8 +10,8 @@ function setupLogSearch(form) {
   let results = document.querySelector("#results");
   let details = setupLogDetails(results);
   let queryURL = results.dataset.queryUrl;
-  const activity = setupLogActivity(document.querySelector("#log-activity"), () => results.dataset.activityUrl, openActivityRange);
-  const activityContent = document.querySelector("#activity-content");
+  const activityPanel = document.querySelector("#log-activity");
+  const activity = setupLogActivity(activityPanel, () => results.dataset.activityUrl, openActivityRange);
   const activityRange = document.querySelector("#activity-range");
   let activeRequest;
   let latestSearch;
@@ -28,7 +28,7 @@ function setupLogSearch(form) {
   // Pause timed swaps while someone is interacting with the chart, results, or picker.
   function refreshPaused() {
     const focused = document.activeElement;
-    return details?.open || results.contains(focused) || activityContent.contains(focused) || timeFilters.isCustomOpen();
+    return details?.open || results.contains(focused) || activityPanel.contains(focused) || timeFilters.isCustomOpen();
   }
 
   function openActivityRange(activityURL, startTime, endTime) {
@@ -284,5 +284,6 @@ function setupLogSearch(form) {
 
 const form = document.querySelector("#log-filters");
 if (form) {
+  setupLogTooltips();
   setupLogSearch(form);
 }
