@@ -18,12 +18,14 @@ Feature: Daily database backups
     When the operator resets the database and backup prefix after an interrupted upload
     Then the new backup prefix contains a verified copy of the empty database
 
+  @backup_staging
   Scenario: A damaged staged backup is replaced after restart
     Given the service has acknowledged a log export for backup
     When a staged snapshot is damaged after a failed upload and the service restarts
     Then the verified backup has a new identity
     And the verified backup contains the acknowledged logs
 
+  @backup_verification
   Scenario: Repeated verification download errors leave the snapshot eligible for retry
     Given the service has acknowledged a log export for backup
     When the verification download is damaged and the service retries after restart
@@ -31,6 +33,7 @@ Feature: Daily database backups
     And a staged copy was kept for the retry
     And the verified backup contains the acknowledged logs
 
+  @backup_verification
   Scenario: A damaged marker download leaves the staged snapshot eligible for retry
     Given the service has acknowledged a log export for backup
     When a marker download is damaged during staged retry and the service restarts again
@@ -51,22 +54,26 @@ Feature: Daily database backups
     And the object uploaded before the interruption had no verification marker
     And the verified backup contains the acknowledged logs
 
+  @backup_staging
   Scenario: Startup rejects a staging directory accessible to other users
     Given the service has acknowledged a log export for backup
     When the service starts with a staging directory accessible to other users
     Then backup startup fails with a private staging requirement
 
+  @backup_staging
   Scenario: Replacing staging requires a service restart
     Given the service has acknowledged a log export for backup
     When the staging directory is replaced before capture
     Then the replacement staging directory and backup prefix stay empty
 
+  @backup_staging
   Scenario: An abandoned working copy does not prevent capture
     Given the service has acknowledged a log export for backup
     When the service encounters an abandoned capture while running
     Then the verified backup contains the acknowledged logs
     And the backup workspace is clear
 
+  @backup_staging
   Scenario: An intact upload can be verified when its staged copy is damaged
     Given the service has acknowledged a log export for backup
     When the service resumes a committed upload with damaged staging and discovery is unavailable
@@ -85,6 +92,7 @@ Feature: Daily database backups
     When a future-dated pair is present in the R2 prefix
     Then the verified backup contains the acknowledged logs
 
+  @backup_staging
   Scenario: Graceful shutdown aborts an active multipart upload and restart retries it
     Given the service has acknowledged logs in a database large enough for multipart backup
     When the service stops while uploading a part and then restarts
@@ -92,6 +100,7 @@ Feature: Daily database backups
     And a staged copy was kept for the retry
     And the verified backup contains the acknowledged logs
 
+  @backup_staging
   Scenario: A newer committed upload can be recovered after staging is lost
     Given the service has acknowledged a log export for backup
     When the staged database is lost and an older backup marker is unreadable on restart
@@ -104,6 +113,7 @@ Feature: Daily database backups
     Then the corrupt upload remains unmarked at its original key
     And the verified backup contains the acknowledged logs
 
+  @backup_verification
   Scenario: An older intact upload is recoverable when the newest cannot be read
     Given the service has acknowledged a log export for backup
     When staging is lost and the newest committed upload is unreadable on restart
@@ -122,6 +132,7 @@ Feature: Daily database backups
       | retained |
       | lost     |
 
+  @backup_verification
   Scenario Outline: A database object expires during verification
     Given the service has acknowledged a log export for backup
     When staging is lost and the committed upload expires while verifying the "<object>"
@@ -134,6 +145,7 @@ Feature: Daily database backups
       | existing marker |
       | new marker      |
 
+  @backup_verification
   Scenario Outline: A database replaced during verification does not defer a new backup
     Given the service has acknowledged a log export for backup
     When staging is lost and the committed upload is replaced while verifying the "<object>"
@@ -146,6 +158,7 @@ Feature: Daily database backups
       | existing marker |
       | new marker      |
 
+  @backup_staging
   Scenario: A committed upload can be verified while staging is unavailable
     Given the service has acknowledged a log export for backup
     When the next backup check finds a committed upload with staging unavailable
@@ -154,6 +167,7 @@ Feature: Daily database backups
     And the replacement staging directory stays empty
     And the backup failure reports the age of the verified copy
 
+  @backup_staging
   Scenario: A staging cleanup failure leaves a newer upload recoverable
     Given the service has acknowledged a log export for backup
     When the worker cannot clean up an older staged backup during retry
@@ -162,6 +176,7 @@ Feature: Daily database backups
     And the replacement staging directory stays empty
     And the backup failure reports the age of the verified copy
 
+  @backup_verification
   Scenario: A newer upload is recoverable when an older staged retry trips its circuit breaker
     Given the service has acknowledged a log export for backup
     When an older staged backup's marker is unreadable on restart with the circuit breaker enabled
@@ -170,6 +185,7 @@ Feature: Daily database backups
     And a staged copy was kept for the retry
     And the retry failure reports the newer verified capture
 
+  @backup_staging
   Scenario: A committed upload is recoverable after a transient staged retry failure
     Given the service has acknowledged a log export for backup
     When the first read of the staged backup upload fails after restart
@@ -178,6 +194,7 @@ Feature: Daily database backups
     And a staged copy was kept for the retry
     And the backup failure reports the age of the verified copy
 
+  @backup_staging
   Scenario: An abandoned capture that cannot be removed leaves remote backups recoverable
     Given the service has acknowledged a log export for backup
     When the service restarts and cannot remove an abandoned capture
@@ -185,12 +202,14 @@ Feature: Daily database backups
     And retry verified the original uploaded object
     And the backup failure reports the age of the verified copy
 
+  @backup_staging
   Scenario: A replaced staged backup stays rejected across restarts
     Given the service has acknowledged a log export for backup
     When a retained backup is replaced during marker verification and the next good copy expires
     Then both restarts publish fresh verified copies of the acknowledged logs
     And the replacement object stays at the original key
 
+  @backup_verification
   Scenario: An unmarked replacement stays ineligible after staging has been cleared
     Given the service has acknowledged a log export for backup
     When an interrupted upload is replaced with an earlier database before restart
