@@ -1,9 +1,9 @@
 package telemetry
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
-	"github.com/alexfalkowski/go-service/v3/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
@@ -25,7 +25,7 @@ func (r *LoggingRestore) Run(ctx context.Context) error {
 		return errors.Prefix("DuckDB restore failed", err)
 	}
 	if !captured.IsZero() {
-		r.logger.Log(ctx, logger.NewText("DuckDB snapshot restored"),
+		r.logger.Report(ctx, logger.NewText("DuckDB snapshot restored"),
 			logger.String("component", "backup"),
 			logger.String("captured_at", captured.Format(time.RFC3339Nano)),
 		)
@@ -50,7 +50,7 @@ func (p *PublicationLogger) Log(ctx context.Context, latest time.Time, discovery
 		p.lastVerified = latest
 	}
 	if expirationErr != nil && ctx.Err() == nil {
-		p.logger.Log(ctx, logger.NewMessage("log expiration skipped", expirationErr), logger.String("component", "backup"))
+		p.logger.Report(ctx, logger.NewMessage("log expiration skipped", expirationErr), logger.String("component", "backup"))
 	}
 	if err != nil {
 		if ctx.Err() == nil {
@@ -61,12 +61,12 @@ func (p *PublicationLogger) Log(ctx context.Context, latest time.Time, discovery
 					logger.String("last_verified_age", time.Since(p.lastVerified).String()),
 				)
 			}
-			p.logger.Log(ctx, logger.NewMessage("DuckDB backup failed", err), attrs...)
+			p.logger.Report(ctx, logger.NewMessage("DuckDB backup failed", err), attrs...)
 		}
 		return
 	}
 
-	p.logger.Log(ctx, logger.NewText("DuckDB backup verified"),
+	p.logger.Report(ctx, logger.NewText("DuckDB backup verified"),
 		logger.String("component", "backup"),
 		logger.String("captured_at", latest.Format(time.RFC3339Nano)),
 		logger.String("age", time.Since(latest).String()),

@@ -50,13 +50,13 @@ module Einblick
       # Exports serialized protobuf bytes with a three-second deadline. Raw bytes
       # also let the feature harness exercise malformed requests.
       # Raises GRPC::BadStatus for a non-successful response.
-      def export(signal, payload, compression: 'none')
+      def export(signal, payload, compression: 'none', metadata: {})
         serialize = ->(request) { request }
         deserialize = response_type(signal).method(:decode)
 
         grpc(compression).request_response(
           SERVICES.fetch(signal).fetch(:path), payload, serialize, deserialize,
-          deadline: Time.now + 3
+          deadline: Time.now + 3, metadata: metadata
         )
       end
     end

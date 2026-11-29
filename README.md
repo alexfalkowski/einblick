@@ -8,7 +8,7 @@
 
 Einblick is an OpenTelemetry service for applications built on go-service.
 It receives logs, metrics and traces over gRPC. Logs commit to local DuckDB
-before acknowledgement. Metrics and traces are printed and discarded.
+before acknowledgement. Metrics and traces receive receipt-only responses.
 
 ## 🚀 Quickstart
 
@@ -40,9 +40,9 @@ disposable; use a persistent mount to retain accepted logs.
 ```mermaid
 flowchart LR
     accTitle: Telemetry in Einblick today
-    accDescr: Einblick acknowledges log exports after a DuckDB commit. The browser and API query local DuckDB. With backups enabled, Einblick publishes verified snapshots to R2 and restores a missing database at startup. Metrics and traces print to the service logger.
+    accDescr: Einblick acknowledges log exports after a DuckDB commit. The browser and API query local DuckDB. With backups enabled, Einblick publishes verified snapshots to R2 and restores a missing database at startup. Metrics and traces receive receipt-only responses.
     OTLP["OTLP/gRPC exports"] -->|Logs commit before acknowledgement| DB[(DuckDB)]
-    OTLP -->|Metrics and traces are printed| Logger[Service logger]
+    OTLP -->|Metrics and traces| Receipt[Receipt only]
     DB -->|Optional daily backups| R2[(Cloudflare R2)]
     R2 -->|Restore missing database at startup| DB
     Queries[Logs page and ListLogs API] -->|Query logs| DB

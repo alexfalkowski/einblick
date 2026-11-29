@@ -11,6 +11,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics"
 	"github.com/alexfalkowski/einblick/v2/internal/migrate"
 	"github.com/alexfalkowski/einblick/v2/internal/site"
+	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/einblick/v2/internal/traces"
 	"github.com/alexfalkowski/go-service/v3/module"
 	"github.com/alexfalkowski/go-signal/v2"
@@ -21,6 +22,7 @@ var Module = signal.Module(
 	// Restore runs before the live DuckDB connector opens. Migrations finish
 	// before publication and listeners start. Shutdown reverses that order.
 	config.Module,
+	logger.Module,
 	signal.Register(backup.RegisterRestore),
 	duckdb.Module,
 	migrate.Module,

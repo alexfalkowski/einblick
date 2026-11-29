@@ -62,7 +62,7 @@ Put new scenarios in at most one of `@storage`, `@backup`, `@queries`, and
 other backup scenarios. The service group covers scenarios outside the four
 main tags.
 `make features` runs every scenario.
-Use `make features tags=@printing` or `make features feature=features/migrate`
+Use `make features tags=@receipt` or `make features feature=features/migrate`
 to narrow a local run. Run groups one at a time locally because they share ports
 and the test database. Run `make coverage` to merge the profiles in `test/reports/`
 and write `coverage.html` in that directory.
@@ -83,6 +83,19 @@ After documentation edits, run:
 python3 tools/check_handoff.py
 ```
 
+## 🪵 Logging
+
+Use `Diagnose` for ingestion and query diagnostics. It writes to stdout only,
+so request IDs remain available in pod logs, request metadata stays out of
+retained telemetry, and an export cannot generate another export through its
+own diagnostic.
+
+Use `Report` for service outcomes that operators should be able to find in
+their log destination, such as backup verification, restore and expiration.
+It writes to stdout and sends a best-effort copy when OTLP logging is configured.
+Include fields suitable for retention.
+[Self-telemetry configuration](configuration.md#-self-telemetry)
+
 ## 🦆 Storage
 
 For direct Go composition, create the live handle with `duckdb.NewDB`, then
@@ -93,9 +106,9 @@ and unregister its metrics.
 
 `storage.NewRepository` loads its embedded SQL once. Add SQL files under
 `internal/logs/storage/queries/` and refer to them by their package-relative
-paths. Use `telemetry.NewLoggingRepository` to apply diagnostics. Share one
-repository across ingestion, queries, and expiration so all queries use the
-same admission slot.
+paths. Use `telemetry.NewLoggingRepository` with the application logger to
+decorate ingestion, queries and expiration. See [logging](#-logging) for the
+delivery rules.
 
 ```mermaid
 flowchart TD

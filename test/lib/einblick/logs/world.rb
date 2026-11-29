@@ -62,13 +62,19 @@ module Einblick
       # The fixture rejects the last record of the second resource, after the
       # first resource and earlier records have already been inserted.
       def export_with_log_write_conflict
+        with_log_write_conflict do
+          @response = export_telemetry('logs', @payload)
+          inspect_log_storage
+        end
+      end
+
+      def with_log_write_conflict
         with_log_database do |connection|
           @storage_snapshot_before = schema_data(connection)
           connection.query(File.read('fixtures/log_write_conflict.sql'))
         end
         begin
-          @response = export_telemetry('logs', @payload)
-          inspect_log_storage
+          yield
         ensure
           with_log_database { |connection| connection.query('DROP INDEX log_write_conflict') }
         end

@@ -1,4 +1,3 @@
-// Package telemetry instruments log ingestion and searches.
 package telemetry
 
 import "github.com/alexfalkowski/go-signal/v2"

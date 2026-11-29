@@ -2,7 +2,7 @@ package backup
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/backup/telemetry"
-	"github.com/alexfalkowski/go-service/v3/telemetry/logger"
+	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 

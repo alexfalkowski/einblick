@@ -21,7 +21,7 @@ port `12000`.
 ```mermaid
 sequenceDiagram
     accTitle: Successful OTLP exports
-    accDescr: Nonempty log exports acknowledge the local commit. Empty log exports skip the write. Metrics and traces acknowledge receipt after logging the request. Snapshot publication runs independently.
+    accDescr: Nonempty log exports acknowledge the local commit. Empty log exports skip the write. Metrics and traces acknowledge receipt and discard their records. Snapshot publication runs independently.
     participant C as OTLP client
     participant E as Einblick
     participant D as DuckDB
@@ -33,19 +33,18 @@ sequenceDiagram
     else Empty log export
         E-->>C: Success without a write
     else Metrics or traces
-        E->>E: Log request as Protobuf JSON
         E-->>C: Receipt only
     end
 ```
 
 Use [recent-log queries](queries.md) to read acknowledged logs. Look for
 `component=logs` diagnostics for committed-record counts and write failures.
-These diagnostics omit the incoming log payload. The request writes directly to
-local storage and succeeds independently of background snapshot publication.
+Use the gRPC response's request ID to find the corresponding diagnostic. These
+diagnostics omit the incoming log payload. The request writes directly to local
+storage and succeeds independently of background snapshot publication.
 
-Metric and trace records are discarded after printing. Each request appears as one
-logger message with its complete Protobuf JSON, including resource and scope
-context. The `signal` field is `metrics` or `traces`. Empty requests print `{}`.
+Metric and trace exports acknowledge receipt and discard their payloads without
+printing them. Payload persistence is planned for each signal.
 
 ## 📝 Log support and delivery
 
@@ -73,9 +72,8 @@ therefore lead to duplicates when the client retries. Success promises recovery
 on the intact local data path, without protecting against volume loss. See
 [recovery and compatibility](operations.md#-log-storage-and-recovery).
 
-Keep the receiver's own OTLP log exporter disabled to avoid recursive log export.
-Keep its metric and trace exporters pointed away from its own listener too.
-Use `info` or `debug` logging to see receipts.
+Use `info` or `debug` logging to see log receipts on stdout. You can also
+[send Einblick's application logs through OTLP](configuration.md#-self-telemetry).
 
 ## 📨 Responses
 
@@ -99,13 +97,13 @@ preserve existing records. [OTLP retry guidance](https://opentelemetry.io/docs/s
 From the repository root, run:
 
 ```sh
-make features tags=@printing
+make features tags=@receipt
 make features tags=@storage
 ```
 
-The harness starts and stops the server. `@printing` covers metrics/traces;
-`@storage` covers logs, including typed values, exact times, retries and restarts.
-Inspect `test/reports/server.log` for metric/trace payloads and log diagnostics.
+The harness starts and stops the server. Use `@receipt` for metrics and traces.
+Use `@storage` for logs, including typed values, exact times, retries and restarts.
+Inspect `test/reports/server.log` for log diagnostics.
 To select one signal, use its feature directory,
 for example `make features feature=features/metrics/transport/grpc`.
 See [development](development.md) for fixture details and the test harness.

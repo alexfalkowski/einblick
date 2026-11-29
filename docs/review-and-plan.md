@@ -8,24 +8,24 @@ evidence. [AGENTS.md](../AGENTS.md) owns the implementation workflow.
 
 Say `Continue docs/review-and-plan.md`. Each continuation handles one step.
 
-**Current step:** E-16 — Persist OTLP traces in DuckDB.
+**Current step:** E-17 — Persist OTLP traces in DuckDB.
 
 **Status:** ready.
 
-**Next action:** After owner review of E-15, verify the trace fixtures and
+**Next action:** After owner review of E-16, verify the trace fixtures and
 record the agreed event-time, supported-content and duplicate policies before
-replacing trace printing with bounded local persistence.
+adding local trace persistence.
 
 ### Resume context
 
 - Use the existing MVC service, embedded locales, shared layouts and theme for
-  E-17/E-20/E-21. Keep the
+  E-18/E-21/E-22. Keep the
   [initial design reference](requirements.md#87-service-catalog-and-standard-ux)
   and test direct fixed-range links, relative reloads, in-place paging and
   localized partial-page timeout feedback.
 - Keep [response byte budgeting and admission through response completion](agents/accepted-design/log-queries.md#response-work-after-repository-admission)
   deferred.
-- Use the log-only baseline when measuring the combined workload in E-19.
+- Use the log-only baseline when measuring the combined workload in E-20.
   A `make build` probe against signed Floci used 240,000 synthetic one-KiB logs
   at 2.88-second event-time spacing, with DuckDB at 256 MiB and one thread.
   At 500 mCPU and 512 MiB, first pages completed in 1.39–2.18 s, negative text
@@ -45,12 +45,12 @@ replacing trace printing with bounded local persistence.
 
 | Unit | Phase / entry | Remaining deliverable | Evidence to close |
 | --- | --- | --- | --- |
-| E-16 | P8; E-15 reviewed and trace fixtures, event time, support and duplicate policies recorded | Replace trace printing with bounded local persistence, preserving events/links and commit-backed responses. | Trace intake AC-001–AC-003 and AC-008, AC-012, AC-017. Verify typed nanosecond content after restart and snapshot restore. |
-| E-17 | P8; E-16 reviewed | Add trace search and lookup through v1 gRPC and HTTP RPC and the multilingual MVC Traces page. | AC-005, trace portions of AC-001/AC-013/AC-015/AC-025/AC-027. Cross-service and UTC-midnight lookup, missing parent, large trace and restored records. |
-| E-18 | P9; E-17 reviewed and metric fixtures, stream identity, event time, support and duplicate policies recorded | Replace metric printing with bounded local persistence and commit-backed responses. | Metric intake AC-001–AC-003 and AC-008, AC-012, AC-017. Verify typed nanosecond content after restart and snapshot restore. |
-| E-19 | P9; E-18 reviewed | Add fixed gauge, rate, and histogram queries over representative go-service metric payloads. Verify the shared retained database and snapshot with all three signals. | AC-006/AC-020/AC-024, all-signal recovery and resource portions of AC-007–AC-013/AC-019. Hand-check resets, gaps, compatible histograms and lookback at the retention boundary. |
-| E-20 | P10; E-19 reviewed | Add catalog validation and protocol-specific Overview panels over verified metric queries. | AC-023/AC-024/AC-027: HTTP-only, gRPC-only, dual and worker entries, uncatalogued telemetry, units, aggregation, bounded charts and no-data states. |
-| E-21 | P10; E-20 reviewed | Complete linked investigation in the multilingual MVC site and the operator docs. | Full AC-013/AC-015/AC-016/AC-022/AC-025/AC-027 and remaining frontend AC-023/AC-024. |
+| E-17 | P8; E-16 reviewed and trace fixtures, event time, support and duplicate policies recorded | Replace trace receipt-only handling with bounded local persistence, preserving events/links and commit-backed responses. | Trace intake AC-001–AC-003 and AC-008, AC-012, AC-017. Verify typed nanosecond content after restart and snapshot restore. |
+| E-18 | P8; E-17 reviewed | Add trace search and lookup through v1 gRPC and HTTP RPC and the multilingual MVC Traces page. | AC-005, trace portions of AC-001/AC-013/AC-015/AC-025/AC-027. Cross-service and UTC-midnight lookup, missing parent, large trace and restored records. |
+| E-19 | P9; E-18 reviewed and metric fixtures, stream identity, event time, support and duplicate policies recorded | Replace metric receipt-only handling with bounded local persistence and commit-backed responses. | Metric intake AC-001–AC-003 and AC-008, AC-012, AC-017. Verify typed nanosecond content after restart and snapshot restore. |
+| E-20 | P9; E-19 reviewed | Add fixed gauge, rate, and histogram queries over representative go-service metric payloads. Verify the shared retained database and snapshot with all three signals. | AC-006/AC-020/AC-024, all-signal recovery and resource portions of AC-007–AC-013/AC-019. Hand-check resets, gaps, compatible histograms and lookback at the retention boundary. |
+| E-21 | P10; E-20 reviewed | Add catalog validation and protocol-specific Overview panels over verified metric queries. | AC-023/AC-024/AC-027: HTTP-only, gRPC-only, dual and worker entries, uncatalogued telemetry, units, aggregation, bounded charts and no-data states. |
+| E-22 | P10; E-21 reviewed | Complete linked investigation in the multilingual MVC site and the operator docs. | Full AC-013/AC-015/AC-016/AC-022/AC-025/AC-027 and remaining frontend AC-023/AC-024. |
 
 ## 2. Shared implementation and validation
 
