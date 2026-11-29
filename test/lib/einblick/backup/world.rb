@@ -18,6 +18,8 @@ module Einblick
         with_floci do
           run_snapshot
           @original_snapshot_keys = @floci.keys
+          directory = staging_directory
+          FileUtils.chmod(0o770, [File.dirname(directory), directory])
           run_snapshot
           inspect_snapshot
         end

@@ -42,9 +42,12 @@ an empty R2 backup prefix. Evaluate recovery from v2-created snapshots.
 ## Backup staging volume
 
 Keep the existing quota-limited `/staging` volume for snapshot publication
-and `/data` for the live DuckDB file, WAL and spill. Restrict workspace writes
-to the service and trusted administrators. Stage a startup restore beside the
-live file so it can be installed atomically.
+and `/data` for the live DuckDB file, WAL and spill. Use the dedicated staging
+volume's access controls, including the pod's volume group, to limit access to
+Einblick and trusted administrators. Stage a startup restore beside the live
+file so it can be installed atomically.
+The background worker validates publication staging and reports failures while
+Einblick continues serving from a usable local database.
 [Backup configuration](../../configuration.md#-daily-duckdb-backups)
 
 ## R2 backup retention

@@ -75,12 +75,15 @@ module Einblick
         end
       end
 
-      def start_with_accessible_staging
-        FileUtils.mkdir(File.join(BACKUP_WORKSPACE, 'snapshots'), mode: 0o755)
-        Nonnative.stop
-        attempt_database_start('backup.yaml')
-      ensure
-        Nonnative.start
+      def export_with_unusable_staging
+        FileUtils.touch(File.join(BACKUP_WORKSPACE, 'snapshots'))
+        with_floci do
+          run_snapshot(message: 'DuckDB backup failed') do
+            prepare_export('logs', representative_export('logs'))
+            @response = export_telemetry('logs', @payload)
+          end
+          @snapshot_keys = @floci.keys
+        end
       end
 
       private

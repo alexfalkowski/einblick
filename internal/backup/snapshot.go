@@ -4,7 +4,6 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
-	"syscall"
 
 	"github.com/alexfalkowski/einblick/v2/internal/duckdb"
 	"github.com/alexfalkowski/go-service/v3/context"
@@ -39,7 +38,11 @@ func (s snapshot) name() string {
 	return strings.Concat(s.captured.Format(captureLayout), "-", s.checksum, fileSuffix)
 }
 
-func (w *workspace) prepare() (err error) {
+func (w *workspace) prepare() error {
+	if w.root != nil {
+		return w.checkDirectory(".")
+	}
+
 	for _, path := range []string{w.fs.Dir(w.path), w.path} {
 		if err := w.prepareDirectory(path); err != nil {
 			return err
@@ -50,14 +53,12 @@ func (w *workspace) prepare() (err error) {
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if err != nil {
-			err = errors.Join(err, root.Close())
-		}
-	}()
-
 	w.root = root
-	return w.checkDirectory(".")
+	if err := w.checkDirectory("."); err != nil {
+		w.root = nil
+		return errors.Join(err, root.Close())
+	}
+	return nil
 }
 
 func (w *workspace) prepareDirectory(path string) error {
@@ -92,16 +93,15 @@ func (w *workspace) checkDirectory(name string) error {
 }
 
 func validateDirectory(path string, info os.FileInfo) error {
-	owner, ok := info.Sys().(*syscall.Stat_t)
-	if !ok || int(owner.Uid) != syscall.Geteuid() || !info.IsDir() || info.Mode().Perm() != directoryMode {
-		return errors.New("snapshot staging directory must be owned by Einblick with mode 0700: " + path)
+	if !info.IsDir() {
+		return errors.New("snapshot staging requires a directory at " + path)
 	}
 	return nil
 }
 
 func (w *workspace) pending() (snapshot, error) {
-	if err := w.checkDirectory("."); err != nil {
-		return snapshot{}, err
+	if err := w.prepare(); err != nil {
+		return snapshot{}, errors.Prefix("backup workspace", err)
 	}
 
 	entries, err := io.ReadDir(w.root.FS(), ".")

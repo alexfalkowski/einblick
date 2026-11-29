@@ -67,9 +67,12 @@ when both values match the `.duckdb` object after marker verification. The
 worker checks newer candidates first and writes a marker only after
 verifying the uploaded database bytes. It can verify and mark an intact
 upload from R2 even when a staged retry of that upload fails or staging
-becomes unavailable. The worker removes abandoned captures in the background
-after startup validates the workspace. It reports retry and cleanup failures
-and defers new captures until those operations succeed. If a newer candidate
+becomes unavailable. The worker validates the workspace and clears abandoned
+captures in the background. If validation fails, `DuckDB backup failed` reports
+the cause while Einblick continues ingesting and serving queries from the local
+database. Repair staging before the next daily attempt or restart Einblick to
+retry immediately. The worker also reports retry and cleanup failures and
+defers new captures until those operations succeed. If a newer candidate
 is unreadable, discovery can still verify an older one and report both its
 capture time and the read error. Discovery uses a separate R2 circuit breaker
 from staged retries. A failed read-back of a staged snapshot's database or
@@ -90,10 +93,10 @@ can exceed staging capacity or the R2 verification timeout while ingestion
 is still healthy. The backup failure and last verified capture age show when
 the recovery point has stopped advancing.
 
-Stop Einblick before replacing the staging volume and restart it to validate
-the new directory. During graceful shutdown, Einblick cancels active uploads
-and requests a multipart abort. A stalled abort can consume the shutdown
-budget.
+Stop Einblick before replacing the staging volume. After restart, check the
+backup logs for the result. During graceful shutdown, Einblick cancels active
+uploads and requests a multipart abort. A stalled abort can consume the
+shutdown budget.
 
 ## ♻️ Restore a missing DuckDB file
 
