@@ -45,15 +45,20 @@ occurrence for newly entered repeated times. Shareable fixed ranges use RFC
 Load the activity chart and total on page entry. Explicit searches and timed
 refreshes return the rows, chart and count in one response using the same
 DuckDB snapshot and retention cutoff. Paging keeps the existing chart and count.
-Show the exact count and **Through** time together above the results table.
-Show the bucket size beside
-the chart title and reuse the Custom time-zone label on the last time label.
+Show the exact count on the right of the chart heading. Stack it below the
+heading when space is tight. Show **Partial range** beside the chart heading
+when local retention trims the displayed results.
+Show the bucket size beside the chart title and reuse the Custom time-zone label
+on the last time label. Show the full range end timestamp on hover or keyboard
+focus and defer timed updates while the chart has focus. Keep the localized
+**Through** format in activity responses for already-open tabs running the
+previous browser assets.
 Use the same time-zone label with the timestamp-specific UTC offset in chart
 and table tooltips and in **Timing and IDs**. Show the zone once for ranges
 whose endpoints have the same offset. Show bucket details on hover and the
-selected interval while dragging. Round chart tooltip times to the nearest
-minute for minute-sized or larger buckets and to the nearest second for finer
-buckets, respecting UTC offset changes.
+selected interval while dragging. For minute-sized or larger buckets, show
+the enclosing minutes. Round finer buckets to the nearest second, respecting
+UTC offset changes.
 Searches from the chart use exact bounds. On page entry, show **Updating
 count…** while activity loads. Replace that message with the total or **Match
 count unavailable** when the activity request finishes. Offer a chart retry

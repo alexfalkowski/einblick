@@ -390,8 +390,9 @@ and chart keep their absolute bounds on reload.
 
 Load **Log activity** for the exact bounds and filters of the displayed rows.
 An explicit search or timed refresh replaces the rows, chart, and exact count
-together once both queries succeed. Show the count with the chart's **Through**
-timestamp. Pagination keeps the existing chart and total for the same search.
+together once both queries succeed. Show the count beside the chart heading
+and the end of the range on the chart axis. Pagination keeps the existing chart
+and total for the same search.
 A chart selection starts a new search for its interval. If the chart fails on
 page entry, keep the rows available and offer a chart retry.
 

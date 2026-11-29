@@ -64,7 +64,7 @@ When('I request activity with invalid time bounds') do
   load_activity_outside_a_valid_search
 end
 
-When('I load activity for a range ending mid-minute') do
+When('I load activity for a range with clipped minute buckets') do
   load_activity_for_clipped_range
 end
 
@@ -212,9 +212,9 @@ Then('the chart should count both matching logs in adjacent labelled buckets') d
   expect(@log_activity).to show_activity_times_for(@query.fetch('start_time'))
 end
 
-Then('the minute bucket tooltip should show rounded times and its search should keep the exact endpoints') do
-  expect(@log_activity).to show_clipped_activity_labels(query_fixture_date('2026-11-19T11:00:00Z'),
-                                                        query_fixture_date('2026-11-19T11:00:42.123456789Z'))
+Then('the minute bucket tooltips should show enclosing minutes and their searches should keep the exact endpoints') do
+  expect(@log_activity).to show_clipped_activity_labels(query_fixture_date('2026-11-19T10:30:42.123456789Z'),
+                                                        query_fixture_date('2026-11-19T11:00:00.000000001Z'))
 end
 
 Then('the message filter should clear while the {string} interval stays applied') do |range|

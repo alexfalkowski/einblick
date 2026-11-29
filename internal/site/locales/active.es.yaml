@@ -88,7 +88,8 @@ logs.date_order: La hora de fin debe ser posterior a la de inicio.
 logs.date_range_too_wide: Este intervalo supera el límite de búsqueda.
 logs.invalid_dates: Introduce una hora de inicio y una de fin válidas.
 logs.expired_range: Este intervalo está fuera del período de retención local.
-logs.retained_from: 'El historial local comienza el'
+logs.partial_range: Intervalo parcial
+logs.partial_range_detail: Parte del intervalo de búsqueda queda fuera de la retención local.
 logs.activity: Actividad de registros
 logs.count_updating: Actualizando recuento…
 logs.count_unavailable: Recuento no disponible

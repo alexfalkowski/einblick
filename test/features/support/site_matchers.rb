@@ -463,7 +463,9 @@ RSpec::Matchers.define :show_time_and_severity_controls do
     expect(document.at_css('#results')['data-activity-url']).to start_with('/logs/activity?')
     expect(document.at_css('#log-activity #retry-activity[hidden]').text).to eq('Retry')
     expect(document.at_css('#activity-heading + #activity-interval').text).to be_empty
-    expect(document.at_css('#log-activity [role=status] > #log-result-total[hidden] + #activity-through')).not_to be_nil
+    snapshot = document.at_css('#log-activity .activity-header [role=status]')
+    expect(snapshot.at_css('#log-result-total[hidden]')).not_to be_nil
+    expect(document.at_css('#results > .activity-partial-range')).to be_nil
     expect(document.css('#severity option').map(&:text)).to eq(['All severities', 'Debug', 'Info', 'Warn', 'Error', 'Fatal'])
   end
 end
@@ -603,6 +605,7 @@ RSpec::Matchers.define :show_activity_for_retained_rows do
     results = Nokogiri::HTML5.fragment(response.body).at_css('#results')
     cutoff = results['data-retention-start']
     expect(Time.iso8601(cutoff)).to be > Time.iso8601(results['data-start-time'])
+    expect(results.at_css('.activity-partial-range').text).to eq('Partial range')
     summary = results.at_css('template .activity-summary')
     expect(summary['data-total-label']).to eq('1 match')
     bars = summary.css('.activity-bar')
@@ -617,15 +620,19 @@ RSpec::Matchers.define :show_clipped_activity_labels do |start_time, end_time|
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
     document = Nokogiri::HTML5.fragment(response.body)
-    bucket = document.css('.activity-bar').last
+    first, *_, last = document.css('.activity-bar')
     expect(document.at_css('.activity-summary')['data-interval-label']).to eq('1min buckets')
-    expect(bucket['data-start-label']).to eq('11:00')
-    expect(bucket['data-end-label']).to eq('11:01')
-    expect(bucket['data-summary']).to include('11:00 – 11:01 UTC')
-    expect(bucket['data-start']).to eq(start_time)
-    expect(bucket['data-end']).to eq(end_time)
+    expect(first['data-summary']).to include('10:30 – 10:31 UTC')
+    expect(last['data-summary']).to include('11:00 – 11:01 UTC')
+    date = Time.iso8601(start_time).to_date
+    expect([first['data-tooltip-start'], first['data-tooltip-end']]).to eq(["#{date}T10:30:00Z", "#{date}T10:31:00Z"])
+    expect([last['data-tooltip-start'], last['data-tooltip-end']]).to eq(["#{date}T11:00:00Z", "#{date}T11:01:00Z"])
+    expect(first['data-start']).to eq(start_time)
+    expect(last['data-end']).to eq(end_time)
     expect(document.css('.activity-summary details')).to be_empty
-    expect(document.css('.activity-axis time').last.text).to end_with('11:00 UTC')
+    last_tick = document.css('.activity-axis time').last
+    expect(last_tick.text).to end_with('11:00 UTC')
+    expect(last_tick['tabindex']).to eq('0')
     true
   end
 end

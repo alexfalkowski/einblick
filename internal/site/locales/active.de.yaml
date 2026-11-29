@@ -88,7 +88,8 @@ logs.date_order: Das Ende muss nach dem Beginn liegen.
 logs.date_range_too_wide: Dieser Zeitraum überschreitet das Suchlimit.
 logs.invalid_dates: Gib einen gültigen Beginn und ein gültiges Ende ein.
 logs.expired_range: Dieser Zeitraum liegt außerhalb der lokalen Protokollaufbewahrung.
-logs.retained_from: 'Lokal verfügbare Protokolle ab'
+logs.partial_range: Teilzeitraum
+logs.partial_range_detail: Ein Teil des Suchzeitraums liegt außerhalb der lokalen Aufbewahrungsdauer.
 logs.activity: Protokollaktivität
 logs.count_updating: Treffer werden gezählt …
 logs.count_unavailable: Trefferzahl nicht verfügbar

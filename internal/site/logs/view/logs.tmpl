@@ -107,15 +107,17 @@
       <section id="log-activity" class="log-activity" aria-labelledby="activity-heading" hidden
                data-unavailable="{{.Localizer.Text "logs.activity_unavailable"}}"
                data-timeout="{{.Localizer.Text "logs.activity_timeout"}}">
-        <div class="activity-title">
-          <h2 id="activity-heading" tabindex="-1">{{.Localizer.Text "logs.activity"}}</h2>
-          <span id="activity-interval" class="activity-interval"></span>
-        </div>
-        <p class="activity-snapshot" role="status">
-          <strong id="log-result-total" hidden data-updating="{{.Localizer.Text "logs.count_updating"}}"
-                  data-unavailable="{{.Localizer.Text "logs.count_unavailable"}}"></strong>
-          <span id="activity-through"></span>
-        </p>
+        <header class="activity-header">
+          <div class="activity-title">
+            <h2 id="activity-heading" tabindex="-1">{{.Localizer.Text "logs.activity"}}</h2>
+            <span id="activity-interval" class="activity-interval"></span>
+            <span id="activity-range"></span>
+          </div>
+          <p class="activity-snapshot" role="status">
+            <strong id="log-result-total" hidden data-updating="{{.Localizer.Text "logs.count_updating"}}"
+                    data-unavailable="{{.Localizer.Text "logs.count_unavailable"}}"></strong>
+          </p>
+        </header>
         <div class="activity-frame">
           <div id="activity-content"></div>
           <div class="activity-feedback" id="activity-feedback" hidden>
@@ -159,9 +161,7 @@
       </template>
     {{end}}
     {{if .Model.RetentionStart.After .Model.Filters.StartTime}}
-      <p class="log-result-total">{{.Localizer.Text "logs.retained_from"}}
-        <time datetime="{{.Model.RetentionStart.Format $exactTime}}" data-display-time>{{.Model.RetentionStart.Format $eventFormat}} UTC</time>
-      </p>
+      <span class="activity-partial-range" title="{{.Localizer.Text "logs.partial_range_detail"}}">{{.Localizer.Text "logs.partial_range"}}</span>
     {{end}}
     {{if .Model.Rows}}
       <div class="table-card" tabindex="0" role="region" aria-label="{{.Localizer.Text "logs.results"}}">
@@ -400,12 +400,12 @@
   {{if .Activity}}
     {{$exactTime := "2006-01-02T15:04:05.999999999Z07:00"}}
     {{$axisTime := .Localizer.Text .Activity.TickFormat}}
-    {{$first := index .Activity.Ticks 0}}
-    {{$lastIndex := sub (len .Activity.Ticks) 1}}
-    {{$last := index .Activity.Ticks $lastIndex}}
+    {{$firstBar := index .Activity.Bars 0}}
+    {{$lastBar := index .Activity.Bars (sub (len .Activity.Bars) 1)}}
+    {{$lastTickIndex := sub (len .Activity.Ticks) 1}}
     {{$precision := .Activity.TooltipPrecision.Duration}}
     {{$tooltipTime := $axisTime}}
-    {{if eq (($first.Time.Round $precision).Format "2006-01-02") (($last.Time.Round $precision).Format "2006-01-02")}}
+    {{if eq ($firstBar.TooltipStart.Format "2006-01-02") ($lastBar.TooltipEnd.Format "2006-01-02")}}
       {{$tooltipTime = .Activity.TooltipFormat}}
     {{end}}
     {{$totalLabel := .Localizer.Message "logs.matching_count" (dict "Count" .Activity.Total)}}
@@ -413,7 +413,7 @@
       {{$totalLabel = .Localizer.Text "logs.one_match"}}
     {{end}}
 
-    {{/* Keep UTC labels for the response and exact bounds for browser chart selections. */}}
+    {{/* Keep the Through format for tabs still running the previous browser assets. */}}
     <div class="activity-summary" lang="{{.Localizer.Tag}}" data-total-label="{{$totalLabel}}"
          data-interval-label="{{.Localizer.Message "logs.activity_interval" (dict "Size" .Activity.IntervalSize "Unit" (.Localizer.Text .Activity.IntervalUnit))}}"
          data-through-format="{{.Localizer.Message "logs.activity_through" (dict "End" "{end}")}}"
@@ -422,10 +422,11 @@
       <div class="activity-plot" aria-hidden="true">
         <div class="activity-bars">
           {{range .Activity.Bars}}
-            {{$start := (.StartTime.Round $precision).Format $tooltipTime}}
-            {{$end := (.EndTime.Round $precision).Format $tooltipTime}}
+            {{$start := .TooltipStart.Format $tooltipTime}}
+            {{$end := .TooltipEnd.Format $tooltipTime}}
             <div class="activity-bar" data-start="{{.StartTime.Format $exactTime}}"
                  data-end="{{.EndTime.Format $exactTime}}"
+                 data-tooltip-start="{{.TooltipStart.Format $exactTime}}" data-tooltip-end="{{.TooltipEnd.Format $exactTime}}"
                  data-start-label="{{$start}}" data-end-label="{{$end}}" data-count="{{.Count}}" style="--bar-height: {{.Height}}%"
                  data-summary="{{$.Localizer.Message "logs.activity_bucket" (dict "Start" $start "End" (printf "%s UTC" $end) "Count" .Count)}}">
               <span></span>
@@ -436,8 +437,9 @@
       </div>
       <div class="activity-axis">
         {{range $index, $tick := .Activity.Ticks}}
-          <time{{if $tick.WideOnly}} class="activity-tick-wide"{{end}} style="--tick-position: {{$tick.Position}}%"
-               datetime="{{$tick.Time.Format $exactTime}}">{{$tick.Time.Format $axisTime}}{{if eq $index $lastIndex}} UTC{{end}}</time>
+          <time{{if $tick.WideOnly}} class="activity-tick-wide"{{end}}{{if eq $index $lastTickIndex}} tabindex="0"{{end}}
+               style="--tick-position: {{$tick.Position}}%"
+               datetime="{{$tick.Time.Format $exactTime}}">{{$tick.Time.Format $axisTime}}{{if eq $index $lastTickIndex}} UTC{{end}}</time>
         {{end}}
       </div>
     </div>

@@ -34,6 +34,12 @@ type Activity struct {
 
 // ActivityBar shows one event-time interval in the activity chart.
 type ActivityBar struct {
+	// TooltipStart is the display boundary before or at the start of a minute bucket.
+	TooltipStart time.Time
+
+	// TooltipEnd is the display boundary after or at the end of a minute bucket.
+	TooltipEnd time.Time
+
 	storage.ActivityBucket
 
 	// Height is the percentage of the busiest bucket's count.
@@ -78,12 +84,25 @@ func NewActivity(data *storage.Activity) *Activity {
 	}
 	for index, bucket := range data.Buckets {
 		bar := ActivityBar{ActivityBucket: bucket}
+		bar.TooltipStart, bar.TooltipEnd = activityTooltipBounds(bucket, activity.TooltipPrecision)
 		if bucket.Count > 0 {
 			bar.Height = max(1, int(float64(bucket.Count)/float64(peak)*fullHeight))
 		}
 		activity.Bars[index] = bar
 	}
 	return activity
+}
+
+func activityTooltipBounds(bucket storage.ActivityBucket, precision time.Duration) (time.Time, time.Time) {
+	step := precision.Duration()
+	if precision == time.Second {
+		return bucket.StartTime.Round(step), bucket.EndTime.Round(step)
+	}
+	end := bucket.EndTime.Truncate(step)
+	if end.Before(bucket.EndTime) {
+		end = end.Add(step)
+	}
+	return bucket.StartTime.Truncate(step), end
 }
 
 func activityInterval(width time.Duration) (int64, string) {

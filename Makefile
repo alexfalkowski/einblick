@@ -7,8 +7,8 @@ include bin/build/make/git.mak
 include bin/build/make/claude.mak
 include bin/build/make/codex.mak
 
-.PHONY: features-storage features-backup features-backup-publication features-backup-staging \
-	features-backup-verification features-queries features-site features-service \
+.PHONY: features-storage features-backup features-backup-publication features-backup-restore \
+	features-backup-staging features-backup-verification features-queries features-site features-service \
 	coverage-workspace-stage coverage-workspace-restore
 
 override export partition := $(value partition)
@@ -23,7 +23,11 @@ features-backup:
 
 # Run snapshot publication, scheduling, and backup availability features with Floci.
 features-backup-publication:
-	@$(MAKE) features tags="@backup and not (@backup_staging or @backup_verification)"
+	@$(MAKE) features tags="@backup and not (@backup_restore or @backup_staging or @backup_verification)"
+
+# Run startup restore features with Floci.
+features-backup-restore:
+	@$(MAKE) features tags="@backup and @backup_restore"
 
 # Run snapshot staging and staged retry features with Floci.
 features-backup-staging:

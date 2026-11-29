@@ -102,6 +102,7 @@ jobs:
         enum:
           - storage
           - backup-publication
+          - backup-restore
           - backup-staging
           - backup-verification
           - queries
@@ -273,7 +274,7 @@ workflows:
           matrix:
             alias: backup-feature-groups
             parameters:
-              partition: [backup-publication, backup-staging, backup-verification]
+              partition: [backup-publication, backup-restore, backup-staging, backup-verification]
           requires:
             - build-features
       - coverage:

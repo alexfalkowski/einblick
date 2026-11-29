@@ -11,6 +11,8 @@ function setupLogSearch(form) {
   let details = setupLogDetails(results);
   let queryURL = results.dataset.queryUrl;
   const activity = setupLogActivity(document.querySelector("#log-activity"), () => results.dataset.activityUrl, openActivityRange);
+  const activityContent = document.querySelector("#activity-content");
+  const activityRange = document.querySelector("#activity-range");
   let activeRequest;
   let latestSearch;
   let progressTimer;
@@ -19,9 +21,14 @@ function setupLogSearch(form) {
   let refreshVersion = 0;
   const requests = new WeakMap();
 
-  // Pause timed swaps while someone is interacting with the current results or picker.
+  function showPartialRange() {
+    activityRange.replaceChildren(...results.querySelectorAll(".activity-partial-range"));
+  }
+
+  // Pause timed swaps while someone is interacting with the chart, results, or picker.
   function refreshPaused() {
-    return details?.open || results.contains(document.activeElement) || timeFilters.isCustomOpen();
+    const focused = document.activeElement;
+    return details?.open || results.contains(focused) || activityContent.contains(focused) || timeFilters.isCustomOpen();
   }
 
   function openActivityRange(activityURL, startTime, endTime) {
@@ -200,6 +207,7 @@ function setupLogSearch(form) {
     const pickerChanged = request.pickerVersion !== timeFilters.version();
     const preservePicker = timeFilters.isCustomOpen() && (preserveAppliedPicker || pickerChanged);
     timeFilters.apply(results.dataset, { preservePicker });
+    showPartialRange();
 
     if (!request.paging) {
       const chart = results.querySelector("template[data-log-activity]");
@@ -224,6 +232,7 @@ function setupLogSearch(form) {
   if (queryURL !== location.pathname + location.search) {
     history.replaceState(history.state, "", queryURL + location.hash);
   }
+  showPartialRange();
   activity.load();
 
   const htmx = window.htmx;
