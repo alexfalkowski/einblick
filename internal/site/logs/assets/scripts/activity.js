@@ -11,25 +11,32 @@ function setupActivitySelection(summary, selectRange) {
   }
   const axis = new Intl.DateTimeFormat(summary.lang, { ...calendarFields, ...clock });
   const day = new Intl.DateTimeFormat(summary.lang, { dateStyle: "short" });
-  const round = (date) => {
-    const rounded = new Date(Math.round(date.getTime() / precision) * precision);
-    // Keep the original side of a clock change when rounding would cross it.
+  const tooltipDate = (timestamp, displayTimestamp) => {
+    const rounded = logDate(displayTimestamp);
+    if (precision !== 1000) {
+      return rounded;
+    }
+    const date = logDate(timestamp);
+    // Keep second rounding on the original side of a clock change.
     return rounded.getTimezoneOffset() === date.getTimezoneOffset() ? rounded : date;
   };
-  const sameDay = day.format(round(logDate(ticks[0].dateTime))) === day.format(round(logDate(lastTick.dateTime)));
+  const tooltipDates = bars.map(({ dataset }) => ({
+    start: tooltipDate(dataset.start, dataset.tooltipStart),
+    end: tooltipDate(dataset.end, dataset.tooltipEnd),
+  }));
+  const sameDay = day.format(tooltipDates[0].start) === day.format(tooltipDates.at(-1).end);
   const tooltipTime = new Intl.DateTimeFormat(summary.lang, {
     ...(sameDay ? {} : calendarFields),
     ...clock,
   });
   const timeZone = browserTimeZone();
 
-  function tooltipBoundary(timestamp) {
-    const date = round(logDate(timestamp));
+  function tooltipBoundary(date) {
     return { time: tooltipTime.format(date), zone: timeZoneAt(timeZone, date) };
   }
-  const tooltipBounds = bars.map(({ dataset }) => ({
-    start: tooltipBoundary(dataset.start),
-    end: tooltipBoundary(dataset.end),
+  const tooltipBounds = tooltipDates.map(({ start, end }) => ({
+    start: tooltipBoundary(start),
+    end: tooltipBoundary(end),
   }));
   const detailTime = detailTimeFormatter(summary.lang);
   for (const tick of ticks) {
@@ -118,10 +125,6 @@ function setupActivitySelection(summary, selectRange) {
     tooltip.hidden = true;
     bars.forEach((bar) => bar.removeAttribute("data-selected"));
   });
-
-  const end = logDate(lastTick.dateTime);
-  const through = new Intl.DateTimeFormat(summary.lang, { ...calendarFields, ...clockFields, second: "2-digit" });
-  return summary.dataset.throughFormat.replace("{end}", `${through.format(end)} ${timeZoneAt(timeZone, end)}`);
 }
 
 function setupLogActivity(panel, currentURL, selectRange) {
@@ -131,7 +134,6 @@ function setupLogActivity(panel, currentURL, selectRange) {
   const retry = panel.querySelector("#retry-activity");
   const interval = panel.querySelector("#activity-interval");
   const total = panel.querySelector("#log-result-total");
-  const through = panel.querySelector("#activity-through");
   const content = panel.querySelector("#activity-content");
   let requestedURL;
   let suspendedURL;
@@ -166,7 +168,7 @@ function setupLogActivity(panel, currentURL, selectRange) {
     feedback.hidden = true;
     status.textContent = "";
     panel.hidden = false;
-    through.textContent = setupActivitySelection(summary, (startTime, endTime) => {
+    setupActivitySelection(summary, (startTime, endTime) => {
       selectRange(url, startTime, endTime);
     });
     interval.textContent = summary.dataset.intervalLabel;

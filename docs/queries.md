@@ -19,7 +19,7 @@ choice matches one exact level (Debug, Info, Warn, Error, or Fatal), while
 | Search up to now | Choose a time preset. To apply filter edits, select **Search** or press Enter. A recent window advances to now each time you search or reload its URL. |
 | Search between dates | Select **Custom**, enter the dates and times in the browser time zone shown beside **Custom**, then select **Search**. Share the address bar link to reopen the same interval on page one in any time zone. |
 | Explore a narrower range | **Log activity** groups matches in UTC-aligned buckets and labels them in your browser time zone. Hover over a bar for its rounded range and count. Drag across the bars to search their exact interval. |
-| Automatically refresh | Select **5s**, **10s**, or **15s** under **Auto-refresh**. Each refresh updates the rows, chart, and count together for the applied filters and time range in the address bar. The page and table keep their scroll positions. Updates wait while a query is running, focus is in the results, or custom dates or log details are open. A failed manual search also pauses updates until a search succeeds. Choose **Off** to stop timed updates. The control starts at **Off** on a full page load. |
+| Automatically refresh | Select **5s**, **10s**, or **15s** under **Auto-refresh**. Each refresh updates the rows, chart, and count together for the applied filters and time range in the address bar. The page and table keep their scroll positions. Updates wait while a query is running, focus is in the chart or results, or custom dates or log details are open. A failed manual search also pauses updates until a search succeeds. Choose **Off** to stop timed updates. The control starts at **Off** on a full page load. |
 | Keep the exact interval | Choose **Next page**, clear the message search with **×** or **Clear search**, or search from an absolute-range bookmark. Clearing or paging retains the preset for the next **Search**. |
 | Share or revisit a query | Copy the address bar URL, such as `/logs?window=15m`. Reloading or sharing it opens the first page for that duration up to now, even when you're viewing a later page. Use Back for the previous query or **Reset** to clear the filters and return to the latest window. |
 | Inspect a log | Select a row or focus its message and press Enter. Use Escape or Close to return to it. On wide screens you can also click the backdrop. |
@@ -46,8 +46,9 @@ and retains its fixed interval on reload.
 
 Search and Auto-refresh replace the rows and chart together. The count
 includes all matches in the same database snapshot and retained range as the
-rows. **Through** shows the range's end time in your browser's time zone.
-Paging keeps that range, chart, and count.
+rows. **Partial range** appears when local retention trims the search. Hover
+over the last chart tick or focus it with Tab to see the full end timestamp
+and time zone. Paging keeps the chart and count.
 
 When you first open Logs, the chart shows **Updating count…** while activity
 loads for the displayed rows. If it fails, those rows remain available and the

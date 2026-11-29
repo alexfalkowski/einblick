@@ -8,8 +8,16 @@
   background: var(--color-base-100);
 }
 
+.activity-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .25rem .75rem;
+}
+
 .activity-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: .375rem;
   min-block-size: 1.625rem;
@@ -68,33 +76,19 @@
 }
 
 .activity-snapshot {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: start;
-  gap: 0 .75rem;
+  align-self: center;
   min-block-size: 1lh;
-  margin: .25rem 0 0;
-}
-
-@container log-activity (max-width: 43rem) {
-  .activity-snapshot {
-    min-block-size: 2lh;
-  }
+  margin: 0;
+  text-align: end;
 }
 
 @container log-activity (max-width: 36rem) {
-  .activity-snapshot {
-    min-block-size: 3lh;
+  .activity-header {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-@container log-activity (max-width: 22rem) {
-  .activity-snapshot {
-    min-block-size: 4lh;
-  }
-}
-
-.activity-interval:empty {
+.activity-interval:empty, #activity-range:empty {
   display: none;
 }
 
@@ -104,7 +98,7 @@
   text-overflow: ellipsis;
 }
 
-.time-zone-pill, .activity-interval:not(:empty), #query-progress:not(:empty) {
+.time-zone-pill, .activity-interval:not(:empty), .activity-partial-range, #query-progress:not(:empty) {
   padding: .1rem .5rem;
   border: var(--border) solid var(--color-base-300);
   border-radius: 999px;
@@ -113,6 +107,17 @@
   font-weight: 600;
   line-height: 1.4;
   white-space: nowrap;
+}
+
+.activity-partial-range {
+  display: inline-block;
+  border-color: color-mix(in srgb, var(--severity-warn) 25%, var(--color-base-100));
+  background: color-mix(in srgb, var(--severity-warn) 8%, var(--color-base-100));
+  color: var(--severity-warn);
+}
+
+#results > .activity-partial-range {
+  margin-block-end: .5rem;
 }
 
 /* Size the axis to the chart container. */
@@ -181,7 +186,7 @@
   max-inline-size: min(20rem, calc(100vw - 2rem));
 }
 
-.activity-axis time[data-tooltip]:hover::after {
+.activity-axis time[data-tooltip]:is(:hover, :focus)::after {
   display: block;
 }
 
@@ -260,12 +265,4 @@
     justify-self: stretch;
     max-inline-size: none;
   }
-}
-
-.log-result-total {
-  min-block-size: 1lh;
-  margin: .8rem 0 .5rem;
-  font-size: 1rem;
-  font-weight: 750;
-  text-align: right;
 }

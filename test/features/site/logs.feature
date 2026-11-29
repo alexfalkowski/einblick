@@ -58,8 +58,8 @@ Feature: Investigate recent logs in the browser
     Then the chart should count both matching logs in adjacent labelled buckets
 
   Scenario: Inspect an activity bucket clipped within a minute
-    When I load activity for a range ending mid-minute
-    Then the minute bucket tooltip should show rounded times and its search should keep the exact endpoints
+    When I load activity for a range with clipped minute buckets
+    Then the minute bucket tooltips should show enclosing minutes and their searches should keep the exact endpoints
 
   Scenario: Report invalid bounds when loading log activity
     When I request activity with invalid time bounds

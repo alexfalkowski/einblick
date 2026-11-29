@@ -46,21 +46,21 @@ test relay on `4567`. Set `EINBLICK_FLOCI_PORT` if the emulator listens on a
 different port. The tests create and remove a disposable bucket. The
 [backup executor](../.circleci/config.yml) pins the CI image.
 
-CircleCI runs the backup scenarios in three parallel Floci jobs. Use their
+CircleCI runs the backup scenarios in four parallel Floci jobs. Use their
 Make targets to run one group locally.
 
 | Make target | Scenarios |
 | --- | --- |
-| `make features-backup-publication` | Snapshot publication, scheduling, availability, and startup restore |
+| `make features-backup-publication` | Snapshot publication, scheduling, and availability |
+| `make features-backup-restore` | Startup restore on a disposable replacement data directory (`@backup_restore`) |
 | `make features-backup-staging` | Staging and staged retries (`@backup_staging`) |
 | `make features-backup-verification` | Verification failures and object changes (`@backup_verification`) |
 
 Put new scenarios in at most one of `@storage`, `@backup`, `@queries`, and
-`@site`. Give backup scenarios at most one of `@backup_staging` and
-`@backup_verification`. The publication group covers the other backup
-scenarios. The service group covers scenarios outside the four main tags.
-Use `make features tags=@backup_restore` for startup restore on a disposable
-replacement data directory.
+`@site`. Give backup scenarios at most one of `@backup_restore`,
+`@backup_staging`, and `@backup_verification`. The publication group covers the
+other backup scenarios. The service group covers scenarios outside the four
+main tags.
 `make features` runs every scenario.
 Use `make features tags=@printing` or `make features feature=features/migrate`
 to narrow a local run. Run groups one at a time locally because they share ports
