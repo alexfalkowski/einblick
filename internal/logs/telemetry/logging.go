@@ -36,11 +36,23 @@ func (r *loggingRepository) Add(ctx context.Context, req *v1.ExportLogsServiceRe
 func (r *loggingRepository) List(ctx context.Context, query storage.Query) (*storage.Page, error) {
 	started := time.Now()
 	page, err := r.Repository.List(ctx, query)
+	r.logQuery(ctx, started, page, err)
+	return page, err
+}
+
+func (r *loggingRepository) ListWithActivity(ctx context.Context, query storage.Query) (*storage.Page, *storage.Activity, error) {
+	started := time.Now()
+	page, activity, err := r.Repository.ListWithActivity(ctx, query)
+	r.logQuery(ctx, started, page, err)
+	return page, activity, err
+}
+
+func (r *loggingRepository) logQuery(ctx context.Context, started time.Time, page *storage.Page, err error) {
 	if err != nil {
 		r.logger.Log(ctx, logger.NewMessage("log query failed", err),
 			logger.String("component", "logs"),
 		)
-		return page, err
+		return
 	}
 
 	r.logger.Log(ctx, logger.NewText("log query completed"),
@@ -48,7 +60,6 @@ func (r *loggingRepository) List(ctx context.Context, query storage.Query) (*sto
 		logger.Int("records", len(page.Logs)),
 		logger.String("duration", time.Since(started).String()),
 	)
-	return page, nil
 }
 
 func (r *loggingRepository) Expire(ctx context.Context, path string) (int64, error) {

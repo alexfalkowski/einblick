@@ -2,7 +2,6 @@ package storage
 
 import (
 	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
@@ -41,36 +40,77 @@ func (r *repository) Activity(ctx context.Context, query Query) (*Activity, erro
 
 	var activity *Activity
 	err := r.search(ctx, query, func(ctx context.Context, query Query, retentionStart time.Time) error {
-		if query.StartTime.Before(retentionStart) {
-			query.StartTime = retentionStart
-		}
-
-		span := time.Duration(query.EndTime.Sub(query.StartTime))
-		width := activityWidth(span)
-		origin := query.StartTime.Truncate(width.Duration())
-		args := append(filterArgs(query), unixNanoseconds(origin).String(), int64(width))
-
-		return r.queryLogs(ctx, "queries/log_activity.sql", args, func(rows *sql.Rows) error {
-			buckets := activityBuckets(query, origin, width)
-			for rows.Next() {
-				var index int
-				var count int64
-				if err := rows.Scan(&index, &count); err != nil {
-					return err
-				}
-
-				buckets[index].Count = count
-			}
-
-			activity = &Activity{Buckets: buckets, Interval: width}
-
-			return rows.Err()
-		})
+		var err error
+		activity, err = r.readActivity(ctx, r.db, query, retentionStart)
+		return err
 	})
 	if err != nil {
 		return nil, err
 	}
 	return activity, nil
+}
+
+func (r *repository) ListWithActivity(ctx context.Context, query Query) (*Page, *Activity, error) {
+	if !strings.IsEmpty(query.PageToken) {
+		return nil, nil, ErrInvalidQuery
+	}
+
+	var page *Page
+	var activity *Activity
+	err := r.search(ctx, query, func(ctx context.Context, query Query, retentionStart time.Time) error {
+		tx, err := r.db.BeginTx(ctx, nil)
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+
+		page, err = r.readPage(ctx, tx, query, retentionStart)
+		if err != nil {
+			return err
+		}
+		activity, err = r.readActivity(ctx, tx, query, retentionStart)
+		if err != nil {
+			return err
+		}
+		return tx.Commit()
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return page, activity, nil
+}
+
+func (r *repository) readActivity(ctx context.Context, db logQueryer, query Query, retentionStart time.Time) (*Activity, error) {
+	if query.StartTime.Before(retentionStart) {
+		query.StartTime = retentionStart
+	}
+	span := time.Duration(query.EndTime.Sub(query.StartTime))
+	width := activityWidth(span)
+	origin := query.StartTime.Truncate(width.Duration())
+	// A multi-day bucket can start before the Unix epoch. Anchor the unsigned
+	// arithmetic at the query start and add its offset in the first bucket.
+	offset := query.StartTime.Sub(origin)
+	bucketArgs := []any{unixNanoseconds(query.StartTime).String(), int64(offset), int64(width)}
+	statement, args := r.logStatement("queries/log_activity.sql", query, bucketArgs...)
+	rows, err := db.QueryContext(ctx, statement, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	buckets := activityBuckets(query, origin, width)
+	for rows.Next() {
+		var index int
+		var count int64
+		if err := rows.Scan(&index, &count); err != nil {
+			return nil, err
+		}
+		buckets[index].Count = count
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return &Activity{Buckets: buckets, Interval: width}, nil
 }
 
 func activityBuckets(query Query, origin time.Time, width time.Duration) []ActivityBucket {

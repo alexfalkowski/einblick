@@ -42,9 +42,11 @@ occurrence for newly entered repeated times. Shareable fixed ranges use RFC
 3339 bounds.
 [Browser log queries](../../queries.md#-investigate-logs-in-the-browser)
 
-Load the activity chart and total automatically on page entry, search and
-timed refresh. Page changes reuse the existing total for the applied query.
-Put the total above the results table. Show the bucket size beside
+Load the activity chart and total on page entry. Explicit searches and timed
+refreshes return the rows, chart and count in one response using the same
+DuckDB snapshot and retention cutoff. Paging keeps the existing chart and count.
+Show the exact count and **Through** time together above the results table.
+Show the bucket size beside
 the chart title and reuse the Custom time-zone label on the last time label.
 Use the same time-zone label with the timestamp-specific UTC offset in chart
 and table tooltips and in **Timing and IDs**. Show the zone once for ranges
@@ -52,22 +54,20 @@ whose endpoints have the same offset. Show bucket details on hover and the
 selected interval while dragging. Round chart tooltip times to the nearest
 minute for minute-sized or larger buckets and to the nearest second for finer
 buckets, respecting UTC offset changes.
-Searches from the chart use exact bounds. Show the displayed chart's end time
-in its header. Keep the current table, chart and count visible during a fast
-update and replace them together. If activity is slow, show the new table and
-**Updating count…**. Replace that message with the total or **Match count
-unavailable** when the activity request finishes.
+Searches from the chart use exact bounds. On page entry, show **Updating
+count…** while activity loads. Replace that message with the total or **Match
+count unavailable** when the activity request finishes. Offer a chart retry
+if its initial load fails. Cancel any pending standalone chart request when a
+successful refresh replaces the displayed results.
 Offer **Clear filters** in the filtered empty state and keep the applied range.
 
 Keep the chart, match count and search status areas in the layout while their
-contents update. Keep the last chart visible while activity loads for a
-different search. Mark it as **Previous search** if activity is slow or fails.
-Use the existing slow-search delay for the activity wait. Keep
-Search and Auto-refresh available, give the latest submitted search priority
-and skip timed refreshes while a result request is active. Turning Auto-refresh
-off discards any timed result waiting to be displayed. Keep the last successful
-results visible when a search fails. Keep the failure banner to the error reason
-and **Try again**, which retries the failed request.
+contents update. Keep Search and Auto-refresh available, give the latest
+submitted search priority and skip timed refreshes while a search or activity
+request is active. Turning Auto-refresh off discards any timed update waiting
+to be displayed. If either query fails during an update, keep the last
+displayed rows and chart. Keep the failure banner to the error reason and
+**Try again**, which reruns the search and chart queries for the update.
 
 ## Search sources
 
@@ -95,7 +95,8 @@ querier for the migrator.
 ## Search admission
 
 Allow one active local search across log pages and activity queries. The
-request deadline includes admission waits and SQL execution.
+request deadline includes admission waits and SQL execution. A synchronized
+refresh uses one admission and deadline for both reads.
 [Query configuration](../../configuration.md#-recent-log-queries)
 
 ## Response work after repository admission

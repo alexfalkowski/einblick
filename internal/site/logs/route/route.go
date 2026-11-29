@@ -17,6 +17,5 @@ func Register(server *mvc.Server, repo storage.Repository, cfg *storage.Config) 
 	server.Get("/logs", controller.NewLogs(repo, recentRange, full, fullError), mvc.WithRouteUnauthenticated())
 	server.Put("/logs", controller.NewLogs(repo, recentRange, partial, partialError), mvc.WithRouteUnauthenticated())
 
-	activity := server.NewPartialView("logs/view/activity.tmpl")
-	server.Get("/logs/activity", controller.NewActivity(repo, recentRange, activity, partialError), mvc.WithRouteUnauthenticated())
+	server.Get("/logs/activity", controller.NewActivity(repo, recentRange, partial, partialError), mvc.WithRouteUnauthenticated())
 }

@@ -37,16 +37,6 @@
     column-gap: .5rem;
     padding-inline: .5rem;
   }
-  .activity-heading {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  #activity-snapshot {
-    min-block-size: 1lh;
-  }
-  #activity-snapshot[hidden] {
-    display: block;
-    visibility: hidden;
-  }
   .log-fields {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }

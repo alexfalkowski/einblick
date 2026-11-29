@@ -5,6 +5,15 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
+// Results holds the sections returned by a Logs MVC request.
+type Results struct {
+	// Logs contains the rows and controls. It is absent for a chart-only response.
+	*Logs
+
+	// Activity contains the chart. It is absent for page entry and pagination.
+	Activity *Activity
+}
+
 // Logs contains the filters and results for the full and partial views.
 type Logs struct {
 	// NextURL continues the current search. It is empty on the last page.

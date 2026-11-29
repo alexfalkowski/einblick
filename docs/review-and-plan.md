@@ -8,25 +8,23 @@ evidence. [AGENTS.md](../AGENTS.md) owns the implementation workflow.
 
 Say `Continue docs/review-and-plan.md`. Each continuation handles one step.
 
-**Current step:** E-15 — Separate row refresh from log activity updates.
+**Current step:** E-16 — Persist OTLP traces in DuckDB.
 
 **Status:** ready.
 
-**Next action:** After owner review, render log rows as soon as they are ready.
-Refresh rows on the timer and refresh activity and the exact count on explicit
-search or on demand.
+**Next action:** After owner review of E-15, verify the trace fixtures and
+record the agreed event-time, supported-content and duplicate policies before
+replacing trace printing with bounded local persistence.
 
 ### Resume context
 
 - Use the existing MVC service, embedded locales, shared layouts and theme for
-  E-15/E-17/E-20/E-21. Keep the
+  E-17/E-20/E-21. Keep the
   [initial design reference](requirements.md#87-service-catalog-and-standard-ux)
-  and test direct fixed-range links, relative reloads and in-place paging.
-  In prior validation, a direct German `GET /logs` with a `1ns` HTTP timeout
-  returned an empty HTTP 504. Verify localized partial-page timeout feedback
-  where the response reaches htmx.
+  and test direct fixed-range links, relative reloads, in-place paging and
+  localized partial-page timeout feedback.
 - Keep [response byte budgeting and admission through response completion](agents/accepted-design/log-queries.md#response-work-after-repository-admission)
-  deferred. Keep the total and chart tied to the same activity request.
+  deferred.
 - Use the log-only baseline when measuring the combined workload in E-19.
   A `make build` probe against signed Floci used 240,000 synthetic one-KiB logs
   at 2.88-second event-time spacing, with DuckDB at 256 MiB and one thread.
@@ -47,7 +45,6 @@ search or on demand.
 
 | Unit | Phase / entry | Remaining deliverable | Evidence to close |
 | --- | --- | --- | --- |
-| E-15 | P7; E-14 reviewed | Render log rows when ready and make timed refresh update rows. Refresh activity and the exact count on explicit search or on demand. | AC-013/AC-015/AC-016/AC-025/AC-027 log UI portions. Verify retained chart scope, retry, timestamps, paging and scroll preservation. |
 | E-16 | P8; E-15 reviewed and trace fixtures, event time, support and duplicate policies recorded | Replace trace printing with bounded local persistence, preserving events/links and commit-backed responses. | Trace intake AC-001–AC-003 and AC-008, AC-012, AC-017. Verify typed nanosecond content after restart and snapshot restore. |
 | E-17 | P8; E-16 reviewed | Add trace search and lookup through v1 gRPC and HTTP RPC and the multilingual MVC Traces page. | AC-005, trace portions of AC-001/AC-013/AC-015/AC-025/AC-027. Cross-service and UTC-midnight lookup, missing parent, large trace and restored records. |
 | E-18 | P9; E-17 reviewed and metric fixtures, stream identity, event time, support and duplicate policies recorded | Replace metric printing with bounded local persistence and commit-backed responses. | Metric intake AC-001–AC-003 and AC-008, AC-012, AC-017. Verify typed nanosecond content after restart and snapshot restore. |

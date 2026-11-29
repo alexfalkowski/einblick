@@ -12,6 +12,10 @@ Given('acknowledged logs beyond the signed nanosecond range') do
   prepare_unsigned_logs
 end
 
+Given('acknowledged logs on both sides of the local retention cutoff') do
+  prepare_activity_retention_logs
+end
+
 Given('an acknowledged {string} request log with status {string} and duration {string}') do |protocol, status, duration|
   prepare_request_log(protocol, status, duration)
 end
@@ -194,6 +198,14 @@ Then('the native search should keep both exact saved bounds') do
   expect(@response).to show_custom_log_range(@custom_bounds)
 end
 
+Then('I should see only the retained log') do
+  expect(@response).to show_log_messages(@retained_record.body.string_value)
+end
+
+Then('the chart should count that log over the retained range of the results') do
+  expect(@response).to show_activity_for_retained_rows
+end
+
 Then('the chart should count both matching logs in adjacent labelled buckets') do
   expect(@response).to show_log_messages('on the bucket boundary')
   expect(@log_activity).to show_activity_counts([0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0], @response)
@@ -225,6 +237,10 @@ end
 
 Then('the activity chart should use {string}') do |language|
   expect(@log_activity).to show_localized_log_activity(language)
+end
+
+Then('the activity chart should count both logs in the displayed interval') do
+  expect(@log_activity).to show_activity_counts([2], @response)
 end
 
 Then('the new log should appear in a refreshed {string} window of {int} hours') do |preset, hours|

@@ -100,21 +100,24 @@ The Logs module applies the repository logging decorator in
 ```mermaid
 flowchart TD
     accTitle: Log query paths
-    accDescr: The Logs page and versioned API use the same List operation. The browser activity chart uses Activity. Both operations read local DuckDB rows.
+    accDescr: The Logs page and versioned API use List for pages. Search and Auto-refresh use ListWithActivity to get rows and chart data from one snapshot. Initial chart loads and retries use Activity.
     Browser[Browser] -->|GET or PUT /logs| MVC[Logs MVC controller]
     Browser -->|GET /logs/activity| Chart[Activity MVC controller]
     Client[API client] -->|gRPC or HTTP RPC| API[Versioned ListLogs adapter]
-    MVC --> List[Repository.List]
+    MVC -->|Page entry or pagination| List[Repository.List]
+    MVC -->|Search or Auto-refresh| Refresh[Repository.ListWithActivity]
     API --> List
     Chart --> Activity[Repository.Activity]
     List --> DB[(DuckDB local rows)]
+    Refresh --> DB
     Activity --> DB
 ```
 
 The [typed API adapter](../internal/api/v1/logs/list.go) converts request and
 response messages. The [MVC controller](../internal/site/logs/controller/controller.go)
-handles form inputs and renders the page or fragment. List and Activity share
-the query deadline and share one local query slot. Waiting searches can cancel.
+handles form inputs and renders the page or fragment. Queries share one local
+query slot, and a synchronized refresh reads the page and activity in one
+transaction under a single query deadline. Waiting searches can cancel.
 Log ingestion writes through `Repository.Add` independently of query admission.
 See [pagination](queries.md#-results-and-pagination) for cursor behavior.
 
@@ -158,9 +161,10 @@ files are checked in; edit the proto source and regenerate them.
 
 The shared MVC server renders the embedded templates in
 [`internal/site`](../internal/site). `GET /logs` returns a full document, and
-the form and pagination use `PUT /logs` to replace the results fragment.
-`GET /logs/activity` returns a separate chart fragment for the applied filters
-and bounds. The [Logs route package](../internal/site/logs/route) wires these
+Search and Auto-refresh use `PUT /logs` to return rows and the chart in one
+fragment. Pagination uses the same route with a continuation token and returns
+rows only. `GET /logs/activity` supplies the chart on the initial page and on
+chart retry. The [Logs route package](../internal/site/logs/route) wires these
 requests to the controllers. Change the [Logs views](../internal/site/logs/view)
 for page-specific markup and `root/layout` for the shared layouts.
 Keep user-facing strings in each [locale catalog](../internal/site/locales).

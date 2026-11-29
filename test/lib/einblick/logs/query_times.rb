@@ -33,7 +33,7 @@ module Einblick
       end
 
       def query_retention_boundary
-        cutoff = Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond) - (7 * 86_400 * 1_000_000_000)
+        cutoff = retention_cutoff
         prepare_retention_query(cutoff)
         query_logs('page_size' => 1)
         @retained_response = @response
@@ -56,7 +56,11 @@ module Einblick
         "#{Date.iso8601(day) + (QUERY_DAY - FIXTURE_DAY)}T#{clock}"
       end
 
-      def prepare_retention_query(cutoff)
+      def retention_cutoff
+        Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond) - (7 * 86_400 * 1_000_000_000)
+      end
+
+      def prepare_retention_query(cutoff = retention_cutoff)
         expired = cutoff - (60 * 1_000_000_000)
         retained = cutoff + (60 * 1_000_000_000)
         request = timed_query_export([expired, retained])
