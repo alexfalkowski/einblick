@@ -162,32 +162,34 @@
   background: color-mix(in srgb, var(--color-primary) 24%, var(--color-base-100));
 }
 
-.log-tooltip, .activity-axis time[data-tooltip]::after {
-  position: absolute;
+.log-tooltip {
   z-index: 1;
-  inset-block-end: calc(100% + .35rem);
-  transform: translateX(-50%);
   width: max-content;
-  max-width: 100%;
+  margin: 0;
   padding: .3rem .55rem;
+  border: 0;
   border-radius: var(--radius-field);
   color: var(--color-base-100);
   background: var(--color-base-content);
   font-size: var(--text-small);
   font-weight: 650;
   text-align: center;
+  white-space: normal;
   overflow-wrap: anywhere;
   pointer-events: none;
 }
 
-.activity-axis time[data-tooltip]::after {
-  display: none;
-  inset-inline-start: 50%;
-  max-inline-size: min(20rem, calc(100vw - 2rem));
+.activity-tooltip {
+  position: absolute;
+  inset-block-end: calc(100% + .35rem);
+  transform: translateX(-50%);
+  max-width: 100%;
 }
 
-.activity-axis time[data-tooltip]:is(:hover, :focus)::after {
-  display: block;
+.anchored-tooltip {
+  position: fixed;
+  inset: auto;
+  max-width: min(20rem, calc(100vw - 1rem));
 }
 
 .activity-axis {
@@ -206,20 +208,6 @@
   transform: translateX(-50%);
   text-align: center;
   overflow-wrap: anywhere;
-}
-
-.activity-axis time[data-tooltip]::after {
-  content: attr(data-tooltip);
-}
-
-.activity-axis time:first-child::after {
-  inset-inline-start: 0;
-  transform: none;
-}
-
-.activity-axis time:last-child::after {
-  inset-inline: auto 0;
-  transform: none;
 }
 
 /* Quarter ticks snap to bar boundaries, so the endpoints need different widths. */

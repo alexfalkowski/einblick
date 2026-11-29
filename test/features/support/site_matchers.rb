@@ -1,10 +1,6 @@
 # frozen_string_literal: true
 
 module LogView
-  PRESET_VALUES = {
-    'Recent' => 'recent', '15 min' => '15m', '1 hour' => '1h', '24 hours' => '24h', '3 days' => '3d', '7 days' => '7d'
-  }.freeze
-
   LABELS = {
     'en' => {
       title: 'Logs · Einblick', heading: 'Logs', service: 'Service', submit: 'Search', reset: 'Reset', searching: 'Searching…',
@@ -16,6 +12,7 @@ module LogView
       related_logs: 'Find related logs', details: 'Log details', close_details: 'Close details',
       auto_refresh: 'Auto-refresh', refresh_off: 'Off',
       custom: 'Custom', activity: 'Log activity', activity_interval: '1s buckets',
+      activity_interval_detail: 'Each bar counts matches. Drag to search a range.',
       count_updating: 'Updating count…', count_unavailable: 'Match count unavailable',
       'dates out of order': 'End time must be after start time.', 'wide date range': 'This time range exceeds the search limit.',
       'invalid dates': 'Enter a valid start and end time.', 'invalid filter': 'Check the search filters and try again.'
@@ -31,6 +28,7 @@ module LogView
       details: 'Protokolldetails', close_details: 'Details schließen',
       auto_refresh: 'Automatisch aktualisieren', refresh_off: 'Aus',
       custom: 'Benutzerdefiniert', activity: 'Protokollaktivität', activity_interval: '1 s pro Balken',
+      activity_interval_detail: 'Jeder Balken zählt Treffer. Ziehe, um im gewählten Zeitraum zu suchen.',
       count_updating: 'Treffer werden gezählt …', count_unavailable: 'Trefferzahl nicht verfügbar'
     },
     'es' => {
@@ -44,6 +42,7 @@ module LogView
       related_logs: 'Buscar registros relacionados', details: 'Detalles del registro', close_details: 'Cerrar detalles',
       auto_refresh: 'Actualización automática', refresh_off: 'Desactivada',
       custom: 'Personalizado', activity: 'Actividad de registros', activity_interval: 'Intervalos de 1 s',
+      activity_interval_detail: 'Cada barra cuenta coincidencias. Arrastra para buscar en un intervalo.',
       count_updating: 'Actualizando recuento…', count_unavailable: 'Recuento no disponible'
     }
   }.freeze
@@ -324,8 +323,8 @@ RSpec::Matchers.define :show_literal_log do |service, message, term|
     expect(nested.css('details > summary').map(&:text)).to eq(['Key-value pairs (1)', 'List (3)'])
     expect(nested.css('ol .log-value-text').map(&:text)).to eq(['true', '1.25', 'AP8='])
     source = panel.at_css('.log-source')
-    expect(source.at_css('dt[title="service.name"] + dd').text).to eq(service)
-    expect(source.at_css('dt[title="service.version"] + dd').text).to eq('0.0.0')
+    expect(source.at_css('dt[aria-description="service.name"] + dd').text).to eq(service)
+    expect(source.at_css('dt[aria-description="service.version"] + dd').text).to eq('0.0.0')
     expect(LogView.fields(source).fetch('Schema URL').text).to eq('https://opentelemetry.io/schemas/1.43.0')
     expect(source.at_css('.log-scope dd').text).to eq('e01-client')
   end
@@ -456,8 +455,8 @@ RSpec::Matchers.define :show_time_and_severity_controls do
   match(notify_expectation_failures: true) do |response|
     document = Nokogiri::HTML5(response.body)
     presets = document.at_css('.filters > .time-presets[aria-labelledby=time-range-label]')
-    expect(presets.css('button').map(&:text)).to eq(['15 min', '1 hour', '24 hours', '3 days', '7 days', 'Custom'])
-    expect(presets.css('button[aria-pressed=true]').map(&:text)).to eq(['1 hour'])
+    expect(presets.css('button').map(&:text)).to eq(%w[15m 1h 24h 3d 7d Custom])
+    expect(presets.css('button[aria-pressed=true]').map(&:text)).to eq(['1h'])
     expect(document.css('#custom-dates[hidden] input[type=datetime-local][disabled]').length).to eq(2)
     expect(document.css('#log-filters .actions button[type=submit]').map(&:text)).to eq(['Search'])
     expect(document.at_css('#results')['data-activity-url']).to start_with('/logs/activity?')
@@ -484,7 +483,7 @@ RSpec::Matchers.define :preserve_recent_window do |preset, seconds, expected_end
     url = LogView.query_url(response, layout)
     expect(url.path).to eq('/logs')
     query = URI.decode_www_form(url.query).to_h
-    window = LogView::PRESET_VALUES.fetch(preset)
+    window = preset.downcase
     expect(query).to eq(filters.merge('window' => window))
     results = Nokogiri::HTML5.fragment(response.body).at_css('#results')
     ending = Time.iso8601(results['data-end-time'])
@@ -576,6 +575,7 @@ RSpec::Matchers.define :show_localized_log_activity do |language|
     summary = doc.at_css('.activity-summary')
     expect(summary['lang']).to eq(language)
     expect(summary['data-interval-label']).to eq(labels.fetch(:activity_interval))
+    expect(summary['data-interval-detail']).to eq(labels.fetch(:activity_interval_detail))
     expect(doc.at_css('.activity-tooltip')['data-search']).to eq(labels.fetch(:submit))
     true
   end
@@ -605,7 +605,9 @@ RSpec::Matchers.define :show_activity_for_retained_rows do
     results = Nokogiri::HTML5.fragment(response.body).at_css('#results')
     cutoff = results['data-retention-start']
     expect(Time.iso8601(cutoff)).to be > Time.iso8601(results['data-start-time'])
-    expect(results.at_css('.activity-partial-range').text).to eq('Partial range')
+    partial_range = results.at_css('.activity-partial-range')
+    expect(partial_range.text).to eq('Partial range')
+    expect(partial_range['aria-description']).to eq('Part of this search is outside local log retention.')
     summary = results.at_css('template .activity-summary')
     expect(summary['data-total-label']).to eq('1 match')
     bars = summary.css('.activity-bar')

@@ -19,7 +19,7 @@ module Einblick
       def clear_message_then_refresh
         @cleared_filters = @query.slice('service').merge('page_size' => '1')
         page = site_client.open("/logs?#{URI.encode_www_form(@cleared_filters.merge('text' => ARRIVING_MESSAGE))}", 'en')
-        @empty_message_search = choose_time_range('1 hour', page: page, layout: 'full')
+        @empty_message_search = choose_time_range('1h', page: page, layout: 'full')
         acknowledge_arriving_log
         @cleared_search = site_client.submit_log_form(@empty_message_search, 'en', submitter: 'Clear search', layout: 'full')
         refresh_displayed_search(@cleared_search, 'full')

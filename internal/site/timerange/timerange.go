@@ -36,18 +36,18 @@ type Preset struct {
 	// Value is the duration submitted by the browser.
 	Value string
 
-	// Label identifies the localized text for the preset.
-	Label string
+	// LabelKey identifies the localized label for a preset without a displayed duration.
+	LabelKey string
 
 	duration time.Duration
 }
 
 var presets = []Preset{
-	{Value: "15m", Label: "time_range.15_minutes", duration: quarterHour},
-	{Value: oneHour, Label: "time_range.one_hour", duration: time.Hour},
-	{Value: "24h", Label: "time_range.24_hours", duration: day},
-	{Value: "3d", Label: "time_range.three_days", duration: threeDays},
-	{Value: "7d", Label: "time_range.seven_days", duration: week},
+	{Value: "15m", duration: quarterHour},
+	{Value: oneHour, duration: time.Hour},
+	{Value: "24h", duration: day},
+	{Value: "3d", duration: threeDays},
+	{Value: "7d", duration: week},
 }
 
 // Resolve applies a supported window against now or reads an exact RFC 3339 interval.
@@ -111,7 +111,7 @@ func (s Selection) Presets(maxRange time.Duration) ([]Preset, string) {
 	}
 
 	if len(options) == 0 {
-		options = append(options, Preset{Value: recentWindow, Label: "time_range.recent", duration: maxRange})
+		options = append(options, Preset{Value: recentWindow, LabelKey: "time_range.recent", duration: maxRange})
 		if applied == maxRange {
 			selected = recentWindow
 		}

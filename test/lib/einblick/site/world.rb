@@ -120,7 +120,7 @@ module Einblick
       end
 
       def search_and_page_without_htmx
-        choose_time_range('15 min', layout: 'full')
+        choose_time_range('15m', layout: 'full')
         @native_pages = [@response, site_client.open_next_page(@response, 'en')]
       end
 

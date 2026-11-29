@@ -41,8 +41,7 @@ function setupActivitySelection(summary, selectRange) {
   const detailTime = detailTimeFormatter(summary.lang);
   for (const tick of ticks) {
     tick.textContent = axis.format(logDate(tick.dateTime));
-    tick.dataset.tooltip = exactLocalTime(detailTime, timeZone, tick.dateTime);
-    tick.setAttribute("aria-label", tick.dataset.tooltip);
+    tick.setAttribute("aria-description", exactLocalTime(detailTime, timeZone, tick.dateTime));
   }
   lastTick.textContent += ` ${timeZone.label}`;
 
@@ -172,7 +171,7 @@ function setupLogActivity(panel, currentURL, selectRange) {
       selectRange(url, startTime, endTime);
     });
     interval.textContent = summary.dataset.intervalLabel;
-    interval.title = summary.dataset.intervalLabel;
+    interval.setAttribute("aria-description", summary.dataset.intervalDetail);
     showCount(summary.dataset.totalLabel);
     content.replaceChildren(summary);
   }

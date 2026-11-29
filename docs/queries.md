@@ -18,14 +18,14 @@ choice matches one exact level (Debug, Info, Warn, Error, or Fatal), while
 | --- | --- |
 | Search up to now | Choose a time preset. To apply filter edits, select **Search** or press Enter. A recent window advances to now each time you search or reload its URL. |
 | Search between dates | Select **Custom**, enter the dates and times in the browser time zone shown beside **Custom**, then select **Search**. Share the address bar link to reopen the same interval on page one in any time zone. |
-| Explore a narrower range | **Log activity** groups matches in UTC-aligned buckets and labels them in your browser time zone. Hover over a bar for its rounded range and count. Drag across the bars to search their exact interval. |
+| Explore a narrower range | **Log activity** groups matches in UTC-aligned buckets and labels them in your browser time zone. Hover over the bucket-size badge or focus it with Tab for an explanation. Hover over a bar for its rounded range and count. Drag across the bars to search their exact interval. |
 | Automatically refresh | Select **5s**, **10s**, or **15s** under **Auto-refresh**. Each refresh updates the rows, chart, and count together for the applied filters and time range in the address bar. The page and table keep their scroll positions. Updates wait while a query is running, focus is in the chart or results, or custom dates or log details are open. A failed manual search also pauses updates until a search succeeds. Choose **Off** to stop timed updates. The control starts at **Off** on a full page load. |
 | Keep the exact interval | Choose **Next page**, clear the message search with **×** or **Clear search**, or search from an absolute-range bookmark. Clearing or paging retains the preset for the next **Search**. |
 | Share or revisit a query | Copy the address bar URL, such as `/logs?window=15m`. Reloading or sharing it opens the first page for that duration up to now, even when you're viewing a later page. Use Back for the previous query or **Reset** to clear the filters and return to the latest window. |
 | Inspect a log | Select a row or focus its message and press Enter. Use Escape or Close to return to it. On wide screens you can also click the backdrop. |
 | Follow a trace ID | Open **Timing and IDs** and choose **Find related logs**. The search keeps the current range and other filters. |
 
-The page offers **15 min**, **1 hour**, **24 hours**, **3 days**, and **7 days**
+The page offers **15m**, **1h**, **24h**, **3d**, and **7d**
 as allowed by the configured query range and local retention. Below 15
 minutes, **Recent** uses the allowed duration. The Custom picker allows
 dates from the local retention cutoff. Chart selections and saved links
@@ -58,7 +58,7 @@ The **Custom** time-zone pill and the last chart tick use your browser’s
 time-zone city. Chart and table tooltips show the city and the UTC offset for
 the timestamp, for example **Berlin (UTC+01:00)** in winter. A chart range shows
 both offsets if they differ. The table shows browser-local time to the second.
-Hover over a timestamp to see its full precision. When the producer omits
+Hover over a timestamp or focus it with Tab to see its full precision. When the producer omits
 event time, the **Log details** summary labels the observation or receipt time
 used in its place. The
 inspector fills the screen on narrow displays. It shows the full

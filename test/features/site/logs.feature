@@ -15,12 +15,12 @@ Feature: Investigate recent logs in the browser
     Then the query link should preserve the "<preset>" window of <minutes> minutes ending now for the selected service
 
     Examples:
-      | preset   | minutes |
-      | 15 min   | 15      |
-      | 1 hour   | 60      |
-      | 24 hours | 1440    |
-      | 3 days   | 4320    |
-      | 7 days   | 10080   |
+      | preset | minutes |
+      | 15m    | 15      |
+      | 1h     | 60      |
+      | 24h    | 1440    |
+      | 3d     | 4320    |
+      | 7d     | 10080   |
 
   Scenario Outline: Search using the only preset within a short query limit
     When I choose "<preset>" with a <minutes>-minute query limit
@@ -29,7 +29,7 @@ Feature: Investigate recent logs in the browser
     Examples:
       | preset | minutes |
       | Recent | 14      |
-      | 15 min | 15      |
+      | 15m    | 15      |
 
   Scenario: Preserve exact bounds when submitting a saved search
     Given acknowledged searchable logs
@@ -82,13 +82,13 @@ Feature: Investigate recent logs in the browser
 
     Examples:
       | range   | layout  | preset | hours |
-      | default | partial | 1 hour | 1     |
-      | 1 hour  | partial | 1 hour | 1     |
-      | 1 hour  | full    | 1 hour | 1     |
+      | default | partial | 1h     | 1     |
+      | 1h      | partial | 1h     | 1     |
+      | 1h      | full    | 1h     | 1     |
 
   Scenario: Reload a recent search link after new logs arrive
     Given acknowledged searchable logs
-    When I reload the "15 min" search link after a new log arrives
+    When I reload the "15m" search link after a new log arrives
     Then the new log should appear in the last 15 minutes
 
   Scenario: Clear a filter and refresh recent logs without htmx

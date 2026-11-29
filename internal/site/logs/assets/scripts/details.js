@@ -15,7 +15,8 @@ function localizeLogTimes(results) {
     time.textContent = rounded
       ? exactLocalTime(detailTime, timeZone, rounded)
       : rowTime.format(logDate(time.dateTime));
-    time.title = exactLocalTime(detailTime, timeZone, time.dateTime);
+    time.tabIndex = 0;
+    time.setAttribute("aria-description", exactLocalTime(detailTime, timeZone, time.dateTime));
   }
   for (const time of results.querySelectorAll(".log-timing time")) {
     time.textContent = exactLocalTime(detailTime, timeZone, time.dateTime);
