@@ -1,28 +1,12 @@
 package telemetry
 
 import (
-	"github.com/alexfalkowski/einblick/internal/logs/archive"
-	"github.com/alexfalkowski/einblick/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
 	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/time"
 	v1 "go.opentelemetry.io/proto/otlp/collector/logs/v1"
 )
-
-func logBacklog(read func(context.Context) (archive.Backlog, error), log *logger.Logger) func(context.Context) (archive.Backlog, error) {
-	return func(ctx context.Context) (archive.Backlog, error) {
-		started := time.Now()
-		backlog, err := read(ctx)
-		if err != nil && !errors.Is(ctx.Err(), context.Canceled) {
-			log.Log(ctx, logger.NewMessage("log archive backlog collection failed", err),
-				logger.String("component", "log_archive"),
-				logger.String("started_at", started.UTC().Format("2006-01-02T15:04:05.999999999Z07:00")),
-			)
-		}
-		return backlog, err
-	}
-}
 
 type loggingRepository struct {
 	storage.Repository

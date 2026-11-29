@@ -1,7 +1,6 @@
 package storage
 
 import (
-	"github.com/alexfalkowski/einblick/internal/logs/archive"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/errors"
@@ -12,11 +11,6 @@ import (
 // ErrInvalidLog identifies protobuf content that cannot be represented by the
 // pinned log schema. Transport callers must report a permanent input failure.
 var ErrInvalidLog = errors.New("logs: invalid protobuf content")
-
-const (
-	archivePageSlots     = 1
-	archiveActivitySlots = 1
-)
 
 // Repository provides log persistence and queries over the service-owned database.
 type Repository interface {
@@ -36,10 +30,8 @@ type Repository interface {
 
 // newRepository provides log persistence and queries over the service-owned database.
 // The migrate package initializes the schema before the listeners start.
-func newRepository(cfg *Config, db *sql.DB, pool *sync.BufferPool, objects archive.ObjectStore, queries statements) Repository {
+func newRepository(cfg *Config, db *sql.DB, pool *sync.BufferPool, statements statements) Repository {
 	return &repository{
-		config: cfg, db: db, pool: pool, store: objects, statements: queries,
-		localQueries:   sync.NewSemaphore(1),
-		archiveQueries: sync.NewSemaphore(archivePageSlots + archiveActivitySlots),
+		config: cfg, db: db, pool: pool, statements: statements, queries: sync.NewSemaphore(1),
 	}
 }

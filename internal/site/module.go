@@ -1,8 +1,8 @@
 package site
 
 import (
-	"github.com/alexfalkowski/einblick/internal/site/logs"
-	"github.com/alexfalkowski/einblick/internal/site/static"
+	"github.com/alexfalkowski/einblick/v2/internal/site/logs"
+	"github.com/alexfalkowski/einblick/v2/internal/site/static"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 

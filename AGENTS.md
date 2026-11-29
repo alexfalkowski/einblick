@@ -27,9 +27,9 @@ When a feature spans multiple concerns, sketch the call path and identify who
 owns each resource, state transition and lifecycle before editing. Let the
 feature service define the domain values and operations it needs from its
 adapters. Wire concrete adapters in the enclosing module. Check the import
-direction and call sites along with the file layout. For log export, archive
-owns batch identity and export policy, storage owns durable state, staging owns
-Parquet files and workspace recovery, and the worker owns scheduling.
+direction and call sites along with the file layout. For database backups,
+DuckDB owns the consistent copy, backup owns snapshot identity, staging and
+scheduling, and R2 owns object transfers.
 
 Keep each step to its agreed feature behavior. Reuse go-service and existing
 service patterns before adding anything new. Additional custom limits,
@@ -53,6 +53,8 @@ positional boolean would obscure which behavior the caller selected.
 
 Keep conditions easy to scan. Separate value binding from long conditions and
 use guard clauses or named predicates to make distinct decisions clear.
+When assigning one of two alternative values in Go, declare the variable with
+`var` and assign it in an explicit `if`/`else`.
 
 In Go code, use go-service's `strings.IsEmpty` for empty-string checks and
 `strings.Empty` for empty-string values.

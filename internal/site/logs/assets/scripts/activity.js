@@ -159,7 +159,6 @@ function setupLogActivity(panel, total, selectRange) {
       const response = await fetch(url, { signal });
       if (!response.ok || response.headers.get("Einblick-View") !== "logs-activity") {
         const reason = response.status === 504 ? "timeout"
-          : response.headers.get("Einblick-Activity") === "busy" ? "busy"
           : "unavailable";
         return { reason, canRetry: reason !== "unavailable" };
       }

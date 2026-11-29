@@ -8,14 +8,12 @@ import (
 	"math/big"
 	"strconv"
 
-	"github.com/alexfalkowski/einblick/internal/logs/archive"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/encoding/json"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
-	"github.com/alexfalkowski/go-sync"
 	logs "go.opentelemetry.io/proto/otlp/logs/v1"
 )
 
@@ -31,49 +29,43 @@ var ErrTimeOrder = errors.New("logs: end time must be after start time")
 // ErrTimeRangeTooWide identifies a search interval longer than the configured maximum.
 var ErrTimeRangeTooWide = errors.New("logs: search interval exceeds the configured maximum")
 
-// ErrActivityBusy indicates that an archive slot is temporarily unavailable for activity.
-var ErrActivityBusy = errors.New("logs: no spare archive slot for activity")
-
 const timestampBits = 64
 
 type cursor struct {
-	BeforeNS     string `json:"before_ns"`
-	QueryHash    string `json:"query_hash"`
-	BeforeSource string `json:"before_source,omitempty"`
-	BeforeID     int64  `json:"before_id"`
+	BeforeNS  string `json:"before_ns"`
+	QueryHash string `json:"query_hash"`
+	BeforeID  int64  `json:"before_id"`
 }
 
 var maxPageTokenLength = cursorTokenLimit()
 
-// logSearch runs a validated query while its source's admission slot is held.
+// logSearch runs a validated query while the local query slot is held.
 type logSearch func(ctx context.Context, query Query) error
-
-type searchKind uint8
-
-const (
-	pageSearch searchKind = iota
-	activitySearch
-)
 
 // List executes a fixed, bounded query. It propagates cancellation through queue
 // waits and SQL execution. No partial page is returned.
 func (r *repository) List(ctx context.Context, query Query) (*Page, error) {
 	var page *Page
-	err := r.search(ctx, query, pageSearch, func(ctx context.Context, query Query) error {
+	err := r.search(ctx, query, func(ctx context.Context, query Query) error {
 		position, err := queryCursor(query)
 		if err != nil {
 			return err
 		}
 
-		if includesHistoricalRange(ctx, query.StartTime) {
-			query.EndTime = archivePageEnd(query, *position)
+		// Give DuckDB an explicit time bound before the composite cursor filter.
+		if position.BeforeID > 0 {
+			beforeNS, _ := strconv.ParseUint(position.BeforeNS, 10, 64)
+			end := timestamp(beforeNS).Add(time.Nanosecond.Duration())
+			if end.Before(query.EndTime) {
+				query.EndTime = end
+			}
 		}
 
 		args := append(filterArgs(query),
-			position.BeforeNS, position.BeforeNS, position.BeforeID, position.BeforeID, position.BeforeSource, query.PageSize+1,
+			position.BeforeNS, position.BeforeNS, position.BeforeID, query.PageSize+1,
 		)
 
-		return r.queryLogs(ctx, query, "queries/list_logs.sql", args, func(rows *sql.Rows) error {
+		return r.queryLogs(ctx, "queries/list_logs.sql", args, func(rows *sql.Rows) error {
 			page, err = scanPage(ctx, rows, query.PageSize, position)
 			return err
 		})
@@ -84,7 +76,7 @@ func (r *repository) List(ctx context.Context, query Query) (*Page, error) {
 	return page, nil
 }
 
-func (r *repository) search(ctx context.Context, query Query, kind searchKind, run logSearch) error {
+func (r *repository) search(ctx context.Context, query Query, run logSearch) error {
 	ctx, cancel := context.WithTimeout(ctx, r.config.Timeout)
 	defer cancel()
 
@@ -97,95 +89,29 @@ func (r *repository) search(ctx context.Context, query Query, kind searchKind, r
 		return err
 	}
 
-	admission, err := r.acquireSearch(ctx, query.StartTime, kind)
-	if err != nil {
+	if err := r.queries.Acquire(ctx, 1); err != nil {
 		return err
 	}
-	defer admission.Release(1)
+	defer r.queries.Release(1)
 
-	err = run(ctx, query)
+	err := run(ctx, query)
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return ctxErr
 	}
 	return err
 }
 
-func (r *repository) acquireSearch(ctx context.Context, start time.Time, kind searchKind) (*sync.Semaphore, error) {
-	if r.store == nil || !includesHistoricalRange(ctx, start) {
-		return r.localQueries, r.localQueries.Acquire(ctx, 1)
-	}
-	if kind == pageSearch {
-		return r.archiveQueries, r.archiveQueries.Acquire(ctx, 1)
-	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-
-	// Check spare capacity atomically, then return the page slot before activity starts.
-	if !r.archiveQueries.TryAcquire(archivePageSlots + archiveActivitySlots) {
-		return nil, ErrActivityBusy
-	}
-	defer r.archiveQueries.Release(archivePageSlots)
-
-	return r.archiveQueries, nil
-}
-
-func includesHistoricalRange(ctx context.Context, startTime time.Time) bool {
-	// Use the deadline so ranges read locally stay local across midnight UTC.
-	deadline, _ := ctx.Deadline()
-	return startTime.Before(archive.LocalWindowStart(deadline))
-}
-
-func (r *repository) queryLogs(ctx context.Context, query Query, path string, args []any, scan func(*sql.Rows) error) error {
+func (r *repository) queryLogs(ctx context.Context, path string, args []any, scan func(*sql.Rows) error) error {
 	statement := r.statements.MustLookup(path)
-	local := r.statements.MustLookup("queries/local_logs.sql")
 	filter := r.statements.MustLookup("queries/filter_logs.sql")
 
-	runQuery := func(queryRows sqlQuery, evictedLocations, archiveLocations []string) error {
-		archived := strings.Empty
-		queryArgs := args
-		if len(archiveLocations) > 0 {
-			archived = r.statements.MustLookup("queries/archived_logs.sql")
-			queryArgs = append([]any{evictedLocations, archiveLocations}, args...)
-		}
-
-		querySQL := strings.Concat(
-			"WITH selected_logs AS (", local, archived, "), filtered_logs AS (", filter, ") ", statement,
-		)
-		rows, err := queryRows(ctx, querySQL, queryArgs...)
-		if err != nil {
-			return err
-		}
-		defer rows.Close()
-
-		return scan(rows)
-	}
-
-	if includesHistoricalRange(ctx, query.StartTime) {
-		if r.store != nil {
-			return r.readHistory(ctx, query, runQuery)
-		}
-		if err := r.checkLocalHistory(ctx, query); err != nil {
-			return err
-		}
-	}
-
-	return runQuery(r.db.QueryContext, nil, nil)
-}
-
-func (r *repository) checkLocalHistory(ctx context.Context, query Query) error {
-	statement := r.statements.MustLookup("queries/archive/evictions.sql")
-
-	startDay, endDay := archiveDays(query)
-
-	var evicted bool
-	if err := r.db.QueryRowContext(ctx, statement, startDay, endDay).Scan(&evicted); err != nil {
+	querySQL := strings.Concat("WITH filtered_logs AS (", filter, ") ", statement)
+	rows, err := r.db.QueryContext(ctx, querySQL, args...)
+	if err != nil {
 		return err
 	}
-	if evicted {
-		return errors.New("log archive is unavailable for the requested range")
-	}
-	return nil
+	defer rows.Close()
+	return scan(rows)
 }
 
 func filterArgs(query Query) []any {
@@ -210,8 +136,8 @@ func scanPage(ctx context.Context, rows *sql.Rows, size int, position *cursor) (
 	for rows.Next() {
 		var log Log
 		var event, received uint64
-		var resource, scope, record, source string
-		if err := rows.Scan(&log.ID, &event, &received, &resource, &scope, &record, &source); err != nil {
+		var resource, scope, record string
+		if err := rows.Scan(&log.ID, &event, &received, &resource, &scope, &record); err != nil {
 			return nil, err
 		}
 
@@ -219,9 +145,6 @@ func scanPage(ctx context.Context, rows *sql.Rows, size int, position *cursor) (
 		log.Resource, log.Scope, log.Record = json.RawMessage(resource), json.RawMessage(scope), json.RawMessage(record)
 
 		page.Logs = append(page.Logs, &log)
-		if len(page.Logs) == size {
-			position.BeforeSource = source
-		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -326,10 +249,9 @@ func queryCursor(query Query) (*cursor, error) {
 func cursorTokenLimit() int {
 	// Bound the token by the largest values that can appear in an emitted cursor.
 	longest := cursor{
-		BeforeNS:     strconv.FormatUint(math.MaxUint64, 10),
-		QueryHash:    hex.EncodeToString(make([]byte, sha256.Size)),
-		BeforeSource: "00000000-0000-0000-0000-000000000000",
-		BeforeID:     math.MaxInt64,
+		BeforeNS:  strconv.FormatUint(math.MaxUint64, 10),
+		QueryHash: hex.EncodeToString(make([]byte, sha256.Size)),
+		BeforeID:  math.MaxInt64,
 	}
 	content, _ := json.Marshal(longest) // The cursor only contains strings and an integer.
 	return base64.RawURLEncoding.EncodedLen(len(content))

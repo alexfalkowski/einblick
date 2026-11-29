@@ -18,8 +18,7 @@ module LogView
       custom: 'Custom', activity: 'Log activity', activity_interval: '1s buckets',
       count_updating: 'Updating count…', count_unavailable: 'Match count unavailable',
       'dates out of order': 'End time must be after start time.', 'wide date range': 'This time range exceeds the search limit.',
-      'invalid dates': 'Enter a valid start and end time.', 'invalid filter': 'Check the search filters and try again.',
-      'outside retention': 'Choose a more recent start date.'
+      'invalid dates': 'Enter a valid start and end time.', 'invalid filter': 'Check the search filters and try again.'
     },
     'de' => {
       title: 'Protokolle · Einblick', heading: 'Protokolle', service: 'Dienst', submit: 'Suchen', reset: 'Zurücksetzen',
@@ -592,14 +591,6 @@ RSpec::Matchers.define :show_activity_counts do |counts, page|
   end
 end
 
-RSpec::Matchers.define :start_activity_at_search_boundary do |page|
-  match(notify_expectation_failures: true) do |response|
-    document = Nokogiri::HTML5.fragment(response.body)
-    results = Nokogiri::HTML5(page.body).at_css('#results')
-    expect(document.at_css('.activity-bar')['data-start']).to eq(results['data-start-time'])
-  end
-end
-
 RSpec::Matchers.define :show_clipped_activity_labels do
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
@@ -615,28 +606,6 @@ RSpec::Matchers.define :show_clipped_activity_labels do
     expect(document.css('.activity-summary details')).to be_empty
     expect(document.css('.activity-axis time').last.text).to end_with('11:00 UTC')
     true
-  end
-end
-
-RSpec::Matchers.define :show_custom_log_picker do
-  match(notify_expectation_failures: true) do |response|
-    expect(response.code).to eq(200)
-    doc = Nokogiri::HTML5(response.body)
-    picker = doc.at_css('#custom-dates:not([hidden])')
-    expect(picker.text.strip).to be_empty
-    expect(doc.at_css('#custom-range + #picker-time-zone.time-zone-pill:not([hidden])').text).to eq('UTC')
-    expect(picker.css('time')).to be_empty
-    expect(picker.at_css('#start-date-error[hidden]')['data-message']).to eq('Choose a date on or after {date}.')
-    true
-  end
-end
-
-RSpec::Matchers.define :reject_expired_log_start do |start, cutoff_window|
-  match(notify_expectation_failures: true) do |response|
-    expect(response).to show_log_view('partial', 'en', 400).and show_log_outcome('outside retention', 'en')
-    cutoff = Time.iso8601(response.headers.fetch(:einblick_earliest_start))
-    expect(cutoff).to be > start
-    expect(cutoff_window).to cover(cutoff)
   end
 end
 

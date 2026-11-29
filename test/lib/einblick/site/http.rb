@@ -62,25 +62,7 @@ module Einblick
         get(link['href'], options(languages))
       end
 
-      def oldest_activity_bucket(page, languages)
-        document = Nokogiri::HTML5(page.body)
-        activity_url = document.at_css('#results')['data-activity-url']
-        activity = get(activity_url, options(languages))
-        bar = Nokogiri::HTML5.fragment(activity.body).at_css('.activity-bar')
-        bounds = { 'start_time' => bar['data-start'], 'end_time' => bar['data-end'] }
-        action = document.at_css('#log-filters')['action']
-        [activity, activity_bucket_search_url(activity_url, action, bounds), bounds]
-      end
-
       private
-
-      def activity_bucket_search_url(activity_url, action, bounds)
-        query = URI.parse(activity_url)
-        query.path = action
-        filters = URI.decode_www_form(query.query).to_h
-        query.query = URI.encode_www_form(filters.merge(bounds, 'custom' => '1'))
-        query.to_s
-      end
 
       def log_form_button(document, form, label)
         buttons = form.css('button[type=submit]:not([disabled]):not([form])') +

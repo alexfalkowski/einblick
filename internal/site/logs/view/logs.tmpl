@@ -50,13 +50,9 @@
 
           {{/* The picker shows local values. The hidden fields carry the exact applied bounds. */}}
           <div id="custom-dates" class="custom-dates"{{if not .Model.Filters.Custom}} hidden{{end}}>
-            <div>
-              <input id="start-utc" class="input input-sm" type="datetime-local" name="start_utc" step="1" required
-                     aria-label="{{.Localizer.Text "time_range.from"}}" aria-describedby="start-date-error"
-                     value="{{.Model.Filters.StartTime.Format $pickerTime}}"{{if not .Model.Filters.Custom}} disabled{{end}}>
-              <p id="start-date-error" role="alert" hidden
-                 data-message="{{.Localizer.Message "time_range.start_too_early" (dict "Date" "{date}")}}"></p>
-            </div>
+            <input id="start-utc" class="input input-sm" type="datetime-local" name="start_utc" step="1" required
+                   aria-label="{{.Localizer.Text "time_range.from"}}"
+                   value="{{.Model.Filters.StartTime.Format $pickerTime}}"{{if not .Model.Filters.Custom}} disabled{{end}}>
             <input id="end-utc" class="input input-sm" type="datetime-local" name="end_utc" step="1" required
                    aria-label="{{.Localizer.Text "time_range.to"}}"
                    value="{{.Model.Filters.EndTime.Format $pickerTime}}"{{if not .Model.Filters.Custom}} disabled{{end}}>
@@ -104,7 +100,6 @@
       <section id="log-activity" class="log-activity" aria-labelledby="activity-heading" hidden
                data-previous="{{.Localizer.Text "logs.activity_previous"}}"
                data-unavailable="{{.Localizer.Text "logs.activity_unavailable"}}"
-               data-busy="{{.Localizer.Text "logs.activity_busy"}}"
                data-timeout="{{.Localizer.Text "logs.activity_timeout"}}">
         <div class="activity-heading">
           <div class="activity-title">

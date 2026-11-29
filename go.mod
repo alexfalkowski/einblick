@@ -1,4 +1,4 @@
-module github.com/alexfalkowski/einblick
+module github.com/alexfalkowski/einblick/v2
 
 go 1.27.2
 
@@ -7,7 +7,6 @@ require (
 	github.com/alexfalkowski/go-service/v3 v3.22.0
 	github.com/alexfalkowski/go-signal/v2 v2.1.0
 	github.com/alexfalkowski/go-sync v1.40.0
-	github.com/apache/arrow-go/v18 v18.9.0
 	github.com/duckdb/duckdb-go/v2 v2.20001.0
 	github.com/pressly/goose/v3 v3.30.2
 	github.com/termermc/go-micro-s3/client v0.0.0-20261107140028-4c9c7292e8c2
@@ -26,8 +25,7 @@ require (
 	github.com/KimMachineGun/automemlimit v1.0.2 // indirect
 	github.com/XSAM/otelsql v0.44.0 // indirect
 	github.com/aead/cmac v0.0.0-20160719120800-7af84192f0b1 // indirect
-	github.com/andybalholm/brotli v1.3.0 // indirect
-	github.com/apache/thrift v0.25.0 // indirect
+	github.com/apache/arrow-go/v18 v18.9.0 // indirect
 	github.com/arl/statsviz v0.8.2 // indirect
 	github.com/avfs/avfs v0.35.0 // indirect
 	github.com/beevik/ntp v1.6.0 // indirect

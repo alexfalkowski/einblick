@@ -39,11 +39,7 @@ in **Timing and IDs** and keep the underlying timestamps in UTC.
 Convert Custom values to UTC on submit and keep the exact applied instant when
 the field is unchanged. Reject skipped local times and use the earlier
 occurrence for newly entered repeated times. Shareable fixed ranges use RFC
-3339 bounds. Positive
-R2 retention bounds selectable log event dates in the browser. The repository
-determines archive coverage by object age and availability.
-On an in-page search with an expired start date, show the current cutoff under
-that field.
+3339 bounds.
 [Browser log queries](../../queries.md#-investigate-logs-in-the-browser)
 
 Load the activity chart and total automatically on page entry, search and
@@ -75,9 +71,7 @@ and **Try again**, which retries the failed request.
 
 ## Search sources
 
-The query API and the Logs page choose sources from the time bounds. Ranges
-covered by the current database volume use local query capacity. Searches
-that need unavailable archive history return an error in both interfaces.
+The query API and the Logs page both read local DuckDB.
 [ListLogs protobuf contract](../../../api/einblick/v1/service.proto)
 
 ## Embedded SQL lookup
@@ -88,14 +82,10 @@ path panics with its filename when the operation reaches it. The migration
 module checks the six required Goose history queries when it constructs the
 querier for the migrator.
 
-## Search admission by source
+## Search admission
 
-Allow one active current-volume search and two active archive-inclusive searches
-with independent admission. A stalled native archive read keeps its archive
-slot until cleanup finishes.
-Automatic activity takes an archive slot only when a slot remains available
-for a log page. If there is no spare capacity, activity reports unavailable.
-Show a retry action for temporary archive contention and chart timeouts.
+Allow one active local search across log pages and activity queries. The
+request deadline includes admission waits and SQL execution.
 [Query configuration](../../configuration.md#-recent-log-queries)
 
 ## Response work after repository admission

@@ -3,7 +3,7 @@ package storage
 import (
 	"embed"
 
-	"github.com/alexfalkowski/einblick/internal/database/query"
+	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 )
 
 //go:embed queries

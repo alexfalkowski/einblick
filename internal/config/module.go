@@ -12,6 +12,5 @@ var Module = signal.Module(
 	signal.Constructor(healthConfig),
 	signal.Constructor(duckdbConfig),
 	signal.Constructor(queryConfig),
-	signal.Constructor(archiveConfig),
-	signal.Constructor(r2Config),
+	signal.Constructor(backupConfig),
 )

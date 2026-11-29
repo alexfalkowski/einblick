@@ -1,0 +1,235 @@
+# frozen_string_literal: true
+
+Given('the service has acknowledged a log export for backup') do
+  prepare_snapshot
+end
+
+Given('the service has acknowledged logs in a database large enough for multipart backup') do
+  prepare_multipart_snapshot
+end
+
+When('the service publishes a database backup and restarts') do
+  publish_and_reopen_snapshot
+end
+
+When('the service restarts after an interrupted snapshot upload') do
+  reconcile_interrupted_snapshot
+end
+
+When('the operator resets the database and backup prefix after an interrupted upload') do
+  reset_after_interrupted_snapshot
+end
+
+When('a staged snapshot is damaged after a failed upload and the service restarts') do
+  replace_damaged_snapshot
+end
+
+When('the verification download is damaged and the service retries after restart') do
+  recover_failed_verification
+end
+
+When('a marker download is damaged during staged retry and the service restarts again') do
+  recover_after_corrupt_marker_download
+end
+
+When('the database object expires before its marker and the service restarts') do
+  replace_missing_snapshot
+end
+
+When('the service starts with a staging directory accessible to other users') do
+  start_with_accessible_staging
+end
+
+When('the staging directory is replaced before capture') do
+  replace_staging_before_capture
+end
+
+When('the service encounters an abandoned capture while running') do
+  recover_abandoned_capture
+end
+
+When('the service resumes a committed upload with damaged staging and discovery is unavailable') do
+  reconcile_upload_with_damaged_staging
+end
+
+When('the staging directory is replaced during backup verification') do
+  replace_staging_during_publication
+end
+
+When('a future-dated pair is present in the R2 prefix') do
+  publish_with_future_backup_present
+end
+
+When('the service stops while uploading a part and then restarts') do
+  stop_and_retry_multipart_upload
+end
+
+When('the staged database is lost and an older backup marker is unreadable on restart') do
+  reconcile_after_staging_loss
+end
+
+When('the committed snapshot is corrupt and the service restarts after losing staging') do
+  replace_corrupt_committed_upload
+end
+
+When('staging is lost and the newest committed upload is unreadable on restart') do
+  recover_older_upload_when_newest_is_unreadable
+end
+
+When('the service restarts with a corrupt verification marker and {word} staging') do |staging|
+  replace_backup_with_corrupt_marker(staging)
+end
+
+When('staging is lost and the committed upload expires while verifying the {string}') do |object|
+  replace_upload_expiring_during_recovery(object)
+end
+
+When('staging is lost and the committed upload is replaced while verifying the {string}') do |object|
+  replace_upload_changed_during_recovery(object)
+end
+
+When('the next backup check finds a committed upload with staging unavailable') do
+  verify_upload_with_unavailable_staging
+end
+
+When('the worker cannot clean up an older staged backup during retry') do
+  recover_after_staged_cleanup_fails
+end
+
+When("an older staged backup's marker is unreadable on restart with the circuit breaker enabled") do
+  recover_after_unreadable_staged_retry
+end
+
+When('the first read of the staged backup upload fails after restart') do
+  recover_after_transient_staged_read
+end
+
+When('the service restarts and cannot remove an abandoned capture') do
+  recover_after_abandoned_cleanup_fails
+end
+
+When('a retained backup is replaced during marker verification and the next good copy expires') do
+  reject_replaced_staged_backup_after_restart
+end
+
+When('an interrupted upload is replaced with an earlier database before restart') do
+  reject_unmarked_replacement_after_restart
+end
+
+When('I search for the acknowledged logs during an R2 outage') do
+  search_logs_during_backup_outage
+end
+
+Then('the verified backup contains the acknowledged logs') do
+  expect(@snapshot_rows).to eq(@stored_logs)
+  expect(@snapshot_marker).to eq(@expected_snapshot_marker)
+  expect(@snapshot_keys).to contain_exactly(@snapshot_key, "#{@snapshot_key}.sha256")
+end
+
+Then('the restart reuses the completed backup') do
+  expect(@snapshot_keys).to match_array(@original_snapshot_keys)
+end
+
+Then('the backup workspace is clear') do
+  expect(@staged_snapshots).to be_empty
+end
+
+Then('the object uploaded before the interruption had no verification marker') do
+  expect(@interrupted_snapshot_keys).to contain_exactly(@snapshot_key)
+end
+
+Then('the new backup prefix contains a verified copy of the empty database') do
+  expect(@snapshot_rows).to be_empty
+  expect(@snapshot_marker).to eq(@expected_snapshot_marker)
+  expect(@snapshot_keys).to contain_exactly(@snapshot_key, "#{@snapshot_key}.sha256")
+end
+
+Then('the verified backup has a new identity') do
+  expect(@invalid_snapshot_key).to end_with('.duckdb')
+  expect(@snapshot_key).not_to eq(@invalid_snapshot_key)
+end
+
+Then('a staged copy was kept for the retry') do
+  expect(@retained_staging.size).to eq(1)
+end
+
+Then('the verified backup replaces the missing database object with a new capture') do
+  expect(@snapshot_key).not_to eq(@missing_snapshot_key)
+end
+
+Then('the interrupted upload had committed a multipart snapshot') do
+  expect(@snapshot_completion_method).to eq('POST')
+end
+
+Then('backup startup fails with a private staging requirement') do
+  expect(@startup_status).not_to be_success
+  expect(@startup_output).to include('snapshot staging directory must be owned by Einblick with mode 0700')
+end
+
+Then('the replacement staging directory and backup prefix stay empty') do
+  expect(@staged_snapshots).to be_empty
+  expect(@snapshot_keys).to be_empty
+end
+
+Then('the replacement staging directory stays empty') do
+  expect(@staged_snapshots).to be_empty
+end
+
+Then('the replacement object stays at the original key') do
+  expect(@preserved_snapshot).to eq(@replacement_snapshot)
+end
+
+Then('the staged copy of the rejected upload has been cleared') do
+  expect(@discarded_staging).to be_empty
+end
+
+Then('the rejected replacement stays unmarked at its original key') do
+  expect(@preserved_snapshot).to eq(@replacement_snapshot)
+  expect(@rejected_upload_unmarked).to be(true)
+end
+
+Then('both restarts publish fresh verified copies of the acknowledged logs') do
+  expect(@first_replacement).to include(rows: @stored_logs, marker: @first_replacement.fetch(:expected_marker))
+  expect(@first_replacement.fetch(:keys)).to contain_exactly(@first_replacement.fetch(:key), "#{@first_replacement.fetch(:key)}.sha256")
+  expect(@snapshot_key).not_to eq(@first_replacement.fetch(:key))
+  expect(@snapshot_rows).to eq(@stored_logs)
+  expect(@snapshot_marker).to eq(@expected_snapshot_marker)
+  expect(@snapshot_keys).to contain_exactly(@snapshot_key, "#{@snapshot_key}.sha256")
+end
+
+Then('retry verified the original uploaded object') do
+  expect(@interrupted_snapshot_keys).to contain_exactly(@snapshot_key)
+end
+
+Then('the backup failure reports the age of the verified copy') do
+  expect(@backup_log).to include('DuckDB backup failed', 'last_verified_at=', 'last_verified_age=')
+end
+
+Then('the retry failure reports the newer verified capture') do
+  expect(@backup_log).to include('(503)', "last_verified_at=#{@newer_capture_time}")
+end
+
+Then('the unfinished upload was aborted before a marker could appear') do
+  expect(@uploads_before_stop.map(&:first)).to contain_exactly(@snapshot_key)
+  expect(@uploads_after_stop).to be_empty
+  expect(@objects_after_stop).to be_empty
+end
+
+Then('the corrupt upload remains unmarked at its original key') do
+  expect(@corrupt_snapshot_remains).to be(true)
+  expect(@corrupt_snapshot_marked).to be(false)
+end
+
+Then('the corrupt marker and its database remain at their original keys') do
+  expect(@preserved_pair).to eq(@corrupt_pair)
+end
+
+Then('ListLogs and the Logs page return the acknowledged records') do
+  records = log_query_records(@request)
+  expect(@backup_query_response.code).to eq(200)
+  page = Einblick::V1::ListLogsResponse.decode_json(@backup_query_response.body)
+  expect(page.logs.map(&:record)).to match_array(records)
+  expect(@backup_site_response.code).to eq(200)
+  messages = records.sort_by(&:time_unix_nano).reverse.map { |record| record.body.string_value }
+  expect(@backup_site_response).to show_log_messages(*messages)
+end
