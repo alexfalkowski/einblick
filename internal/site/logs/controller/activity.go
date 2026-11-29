@@ -12,8 +12,8 @@ import (
 )
 
 // NewActivity serves a localized summary of the applied log search.
-func NewActivity(repo storage.Repository, maxRange time.Duration, view, errorView *mvc.View) mvc.Controller[model.Activity] {
-	return func(ctx context.Context) (*mvc.View, *model.Activity, error) {
+func NewActivity(repo storage.Repository, maxRange time.Duration, view, errorView *mvc.View) mvc.Controller[model.Results] {
+	return func(ctx context.Context) (*mvc.View, *model.Results, error) {
 		req, res := meta.Request(ctx), meta.Response(ctx)
 		res.Header().Set("Cache-Control", "no-store")
 		res.Header().Set("Einblick-View", "logs-activity")
@@ -32,6 +32,6 @@ func NewActivity(repo storage.Repository, maxRange time.Duration, view, errorVie
 			return errorView, nil, queryError(req, err)
 		}
 
-		return view, model.NewActivity(activity), nil
+		return view, &model.Results{Activity: model.NewActivity(activity)}, nil
 	}
 }

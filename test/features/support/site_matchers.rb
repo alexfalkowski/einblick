@@ -124,11 +124,10 @@ RSpec::Matchers.define :show_full_log_layout do |language, labels, status|
       expect(actions.at_css('a.btn-outline[href="/logs"]').text).to eq(labels.fetch(:reset))
       expect(actions.at_css('a + button.btn-primary[type=submit]').text).to eq(labels.fetch(:submit))
       expect(document.at_css('#query-progress[role=status]')['data-message']).to eq(labels.fetch(:searching))
-      expect(document.at_css('#log-result-total[hidden]')).to show_log_count_status(labels)
+      expect(document.at_css('#log-activity')).to show_log_activity_controls(labels)
       expect(document.at_css('label[for=text]').text).to eq(labels.fetch(:search))
       expect(document.at_css('.filters > #time-range-label').text).to eq(labels.fetch(:time_range))
       expect(document.at_css('#custom-range').text).to eq(labels.fetch(:custom))
-      expect(document.at_css('#activity-heading').text.strip).to eq(labels.fetch(:activity))
       expect(document.at_css('label[for=refresh-interval]').text).to eq(labels.fetch(:auto_refresh))
       intervals = document.css('#refresh-interval option')
       expect(intervals.map(&:text)).to eq([labels.fetch(:refresh_off), '5s', '10s', '15s'])
@@ -147,8 +146,11 @@ RSpec::Matchers.define :show_log_failure_status do |retry_label|
   end
 end
 
-RSpec::Matchers.define :show_log_count_status do |labels|
-  match(notify_expectation_failures: true) do |total|
+RSpec::Matchers.define :show_log_activity_controls do |labels|
+  match(notify_expectation_failures: true) do |activity|
+    expect(activity.at_css('#activity-heading').text.strip).to eq(labels.fetch(:activity))
+    expect(activity.css('button').map { |button| button['id'] }).to eq(['retry-activity'])
+    total = activity.at_css('#log-result-total[hidden]')
     expect(total['data-updating']).to eq(labels.fetch(:count_updating))
     expect(total['data-unavailable']).to eq(labels.fetch(:count_unavailable))
     true
@@ -426,7 +428,7 @@ RSpec::Matchers.define :show_log_outcome do |outcome, language|
     document = Nokogiri::HTML5.fragment(response.body)
     results = document.at_css('#results')
     expect(results.css('table')).to be_empty
-    expect(results.css('time')).to be_empty
+    expect(results.css('.log-row time')).to be_empty
     if outcome == 'empty'
       expect(results.at_css('.empty-state h2').text).to eq(labels.fetch(:empty))
       expect(results.at_css('.empty-state a[href]').text).to eq(labels.fetch(:clear_filters))
@@ -461,7 +463,7 @@ RSpec::Matchers.define :show_time_and_severity_controls do
     expect(document.at_css('#results')['data-activity-url']).to start_with('/logs/activity?')
     expect(document.at_css('#log-activity #retry-activity[hidden]').text).to eq('Retry')
     expect(document.at_css('#activity-heading + #activity-interval').text).to be_empty
-    expect(document.at_css('[aria-live="polite"] > #log-result-total[hidden] + #results')).not_to be_nil
+    expect(document.at_css('#log-activity [role=status] > #log-result-total[hidden] + #activity-through')).not_to be_nil
     expect(document.css('#severity option').map(&:text)).to eq(['All severities', 'Debug', 'Info', 'Warn', 'Error', 'Fatal'])
   end
 end
@@ -591,6 +593,22 @@ RSpec::Matchers.define :show_activity_counts do |counts, page|
     expect(bars.first['data-start']).to eq(results['data-start-time'])
     expect(bars.last['data-end']).to eq(results['data-end-time'])
     expect(bars.each_cons(2).map { |left, right| left['data-end'] == right['data-start'] }).to all(be(true))
+    true
+  end
+end
+
+RSpec::Matchers.define :show_activity_for_retained_rows do
+  match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(200)
+    results = Nokogiri::HTML5.fragment(response.body).at_css('#results')
+    cutoff = results['data-retention-start']
+    expect(Time.iso8601(cutoff)).to be > Time.iso8601(results['data-start-time'])
+    summary = results.at_css('template .activity-summary')
+    expect(summary['data-total-label']).to eq('1 match')
+    bars = summary.css('.activity-bar')
+    expect(bars.sum { |bar| bar['data-count'].to_i }).to eq(1)
+    expect(bars.first['data-start']).to eq(cutoff)
+    expect(bars.last['data-end']).to eq(results['data-end-time'])
     true
   end
 end

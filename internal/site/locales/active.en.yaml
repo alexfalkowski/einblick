@@ -93,7 +93,6 @@ logs.activity: Log activity
 logs.count_updating: Updating count…
 logs.count_unavailable: Match count unavailable
 logs.activity_through: 'Through {{.End}}'
-logs.activity_previous: Previous search
 logs.activity_unavailable: 'Chart unavailable'
 logs.activity_timeout: 'Chart timed out'
 logs.activity_retry: 'Retry'

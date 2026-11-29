@@ -54,6 +54,11 @@ module Einblick
         @response = site_client.submit_log_form(page, 'en', submitter: 'Search', layout: 'full')
       end
 
+      def prepare_activity_retention_logs
+        prepare_searchable_logs
+        prepare_retention_query
+      end
+
       def load_activity_outside_a_valid_search
         @log_activity = site_client.open('/logs/activity?start_time=invalid', 'en')
       end

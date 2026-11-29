@@ -93,7 +93,6 @@ logs.activity: Actividad de registros
 logs.count_updating: Actualizando recuento…
 logs.count_unavailable: Recuento no disponible
 logs.activity_through: 'Hasta {{.End}}'
-logs.activity_previous: Búsqueda anterior
 logs.activity_unavailable: 'Gráfico no disponible'
 logs.activity_timeout: 'Tiempo de espera del gráfico agotado'
 logs.activity_retry: 'Reintentar'

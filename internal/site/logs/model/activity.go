@@ -53,9 +53,13 @@ type ActivityTick struct {
 }
 
 // NewActivity scales the chart to the largest bucket and sums its counts.
+// A nil input leaves the response without a chart.
 func NewActivity(data *storage.Activity) *Activity {
 	const fullHeight = 100
 
+	if data == nil {
+		return nil
+	}
 	intervalSize, intervalUnit := activityInterval(data.Interval)
 	activity := &Activity{
 		Bars: make([]ActivityBar, len(data.Buckets)), Ticks: activityTicks(data.Buckets),

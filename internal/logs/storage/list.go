@@ -50,39 +50,48 @@ type logSearch func(ctx context.Context, query Query, retentionStart time.Time) 
 func (r *repository) List(ctx context.Context, query Query) (*Page, error) {
 	var page *Page
 	err := r.search(ctx, query, func(ctx context.Context, query Query, retentionStart time.Time) error {
-		position, err := queryCursor(query)
-		if err != nil {
-			return err
-		}
-
-		if query.StartTime.Before(retentionStart) {
-			query.StartTime = retentionStart
-		}
-
-		// Give DuckDB an explicit time bound before the composite cursor filter.
-		if position.BeforeID > 0 {
-			beforeNS, _ := strconv.ParseUint(position.BeforeNS, 10, 64)
-			end := timestamp(beforeNS).Add(time.Nanosecond.Duration())
-			if end.Before(query.EndTime) {
-				query.EndTime = end
-			}
-		}
-
-		args := append(filterArgs(query),
-			position.BeforeNS, position.BeforeNS, position.BeforeID, query.PageSize+1,
-		)
-
-		return r.queryLogs(ctx, "queries/list_logs.sql", args, func(rows *sql.Rows) error {
-			page, err = scanPage(ctx, rows, query.PageSize, position)
-			if err == nil {
-				page.RetentionStart = retentionStart
-			}
-			return err
-		})
+		var err error
+		page, err = r.readPage(ctx, r.db, query, retentionStart)
+		return err
 	})
 	if err != nil {
 		return nil, err
 	}
+	return page, nil
+}
+
+func (r *repository) readPage(ctx context.Context, db logQueryer, query Query, retentionStart time.Time) (*Page, error) {
+	position, err := queryCursor(query)
+	if err != nil {
+		return nil, err
+	}
+
+	if query.StartTime.Before(retentionStart) {
+		query.StartTime = retentionStart
+	}
+
+	// Give DuckDB an explicit time bound before the composite cursor filter.
+	if position.BeforeID > 0 {
+		beforeNS, _ := strconv.ParseUint(position.BeforeNS, 10, 64)
+		end := timestamp(beforeNS).Add(time.Nanosecond.Duration())
+		if end.Before(query.EndTime) {
+			query.EndTime = end
+		}
+	}
+
+	cursorArgs := []any{position.BeforeNS, position.BeforeNS, position.BeforeID, query.PageSize + 1}
+	statement, args := r.logStatement("queries/list_logs.sql", query, cursorArgs...)
+	rows, err := db.QueryContext(ctx, statement, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	page, err := scanPage(ctx, rows, query.PageSize, position)
+	if err != nil {
+		return nil, err
+	}
+	page.RetentionStart = retentionStart
 	return page, nil
 }
 
@@ -116,17 +125,21 @@ func (r *repository) search(ctx context.Context, query Query, run logSearch) err
 	return err
 }
 
-func (r *repository) queryLogs(ctx context.Context, path string, args []any, scan func(*sql.Rows) error) error {
+type logQueryer interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+}
+
+func (r *repository) logStatement(path string, query Query, args ...any) (string, []any) {
 	statement := r.statements.MustLookup(path)
 	filter := r.statements.MustLookup("queries/filter_logs.sql")
+	filters := filterArgs(query)
+	if !strings.IsEmpty(query.Service) {
+		filter = strings.Concat(filter, r.statements.MustLookup("queries/filter_service.sql"))
+		filters = append(filters, query.Service)
+	}
 
 	querySQL := strings.Concat("WITH filtered_logs AS (", filter, ") ", statement)
-	rows, err := r.db.QueryContext(ctx, querySQL, args...)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	return scan(rows)
+	return querySQL, append(filters, args...)
 }
 
 func filterArgs(query Query) []any {
@@ -141,7 +154,7 @@ func filterArgs(query Query) []any {
 
 	return []any{
 		unixNanoseconds(query.StartTime).String(), unixNanoseconds(query.EndTime.Add(-time.Nanosecond.Duration())).String(),
-		query.Service, query.Service, severity, severity, query.Text, query.Text,
+		severity, severity, query.Text, query.Text,
 		query.TraceID, base64.StdEncoding.EncodeToString(trace),
 	}
 }

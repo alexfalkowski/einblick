@@ -6,15 +6,11 @@ function setupLogSearch(form) {
   const refreshInterval = document.querySelector("#refresh-interval");
   const timeFilters = setupTimeFilters(form);
   setupMessageFilter(form);
-  const activity = setupLogActivity(
-    document.querySelector("#log-activity"),
-    document.querySelector("#log-result-total"),
-    openActivityRange,
-  );
 
   let results = document.querySelector("#results");
   let details = setupLogDetails(results);
   let queryURL = results.dataset.queryUrl;
+  const activity = setupLogActivity(document.querySelector("#log-activity"), () => results.dataset.activityUrl, openActivityRange);
   let activeRequest;
   let latestSearch;
   let progressTimer;
@@ -76,16 +72,21 @@ function setupLogSearch(form) {
       return;
     }
 
+    const refreshing = automatic || logRetry?.refreshing;
     requests.set(ctx, {
       automatic,
       paging,
-      refreshing: automatic || logRetry?.refreshing,
+      refreshing,
       refreshVersion,
       pickerVersion: logRetry?.pickerVersion ?? timeFilters.version(),
     });
     if (!automatic) {
       latestSearch = ctx;
-      requests.get(activeRequest)?.activity?.controller.abort();
+      activeRequest?.request.abort("superseded");
+      if (!paging) {
+        // An earlier activity query can hold the shared database slot while Search queues.
+        activity.suspend();
+      }
       clearFailure();
       progressTimer ??= setTimeout(() => {
         progress.textContent = progress.dataset.message;
@@ -104,13 +105,7 @@ function setupLogSearch(form) {
     ctx.target = results;
     request.restorePageFocus = request.paging && document.activeElement === ctx.sourceElement;
     if (!request.paging) {
-      activity.cancelLoading();
-      const fetchResults = ctx.fetch;
-      ctx.fetch = async (target, options) => {
-        const response = await fetchResults(target, options);
-        await prepareActivity(ctx, request, response);
-        return response;
-      };
+      activity.suspend();
     }
   }
 
@@ -125,29 +120,6 @@ function setupLogSearch(form) {
   function isLogFragment(response) {
     return response.headers.get("Einblick-View") === "logs-results" &&
       response.headers.get("Content-Type")?.startsWith("text/html");
-  }
-
-  async function prepareActivity(ctx, request, response) {
-    if (!response.ok || !isLogFragment(response) || isSuperseded(ctx, request)) {
-      return;
-    }
-    const template = document.createElement("template");
-    template.innerHTML = await response.clone().text();
-    const url = template.content.querySelector("#results")?.dataset.activityUrl;
-    if (!url || isSuperseded(ctx, request)) {
-      return;
-    }
-
-    // Keep the displayed rows and count together during a quick activity request.
-    const prepared = activity.prepare(url);
-    request.activity = prepared;
-    await new Promise((resolve) => {
-      const timer = setTimeout(resolve, searchFeedbackDelay);
-      prepared.ready.then(() => {
-        clearTimeout(timer);
-        resolve();
-      });
-    });
   }
 
   function afterRequest(event) {
@@ -190,16 +162,13 @@ function setupLogSearch(form) {
     if (activeRequest !== ctx) {
       return;
     }
-    requests.get(ctx)?.activity?.controller.abort();
     activeRequest = undefined;
     if (latestSearch === ctx) {
       latestSearch = undefined;
       clearTimeout(progressTimer);
       progressTimer = undefined;
       progress.textContent = "";
-    }
-    if (!latestSearch) {
-      activity.resumeLoading();
+      activity.resume();
     }
   }
 
@@ -225,8 +194,7 @@ function setupLogSearch(form) {
       manualQueryFailed = false;
     }
 
-    const { queryUrl, activityUrl } = results.dataset;
-    queryURL = queryUrl;
+    queryURL = results.dataset.queryUrl;
     // Preserve picker edits made while the request was in flight.
     const preserveAppliedPicker = request.refreshing || request.paging;
     const pickerChanged = request.pickerVersion !== timeFilters.version();
@@ -234,9 +202,9 @@ function setupLogSearch(form) {
     timeFilters.apply(results.dataset, { preservePicker });
 
     if (!request.paging) {
-      const prepared = request.activity ?? activity.prepare(activityUrl);
-      request.activity = undefined;
-      activity.show(prepared);
+      const chart = results.querySelector("template[data-log-activity]");
+      activity.showSearch(chart.content.querySelector(".activity-summary"));
+      chart.remove();
     }
     if (request.restorePageFocus && document.activeElement === document.body) {
       results.querySelector(".table-card")?.focus({ preventScroll: true });
@@ -256,7 +224,7 @@ function setupLogSearch(form) {
   if (queryURL !== location.pathname + location.search) {
     history.replaceState(history.state, "", queryURL + location.hash);
   }
-  activity.load(results.dataset.activityUrl);
+  activity.load();
 
   const htmx = window.htmx;
   if (htmx) {
@@ -266,7 +234,7 @@ function setupLogSearch(form) {
       refreshVersion += 1;
       const request = requests.get(activeRequest);
       if (request?.automatic) {
-        request.activity?.controller.abort();
+        activeRequest.request.abort("superseded");
       }
       clearInterval(timer);
       const interval = htmx.parseInterval(refreshInterval.value);

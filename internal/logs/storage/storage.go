@@ -24,6 +24,10 @@ type Repository interface {
 	// Invalid input returns ErrInvalidQuery; cancellation/deadline errors remain inspectable.
 	List(ctx context.Context, query Query) (*Page, error)
 
+	// ListWithActivity returns the first page and total activity from the same
+	// database snapshot and retention cutoff. It rejects continuation tokens.
+	ListWithActivity(ctx context.Context, query Query) (*Page, *Activity, error)
+
 	// Activity counts all matching logs across the selected interval in one read.
 	Activity(ctx context.Context, query Query) (*Activity, error)
 

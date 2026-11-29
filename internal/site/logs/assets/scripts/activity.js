@@ -119,19 +119,23 @@ function setupActivitySelection(summary, selectRange) {
     bars.forEach((bar) => bar.removeAttribute("data-selected"));
   });
 
-  return summary.dataset.throughFormat.replace("{end}", lastTick.textContent);
+  const end = logDate(lastTick.dateTime);
+  const through = new Intl.DateTimeFormat(summary.lang, { ...calendarFields, ...clockFields, second: "2-digit" });
+  return summary.dataset.throughFormat.replace("{end}", `${through.format(end)} ${timeZoneAt(timeZone, end)}`);
 }
 
-function setupLogActivity(panel, total, selectRange) {
+function setupLogActivity(panel, currentURL, selectRange) {
   const feedback = panel.querySelector("#activity-feedback");
   const status = panel.querySelector("#activity-status");
+  const heading = panel.querySelector("#activity-heading");
   const retry = panel.querySelector("#retry-activity");
   const interval = panel.querySelector("#activity-interval");
-  const snapshot = panel.querySelector("#activity-snapshot");
+  const total = panel.querySelector("#log-result-total");
+  const through = panel.querySelector("#activity-through");
   const content = panel.querySelector("#activity-content");
-  let resultsURL;
+  let requestedURL;
+  let suspendedURL;
   let pending;
-  let interrupted = false;
 
   function showCount(label) {
     if (total.textContent !== label) {
@@ -140,116 +144,95 @@ function setupLogActivity(panel, total, selectRange) {
     total.hidden = false;
   }
 
-  function showPreviousSearch() {
-    if (content.inert) {
-      snapshot.textContent = panel.dataset.previous;
-    }
-  }
-
-  function showFailure(reason, canRetry) {
-    showPreviousSearch();
-    showCount(total.dataset.unavailable);
-    feedback.hidden = false;
-    status.textContent = panel.dataset[reason];
-    retry.hidden = !canRetry;
-  }
-
-  async function fetchSummary(url, signal) {
+  async function prepare(url, signal) {
     try {
       const response = await fetch(url, { signal });
       if (!response.ok || response.headers.get("Einblick-View") !== "logs-activity") {
-        const reason = response.status === 504 ? "timeout"
-          : "unavailable";
-        return { reason, canRetry: reason !== "unavailable" };
+        return { error: panel.dataset[response.status === 504 ? "timeout" : "unavailable"] };
       }
       const template = document.createElement("template");
       template.innerHTML = await response.text();
-      return { summary: template.content.querySelector(".activity-summary") };
+      const summary = template.content.querySelector(".activity-summary");
+      if (!summary) {
+        return { error: panel.dataset.unavailable };
+      }
+      return { summary };
     } catch {
-      return { reason: "unavailable", canRetry: true };
+      return { error: panel.dataset.unavailable };
     }
   }
 
-  function prepare(url) {
-    const controller = new AbortController();
-    const request = { url, controller };
-    request.ready = fetchSummary(url, controller.signal).then((outcome) => {
-      request.outcome = outcome;
-    });
-    return request;
-  }
-
-  async function show(request) {
-    cancelLoading();
-    interrupted = false;
-    resultsURL = request.url;
+  function show(summary, url) {
     feedback.hidden = true;
     status.textContent = "";
     panel.hidden = false;
-    pending = request;
-    // The previous chart can stay visible while a new search loads. Disable range selection until it matches.
-    content.inert = !snapshot.hidden;
+    through.textContent = setupActivitySelection(summary, (startTime, endTime) => {
+      selectRange(url, startTime, endTime);
+    });
+    interval.textContent = summary.dataset.intervalLabel;
+    interval.title = summary.dataset.intervalLabel;
+    showCount(summary.dataset.totalLabel);
+    content.replaceChildren(summary);
+  }
+
+  function showSearch(summary) {
+    pending?.abort();
+    pending = undefined;
+    suspendedURL = undefined;
+    content.removeAttribute("aria-busy");
+    show(summary, currentURL());
+  }
+
+  async function load(url = currentURL()) {
+    pending?.abort();
+    suspendedURL = undefined;
+    const controller = new AbortController();
+    pending = controller;
+    requestedURL = url;
+    feedback.hidden = true;
+    status.textContent = "";
+    panel.hidden = false;
     content.setAttribute("aria-busy", "true");
+    showCount(total.dataset.updating);
     try {
-      if (!request.outcome) {
-        showCount(total.dataset.updating);
-        showPreviousSearch();
-        await request.ready;
+      const chart = await prepare(url, controller.signal);
+      if (!controller.signal.aborted) {
+        if (chart.error) {
+          showCount(total.dataset.unavailable);
+          feedback.hidden = false;
+          status.textContent = chart.error;
+          retry.hidden = false;
+        } else {
+          show(chart.summary, url);
+        }
       }
-      if (request.controller.signal.aborted) {
-        return;
-      }
-      const { summary, reason, canRetry } = request.outcome;
-      if (reason) {
-        showFailure(reason, canRetry);
-        return;
-      }
-      snapshot.textContent = setupActivitySelection(summary, (startTime, endTime) => {
-        selectRange(request.url, startTime, endTime);
-      });
-      snapshot.hidden = false;
-      interval.textContent = summary.dataset.intervalLabel;
-      interval.title = summary.dataset.intervalLabel;
-      showCount(summary.dataset.totalLabel);
-      content.replaceChildren(summary);
-      content.inert = false;
-    } catch {
-      showFailure("unavailable", true);
     } finally {
-      if (pending === request) {
+      if (pending === controller) {
         pending = undefined;
         content.removeAttribute("aria-busy");
       }
     }
   }
 
-  function load(url) {
-    show(prepare(url));
-  }
-
-  function cancelLoading() {
+  function suspend() {
     if (pending) {
-      pending.controller.abort();
-      pending = undefined;
-      content.removeAttribute("aria-busy");
-      interrupted = true;
+      suspendedURL = requestedURL;
+      pending.abort();
     }
   }
 
-  function resumeLoading() {
-    if (interrupted) {
-      load(resultsURL);
+  function resume() {
+    if (suspendedURL) {
+      load(suspendedURL);
     }
   }
 
-  retry.addEventListener("click", () => load(resultsURL));
+  retry.addEventListener("click", () => {
+    if (document.activeElement === retry) {
+      heading.focus({ preventScroll: true });
+    }
+    load();
+  });
 
-  return {
-    load,
-    prepare,
-    show,
-    cancelLoading,
-    resumeLoading,
-    isLoading: () => Boolean(pending),
-  };
+  return { load, showSearch, suspend, resume, isLoading: () => Boolean(pending) };
 }

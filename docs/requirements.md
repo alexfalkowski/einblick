@@ -388,13 +388,12 @@ Use local retention as the maximum browser lookback for new custom searches
 and the query range limit as the maximum interval length. Links from the picker
 and chart keep their absolute bounds on reload.
 
-Show log rows as soon as they are ready. Load **Log activity** for an explicit
-search and when the user selects **Refresh chart**. Show the exact count with
-the chart's **Through** timestamp. Timed refresh updates rows. Pagination
-keeps the existing chart and total. A chart selection starts a new search for
-its interval. When filters or the selected range change, identify a retained
-chart as belonging to the previous search. Show chart failures independently
-of the table.
+Load **Log activity** for the exact bounds and filters of the displayed rows.
+An explicit search or timed refresh replaces the rows, chart, and exact count
+together once both queries succeed. Show the count with the chart's **Through**
+timestamp. Pagination keeps the existing chart and total for the same search.
+A chart selection starts a new search for its interval. If the chart fails on
+page entry, keep the rows available and offer a chart retry.
 
 Where a view offers Auto-refresh, default to Off and offer `5s`, `10s` and
 `15s`. Refresh the applied query in place without adding browser history or
@@ -555,7 +554,7 @@ V1 adds backup restore and rolling retention before applying the same local quer
 
 | Phase | Outcome |
 | --- | --- |
-| P7 | Publish and restore DuckDB snapshots, serve and expire a rolling local log window, and separate table refresh from chart updates. |
+| P7 | Publish and restore DuckDB snapshots, serve and expire a rolling local log window, and optimize the queries behind synchronized Logs refresh. |
 | P8 | Add local trace ingestion, search, and the Traces view. Exercise trace queries across UTC midnight and after snapshot restore. |
 | P9 | Add local metric ingestion and queries. Verify the shared retained dataset and backup across logs, traces, and metrics. |
 | P10 | Complete catalog-driven Overview panels and linked investigation across the MVC views. |

@@ -9,13 +9,14 @@ import (
 	"github.com/alexfalkowski/go-service/v3/net/http"
 	"github.com/alexfalkowski/go-service/v3/net/http/meta"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
+	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
 // NewLogs queries the log repository and prepares a model for the supplied
 // full or partial view. The error view renders localized request failures.
-func NewLogs(repo storage.Repository, maxRange time.Duration, view, errorView *mvc.View) mvc.Controller[model.Logs] {
-	return func(ctx context.Context) (*mvc.View, *model.Logs, error) {
+func NewLogs(repo storage.Repository, maxRange time.Duration, view, errorView *mvc.View) mvc.Controller[model.Results] {
+	return func(ctx context.Context) (*mvc.View, *model.Results, error) {
 		req, res := meta.Request(ctx), meta.Response(ctx)
 		res.Header().Set("Cache-Control", "no-store")
 		partial := req.Method == http.MethodPut
@@ -31,12 +32,19 @@ func NewLogs(repo storage.Repository, maxRange time.Duration, view, errorView *m
 			return errorView, nil, queryError(req, err)
 		}
 
-		result, err := repo.List(ctx, search.Query())
+		filters := search.Query()
+		var page *storage.Page
+		var activity *storage.Activity
+		if partial && strings.IsEmpty(filters.PageToken) {
+			page, activity, err = repo.ListWithActivity(ctx, filters)
+		} else {
+			page, err = repo.List(ctx, filters)
+		}
 		if err != nil {
 			return errorView, nil, queryError(req, err)
 		}
 
-		viewModel, err := model.NewLogs(ctx, search, result, maxRange)
+		viewModel, err := model.NewLogs(ctx, search, page, maxRange)
 		if err != nil {
 			return errorView, nil, queryError(req, err)
 		}
@@ -45,6 +53,6 @@ func NewLogs(repo storage.Repository, maxRange time.Duration, view, errorView *m
 			res.Header().Set("Hx-Push-Url", viewModel.QueryURL)
 		}
 
-		return view, viewModel, nil
+		return view, &model.Results{Logs: viewModel, Activity: model.NewActivity(activity)}, nil
 	}
 }

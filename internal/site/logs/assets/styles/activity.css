@@ -1,18 +1,11 @@
 .log-activity {
   --activity-plot-height: 6rem;
+  container: log-activity / inline-size;
   margin-bottom: .65rem;
   border: 1px solid var(--color-base-300);
   border-radius: var(--radius-box);
   padding: .75rem 1rem;
   background: var(--color-base-100);
-}
-
-.activity-heading {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: .25rem 1rem;
-  min-block-size: 1.75rem;
 }
 
 .activity-title {
@@ -30,7 +23,7 @@
   white-space: nowrap;
 }
 
-.activity-axis, .activity-interval, #activity-status, #activity-snapshot {
+.activity-axis, .activity-interval, #activity-status, .activity-snapshot {
   color: var(--muted);
   font-size: var(--text-small);
 }
@@ -74,9 +67,31 @@
   display: none;
 }
 
-#activity-snapshot {
-  margin: 0;
-  white-space: nowrap;
+.activity-snapshot {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 0 .75rem;
+  min-block-size: 1lh;
+  margin: .25rem 0 0;
+}
+
+@container log-activity (max-width: 43rem) {
+  .activity-snapshot {
+    min-block-size: 2lh;
+  }
+}
+
+@container log-activity (max-width: 36rem) {
+  .activity-snapshot {
+    min-block-size: 3lh;
+  }
+}
+
+@container log-activity (max-width: 22rem) {
+  .activity-snapshot {
+    min-block-size: 4lh;
+  }
 }
 
 .activity-interval:empty {
@@ -224,8 +239,11 @@
   .activity-axis time {
     max-inline-size: 24%;
   }
-  .activity-axis time:is(:first-child, :last-child) {
+  .activity-axis time:first-child {
     max-inline-size: 25%;
+  }
+  .activity-axis time:last-child {
+    max-inline-size: 33%;
   }
 }
 
@@ -244,16 +262,10 @@
   }
 }
 
-/* Reserve space for the count before the first activity response. */
 .log-result-total {
   min-block-size: 1lh;
   margin: .8rem 0 .5rem;
   font-size: 1rem;
   font-weight: 750;
   text-align: right;
-}
-
-.log-result-total[hidden] {
-  display: block;
-  visibility: hidden;
 }

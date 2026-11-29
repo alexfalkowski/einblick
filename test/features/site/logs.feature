@@ -46,6 +46,12 @@ Feature: Investigate recent logs in the browser
     When I reopen a saved Custom range that overlaps retention and press Search without JavaScript
     Then the native search should keep both exact saved bounds
 
+  Scenario: Refresh rows and activity across the local retention cutoff
+    Given acknowledged logs on both sides of the local retention cutoff
+    When I submit the displayed search filters
+    Then I should see only the retained log
+    And the chart should count that log over the retained range of the results
+
   Scenario: Count matching logs across a bucket boundary in a paged search
     Given acknowledged matching logs immediately before and on a bucket boundary
     When I view activity for a message search displayed one log at a time
@@ -203,7 +209,9 @@ Feature: Investigate recent logs in the browser
   Scenario: Inspect exact timestamps at the top of the OTLP time range
     Given acknowledged logs beyond the signed nanosecond range
     When I investigate them in a "full" view with browser languages "en"
+    And I load activity for that search with browser languages "en"
     Then I should see the selected service's log messages and exact event times
+    And the activity chart should count both logs in the displayed interval
 
   Scenario: Inspect logs without an original event time
     Given acknowledged logs without an event time, one with an observation time

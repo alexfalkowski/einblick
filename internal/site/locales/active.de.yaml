@@ -93,7 +93,6 @@ logs.activity: Protokollaktivität
 logs.count_updating: Treffer werden gezählt …
 logs.count_unavailable: Trefferzahl nicht verfügbar
 logs.activity_through: 'Bis {{.End}}'
-logs.activity_previous: Vorherige Suche
 logs.activity_unavailable: 'Diagramm nicht verfügbar'
 logs.activity_timeout: 'Zeitlimit für Diagramm erreicht'
 logs.activity_retry: 'Erneut versuchen'
