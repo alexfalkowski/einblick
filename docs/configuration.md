@@ -30,7 +30,8 @@ development settings, not production sizing recommendations.
 
 ## 💾 Daily DuckDB backups
 
-Add `backup` to publish closed database snapshots to R2. Use an existing
+Add `backup` to publish closed database snapshots to R2 and recover a missing
+database file at startup. Use an existing
 workspace that only Einblick and trusted administrators can write or replace.
 Keep its parent directories under trusted control. Assign an R2 prefix to this
 database and start the cutover with an empty prefix.
@@ -60,11 +61,15 @@ backup:
     secret_access_key: file:/etc/secrets/einblick/r2-secret-access-key
 ```
 
-Set the transfer timeout for a full snapshot verification download at the
-available throughput. Apply R2 object expiration to the backup prefix in
-Infraops. The worker stages snapshots under `snapshots/` in the workspace,
-in a separate directory for each R2 endpoint, bucket and prefix.
+Set the transfer timeout for a full snapshot download at the available
+throughput. Size the data volume for the startup download beside the live
+path as well as for the database, WAL and spill. Measure the download and
+schema check within the service startup budget. Apply R2 object expiration to
+the backup prefix in Infraops. The worker stages snapshots under `snapshots/`
+in the workspace, in a separate directory for each R2 endpoint, bucket and
+prefix.
 [Backup operations](operations.md#-duckdb-snapshot-publication)
+[Startup restore](operations.md#-restore-a-missing-duckdb-file)
 
 ## 🩺 Health checks
 

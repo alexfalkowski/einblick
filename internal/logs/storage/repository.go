@@ -3,6 +3,7 @@ package storage
 import (
 	"strconv"
 
+	"github.com/alexfalkowski/einblick/v2/internal/duckdb"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/encoding/proto"
@@ -18,7 +19,7 @@ import (
 // background queue, extra connection pool, retries or independent lifecycle.
 type repository struct {
 	config     *Config
-	db         *sql.DB
+	db         *duckdb.DB
 	pool       *sync.BufferPool
 	queries    *sync.Semaphore
 	statements statements

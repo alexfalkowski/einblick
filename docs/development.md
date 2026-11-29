@@ -51,7 +51,7 @@ Make targets to run one group locally.
 
 | Make target | Scenarios |
 | --- | --- |
-| `make features-backup-publication` | Snapshot publication, scheduling, and availability |
+| `make features-backup-publication` | Snapshot publication, scheduling, availability, and startup restore |
 | `make features-backup-staging` | Staging and staged retries (`@backup_staging`) |
 | `make features-backup-verification` | Verification failures and object changes (`@backup_verification`) |
 
@@ -59,6 +59,8 @@ Put new scenarios in at most one of `@storage`, `@backup`, `@queries`, and
 `@site`. Give backup scenarios at most one of `@backup_staging` and
 `@backup_verification`. The publication group covers the other backup
 scenarios. The service group covers scenarios outside the four main tags.
+Use `make features tags=@backup_restore` for startup restore on a disposable
+replacement data directory.
 `make features` runs every scenario.
 Use `make features tags=@printing` or `make features feature=features/migrate`
 to narrow a local run. Run groups one at a time locally because they share ports
@@ -83,7 +85,8 @@ python3 tools/check_handoff.py
 
 ## 🦆 Storage
 
-`internal/duckdb` opens, instruments and closes the shared database.
+`internal/duckdb` owns the shared SQL pool. Its startup hook opens the pool
+after restore and its shutdown hook closes it.
 `internal/logs/storage` keeps the `Repository` interface and its
 `newRepository` constructor in `storage.go`. The database implementation and
 transactional `Add` operation live in `repository.go`. Add SQL files under
@@ -119,10 +122,13 @@ Keep timestamps as unsigned nanoseconds. Writes bind decimal strings to
 `UBIGINT` to preserve the full unsigned range; conversions through floating-point
 values or lower-precision timestamp types can lose data.
 
-The [backup module](../internal/backup) owns snapshot staging, scheduling and
-publication. The [DuckDB copy operation](../internal/duckdb/copy.go) creates a
-consistent database file. The [R2 adapter](../internal/r2) owns conditional S3
-writes, object discovery and streamed verification.
+The [backup package](../internal/backup) owns snapshot staging, scheduling,
+publication and startup restore. The [server module](../internal/cmd/module.go)
+registers restore before the live DuckDB connector opens. Migrations finish
+before the publication worker and listeners start. The
+[DuckDB copy operation](../internal/duckdb/copy.go) creates a consistent database
+file. The [R2 adapter](../internal/r2) owns conditional S3 writes, object discovery
+and streamed verification.
 
 ## 🔌 Query API
 

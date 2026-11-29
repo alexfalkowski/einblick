@@ -1,0 +1,72 @@
+# frozen_string_literal: true
+
+module Einblick
+  module Backup
+    # Exercises restore errors and linked database paths on a replacement volume.
+    module World
+      SNAPSHOT_SCHEMA_CHANGES = {
+        'the snapshot uses a newer schema' => 'UPDATE goose_db_version SET version = 2 WHERE version = 1',
+        'the snapshot is missing a log column' => 'ALTER TABLE logs DROP COLUMN content',
+        'the snapshot contains a log view' => 'ALTER TABLE logs RENAME TO old_logs; CREATE VIEW logs AS FROM old_logs'
+      }.freeze
+
+      def restore_with_failure(failure)
+        with_floci do
+          publish_restore_fixture
+          configure_restore_failure(failure)
+          attempt_restore
+        end
+      end
+
+      def start_with_dangling_database_link
+        with_floci do
+          publish_restore_fixture
+          @missing_database_link_target = 'missing.duckdb'
+          File.symlink(@missing_database_link_target, @restore_path)
+          attempt_restore
+          @database_link_after_start = File.readlink(@restore_path) if File.symlink?(@restore_path)
+        end
+      end
+
+      def reopen_linked_database
+        with_floci do
+          publish_restore_fixture
+          target = File.expand_path('linked.duckdb', BACKUP_WORKSPACE)
+          File.binwrite(target, @floci.download(@restore_key))
+          File.symlink(target, @restore_path)
+          @floci.reject_requests
+          with_server_config(@restore_config) { @reopened_response = query_logs }
+        end
+      end
+
+      private
+
+      def attempt_restore
+        with_stopped_server { attempt_server_start(@restore_config) }
+        @live_file_after_failure = File.exist?(@restore_path)
+        @staged_restore_files = Dir.glob("#{@restore_path}.restore")
+      end
+
+      def configure_restore_failure(failure)
+        case failure
+        when 'R2 is unavailable' then @floci.reject_requests
+        when 'the download is damaged' then @floci.corrupt_verification
+        when 'the marker disagrees with the database' then replace_restore_marker
+        when 'the snapshot changes before download'
+          @floci.before_download(@restore_key) { @floci.seed(@restore_key, 'replacement snapshot') }
+        else publish_changed_schema(SNAPSHOT_SCHEMA_CHANGES.fetch(failure))
+        end
+      end
+
+      def replace_restore_marker
+        checksum = Digest::SHA256.hexdigest(@floci.download(@restore_key))
+        @floci.seed("#{@restore_key}.sha256", "#{checksum}\n\"different-etag\"")
+      end
+
+      def publish_changed_schema(sql)
+        bytes = modify_snapshot(sql)
+        @floci.seed_marker(seed_upload(Time.now.utc, bytes), bytes)
+      end
+    end
+  end
+end

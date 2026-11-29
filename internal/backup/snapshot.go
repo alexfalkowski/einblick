@@ -8,7 +8,6 @@ import (
 
 	"github.com/alexfalkowski/einblick/v2/internal/duckdb"
 	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/io"
 	"github.com/alexfalkowski/go-service/v3/os"
@@ -26,7 +25,7 @@ const (
 
 type workspace struct {
 	fs   *os.FS
-	db   *sql.DB
+	db   *duckdb.DB
 	root *os.Root
 	path string
 }
@@ -139,7 +138,7 @@ func (w *workspace) capture(ctx context.Context, captured time.Time) (_ snapshot
 	}
 
 	path := w.fs.Join(attempt, "snapshot.duckdb")
-	if err := duckdb.Copy(ctx, w.db, w.fs.Join(w.path, path)); err != nil {
+	if err := w.db.Copy(ctx, w.fs.Join(w.path, path)); err != nil {
 		// DuckDB may still own the file if detach failed. Reclaim it before the next capture.
 		return snapshot{}, err
 	}
@@ -160,7 +159,7 @@ func (w *workspace) capture(ctx context.Context, captured time.Time) (_ snapshot
 	if err := w.root.Rename(path, staged.name()); err != nil {
 		return snapshot{}, err
 	}
-	return staged, w.sync()
+	return staged, syncDirectory(w.root)
 }
 
 func (w *workspace) reclaimWorking(ctx context.Context) error {
@@ -176,7 +175,7 @@ func (w *workspace) reclaimWorking(ctx context.Context) error {
 		return err
 	}
 
-	if err := duckdb.DiscardCopy(ctx, w.db); err != nil {
+	if err := w.db.DiscardCopy(ctx); err != nil {
 		return err
 	}
 
@@ -200,14 +199,6 @@ func (w *workspace) seal(ctx context.Context, path string) (_ string, err error)
 	return checksum, err
 }
 
-func (w *workspace) sync() error {
-	file, err := w.root.Open(".")
-	if err != nil {
-		return err
-	}
-	return errors.Join(file.Sync(), file.Close())
-}
-
 func (w *workspace) remove(s snapshot) error {
 	if err := w.checkDirectory("."); err != nil {
 		return err
@@ -215,7 +206,7 @@ func (w *workspace) remove(s snapshot) error {
 	if err := w.root.Remove(s.name()); err != nil {
 		return err
 	}
-	return w.sync()
+	return syncDirectory(w.root)
 }
 
 func parseSnapshot(name string) (snapshot, bool) {
@@ -247,4 +238,12 @@ func snapshotChecksum(ctx context.Context, file io.Reader) (string, int64, error
 	}
 
 	return hex.EncodeToString(hash.Sum(nil)), size, nil
+}
+
+func syncDirectory(root *os.Root) error {
+	file, err := root.Open(".")
+	if err != nil {
+		return err
+	}
+	return errors.Join(file.Sync(), file.Close())
 }

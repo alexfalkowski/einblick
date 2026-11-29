@@ -18,14 +18,15 @@ import (
 
 // Module composes the server, configuration, database, health and telemetry receivers.
 var Module = signal.Module(
-	// Recovery hooks precede listener startup. Shutdown drains listeners before
-	// closing the shared database. Constructors are resolved by the shared graph.
+	// Restore runs before the live DuckDB connector opens. Migrations finish
+	// before publication and listeners start. Shutdown reverses that order.
+	config.Module,
+	signal.Register(backup.RegisterRestore),
+	duckdb.Module,
 	migrate.Module,
 	backup.Module,
 	logs.Module,
 	module.Server,
-	config.Module,
-	duckdb.Module,
 	health.Module,
 	// The receiver registers after the shared module initializes gRPC.
 	grpc.Module,

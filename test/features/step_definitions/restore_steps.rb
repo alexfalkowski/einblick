@@ -1,0 +1,70 @@
+# frozen_string_literal: true
+
+Given('the replacement data volume is empty') do
+  prepare_restore_volume
+end
+
+When('the operator starts from R2 with older completed and newer unfinished snapshots present') do
+  restore_latest_backup
+end
+
+When('the operator starts with an unused backup prefix') do
+  start_without_previous_backup
+end
+
+When("the operator starts with the only completed snapshot dated ahead of the replacement host's clock") do
+  restore_future_backup
+end
+
+When('the operator starts with a database symlink whose target is missing') do
+  start_with_dangling_database_link
+end
+
+When('the operator restarts with an intact database behind a symlink while R2 is unavailable') do
+  reopen_linked_database
+end
+
+When('the operator restarts after a restore is interrupted during download') do
+  restore_after_interruption
+end
+
+When(/^the operator starts recovery and (.+)$/) do |failure|
+  restore_with_failure(failure)
+end
+
+Then('the restored service serves the acknowledged logs') do
+  expect(@restored_response.code).to eq(200)
+  expect(restore_response_logs(@restored_response)).to match_array(log_query_records(@request))
+  expect(@restored_rows).to eq(@stored_logs)
+  expect(@staged_restore_files).to be_empty
+  log format('Restore to readiness: %<seconds>.3f s, %<bytes>d snapshot bytes, %<logs>d recovered logs',
+             seconds: @restore_elapsed, bytes: @snapshot_size, logs: @restored_rows.size)
+end
+
+Then('the intact database still serves those logs when R2 is unavailable on restart') do
+  expect(@reopened_response.code).to eq(200)
+  expect(restore_response_logs(@reopened_response)).to match_array(log_query_records(@request))
+end
+
+Then('the service is ready with an empty database') do
+  expect(@initial_backup_keys).to be_empty
+  expect(@restored_rows).to be_empty
+end
+
+Then('there was no live database or readiness during the interrupted download') do
+  expect(@interrupted_restore_bytes).to be_between(1, @snapshot_size - 1)
+  expect(@live_file_during_restore).to be(false)
+  expect(@ready_during_restore).to be(false)
+end
+
+Then('startup fails without installing a database and reports {string}') do |diagnostic|
+  expect(@startup_status).to be_a(Process::Status)
+  expect(@startup_status).not_to be_success
+  expect(@startup_output).to include('DuckDB restore failed', diagnostic)
+  expect(@live_file_after_failure).to be(false)
+  expect(@staged_restore_files).to be_empty
+end
+
+Then('the database symlink still points to its missing target') do
+  expect(@database_link_after_start).to eq(@missing_database_link_target)
+end

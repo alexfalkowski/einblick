@@ -29,8 +29,8 @@ module Einblick
       end
 
       def restore
-        [@acknowledgement, @listing, @part, @marker].compact.each(&:close)
-        @acknowledgement = @listing = @part = @marker = nil
+        [@acknowledgement, @listing, @part, @marker, @download].compact.each(&:close)
+        @acknowledgement = @listing = @part = @marker = @download = @held_download_key = nil
         @download_fault = @rejected_download = @corrupt_verification = nil
         @reject_upload = @reject_listing = @unavailable = false
       end
@@ -67,7 +67,17 @@ module Einblick
         @marker&.num_waiting == 1
       end
 
+      def hold_download(key)
+        @held_download_key = key
+        @download = Queue.new
+      end
+
       private
+
+      def corrupt_download?(incoming, response)
+        @corrupt_verification && incoming.get? &&
+          incoming.path_info.end_with?(@corrupt_verification) && response.is_a?(Net::HTTPSuccess)
+      end
 
       def apply_download_fault(incoming)
         key, action = @download_fault

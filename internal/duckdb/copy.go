@@ -9,8 +9,8 @@ import (
 
 // Copy writes a consistent copy of the current database into a new file.
 // It detaches the destination to close and checkpoint it before returning.
-func Copy(ctx context.Context, db *sql.DB, path string) (err error) {
-	conn, err := db.Conn(ctx)
+func (d *DB) Copy(ctx context.Context, path string) (err error) {
+	conn, err := d.Conn(ctx)
 	if err != nil {
 		return err
 	}
@@ -47,8 +47,8 @@ func Copy(ctx context.Context, db *sql.DB, path string) (err error) {
 }
 
 // DiscardCopy detaches any snapshot left attached by a failed copy before its files are reclaimed.
-func DiscardCopy(ctx context.Context, db *sql.DB) error {
-	conn, err := db.Conn(ctx)
+func (d *DB) DiscardCopy(ctx context.Context) error {
+	conn, err := d.Conn(ctx)
 	if err != nil {
 		return err
 	}

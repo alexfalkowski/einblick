@@ -95,8 +95,35 @@ the new directory. During graceful shutdown, Einblick cancels active uploads
 and requests a multipart abort. A stalled abort can consume the shutdown
 budget.
 
-The startup download is a separate step in the
-[implementation queue](review-and-plan.md).
+## ♻️ Restore a missing DuckDB file
+
+When `backup` is configured, start Einblick with a missing DuckDB file on a
+writable data volume and the original R2 bucket and prefix. Einblick lists
+the prefix and selects the newest completed snapshot by capture time. A
+completed snapshot has both the database object and its verification marker.
+Recovery includes completed snapshots dated ahead of the replacement host's
+clock.
+When R2 confirms there are no completed snapshots, Einblick initializes an
+empty database. If the configured local database exists, Einblick opens it
+directly and the backup worker checks R2 in the background.
+
+Allow space on the data volume for the full download. Einblick streams the
+snapshot beside the live path, verifies its SHA-256 and R2 ETag, checks the
+required DuckDB tables, columns and migration history read-only, then installs
+the file atomically. The service applies pending migrations and becomes ready after
+recovery. `DuckDB snapshot restored` records the recovered capture time.
+If the original volume is lost, logs committed after that capture may be
+unrecoverable.
+
+`DuckDB restore failed` in the startup output identifies failures such as R2
+access errors, an invalid snapshot or an unsupported schema. Repair the
+reported cause and restart. Use a binary that supports the captured schema.
+If the configured path is a dangling symlink, repair the link to an existing
+database or configure a writable recovery path on the replacement volume.
+If a WAL remains beside a missing database, preserve it for investigation and
+restore on a fresh volume. An interrupted download is cleared on the next
+startup. Keep `<database>.restore` and `<database>.restore.lock` reserved for
+Einblick while it uses the data volume.
 
 ## ⬆️ Upgrade to v2
 
