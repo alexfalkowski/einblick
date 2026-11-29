@@ -10,30 +10,27 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-func register(name env.Name, srv *server.Server, cfg *Config, db *duckdb.DB) {
+// Register installs the service checks and the HTTP and gRPC observers before
+// the listeners start. DuckDB must be open when the database check runs.
+func Register(name env.Name, srv *server.Server, cfg *Config, db *duckdb.DB) error {
 	regs := health.Registrations{
 		server.NewRegistration("noop", cfg.Duration.Duration(), checker.NewNoopChecker()),
 		server.NewOnlineRegistration(cfg.Timeout.Duration(), cfg.Duration.Duration()),
 		server.NewRegistration("duckdb", cfg.Duration.Duration(), &databaseChecker{db: db, timeout: cfg.Timeout}),
 	}
 
-	srv.Register(name.String(), regs...)
-}
-
-func httpHealthObserver(name env.Name, server *server.Server) error {
-	return server.Observe(name.String(), "healthz", "online", "duckdb")
-}
-
-func httpLivenessObserver(name env.Name, server *server.Server) error {
-	return server.Observe(name.String(), "livez", "noop")
-}
-
-func httpReadinessObserver(name env.Name, server *server.Server) error {
-	return server.Observe(name.String(), "readyz", "duckdb")
-}
-
-func grpcObserver(name env.Name, server *server.Server) error {
-	return server.Observe(name.String(), "grpc", "duckdb")
+	service := name.String()
+	srv.Register(service, regs...)
+	if err := srv.Observe(service, "healthz", "online", "duckdb"); err != nil {
+		return err
+	}
+	if err := srv.Observe(service, "livez", "noop"); err != nil {
+		return err
+	}
+	if err := srv.Observe(service, "readyz", "duckdb"); err != nil {
+		return err
+	}
+	return srv.Observe(service, "grpc", "duckdb")
 }
 
 type databaseChecker struct {

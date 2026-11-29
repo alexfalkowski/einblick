@@ -1,9 +1,6 @@
 package backup
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
-	"iter"
 	"maps"
 	"slices"
 
@@ -16,31 +13,20 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-type objectStore interface {
-	snapshotReader
-	Create(ctx context.Context, key, checksum string, file io.Reader, size int64) error
-}
-
-type snapshotStore interface {
-	Keys(ctx context.Context, prefix string) iter.Seq2[string, error]
-	Stat(ctx context.Context, key string) (r2.ObjectVersion, error)
-	Verify(ctx context.Context, key, checksum string) (r2.ObjectVersion, error)
-}
-
-type snapshotPublisher struct {
-	workspace   *workspace
-	publication objectStore
-	discovery   objectStore
-	logs        storage.Repository
-	prefix      string
-}
-
 var errSnapshotUnusable = errors.New("snapshot attempt failed integrity verification")
 
 type publicationResult struct {
 	latestCapture     time.Time
 	expirationErr     error
 	discoveryComplete bool
+}
+
+type snapshotPublisher struct {
+	workspace   *workspace
+	publication *r2.Store
+	discovery   *r2.Store
+	logs        storage.Repository
+	prefix      string
 }
 
 func (s *snapshotPublisher) publishDue(ctx context.Context) (publicationResult, error) {
@@ -132,31 +118,6 @@ func (s *snapshotPublisher) discoverLatest(ctx context.Context, excluded snapsho
 	return s.verifyLatest(ctx, files, markers, listingErr)
 }
 
-func listSnapshots(ctx context.Context, store snapshotStore, prefix string) (map[snapshot]struct{}, map[snapshot]struct{}, error) {
-	files := make(map[snapshot]struct{})
-	markers := make(map[snapshot]struct{})
-	for key, err := range store.Keys(ctx, prefix) {
-		if err != nil {
-			return files, markers, err
-		}
-
-		name := strings.TrimPrefix(key, prefix)
-		file := strings.TrimSuffix(name, markerSuffix)
-		candidate, ok := parseSnapshot(file)
-		if !ok {
-			continue
-		}
-
-		if file == name {
-			files[candidate] = struct{}{}
-		} else {
-			markers[candidate] = struct{}{}
-		}
-	}
-
-	return files, markers, ctx.Err()
-}
-
 func (s *snapshotPublisher) verifyLatest(ctx context.Context, files, markers map[snapshot]struct{}, listingErr error) (time.Time, error) {
 	captures := slices.SortedFunc(maps.Keys(files), func(a, b snapshot) int {
 		return b.captured.Compare(a.captured)
@@ -195,43 +156,6 @@ func (s *snapshotPublisher) verifyLatest(ctx context.Context, files, markers map
 		}
 	}
 	return time.Time{}, errors.Join(failures...)
-}
-
-func verifyPair(ctx context.Context, store snapshotStore, key, checksum string) (bool, error) {
-	version, err := markedVersion(ctx, store, key, checksum)
-	if err != nil || strings.IsEmpty(version.Checksum) {
-		return false, err
-	}
-
-	err = confirmSnapshot(ctx, store, key, version)
-	return err == nil, err
-}
-
-func markedVersion(ctx context.Context, store snapshotStore, key, checksum string) (r2.ObjectVersion, error) {
-	version, err := storedVersion(ctx, store, key, checksum)
-	if err != nil || strings.IsEmpty(version.Checksum) {
-		return r2.ObjectVersion{}, err
-	}
-
-	marker, err := verifyExisting(ctx, store, key+markerSuffix, markerChecksum(markerBody(version)))
-	if err != nil || strings.IsEmpty(marker.Checksum) {
-		return r2.ObjectVersion{}, err
-	}
-
-	return version, nil
-}
-
-func recoverUnmarked(ctx context.Context, store objectStore, key, checksum string) (bool, error) {
-	version, err := verifyExisting(ctx, store, key, checksum)
-	if errors.Is(err, r2.ErrChecksumMismatch) {
-		return false, errors.Join(errSnapshotUnusable, err)
-	}
-	if err != nil || strings.IsEmpty(version.Checksum) {
-		return false, err
-	}
-
-	err = markVerified(ctx, store, key, version)
-	return err == nil, err
 }
 
 func (s *snapshotPublisher) publishSnapshot(ctx context.Context, snapshot snapshot) error {
@@ -303,85 +227,4 @@ func (s *snapshotPublisher) uploadSnapshot(ctx context.Context, key string, snap
 		return r2.ObjectVersion{}, err
 	}
 	return createVerified(ctx, s.publication, key, checksum, file, size)
-}
-
-func markVerified(ctx context.Context, store objectStore, key string, version r2.ObjectVersion) error {
-	marker := key + markerSuffix
-	body := markerBody(version)
-	digest := markerChecksum(body)
-
-	existing, err := verifyExisting(ctx, store, marker, digest)
-	if err != nil {
-		return err
-	}
-	if strings.IsEmpty(existing.Checksum) {
-		if _, err := createVerified(ctx, store, marker, digest, strings.NewReader(body), int64(len(body))); err != nil {
-			return err
-		}
-	}
-
-	return confirmSnapshot(ctx, store, key, version)
-}
-
-func storedVersion(ctx context.Context, store snapshotStore, key, checksum string) (r2.ObjectVersion, error) {
-	version, err := store.Stat(ctx, key)
-	if errors.Is(err, r2.ErrObjectMetadata) {
-		return r2.ObjectVersion{}, errors.Join(errSnapshotUnusable, err)
-	}
-	if !strings.IsEmpty(version.Checksum) && version.Checksum != checksum {
-		return r2.ObjectVersion{}, errors.Prefix("snapshot object checksum differs from expected: "+key, errSnapshotUnusable)
-	}
-	return version, err
-}
-
-func confirmSnapshot(ctx context.Context, store snapshotStore, key string, version r2.ObjectVersion) error {
-	stored, err := storedVersion(ctx, store, key, version.Checksum)
-	if err != nil {
-		return err
-	}
-	if stored != version {
-		return errors.Prefix("snapshot database disappeared or changed: "+key, errSnapshotUnusable)
-	}
-	return nil
-}
-
-func markerBody(version r2.ObjectVersion) string {
-	return strings.Concat(version.Checksum, "\n", version.ETag)
-}
-
-func markerChecksum(body string) string {
-	hash := sha256.Sum256([]byte(body))
-	return hex.EncodeToString(hash[:])
-}
-
-func verifyExisting(ctx context.Context, store snapshotStore, key, checksum string) (r2.ObjectVersion, error) {
-	version, err := store.Verify(ctx, key, checksum)
-	if errors.Is(err, r2.ErrObjectMetadata) || errors.Is(err, r2.ErrObjectChanged) {
-		return r2.ObjectVersion{}, errors.Join(errSnapshotUnusable, err)
-	}
-	return version, err
-}
-
-func createVerified(ctx context.Context, store objectStore, key, checksum string, file io.Reader, size int64) (r2.ObjectVersion, error) {
-	putErr := store.Create(ctx, key, checksum, file, size)
-	version, err := verifyExisting(ctx, store, key, checksum)
-	if err != nil {
-		return r2.ObjectVersion{}, errors.Join(putErr, err)
-	}
-	if strings.IsEmpty(version.Checksum) {
-		return r2.ObjectVersion{}, errors.Join(putErr, errors.New("snapshot upload was not verified: "+key))
-	}
-	return version, nil
-}
-
-type contextReader struct {
-	ctx    context.Context
-	reader io.Reader
-}
-
-func (r contextReader) Read(p []byte) (int, error) {
-	if err := r.ctx.Err(); err != nil {
-		return 0, err
-	}
-	return r.reader.Read(p)
 }

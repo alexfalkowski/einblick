@@ -20,9 +20,7 @@ const (
 	latestVersion      = "queries/latest_version.sql"
 )
 
-// newQuerier loads the required DuckDB history queries during startup.
-// The migration module injects the resulting querier into the migrator.
-func newQuerier() (dialect.Querier, error) {
+func loadHistoryQueries() (dialect.Querier, error) {
 	statements := make(querier)
 	for _, path := range []string{createTable, insertVersion, deleteVersion, migrationByVersion, listMigrations, latestVersion} {
 		data, err := queries.ReadFile(path)

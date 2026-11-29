@@ -3,6 +3,7 @@ package storage
 import (
 	"strconv"
 
+	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/einblick/v2/internal/duckdb"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
@@ -22,7 +23,7 @@ type repository struct {
 	db         *duckdb.DB
 	pool       *sync.BufferPool
 	queries    *sync.Semaphore
-	statements statements
+	statements query.Set
 }
 
 // Add commits all records and their resource/scope context before returning

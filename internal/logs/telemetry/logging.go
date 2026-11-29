@@ -8,13 +8,14 @@ import (
 	v1 "go.opentelemetry.io/proto/otlp/collector/logs/v1"
 )
 
+// NewLoggingRepository wraps repo with diagnostics for ingestion, page queries and expiration.
+func NewLoggingRepository(repo storage.Repository, log *logger.Logger) storage.Repository {
+	return &loggingRepository{Repository: repo, logger: log}
+}
+
 type loggingRepository struct {
 	storage.Repository
 	logger *logger.Logger
-}
-
-func decorateRepository(repo storage.Repository, log *logger.Logger) storage.Repository {
-	return &loggingRepository{Repository: repo, logger: log}
 }
 
 func (r *loggingRepository) Add(ctx context.Context, req *v1.ExportLogsServiceRequest) (int, error) {

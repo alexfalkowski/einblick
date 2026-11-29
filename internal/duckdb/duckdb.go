@@ -11,30 +11,25 @@ import (
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/telemetry/attributes"
 	"github.com/alexfalkowski/go-service/v3/telemetry/metrics"
-	"github.com/alexfalkowski/go-signal/v2"
 	_ "github.com/duckdb/duckdb-go/v2" // Register DuckDB for the shared SQL opener.
 )
 
-func newDB(lc signal.Lifecycle, cfg *Config) *DB {
-	db := &DB{cfg: cfg}
-	lc.Append(signal.Hook{
-		OnStart: db.open,
-		OnStop:  db.close,
-	})
-
-	return db
+// NewDB prepares the live database handle. Call Start after startup restore.
+func NewDB(cfg *Config) *DB {
+	return &DB{cfg: cfg}
 }
 
 // DB owns the live DuckDB pool and its metrics registration.
 type DB struct {
-	// DB is the SQL pool opened by the startup hook and closed on shutdown.
+	// DB is the SQL pool available after Start. Call Stop to release it.
 	*sql.DB
 
 	cfg          *Config
 	registration metrics.Registration
 }
 
-func (d *DB) open(ctx context.Context) error {
+// Start opens and verifies the live pool and registers its metrics.
+func (d *DB) Start(ctx context.Context) error {
 	option := telemetry.WithAttributes(attributes.DBSystemNameKey.String("duckdb"))
 	db, err := telemetry.Open("duckdb", dsn(d.cfg, d.cfg.Path, "READ_WRITE"), option)
 	if err != nil {
@@ -53,7 +48,8 @@ func (d *DB) open(ctx context.Context) error {
 	return nil
 }
 
-func (d *DB) close(_ context.Context) error {
+// Stop closes the pool and unregisters its metrics after a successful Start.
+func (d *DB) Stop(_ context.Context) error {
 	return errors.Join(d.Close(), d.registration.Unregister())
 }
 
