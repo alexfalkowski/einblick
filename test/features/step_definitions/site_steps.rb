@@ -52,6 +52,10 @@ When('I reopen a custom time range, press Search, and continue to the next page'
   submit_and_reopen_custom_search
 end
 
+When('I reopen a saved Custom range that overlaps retention and press Search without JavaScript') do
+  resubmit_overlapping_custom_range
+end
+
 When('I request activity with invalid time bounds') do
   load_activity_outside_a_valid_search
 end
@@ -186,6 +190,10 @@ Then('the exact custom time range and matching logs should survive resubmission 
   expect(@custom_next).to show_selected_logs(@query_service, @expected_query_records[2, 2], @query_receipt_windows)
 end
 
+Then('the native search should keep both exact saved bounds') do
+  expect(@response).to show_custom_log_range(@custom_bounds)
+end
+
 Then('the chart should count both matching logs in adjacent labelled buckets') do
   expect(@response).to show_log_messages('on the bucket boundary')
   expect(@log_activity).to show_activity_counts([0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0], @response)
@@ -193,7 +201,8 @@ Then('the chart should count both matching logs in adjacent labelled buckets') d
 end
 
 Then('the minute bucket tooltip should show rounded times and its search should keep the exact endpoints') do
-  expect(@log_activity).to show_clipped_activity_labels
+  expect(@log_activity).to show_clipped_activity_labels(query_fixture_date('2026-11-19T11:00:00Z'),
+                                                        query_fixture_date('2026-11-19T11:00:42.123456789Z'))
 end
 
 Then('the message filter should clear while the {string} interval stays applied') do |range|
@@ -248,7 +257,7 @@ Then('I should see no matching logs') do
 end
 
 Then('the Custom search should use the exact bounds {string} and {string}') do |start_time, end_time|
-  bounds = { 'start_time' => start_time, 'end_time' => end_time }
+  bounds = { 'start_time' => query_fixture_date(start_time), 'end_time' => query_fixture_date(end_time) }
   expect(@response).to show_custom_log_range(bounds)
 end
 

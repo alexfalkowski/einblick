@@ -32,11 +32,14 @@ type loggingPublisher struct {
 	lastVerified time.Time
 }
 
-func (p *loggingPublisher) run(ctx context.Context) (publicationResult, error) {
-	result, err := p.publisher.run(ctx)
-	latest := result.latest
+func (p *loggingPublisher) publishDue(ctx context.Context) (publicationResult, error) {
+	result, err := p.publisher.publishDue(ctx)
+	latest := result.latestCapture
 	if result.discoveryComplete || latest.After(p.lastVerified) {
 		p.lastVerified = latest
+	}
+	if result.expirationErr != nil && ctx.Err() == nil {
+		p.logger.Log(ctx, logger.NewMessage("log expiration skipped", result.expirationErr), logger.String("component", "backup"))
 	}
 	if err != nil {
 		if ctx.Err() == nil {
@@ -51,10 +54,12 @@ func (p *loggingPublisher) run(ctx context.Context) (publicationResult, error) {
 		}
 		return result, err
 	}
+
 	p.logger.Log(ctx, logger.NewText("DuckDB backup verified"),
 		logger.String("component", "backup"),
 		logger.String("captured_at", latest.Format(time.RFC3339Nano)),
 		logger.String("age", time.Since(latest).String()),
 	)
+
 	return result, nil
 }

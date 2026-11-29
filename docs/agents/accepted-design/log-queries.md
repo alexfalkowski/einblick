@@ -74,6 +74,16 @@ and **Try again**, which retries the failed request.
 The query API and the Logs page both read local DuckDB.
 [ListLogs protobuf contract](../../../api/einblick/v1/service.proto)
 
+## Local retention boundary
+
+Search the retained part of an overlapping interval and report its effective
+start. Return an expiration error for wholly expired intervals. Keep page
+tokens bound to the original request so a moving cutoff can trim the search
+without invalidating pagination. Use local retention for the oldest
+selectable Custom date. Accept past and future log timestamps and keep the
+Timestamp, ObservedTimestamp, then receipt-time selection.
+[Log query behavior](../../queries.md)
+
 ## Embedded SQL lookup
 
 Embed the SQL directory in its owning package. Log storage loads its SQL once

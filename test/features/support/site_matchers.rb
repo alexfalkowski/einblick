@@ -538,8 +538,12 @@ RSpec::Matchers.define :show_custom_log_range do |bounds|
     dates = doc.at_css('#custom-dates:not([hidden])')
     expect(dates.css('input[required]:not([disabled])').map { |date| date['aria-label'] }).to eq(['From (UTC)', 'To (UTC)'])
     expect(dates.css('label')).to be_empty
-    expect(dates.css('input[min], input[max]')).to be_empty
     results = doc.at_css('#results')
+    cutoff = Time.iso8601(results['data-retention-start'])
+    oldest = cutoff.strftime('%Y-%m-%dT%H:%M:%S')
+    expect(dates.css('input').map { |date| date['min'] }).to eq([oldest, oldest])
+    visible_start = [cutoff, Time.iso8601(bounds.fetch('start_time'))].max
+    expect(dates.at_css('#start-utc')['value']).to eq(visible_start.strftime('%Y-%m-%dT%H:%M:%S'))
     expect(results['data-start-time']).to eq(bounds.fetch('start_time'))
     expect(results['data-end-time']).to eq(bounds.fetch('end_time'))
     url = LogView.query_url(response, 'full')
@@ -591,7 +595,7 @@ RSpec::Matchers.define :show_activity_counts do |counts, page|
   end
 end
 
-RSpec::Matchers.define :show_clipped_activity_labels do
+RSpec::Matchers.define :show_clipped_activity_labels do |start_time, end_time|
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
     document = Nokogiri::HTML5.fragment(response.body)
@@ -600,9 +604,8 @@ RSpec::Matchers.define :show_clipped_activity_labels do
     expect(bucket['data-start-label']).to eq('11:00')
     expect(bucket['data-end-label']).to eq('11:01')
     expect(bucket['data-summary']).to include('11:00 – 11:01 UTC')
-    bounds = { 'start_time' => '2026-11-19T11:00:00Z', 'end_time' => '2026-11-19T11:00:42.123456789Z' }
-    expect(bucket['data-start']).to eq(bounds.fetch('start_time'))
-    expect(bucket['data-end']).to eq(bounds.fetch('end_time'))
+    expect(bucket['data-start']).to eq(start_time)
+    expect(bucket['data-end']).to eq(end_time)
     expect(document.css('.activity-summary details')).to be_empty
     expect(document.css('.activity-axis time').last.text).to end_with('11:00 UTC')
     true

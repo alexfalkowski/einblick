@@ -4,6 +4,60 @@ Given('the service has acknowledged a log export for backup') do
   prepare_snapshot
 end
 
+Given('acknowledged logs outside the configured local retention window') do
+  prepare_expired_backup_logs
+end
+
+When('another expired export arrives during an interrupted backup and verification fails before succeeding on retry') do
+  resume_backup_across_retention
+end
+
+When('the service retries a marked backup whose read-back fails before succeeding') do
+  resume_marked_backup_across_retention
+end
+
+When('a committed upload is verified after its staged copy becomes unreadable') do
+  recover_from_unreadable_expiration_snapshot
+end
+
+Then('both exports remain on disk after the failed verification') do
+  expect(@keys_after_failed_verification).to eq(@interrupted_snapshot_keys)
+  expect(@keys_after_failed_verification.grep(/\.sha256\z/)).to be_empty
+  expect(@live_after_failed_verification).to eq(@first_expired_times + @late_expired_times)
+end
+
+Then('both exports and the staged copy remain after the marked backup fails verification') do
+  expect(@backup_log_after_failed_verification).to include('remote object checksum verification failed')
+  expect(@live_after_failed_verification).to eq(@first_expired_times + @late_expired_times)
+  expect(@retained_staging.map { |path| File.basename(path) }).to eq([File.basename(@interrupted_snapshot_keys.fetch(0))])
+end
+
+Then('only the covered export expires after the marked backup verifies') do
+  expect(@keys_after_marked_retry).to match_array(@keys_after_failed_verification)
+  expect(@live_after_first_verification).to eq(@late_expired_times)
+end
+
+Then('the verified backup covers the first export') do
+  expect(@first_expiration_snapshot).to eq(@first_expired_times)
+  expect(@live_after_first_verification).to eq(@late_expired_times)
+end
+
+Then('the late export remains on disk until the next verified backup') do
+  expect(@second_expiration_snapshot).to eq(@late_expired_times)
+  expect(@live_after_second_verification).to be_empty
+end
+
+Then('the worker skips expiration, clears staging, and keeps both exports') do
+  expect(@backup_log_after_skipping_expiration).to include('log expiration skipped')
+  expect(@staging_after_skipping_expiration).to be_empty
+  expect(@live_after_skipping_expiration).to eq(@first_expired_times + @late_expired_times)
+end
+
+Then('the next verified backup covers both exports so they can expire') do
+  expect(@second_expiration_snapshot).to eq(@first_expired_times + @late_expired_times)
+  expect(@live_after_second_verification).to be_empty
+end
+
 Given('the service has acknowledged logs in a database large enough for multipart backup') do
   prepare_multipart_snapshot
 end

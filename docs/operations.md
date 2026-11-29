@@ -88,10 +88,23 @@ an unmarked object's bytes differ from the SHA-256 in its key, retain the
 staged copy and have a trusted backup operator remove the corrupt R2 object.
 The worker can then publish the retained copy at the same key.
 
-Until local retention is implemented, retained logs accumulate. A full copy
-can exceed staging capacity or the R2 verification timeout while ingestion
-is still healthy. The backup failure and last verified capture age show when
-the recovery point has stopped advancing.
+The search cutoff advances independently of backups. After verification, the
+worker deletes expired rows covered by that staged copy and reclaims their
+unused scope and resource rows. On a staged retry with an existing marker, the
+worker reads and verifies the marked database bytes before expiration. A failed
+read-back keeps staging and live rows for retry. An expired log committed after
+capture stays local until a later verified snapshot covers it. If only the
+remote copy survives, the worker can confirm the backup and defer expiration to
+a later capture. An unreadable staged copy reports `log expiration skipped` and the
+worker clears the stage after confirming the remote copy. When local expiration
+fails, `log expiration failed` reports the error. The next scheduled snapshot
+can cover the rows still on disk. An R2 outage can grow the database and
+staging requirement while retained queries and ingestion use the live file.
+Watch the last verified capture age and free space on both volumes.
+
+When backup is disabled, the local worker expires old rows at startup and
+daily. DuckDB reuses space as checkpoints reclaim it. Size the data volume for
+the file's high-water mark, WAL and spill.
 
 Stop Einblick before replacing the staging volume. After restart, check the
 backup logs for the result. During graceful shutdown, Einblick cancels active

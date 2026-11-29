@@ -50,30 +50,33 @@ type Query struct {
 // Page contains complete records in descending event-time/ID order. Errors
 // return no page; an empty Logs slice means no matches in the searched range.
 type Page struct {
+	// RetentionStart is the inclusive local event-time cutoff used for the read.
+	RetentionStart time.Time
+
 	// NextPageToken is empty at exhaustion. It is opaque, query-bound and stateless.
-	NextPageToken string `json:"next_page_token"`
+	NextPageToken string
 
 	// Logs contains records with their original typed protobuf JSON context.
-	Logs []*Log `json:"logs"`
+	Logs []*Log
 }
 
 // Log retains a stored record and its shared headers without flattening typed values.
 type Log struct {
-	// EventTime is the selected Timestamp/ObservedTimestamp/receipt time, encoded as RFC 3339.
-	EventTime time.Time `json:"event_time"`
+	// EventTime is the selected Timestamp, ObservedTimestamp or receipt time.
+	EventTime time.Time
 
-	// ReceiveTime is server receipt time in RFC 3339, separate from original record times.
-	ReceiveTime time.Time `json:"receive_time"`
+	// ReceiveTime is server receipt time, separate from original record times.
+	ReceiveTime time.Time
 
 	// Resource is the complete protobuf JSON ResourceLogs header without scopes.
-	Resource json.RawMessage `json:"resource"`
+	Resource json.RawMessage
 
 	// Scope is the complete protobuf JSON ScopeLogs header without records.
-	Scope json.RawMessage `json:"scope"`
+	Scope json.RawMessage
 
 	// Record is the original complete protobuf JSON LogRecord.
-	Record json.RawMessage `json:"record"`
+	Record json.RawMessage
 
-	// ID is the local identity, encoded as decimal to preserve integer precision.
-	ID int64 `json:"id,string"`
+	// ID is the record's local identity within its database.
+	ID int64
 }

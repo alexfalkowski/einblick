@@ -67,7 +67,11 @@ message ListLogsResponse {
   map<string, string> meta = 1;
 
   // logs orders records by event_time descending, then id descending.
-  repeated Log logs = 3;
+  repeated Log logs = 2;
+
+  // effective_start_time is the inclusive start used for this page. It is
+  // present when local retention excludes part of the requested interval.
+  google.protobuf.Timestamp effective_start_time = 3;
 
   // next_page_token is empty at exhaustion. Membership is not frozen: newly
   // committed records behind the cursor may enter later pages; refresh for
@@ -79,6 +83,8 @@ message ListLogsResponse {
 service Service {
   // ListLogs reads acknowledged logs from the local database within explicit
   // absolute bounds. InvalidArgument identifies invalid bounds, filters or tokens.
+  // OutOfRange identifies an interval entirely before local retention.
+  // Requests that overlap the retention boundary search the retained interval.
   // Cancellation and deadlines propagate through queueing and database work.
   // Storage failures return Unavailable. Failed queries never return partial pages.
   rpc ListLogs(ListLogsRequest) returns (ListLogsResponse) {}

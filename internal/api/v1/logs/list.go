@@ -33,6 +33,9 @@ func (s *Service) ListLogs(ctx context.Context, req *v1.ListLogsRequest) (*v1.Li
 	}
 
 	resp := &v1.ListLogsResponse{Meta: meta.Strings(ctx), NextPageToken: page.NextPageToken}
+	if page.RetentionStart.After(req.GetStartTime().AsTime()) {
+		resp.EffectiveStartTime = timestamppb.New(page.RetentionStart)
+	}
 	for _, row := range page.Logs {
 		log, err := storedLog(row)
 		if err != nil {

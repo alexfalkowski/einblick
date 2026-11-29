@@ -42,7 +42,16 @@ module Einblick
       end
 
       def submit_picker_dates(start_utc, end_utc)
-        investigate_logs('full', 'en', 'custom' => 'picker', 'start_utc' => start_utc, 'end_utc' => end_utc)
+        dates = { 'start_utc' => query_fixture_date(start_utc), 'end_utc' => query_fixture_date(end_utc) }
+        investigate_logs('full', 'en', dates.merge('custom' => 'picker'))
+      end
+
+      def resubmit_overlapping_custom_range
+        cutoff = Time.at(Time.now.to_i - (7 * 86_400), 123_456_789, :nanosecond).utc
+        @custom_bounds = { 'start_time' => (cutoff - 300).iso8601(9), 'end_time' => (cutoff + 300).iso8601(9) }
+        path = "/logs?#{URI.encode_www_form(@custom_bounds.merge('custom' => '1'))}"
+        page = site_client.open(path, 'en')
+        @response = site_client.submit_log_form(page, 'en', submitter: 'Search', layout: 'full')
       end
 
       def load_activity_outside_a_valid_search
@@ -51,6 +60,7 @@ module Einblick
 
       def load_activity_for_clipped_range
         bounds = { start_time: '2026-11-19T10:30:00Z', end_time: '2026-11-19T11:00:42.123456789Z' }
+        bounds.transform_values! { |value| query_fixture_date(value) }
         @log_activity = site_client.open("/logs/activity?#{URI.encode_www_form(bounds)}", 'en')
       end
 

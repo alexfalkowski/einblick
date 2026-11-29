@@ -10,6 +10,8 @@ import (
 
 func (s *Server) error(err error) error {
 	switch {
+	case errors.Is(err, storage.ErrExpiredRange):
+		return status.SafeError(http.StatusGone, err)
 	case errors.Is(err, storage.ErrInvalidQuery):
 		return status.SafeError(http.StatusBadRequest, err)
 	case errors.Is(err, context.Canceled):

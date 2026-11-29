@@ -87,6 +87,8 @@ logs.invalid_filters: Prüfe die Suchfilter und versuche es erneut.
 logs.date_order: Das Ende muss nach dem Beginn liegen.
 logs.date_range_too_wide: Dieser Zeitraum überschreitet das Suchlimit.
 logs.invalid_dates: Gib einen gültigen Beginn und ein gültiges Ende ein.
+logs.expired_range: Dieser Zeitraum liegt außerhalb der lokalen Protokollaufbewahrung.
+logs.retained_from: 'Lokal verfügbare Protokolle ab'
 logs.activity: Protokollaktivität
 logs.count_updating: Treffer werden gezählt …
 logs.count_unavailable: Trefferzahl nicht verfügbar

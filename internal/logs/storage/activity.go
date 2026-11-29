@@ -40,7 +40,11 @@ func (r *repository) Activity(ctx context.Context, query Query) (*Activity, erro
 	}
 
 	var activity *Activity
-	err := r.search(ctx, query, func(ctx context.Context, query Query) error {
+	err := r.search(ctx, query, func(ctx context.Context, query Query, retentionStart time.Time) error {
+		if query.StartTime.Before(retentionStart) {
+			query.StartTime = retentionStart
+		}
+
 		span := time.Duration(query.EndTime.Sub(query.StartTime))
 		width := activityWidth(span)
 		origin := query.StartTime.Truncate(width.Duration())
@@ -54,6 +58,7 @@ func (r *repository) Activity(ctx context.Context, query Query) (*Activity, erro
 				if err := rows.Scan(&index, &count); err != nil {
 					return err
 				}
+
 				buckets[index].Count = count
 			}
 

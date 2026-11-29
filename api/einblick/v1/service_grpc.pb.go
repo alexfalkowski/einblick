@@ -30,6 +30,8 @@ const (
 type ServiceClient interface {
 	// ListLogs reads acknowledged logs from the local database within explicit
 	// absolute bounds. InvalidArgument identifies invalid bounds, filters or tokens.
+	// OutOfRange identifies an interval entirely before local retention.
+	// Requests that overlap the retention boundary search the retained interval.
 	// Cancellation and deadlines propagate through queueing and database work.
 	// Storage failures return Unavailable. Failed queries never return partial pages.
 	ListLogs(ctx context.Context, in *ListLogsRequest, opts ...grpc.CallOption) (*ListLogsResponse, error)
@@ -61,6 +63,8 @@ func (c *serviceClient) ListLogs(ctx context.Context, in *ListLogsRequest, opts 
 type ServiceServer interface {
 	// ListLogs reads acknowledged logs from the local database within explicit
 	// absolute bounds. InvalidArgument identifies invalid bounds, filters or tokens.
+	// OutOfRange identifies an interval entirely before local retention.
+	// Requests that overlap the retention boundary search the retained interval.
 	// Cancellation and deadlines propagate through queueing and database work.
 	// Storage failures return Unavailable. Failed queries never return partial pages.
 	ListLogs(context.Context, *ListLogsRequest) (*ListLogsResponse, error)

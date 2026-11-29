@@ -26,8 +26,11 @@ choice matches one exact level (Debug, Info, Warn, Error, or Fatal), while
 | Follow a trace ID | Open **Timing and IDs** and choose **Find related logs**. The search keeps the current range and other filters. |
 
 The page offers **15 min**, **1 hour**, **24 hours**, **3 days**, and **7 days**
-as allowed by the configured query range. Below 15 minutes, **Recent** uses
-the allowed duration. Chart selections and saved links keep their exact dates.
+as allowed by the configured query range and local retention. Below 15
+minutes, **Recent** uses the allowed duration. The Custom picker allows
+dates from the local retention cutoff. Chart selections and saved links
+keep their exact dates. An overlapping search shows the effective coverage
+start. Opening a wholly expired range shows an expiration message.
 [Query limits](configuration.md#-recent-log-queries)
 
 The picker rejects times skipped by a clock change. For a newly entered time
@@ -167,6 +170,11 @@ behind the cursor can appear on later pages. Records ahead of it, including
 equal-time arrivals with higher IDs, require a fresh query. Existing records
 appear once across pages.
 
+Each page applies the current local retention cutoff to the original search.
+If the cutoff excludes an earlier part of the interval, the page reports
+its inclusive `effective_start_time` (`effectiveStartTime` in protobuf JSON).
+Reuse the original request bounds when following the token.
+
 An empty token means exhaustion. Token size is independent of filter length.
 An empty first page means no matches. Protobuf JSON omits default-valued fields, so
 `logs` and `nextPageToken` can be absent; generated
@@ -186,6 +194,7 @@ return an error without a page.
 | Outcome | HTTP result | gRPC result |
 | --- | --- | --- |
 | No matches | `200`, empty page. | `OK`, empty page. |
+| Entire range is outside local retention | `410 Gone`. | `OutOfRange`. |
 | Invalid bounds, filters, page size or token; changed pagination parameters | `400`. | `InvalidArgument`. |
 | Cancelled request | `499` when the connection can still carry a response. | `Canceled`. |
 | Deadline exceeded | `504`. | `DeadlineExceeded`. |

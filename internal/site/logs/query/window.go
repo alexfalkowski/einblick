@@ -62,12 +62,12 @@ func pickerSelection(form url.Values) (timerange.Selection, error) {
 		return timerange.Selection{}, timerange.ErrInvalidDates
 	}
 
-	start, err := parsePickerBound(form.Get("start_time"), form.Get("start_utc"))
+	start, err := parsePickerBound(form.Get("start_time"), form.Get("start_utc"), form.Get("rendered_start_utc"))
 	if err != nil {
 		return timerange.Selection{}, errors.Join(timerange.ErrInvalidDates, err)
 	}
 
-	end, err := parsePickerBound(form.Get("end_time"), form.Get("end_utc"))
+	end, err := parsePickerBound(form.Get("end_time"), form.Get("end_utc"), strings.Empty)
 	if err != nil {
 		return timerange.Selection{}, errors.Join(timerange.ErrInvalidDates, err)
 	}
@@ -75,7 +75,7 @@ func pickerSelection(form url.Values) (timerange.Selection, error) {
 	return timerange.Selection{StartTime: start, EndTime: end}, nil
 }
 
-func parsePickerBound(exactText, pickerText string) (time.Time, error) {
+func parsePickerBound(exactText, pickerText, renderedText string) (time.Time, error) {
 	var exactTime time.Time
 	if err := exactTime.UnmarshalText([]byte(exactText)); err != nil {
 		return time.Time{}, err
@@ -91,8 +91,8 @@ func parsePickerBound(exactText, pickerText string) (time.Time, error) {
 		return time.Time{}, err
 	}
 
-	// Preserve fractional seconds when the picker still shows the saved second.
-	if pickerTime.Equal(exactTime.Truncate(time.Second.Duration())) {
+	// Keep the saved bound when the field still shows its rendered value.
+	if pickerText == renderedText || pickerTime.Equal(exactTime.Truncate(time.Second.Duration())) {
 		return exactTime.UTC(), nil
 	}
 	return pickerTime, nil

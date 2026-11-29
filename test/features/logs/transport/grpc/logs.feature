@@ -73,7 +73,7 @@ Feature: Durable local logs
     Given a log export with timestamp <timestamp> and observed timestamp <observed>
     When the client exports logs using "none" compression
     Then the log export should succeed without partial success
-    And the complete log export should survive a "graceful" restart
+    And the complete log export should be stored
     And stored log timestamps should follow the log time policy
 
     Examples:

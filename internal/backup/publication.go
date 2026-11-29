@@ -7,6 +7,7 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/r2"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
@@ -16,7 +17,7 @@ import (
 )
 
 type objectStore interface {
-	snapshotStore
+	snapshotReader
 	Create(ctx context.Context, key, checksum string, file io.Reader, size int64) error
 }
 
@@ -26,42 +27,50 @@ type snapshotStore interface {
 	Verify(ctx context.Context, key, checksum string) (r2.ObjectVersion, error)
 }
 
-type service struct {
+type snapshotPublisher struct {
 	workspace   *workspace
 	publication objectStore
 	discovery   objectStore
+	logs        storage.Repository
 	prefix      string
 }
 
 var errSnapshotUnusable = errors.New("snapshot attempt failed integrity verification")
 
 type publicationResult struct {
-	latest            time.Time
+	latestCapture     time.Time
+	expirationErr     error
 	discoveryComplete bool
 }
 
-func (s *service) run(ctx context.Context) (publicationResult, error) {
+func (s *snapshotPublisher) publishDue(ctx context.Context) (publicationResult, error) {
 	if err := ctx.Err(); err != nil {
 		return publicationResult{}, err
 	}
 
 	result, err := s.reconcile(ctx)
-	if err != nil || time.Now().UTC().Before(result.latest.Add(backupInterval.Duration())) {
-		return result, err
-	}
-
-	captured, err := s.workspace.capture(ctx, time.Now().UTC())
 	if err != nil {
 		return result, err
 	}
-	if err := s.publish(ctx, captured); err != nil {
+
+	nextCapture := result.latestCapture.Add(backupInterval.Duration())
+	if time.Now().UTC().Before(nextCapture) {
+		return result, nil
+	}
+
+	staged, err := s.workspace.capture(ctx, time.Now().UTC())
+	if err != nil {
 		return result, err
 	}
-	result.latest = captured.captured
-	return result, s.workspace.remove(captured)
+	if err := s.publishSnapshot(ctx, staged); err != nil {
+		return result, err
+	}
+	result.latestCapture = staged.captured
+	err = s.retireSnapshot(ctx, staged, &result)
+	return result, err
 }
 
-func (s *service) reconcile(ctx context.Context) (publicationResult, error) {
+func (s *snapshotPublisher) reconcile(ctx context.Context) (publicationResult, error) {
 	pending, stagingErr := s.workspace.pending()
 	if stagingErr == nil {
 		stagingErr = s.workspace.reclaimWorking(ctx)
@@ -70,37 +79,57 @@ func (s *service) reconcile(ctx context.Context) (publicationResult, error) {
 	var resumed time.Time
 	var excluded snapshot
 	var retryErr error
+	var result publicationResult
 	if !pending.captured.IsZero() {
-		err := s.publish(ctx, pending)
+		err := s.publishSnapshot(ctx, pending)
 		switch {
 		case errors.Is(err, errSnapshotUnusable):
 			excluded = pending
+			stagingErr = errors.Join(stagingErr, s.workspace.remove(pending))
 		case err != nil:
 			retryErr = err
 		default:
 			resumed = pending.captured
-		}
-		if retryErr == nil {
-			stagingErr = errors.Join(stagingErr, s.workspace.remove(pending))
+			stagingErr = errors.Join(stagingErr, s.retireSnapshot(ctx, pending, &result))
 		}
 	}
 
-	latest, err := s.discover(ctx, excluded)
-	runErr := errors.Join(stagingErr, retryErr, err)
+	latest, err := s.discoverLatest(ctx, excluded)
+	publicationErr := errors.Join(stagingErr, retryErr, err)
+	result.latestCapture = latest
 	if err != nil && resumed.After(latest) {
-		return publicationResult{latest: resumed}, runErr
+		result.latestCapture = resumed
 	}
-	result := publicationResult{latest: latest, discoveryComplete: retryErr == nil && err == nil}
-	return result, runErr
+	result.discoveryComplete = retryErr == nil && err == nil
+	return result, publicationErr
 }
 
-func (s *service) discover(ctx context.Context, excluded snapshot) (time.Time, error) {
+func (s *snapshotPublisher) retireSnapshot(ctx context.Context, captured snapshot, result *publicationResult) error {
+	work := s.workspace
+	if err := work.checkDirectory("."); err != nil {
+		return err
+	}
+
+	// An intact remote upload can be verified even if its staged file was damaged.
+	checksum, err := work.seal(ctx, captured.name())
+	if err != nil {
+		result.expirationErr = errors.Join(result.expirationErr, err)
+	} else if checksum == captured.checksum {
+		_, _ = s.logs.Expire(ctx, work.fs.Join(work.path, captured.name()))
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return work.remove(captured)
+}
+
+func (s *snapshotPublisher) discoverLatest(ctx context.Context, excluded snapshot) (time.Time, error) {
 	now := time.Now().UTC()
 	files, markers, listingErr := listSnapshots(ctx, s.discovery, s.prefix)
 	maps.DeleteFunc(files, func(candidate snapshot, _ struct{}) bool {
 		return candidate == excluded || candidate.captured.After(now)
 	})
-	return s.latestSnapshot(ctx, files, markers, listingErr)
+	return s.verifyLatest(ctx, files, markers, listingErr)
 }
 
 func listSnapshots(ctx context.Context, store snapshotStore, prefix string) (map[snapshot]struct{}, map[snapshot]struct{}, error) {
@@ -128,7 +157,7 @@ func listSnapshots(ctx context.Context, store snapshotStore, prefix string) (map
 	return files, markers, ctx.Err()
 }
 
-func (s *service) latestSnapshot(ctx context.Context, files, markers map[snapshot]struct{}, listingErr error) (time.Time, error) {
+func (s *snapshotPublisher) verifyLatest(ctx context.Context, files, markers map[snapshot]struct{}, listingErr error) (time.Time, error) {
 	captures := slices.SortedFunc(maps.Keys(files), func(a, b snapshot) int {
 		return b.captured.Compare(a.captured)
 	})
@@ -205,7 +234,7 @@ func recoverUnmarked(ctx context.Context, store objectStore, key, checksum strin
 	return err == nil, err
 }
 
-func (s *service) publish(ctx context.Context, snapshot snapshot) error {
+func (s *snapshotPublisher) publishSnapshot(ctx context.Context, snapshot snapshot) error {
 	key := s.prefix + snapshot.name()
 	version, err := storedVersion(ctx, s.publication, key, snapshot.checksum)
 	if err != nil {
@@ -223,10 +252,15 @@ func (s *service) publish(ctx context.Context, snapshot snapshot) error {
 	if strings.IsEmpty(version.Checksum) {
 		return errSnapshotUnusable
 	}
-	return confirmSnapshot(ctx, s.publication, key, version)
+	if err := confirmSnapshot(ctx, s.publication, key, version); err != nil {
+		return err
+	}
+
+	// Recheck the marked version's bytes before the staged copy authorizes expiration.
+	return s.publication.Download(ctx, key, version, io.Discard)
 }
 
-func (s *service) publishUnmarked(ctx context.Context, key string, snapshot snapshot) error {
+func (s *snapshotPublisher) publishUnmarked(ctx context.Context, key string, snapshot snapshot) error {
 	version, err := verifyExisting(ctx, s.publication, key, snapshot.checksum)
 	if err != nil {
 		return err
@@ -241,7 +275,7 @@ func (s *service) publishUnmarked(ctx context.Context, key string, snapshot snap
 	return markVerified(ctx, s.publication, key, version)
 }
 
-func (s *service) uploadSnapshot(ctx context.Context, key string, snapshot snapshot) (_ r2.ObjectVersion, err error) {
+func (s *snapshotPublisher) uploadSnapshot(ctx context.Context, key string, snapshot snapshot) (_ r2.ObjectVersion, err error) {
 	if err := s.workspace.checkDirectory("."); err != nil {
 		return r2.ObjectVersion{}, err
 	}

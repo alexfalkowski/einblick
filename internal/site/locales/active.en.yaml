@@ -87,6 +87,8 @@ logs.invalid_filters: Check the search filters and try again.
 logs.date_order: End time must be after start time.
 logs.date_range_too_wide: This time range exceeds the search limit.
 logs.invalid_dates: Enter a valid start and end time.
+logs.expired_range: This time range is outside local log retention.
+logs.retained_from: 'Local log coverage starts at'
 logs.activity: Log activity
 logs.count_updating: Updating count…
 logs.count_unavailable: Match count unavailable

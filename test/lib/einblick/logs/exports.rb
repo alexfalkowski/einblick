@@ -4,13 +4,13 @@ module Einblick
   module Logs
     # Export preparation shares the storage scenarios' existing World and client.
     module World
-      def prepare_acknowledged_log_export
+      def prepare_acknowledged_log_export(event_time: nil)
         prepare_log_database
         initialize_log_database
         request = representative_export('logs')
         # Distinct timestamps keep these rows valid under the failure fixture's index.
         request.resource_logs.first.scope_logs.first.log_records.each_with_index do |record, index|
-          record.time_unix_nano += index
+          record.time_unix_nano = (event_time || record.time_unix_nano) + index
         end
         prepare_export('logs', request)
         @response = export_telemetry('logs', @payload)
@@ -26,6 +26,8 @@ module Einblick
 
       def prepare_conflicting_log_export
         request = Einblick::OTLP.request_type('logs').decode_json(File.read('fixtures/log_write_conflict.json'))
+        now = Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond)
+        log_query_records(request).each { |record| record.time_unix_nano += now }
         prepare_export('logs', request)
       end
 

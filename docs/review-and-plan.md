@@ -8,56 +8,16 @@ evidence. [AGENTS.md](../AGENTS.md) owns the implementation workflow.
 
 Say `Continue docs/review-and-plan.md`. Each continuation handles one step.
 
-**Current step:** E-14 — Serve and expire the rolling seven-day local log window.
+**Current step:** E-15 — Separate row refresh from log activity updates.
 
 **Status:** ready.
 
-**Next action:** After owner review, enforce the rolling log window and derive
-the browser's oldest selectable date from it. Verify expiration against
-completed snapshots, including late arrivals and repeated checkpoint cycles.
+**Next action:** After owner review, render log rows as soon as they are ready.
+Refresh rows on the timer and refresh activity and the exact count on explicit
+search or on demand.
 
 ### Resume context
 
-- Size the data volume for a full restore beside the live path and the
-  separate staging volume for a full snapshot awaiting publication.
-  In `make features-backup` against signed Floci, replacement-volume starts
-  reached readiness in 0.378 s for 2,371,584 bytes and 0.727 s for
-  73,936,896 bytes. Each recovered two acknowledged logs with DuckDB set to
-  64 MiB and one thread. The larger fixture used synthetic padding and
-  retried a partially downloaded snapshot. Measure representative-week
-  recovery under pod limits as part of E-14 capacity validation.
-  [Restore operations](operations.md#-restore-a-missing-duckdb-file)
-- The disposable DuckDB 2.0.1 CLI probe used 210,000 synthetic logs with 1 KiB
-  repeated-hash bodies and one thread.
-  Explicit transaction around `COPY FROM DATABASE`, then `DETACH`, produced
-  a 156 MiB snapshot in 2.81 s. A separate file reopened with all 210,000
-  captured rows and excluded a later insert. A separate probe of the production
-  copy helper at 256 MiB produced a 154 MiB snapshot in 5.29 s with 723 two-row
-  transactions committing during the copy. The restored file included the one
-  transaction committed before capture and contained zero partial transactions.
-  This probe used direct DuckDB writes and no pod CPU cap.
-- The live Einblick container had a 256 MiB memory request, 512 MiB memory
-  limit, and 250 mCPU limit. Infraops configures DuckDB at 256 MiB. On the
-  CLI fixture, the service-filtered first page ran out of managed memory at
-  256 and 320 MiB. It completed in 0.54 s at 384 MiB, with 340 MiB peak CLI
-  RSS. A candidate query that selects page IDs before reading full payloads
-  matched the existing first page in 0.17 s at a 128 MiB limit and 57 MiB
-  CLI RSS. Its no-match text query took 0.56 s at 256 MiB and 214 MiB CLI RSS.
-  Test both paths on representative payloads under pod limits with ingestion
-  and backup running. Use whole-process memory to choose DuckDB's limit.
-- The 2026-11-23 pilot sample had 792 MiB available on the 1 GiB database claim
-  at the observed workload. The earlier 7,364-record replay
-  measured database peaks of 13, 117, and 271 MiB for 1, 8, and 32 KiB bodies.
-  Include the live database, WAL, spill, completed snapshot, restore
-  workspace, and R2 outage backlog in the new capacity measurement. Early
-  log disk backpressure remains deferred at the measured pilot load. Until
-  E-14, retained logs can outgrow the full-copy staging budget or R2
-  verification timeout while ingestion continues. In E-14, verify that
-  repeated retention cycles keep snapshots within both limits and preserve
-  logs that have yet to be backed up. Admission policy needs an owner decision
-  if the measured workload still exceeds either limit.
-- Keep [response byte budgeting and admission through response completion](agents/accepted-design/log-queries.md#response-work-after-repository-admission)
-  deferred. Keep the total and chart tied to the same activity request.
 - Use the existing MVC service, embedded locales, shared layouts and theme for
   E-15/E-17/E-20/E-21. Keep the
   [initial design reference](requirements.md#87-service-catalog-and-standard-ux)
@@ -65,12 +25,28 @@ completed snapshots, including late arrivals and repeated checkpoint cycles.
   In prior validation, a direct German `GET /logs` with a `1ns` HTTP timeout
   returned an empty HTTP 504. Verify localized partial-page timeout feedback
   where the response reaches htmx.
+- Keep [response byte budgeting and admission through response completion](agents/accepted-design/log-queries.md#response-work-after-repository-admission)
+  deferred. Keep the total and chart tied to the same activity request.
+- Use the log-only baseline when measuring the combined workload in E-19.
+  A `make build` probe against signed Floci used 240,000 synthetic one-KiB logs
+  at 2.88-second event-time spacing, with DuckDB at 256 MiB and one thread.
+  At 500 mCPU and 512 MiB, first pages completed in 1.39–2.18 s, negative text
+  searches in 3.28–3.92 s, and activity in 0.22–0.58 s during backup and
+  ingestion. All 130 ten-record exports were acknowledged in 45 s, with
+  0.31 s p95 latency. Peak cgroup memory was 458 MiB. The 163 MiB snapshot
+  verified and 30,015 covered rows expired in 35.14 s. The final sampled WAL
+  was 1.67 MiB and restore reached readiness in 2.69 s. Use the five-second
+  query deadline and 30-second S3 timeout when repeating the baseline.
+- Measure the live database, WAL, spill, snapshot, restore workspace and R2
+  outage backlog as signals are added. The 7,364-record pilot replay measured
+  database peaks of 13, 117 and 271 MiB for 1, 8 and 32 KiB log bodies.
+  Log disk backpressure remains deferred at the measured pilot load.
+  [Restore operations](operations.md#-restore-a-missing-duckdb-file)
 
 ## 1. Remaining steps
 
 | Unit | Phase / entry | Remaining deliverable | Evidence to close |
 | --- | --- | --- | --- |
-| E-14 | P7; E-13 reviewed | Serve and expire the rolling seven-day log window in local DuckDB. Derive the browser's oldest selectable date from local retention. | AC-004/AC-007/AC-010/AC-012/AC-013/AC-019/AC-020/AC-021. Verify repeat query latency, late arrivals during backup, stable paging and repeated expiry/checkpoint cycles. Confirm covered queries run during R2 outage. |
 | E-15 | P7; E-14 reviewed | Render log rows when ready and make timed refresh update rows. Refresh activity and the exact count on explicit search or on demand. | AC-013/AC-015/AC-016/AC-025/AC-027 log UI portions. Verify retained chart scope, retry, timestamps, paging and scroll preservation. |
 | E-16 | P8; E-15 reviewed and trace fixtures, event time, support and duplicate policies recorded | Replace trace printing with bounded local persistence, preserving events/links and commit-backed responses. | Trace intake AC-001–AC-003 and AC-008, AC-012, AC-017. Verify typed nanosecond content after restart and snapshot restore. |
 | E-17 | P8; E-16 reviewed | Add trace search and lookup through v1 gRPC and HTTP RPC and the multilingual MVC Traces page. | AC-005, trace portions of AC-001/AC-013/AC-015/AC-025/AC-027. Cross-service and UTC-midnight lookup, missing parent, large trace and restored records. |

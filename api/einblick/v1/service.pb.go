@@ -234,7 +234,10 @@ type ListLogsResponse struct {
 	// meta contains infrastructure metadata such as request_id and user_agent.
 	Meta map[string]string `protobuf:"bytes,1,rep,name=meta,proto3" json:"meta,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// logs orders records by event_time descending, then id descending.
-	Logs []*Log `protobuf:"bytes,3,rep,name=logs,proto3" json:"logs,omitempty"`
+	Logs []*Log `protobuf:"bytes,2,rep,name=logs,proto3" json:"logs,omitempty"`
+	// effective_start_time is the inclusive start used for this page. It is
+	// present when local retention excludes part of the requested interval.
+	EffectiveStartTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=effective_start_time,json=effectiveStartTime,proto3" json:"effective_start_time,omitempty"`
 	// next_page_token is empty at exhaustion. Membership is not frozen: newly
 	// committed records behind the cursor may enter later pages; refresh for
 	// arrivals ahead. Existing records do not repeat on the same database.
@@ -287,6 +290,13 @@ func (x *ListLogsResponse) GetLogs() []*Log {
 	return nil
 }
 
+func (x *ListLogsResponse) GetEffectiveStartTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EffectiveStartTime
+	}
+	return nil
+}
+
 func (x *ListLogsResponse) GetNextPageToken() string {
 	if x != nil {
 		return x.NextPageToken
@@ -317,10 +327,11 @@ const file_einblick_v1_service_proto_rawDesc = "" +
 	"\freceive_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vreceiveTime\x12E\n" +
 	"\bresource\x18\x04 \x01(\v2).opentelemetry.proto.logs.v1.ResourceLogsR\bresource\x12<\n" +
 	"\x05scope\x18\x05 \x01(\v2&.opentelemetry.proto.logs.v1.ScopeLogsR\x05scope\x12>\n" +
-	"\x06record\x18\x06 \x01(\v2&.opentelemetry.proto.logs.v1.LogRecordR\x06record\"\xd6\x01\n" +
+	"\x06record\x18\x06 \x01(\v2&.opentelemetry.proto.logs.v1.LogRecordR\x06record\"\xa4\x02\n" +
 	"\x10ListLogsResponse\x12;\n" +
 	"\x04meta\x18\x01 \x03(\v2'.einblick.v1.ListLogsResponse.MetaEntryR\x04meta\x12$\n" +
-	"\x04logs\x18\x03 \x03(\v2\x10.einblick.v1.LogR\x04logs\x12&\n" +
+	"\x04logs\x18\x02 \x03(\v2\x10.einblick.v1.LogR\x04logs\x12L\n" +
+	"\x14effective_start_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x12effectiveStartTime\x12&\n" +
 	"\x0fnext_page_token\x18\x04 \x01(\tR\rnextPageToken\x1a7\n" +
 	"\tMetaEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
@@ -361,13 +372,14 @@ var file_einblick_v1_service_proto_depIdxs = []int32{
 	7,  // 6: einblick.v1.Log.record:type_name -> opentelemetry.proto.logs.v1.LogRecord
 	3,  // 7: einblick.v1.ListLogsResponse.meta:type_name -> einblick.v1.ListLogsResponse.MetaEntry
 	1,  // 8: einblick.v1.ListLogsResponse.logs:type_name -> einblick.v1.Log
-	0,  // 9: einblick.v1.Service.ListLogs:input_type -> einblick.v1.ListLogsRequest
-	2,  // 10: einblick.v1.Service.ListLogs:output_type -> einblick.v1.ListLogsResponse
-	10, // [10:11] is the sub-list for method output_type
-	9,  // [9:10] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	4,  // 9: einblick.v1.ListLogsResponse.effective_start_time:type_name -> google.protobuf.Timestamp
+	0,  // 10: einblick.v1.Service.ListLogs:input_type -> einblick.v1.ListLogsRequest
+	2,  // 11: einblick.v1.Service.ListLogs:output_type -> einblick.v1.ListLogsResponse
+	11, // [11:12] is the sub-list for method output_type
+	10, // [10:11] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_einblick_v1_service_proto_init() }

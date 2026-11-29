@@ -43,17 +43,24 @@
                       aria-expanded="{{.Model.Filters.Custom}}"
                       aria-pressed="{{.Model.Filters.Custom}}">{{.Localizer.Text "time_range.custom"}}</button>
               <span id="picker-time-zone" class="time-zone-pill"{{if not .Model.Filters.Custom}} hidden{{end}}
-                    data-invalid-time="{{.Localizer.Text "time_range.invalid_local_time"}}">UTC</span>
+                    data-invalid-time="{{.Localizer.Text "time_range.invalid_local_time"}}"
+                    data-expired-range="{{.Localizer.Text "logs.expired_range"}}">UTC</span>
             </div>
             <span id="current-range"{{if or .Model.Filters.SelectedWindow .Model.Filters.Custom}} hidden{{end}}>{{.Localizer.Text "logs.current_range"}}</span>
           </div>
 
           {{/* The picker shows local values. The hidden fields carry the exact applied bounds. */}}
+          {{$oldest := .Model.RetentionStart.Format $pickerTime}}
+          {{$start := .Model.Filters.StartTime.Format $pickerTime}}
+          {{if .Model.RetentionStart.After .Model.Filters.StartTime}}
+            {{$start = $oldest}}
+            <noscript><input type="hidden" name="rendered_start_utc" value="{{$start}}"></noscript>
+          {{end}}
           <div id="custom-dates" class="custom-dates"{{if not .Model.Filters.Custom}} hidden{{end}}>
-            <input id="start-utc" class="input input-sm" type="datetime-local" name="start_utc" step="1" required
+            <input id="start-utc" class="input input-sm" type="datetime-local" name="start_utc" step="1" min="{{$oldest}}" required
                    aria-label="{{.Localizer.Text "time_range.from"}}"
-                   value="{{.Model.Filters.StartTime.Format $pickerTime}}"{{if not .Model.Filters.Custom}} disabled{{end}}>
-            <input id="end-utc" class="input input-sm" type="datetime-local" name="end_utc" step="1" required
+                   value="{{$start}}"{{if not .Model.Filters.Custom}} disabled{{end}}>
+            <input id="end-utc" class="input input-sm" type="datetime-local" name="end_utc" step="1" min="{{$oldest}}" required
                    aria-label="{{.Localizer.Text "time_range.to"}}"
                    value="{{.Model.Filters.EndTime.Format $pickerTime}}"{{if not .Model.Filters.Custom}} disabled{{end}}>
           </div>
@@ -136,9 +143,15 @@
            data-activity-url="{{.Model.ActivityURL}}"
            data-start-time="{{.Model.Filters.StartTime.Format $exactTime}}"
            data-end-time="{{.Model.Filters.EndTime.Format $exactTime}}"
+           data-retention-start="{{.Model.RetentionStart.Format $exactTime}}"
            data-custom="{{.Model.Filters.Custom}}"
            data-window="{{.Model.Filters.SelectedWindow}}"
            data-recent-window="{{.Model.Filters.RecentWindow}}">
+    {{if .Model.RetentionStart.After .Model.Filters.StartTime}}
+      <p class="log-result-total">{{.Localizer.Text "logs.retained_from"}}
+        <time datetime="{{.Model.RetentionStart.Format $exactTime}}" data-display-time>{{.Model.RetentionStart.Format $eventFormat}} UTC</time>
+      </p>
+    {{end}}
     {{if .Model.Rows}}
       <div class="table-card" tabindex="0" role="region" aria-label="{{.Localizer.Text "logs.results"}}">
         <table class="table table-sm">

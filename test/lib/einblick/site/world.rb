@@ -89,12 +89,12 @@ module Einblick
       end
 
       def open_saved_search(start_time, end_time)
-        @saved_time_range = { 'start_time' => start_time, 'end_time' => end_time }
+        @saved_time_range = { 'start_time' => query_fixture_date(start_time), 'end_time' => query_fixture_date(end_time) }
         investigate_logs('full', 'en', @saved_time_range)
       end
 
       def investigate_log_outcome(outcome, layout, languages)
-        investigate_logs(layout, languages, OUTCOME_FILTERS.fetch(outcome))
+        investigate_logs(layout, languages, OUTCOME_FILTERS.fetch(outcome).transform_values { |value| query_fixture_date(value) })
       end
 
       def read_log_pages(filters = { 'page_size' => 2 })

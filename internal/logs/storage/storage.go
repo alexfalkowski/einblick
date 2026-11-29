@@ -26,6 +26,10 @@ type Repository interface {
 
 	// Activity counts all matching logs across the selected interval in one read.
 	Activity(ctx context.Context, query Query) (*Activity, error)
+
+	// Expire removes expired logs covered by the verified copy at path. An empty
+	// path removes expired logs without a coverage check, for local-only operation.
+	Expire(ctx context.Context, path string) (int64, error)
 }
 
 // newRepository provides log persistence and queries over the service-owned database.
