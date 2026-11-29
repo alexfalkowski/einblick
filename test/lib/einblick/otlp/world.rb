@@ -7,7 +7,9 @@ module Einblick
       # Gives each synthetic fixture a fresh request marker in the printed output.
       def representative_export(signal)
         fixture = File.read("fixtures/#{signal}.json").gsub('fixture-request', SecureRandom.uuid)
-        Einblick::OTLP.request_type(signal).decode_json(fixture)
+        request = Einblick::OTLP.request_type(signal).decode_json(fixture)
+        shift_log_fixture_times(request) if signal == 'logs'
+        request
       end
 
       # Captures the expected request and the start of its server output.

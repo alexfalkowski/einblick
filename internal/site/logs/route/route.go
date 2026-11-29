@@ -13,8 +13,10 @@ func Register(server *mvc.Server, repo storage.Repository, cfg *storage.Config) 
 	full, partial := view.NewLogs(server)
 	fullError, partialError := view.NewQueryError(server)
 
-	server.Get("/logs", controller.NewLogs(repo, cfg.MaxRange, full, fullError), mvc.WithRouteUnauthenticated())
-	server.Put("/logs", controller.NewLogs(repo, cfg.MaxRange, partial, partialError), mvc.WithRouteUnauthenticated())
+	recentRange := cfg.RecentRange()
+	server.Get("/logs", controller.NewLogs(repo, recentRange, full, fullError), mvc.WithRouteUnauthenticated())
+	server.Put("/logs", controller.NewLogs(repo, recentRange, partial, partialError), mvc.WithRouteUnauthenticated())
+
 	activity := server.NewPartialView("logs/view/activity.tmpl")
-	server.Get("/logs/activity", controller.NewActivity(repo, cfg.MaxRange, activity, partialError), mvc.WithRouteUnauthenticated())
+	server.Get("/logs/activity", controller.NewActivity(repo, recentRange, activity, partialError), mvc.WithRouteUnauthenticated())
 }

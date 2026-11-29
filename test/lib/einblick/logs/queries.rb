@@ -4,7 +4,10 @@ module Einblick
   module Logs
     # Query scenarios use acknowledged OTLP records and the real HTTP front door.
     module World
-      QUERY_TIME = 1_795_086_245_123_456_789
+      FIXTURE_DAY = Date.new(2026, 11, 19)
+      QUERY_DAY = Time.now.utc.to_date - 1
+      QUERY_SHIFT_SECONDS = (QUERY_DAY - FIXTURE_DAY).to_i * 86_400
+      QUERY_TIME = 1_795_086_245_123_456_789 + (QUERY_SHIFT_SECONDS * 1_000_000_000)
 
       def prepare_searchable_logs
         @query_service = "query-#{SecureRandom.uuid}"
@@ -32,7 +35,9 @@ module Einblick
 
       def query_fixture(name, service: @query_service)
         fixture = File.read("fixtures/#{name}.json").gsub('fixture-query-service', service)
-        Einblick::OTLP.request_type('logs').decode_json(fixture)
+        request = Einblick::OTLP.request_type('logs').decode_json(fixture)
+        shift_log_fixture_times(request)
+        request
       end
 
       def log_query_records(request)

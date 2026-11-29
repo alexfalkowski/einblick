@@ -63,6 +63,34 @@ func (d *DB) DiscardCopy(ctx context.Context) error {
 	return err
 }
 
+// ReadCopy attaches a closed database copy read-only while run uses its catalog.
+// The supplied connection also has access to the live database.
+func (d *DB) ReadCopy(ctx context.Context, path string, run func(*sql.Conn, string) error) (err error) {
+	conn, err := d.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+
+	_, name, err := copyDatabases(ctx, conn)
+	if err != nil {
+		return err
+	}
+
+	filename := strings.ReplaceAll(path, "'", "''")
+	attach := strings.Concat("ATTACH '", filename, "' AS ", name, " (READ_ONLY)")
+
+	if _, err := conn.ExecContext(ctx, attach); err != nil {
+		return err
+	}
+	defer func() {
+		_, detachErr := conn.ExecContext(context.WithoutCancel(ctx), strings.Concat("DETACH ", name))
+		err = errors.Join(err, detachErr)
+	}()
+
+	return run(conn, name)
+}
+
 func copyDatabases(ctx context.Context, conn *sql.Conn) (string, string, error) {
 	var source string
 	if err := conn.QueryRowContext(ctx, "SELECT current_database()").Scan(&source); err != nil {
@@ -70,11 +98,13 @@ func copyDatabases(ctx context.Context, conn *sql.Conn) (string, string, error) 
 	}
 
 	const defaultTarget = "einblick_snapshot"
+
 	var target string
 	if strings.ToLower(source) == defaultTarget {
 		target = "einblick_snapshot_copy"
 	} else {
 		target = defaultTarget
 	}
+
 	return source, target, nil
 }

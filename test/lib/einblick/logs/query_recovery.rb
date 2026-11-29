@@ -25,7 +25,8 @@ module Einblick
         query_logs('page_size' => 1)
         @heavy_query = @query.merge('page_size' => 1, 'page_token' => Einblick::V1::ListLogsResponse.decode_json(@response.body).next_page_token)
         prepare_first_log_page
-        with_log_database { |connection| connection.query(File.read('fixtures/query_work.sql')) }
+        fixture = File.read('fixtures/query_work.sql').sub('1795086245123456792', (QUERY_TIME + 3).to_s)
+        with_log_database { |connection| connection.query(fixture) }
       end
 
       def query_with_native_cancellation

@@ -27,6 +27,8 @@
       (eq $message "logs.date_range_too_wide")}}
       {{$label = $message}}
     {{end}}
+  {{else if eq .Model.Code 410}}
+    {{$label = "logs.expired_range"}}
   {{else if eq .Model.Code 499}}
     {{$label = "logs.cancelled"}}
   {{else if eq .Model.Code 504}}

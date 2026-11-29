@@ -24,8 +24,8 @@ var Module = signal.Module(
 	signal.Register(backup.RegisterRestore),
 	duckdb.Module,
 	migrate.Module,
-	backup.Module,
 	logs.Module,
+	backup.Module,
 	module.Server,
 	health.Module,
 	// The receiver registers after the shared module initializes gRPC.

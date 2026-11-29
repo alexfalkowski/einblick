@@ -57,7 +57,7 @@ Open `http://localhost:11000/logs` to investigate acknowledged logs with
 service, severity, string-body text and trace-ID filters. The Logs page
 uses your browser language preferences and displays expandable typed log
 details. Displayed times and the Custom range picker use your browser's time
-zone. Searches read the local DuckDB database. See
+zone. Searches read a rolling seven-day window from local DuckDB. See
 [log queries](docs/queries.md) for the browser and API usage.
 
 ## ⚙️ Configuration

@@ -5,7 +5,7 @@ import (
 	"encoding/hex"
 
 	"github.com/alexfalkowski/einblick/v2/internal/duckdb"
-	"github.com/alexfalkowski/einblick/v2/internal/r2"
+	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/os"
@@ -19,25 +19,7 @@ import (
 const backupInterval = 24 * time.Hour
 
 type publisher interface {
-	run(ctx context.Context) (publicationResult, error)
-}
-
-func newStores(lc signal.Lifecycle, cfg *Config, fs *os.FS) (*stores, error) {
-	if cfg == nil {
-		return nil, nil
-	}
-
-	publication, discovery, err := r2.Connect(lc, cfg.R2, fs)
-	if err != nil {
-		return nil, errors.Prefix("backup.r2", err)
-	}
-	return &stores{publication: publication, discovery: discovery, prefix: strings.TrimRight(cfg.Prefix, "/") + "/"}, nil
-}
-
-type stores struct {
-	publication *r2.Store
-	discovery   *r2.Store
-	prefix      string
+	publishDue(ctx context.Context) (publicationResult, error)
 }
 
 type workerParams struct {
@@ -48,9 +30,16 @@ type workerParams struct {
 	FS     *os.FS
 	Logger *logger.Logger
 	Stores *stores
+	Logs   storage.Repository
 }
 
 func registerWorker(lc signal.Lifecycle, params workerParams) {
+	worker := &worker{logs: params.Logs}
+	lc.Append(signal.Hook{
+		OnStart: worker.start,
+		OnStop:  worker.stop,
+	})
+
 	cfg := params.Config
 	if cfg == nil {
 		return
@@ -61,20 +50,20 @@ func registerWorker(lc signal.Lifecycle, params workerParams) {
 	destination := sha256.Sum256([]byte(strings.Concat(endpoint, "\x00", cfg.R2.Bucket, "\x00", prefix)))
 	path := params.FS.Join(cfg.Workspace, "snapshots", hex.EncodeToString(destination[:]))
 	work := &workspace{fs: params.FS, db: params.DB, path: path}
-	backup := &service{workspace: work, publication: params.Stores.publication, discovery: params.Stores.discovery, prefix: prefix}
-
-	worker := &worker{workspace: work, service: &loggingPublisher{publisher: backup, logger: params.Logger}}
-	lc.Append(signal.Hook{
-		OnStart: worker.start,
-		OnStop:  worker.stop,
-	})
+	publication := &snapshotPublisher{
+		workspace: work, publication: params.Stores.publication, discovery: params.Stores.discovery,
+		prefix: prefix, logs: params.Logs,
+	}
+	worker.workspace = work
+	worker.publisher = &loggingPublisher{publisher: publication, logger: params.Logger}
 }
 
 type worker struct {
-	service   publisher
+	publisher publisher
 	workspace *workspace
 	cancel    context.CancelFunc
 	task      *sync.Task
+	logs      storage.Repository
 }
 
 func (w *worker) start(ctx context.Context) error {
@@ -91,8 +80,8 @@ func (w *worker) stop(ctx context.Context) error {
 
 func (w *worker) run(ctx context.Context) (err error) {
 	defer func() {
-		if root := w.workspace.root; root != nil {
-			err = errors.Join(err, root.Close())
+		if w.workspace != nil && w.workspace.root != nil {
+			err = errors.Join(err, w.workspace.root.Close())
 		}
 	}()
 	delay := time.Duration(0)
@@ -101,11 +90,18 @@ func (w *worker) run(ctx context.Context) (err error) {
 		case <-ctx.Done():
 			return nil
 		case <-time.After(delay):
-			result, err := w.service.run(ctx)
+			if w.publisher == nil {
+				_, _ = w.logs.Expire(ctx, strings.Empty)
+				delay = backupInterval
+				continue
+			}
+
+			result, err := w.publisher.publishDue(ctx)
 			if err != nil {
 				delay = backupInterval
 			} else {
-				delay = min(backupInterval, time.Until(result.latest.Add(backupInterval.Duration())))
+				nextCapture := result.latestCapture.Add(backupInterval.Duration())
+				delay = min(backupInterval, time.Until(nextCapture))
 			}
 		}
 	}

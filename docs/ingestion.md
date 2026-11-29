@@ -64,7 +64,8 @@ The database stores typed Protobuf JSON, whose type tags and decimal-string
 unchanged, and receipt time is stored separately. [OTel log data model](https://opentelemetry.io/docs/specs/otel/logs/data-model/)
 
 Late and future timestamps are accepted without cutoffs, including the full
-OTLP unsigned range.
+OTLP unsigned range. Past events outside local retention can commit and remain
+eligible for backup, while local searches exclude them. [Log retention](operations.md#-duckdb-snapshot-publication)
 
 Repeated exports create additional records, including identical logs. There is
 no deduplication index or time horizon. A lost response or ambiguous commit may

@@ -12,6 +12,8 @@ import (
 
 func queryError(req *http.Request, err error) error {
 	switch {
+	case errors.Is(err, storage.ErrExpiredRange):
+		return errors.Join(status.Error(http.StatusGone, "logs.expired_range"), err)
 	case errors.Is(err, storage.ErrInvalidQuery):
 		if badRequest := status.BadRequestError(err); status.Code(badRequest) != http.StatusBadRequest {
 			return badRequest

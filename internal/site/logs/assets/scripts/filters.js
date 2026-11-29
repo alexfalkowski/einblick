@@ -33,25 +33,41 @@ function setupTimeFilters(form) {
   const timeZone = browserTimeZone();
   zoneLabel.textContent = timeZone.label;
   let pickerVersion = 0;
+  let retentionStart;
 
-  function renderPickers() {
+  function renderPickers(start) {
+    retentionStart = start;
+    const cutoff = logDate(retentionStart);
+    const oldest = localPickerValue(cutoff);
     for (const bound of pickerBounds) {
       const { picker, applied } = bound;
       bound.exact = applied.value;
-      picker.value = localPickerValue(logDate(bound.exact));
+      const date = logDate(bound.exact);
+      const value = date < cutoff ? oldest : localPickerValue(date);
+      // A retained instant in a repeated hour can display before the cutoff's local time.
+      picker.min = value < oldest ? value : oldest;
+      picker.value = value;
       bound.renderedValue = picker.value;
       picker.setCustomValidity("");
     }
   }
 
-  renderPickers();
+  renderPickers(document.querySelector("#results").dataset.retentionStart);
   for (const bound of pickerBounds) {
     const label = bound.picker.getAttribute("aria-label");
     bound.picker.setAttribute("aria-label", label.replace("UTC", timeZone.id));
     bound.picker.addEventListener("input", () => {
       const { picker, renderedValue } = bound;
-      const skippedTime = picker.value && picker.value !== renderedValue && !utcPickerValue(picker.value);
-      picker.setCustomValidity(skippedTime ? zoneLabel.dataset.invalidTime : "");
+      let message = "";
+      if (picker.value && picker.value !== renderedValue) {
+        const utc = utcPickerValue(picker.value);
+        if (!utc) {
+          message = zoneLabel.dataset.invalidTime;
+        } else if (utc < retentionStart.slice(0, -1)) {
+          message = zoneLabel.dataset.expiredRange;
+        }
+      }
+      picker.setCustomValidity(message);
     });
   }
   form.addEventListener("formdata", ({ formData }) => {
@@ -82,12 +98,12 @@ function setupTimeFilters(form) {
   }
 
   function apply(bounds, { preservePicker } = {}) {
-    const { startTime, endTime, recentWindow, custom } = bounds;
+    const { startTime, endTime, recentWindow, retentionStart, custom } = bounds;
     startTimeField.value = startTime;
     endTimeField.value = endTime;
 
     if (!preservePicker) {
-      renderPickers();
+      renderPickers(retentionStart);
     }
     searchWindow.value = recentWindow;
     customMode.value = custom === "true" ? "1" : "picker";

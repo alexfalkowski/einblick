@@ -19,6 +19,9 @@ type Logs struct {
 	// ClearFiltersURL opens the same interval without log filters, when any are applied.
 	ClearFiltersURL string
 
+	// RetentionStart is the oldest selectable local time at the last search.
+	RetentionStart time.Time
+
 	// Rows contains matching logs in newest-first order.
 	Rows []LogRow
 

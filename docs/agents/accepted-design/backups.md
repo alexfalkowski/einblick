@@ -56,6 +56,13 @@ Infraops owns R2 lifecycle rules. Expiration uses snapshot object age and deleti
 can be asynchronous. Local event-time retention has its own clock. Document and
 verify the active rule when changing or removing it. [Retention requirements](../../requirements.md#85-retention-and-delivery-semantics)
 
+Expire records by matching live rows against the verified staged snapshot.
+When resuming a staged snapshot that is already marked, verify the marked
+remote object's bytes before expiration. A failed read-back keeps staging and
+live rows for retry. Rows committed after capture remain eligible for a later
+backup. Expiration with backup disabled uses the local event-time cutoff alone.
+[Snapshot publication](../../operations.md#-duckdb-snapshot-publication)
+
 ## Multipart abort during shutdown
 
 The owner accepts that the S3 client can continue a stalled multipart abort

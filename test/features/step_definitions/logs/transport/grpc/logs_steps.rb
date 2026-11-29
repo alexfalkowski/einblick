@@ -83,6 +83,11 @@ Then('the complete log export should survive a/an {string} restart') do |mode|
   expect(@stored_logs).to have_stored_log_export(@request)
 end
 
+Then('the complete log export should be stored') do
+  inspect_log_storage
+  expect(@stored_logs).to have_stored_log_export(@request)
+end
+
 Then('both log exports should succeed without partial success') do
   expect(@responses).to all(be_a(Opentelemetry::Proto::Collector::Logs::V1::ExportLogsServiceResponse))
   expect(@responses.map(&:partial_success)).to all(be_nil)

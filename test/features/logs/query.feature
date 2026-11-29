@@ -160,6 +160,11 @@ Feature: Query recent logs
     When the client queries acknowledged logs without event or observed timestamps
     Then the query should return complete matching logs latest first
 
+  Scenario: Search across and before the rolling retention cutoff
+    When the client searches across and before local log retention
+    Then the overlapping search shows only retained logs and reports the cutoff
+    And the search before retention reports expiration
+
   Scenario: An already expired query budget returns no partial page
     When a recent-log query exhausts its configured budget and the client retries normally
     Then the expired log query should time out without a partial page

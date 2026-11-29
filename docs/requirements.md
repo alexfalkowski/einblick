@@ -3,7 +3,7 @@
 **Status:** The V1 target serves retained telemetry from local DuckDB and backs up
 the database to R2. [Snapshot publication](operations.md#-duckdb-snapshot-publication)
 and [startup restore](operations.md#-restore-a-missing-duckdb-file) are
-implemented. Seven-day local retention is planned. Log queries use local DuckDB.
+implemented. Log queries serve a rolling seven-day window from local DuckDB.
 Metrics and traces remain print-only.
 
 **Revision:** 0.30
@@ -488,7 +488,7 @@ examples. This inventory tracks first-version policy and remaining choices.
 | Site authentication | Deferred; no v1 site credential/session settings. | Agreed |
 | R2 Go client | Use go-micro-s3/client with neither AWS Go SDK in the runtime path. | Pinned in [go.mod](../go.mod) |
 | Multipart part size / concurrency | Tunable bounded values, measured with snapshot sizes and process memory. | Open tuning |
-| Late arrival / future skew | Define explicitly; no silently invented cutoff. | Open |
+| Log late arrivals / future skew | Accept past and future event timestamps. Hide events once they fall outside local retention. | Agreed for logs |
 | Duplicate policy | Signal-specific; candidates in the open-decision register. | Open |
 
 R2 credential values must not be embedded in checked-in examples. Use configured source references. Site authentication is deferred and must not create a hidden v1 credential requirement.
@@ -572,7 +572,7 @@ restoring the database.
 | O-001 | Installation ingress identity | Service and module are einblick. Choose the ingress domain and deployment references. | Before configuring ingress |
 | O-002 | Internal ingestion authentication, TLS, certificate provisioning, and client trust | Reuse go-service mechanisms. Header-bearing remote OTLP/gRPC requires TLS under the current exporter contract. | Before a deployed client connects |
 | O-003 | R2 snapshot expiration | Choose the backup object-age expiration independently of the seven-day event-time search window. Measure size, capture-to-upload time and restore cost. | Before enabling snapshot expiration |
-| O-004 | Event time, accepted lateness, missing timestamps, and future clock skew | Logs preserve Timestamp, ObservedTimestamp, and receipt time. Selection is Timestamp, then ObservedTimestamp, then receipt time. Apply the local retention policy to that selection and verify late arrivals while a snapshot is in progress. | Local retention in E-14; trace and metric persistence at introduction |
+| O-004 | Event time, accepted lateness, missing timestamps, and future clock skew | Logs accept past and future timestamps. Selection is Timestamp, then ObservedTimestamp, then receipt time. Apply local retention to that selection. Select the trace and metric policies when implementing persistence. | Trace and metric persistence at introduction |
 | O-005 | Duplicate policy per signal | Logs: retain repeated exports as additional records, including identical messages; no deduplication index or horizon. This log policy is agreed. The metric candidate uses complete stream identity and point timestamps. Validate counter/histogram semantics before adoption. See [recommended trace policies](#recommended-trace-policies). | Trace and metric persistence |
 | O-006 | Supported OTLP subset and its database mapping | Logs preserve complete content from the pinned OTLP protobuf, including typed bodies/attributes, resource/scope context, correlation and original nanosecond timestamps. Derive the trace and metric schemas from their OTLP contracts and verify representative go-service payloads. Document unsupported shapes and omissions explicitly. See [recommended trace policies](#recommended-trace-policies). | Trace and metric persistence |
 | O-007 | R2 bucket and persistent-volume ownership/configuration | Reuse infraops' delivered protected-PVC and optional R2 expiration capabilities; choose capacity, path, provisioning profile, backing-volume reclaim policy and operational ownership. Verify actual release-tooling execution and storage preservation before activating storage. | Runtime settings before use |

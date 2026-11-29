@@ -40,7 +40,7 @@ When('the client queries recent logs using gRPC') do
 end
 
 When(/^the client queries recent logs using gRPC with (.+)$/) do |parameters|
-  query_grpc_logs(JSON.parse(parameters))
+  query_grpc_logs(JSON.parse(parameters).transform_values { |value| query_fixture_date(value) })
 end
 
 When('the client continues the HTTP log query using gRPC') do
@@ -56,7 +56,7 @@ When('a gRPC log query exhausts its configured budget') do
 end
 
 When(/^the client queries recent logs with (.+)$/) do |parameters|
-  query_logs(JSON.parse(parameters))
+  query_logs(JSON.parse(parameters).transform_values { |value| query_fixture_date(value) })
 end
 
 When('newer, equal-time and late logs arrive while the client reads the remaining pages') do
@@ -68,7 +68,8 @@ When('the client continues the recent-log query after a {string} restart') do |m
 end
 
 When(/^the client changes the paginated query with (.+)$/) do |parameters|
-  query_logs({ 'page_size' => 2, 'page_token' => @first_log_page.next_page_token }.merge(JSON.parse(parameters)))
+  overrides = JSON.parse(parameters).transform_values { |value| query_fixture_date(value) }
+  query_logs({ 'page_size' => 2, 'page_token' => @first_log_page.next_page_token }.merge(overrides))
 end
 
 When('the client queries acknowledged logs at the unsigned timestamp boundary') do
@@ -77,6 +78,23 @@ end
 
 When('the client queries acknowledged logs without event or observed timestamps') do
   query_receipt_time_logs
+end
+
+When('the client searches across and before local log retention') do
+  query_retention_boundary
+end
+
+Then('the overlapping search shows only retained logs and reports the cutoff') do
+  expect(@retained_response.code).to eq(200)
+  page = Einblick::V1::ListLogsResponse.decode_json(@retained_response.body)
+  expect(page.logs.map(&:record)).to eq([@retained_record])
+  expect(page.next_page_token).to be_empty
+  expect(@cutoff_range).to cover(Time.at(page.effective_start_time.seconds, page.effective_start_time.nanos, :nanosecond))
+end
+
+Then('the search before retention reports expiration') do
+  expect(@response.code).to eq(410)
+  expect(@response.body).to eq("http: gone\n")
 end
 
 When('a recent-log query exhausts its configured budget and the client retries normally') do
@@ -100,8 +118,9 @@ When('the client reads logs using the default page size') do
 end
 
 When('the client continues the query with timezone-equivalent bounds') do
-  @query['start_time'] = '2026-11-19T12:04:05.123456789+01:00'
-  @query['end_time'] = '2026-11-19T12:04:05.123456799+01:00'
+  @query.transform_values! do |value|
+    value.end_with?('Z') ? Time.iso8601(value).getlocal('+01:00').iso8601(9) : value
+  end
   collect_log_pages(@first_log_page)
 end
 

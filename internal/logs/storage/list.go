@@ -29,6 +29,9 @@ var ErrTimeOrder = errors.New("logs: end time must be after start time")
 // ErrTimeRangeTooWide identifies a search interval longer than the configured maximum.
 var ErrTimeRangeTooWide = errors.New("logs: search interval exceeds the configured maximum")
 
+// ErrExpiredRange identifies a search entirely outside the local retention window.
+var ErrExpiredRange = errors.New("logs: search interval has expired")
+
 const timestampBits = 64
 
 type cursor struct {
@@ -40,16 +43,20 @@ type cursor struct {
 var maxPageTokenLength = cursorTokenLimit()
 
 // logSearch runs a validated query while the local query slot is held.
-type logSearch func(ctx context.Context, query Query) error
+type logSearch func(ctx context.Context, query Query, retentionStart time.Time) error
 
 // List executes a fixed, bounded query. It propagates cancellation through queue
 // waits and SQL execution. No partial page is returned.
 func (r *repository) List(ctx context.Context, query Query) (*Page, error) {
 	var page *Page
-	err := r.search(ctx, query, func(ctx context.Context, query Query) error {
+	err := r.search(ctx, query, func(ctx context.Context, query Query, retentionStart time.Time) error {
 		position, err := queryCursor(query)
 		if err != nil {
 			return err
+		}
+
+		if query.StartTime.Before(retentionStart) {
+			query.StartTime = retentionStart
 		}
 
 		// Give DuckDB an explicit time bound before the composite cursor filter.
@@ -67,6 +74,9 @@ func (r *repository) List(ctx context.Context, query Query) (*Page, error) {
 
 		return r.queryLogs(ctx, "queries/list_logs.sql", args, func(rows *sql.Rows) error {
 			page, err = scanPage(ctx, rows, query.PageSize, position)
+			if err == nil {
+				page.RetentionStart = retentionStart
+			}
 			return err
 		})
 	})
@@ -94,7 +104,12 @@ func (r *repository) search(ctx context.Context, query Query, run logSearch) err
 	}
 	defer r.queries.Release(1)
 
-	err := run(ctx, query)
+	retentionStart := r.config.RetentionStart(time.Now())
+	if !query.EndTime.After(retentionStart) {
+		return ErrExpiredRange
+	}
+
+	err := run(ctx, query, retentionStart)
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return ctxErr
 	}

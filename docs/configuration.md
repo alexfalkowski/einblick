@@ -94,13 +94,14 @@ See [telemetry ingestion](ingestion.md) for delivery semantics and request failu
 
 ## 🔎 Recent-log queries
 
-All query limits are required, without implicit defaults:
+Page size, interval length and timeout are required:
 
 ```yaml
 queries:
   max_results: 100
   max_range: 168h
   timeout: 30s
+  retention: 168h
 ```
 
 `max_results` bounds each page and supplies its size when omitted or zero.
@@ -108,6 +109,12 @@ It must be positive and leave room for the extra row used to detect another
 page. `max_range` is the largest selected event-time interval. `timeout`
 covers queue waits and database work. Both durations must be positive. Einblick
 allows one active log query on the shared DuckDB engine.
+
+`retention` is the rolling event-time window for search and local expiration.
+It defaults to seven days (`168h`). Use a shorter positive duration for
+retention testing. Changing the window applies to subsequent searches and
+expiration passes. Increasing it makes older records searchable if they are
+still present locally. R2 object-age retention is configured separately.
 
 These are development tuning values, not measured production capacity. The
 development HTTP timeout is shorter than the query budget and can end a request

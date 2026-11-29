@@ -8,8 +8,8 @@ module Einblick
       BACKUP_CONFIG = '.config/backup.yaml'
       RESET_PREFIX = 'snapshots/reset/'
 
-      def prepare_snapshot
-        prepare_acknowledged_log_export
+      def prepare_snapshot(event_time: Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond))
+        prepare_acknowledged_log_export(event_time: event_time)
         FileUtils.rm_rf(BACKUP_WORKSPACE)
         FileUtils.mkdir_p(BACKUP_WORKSPACE)
       end
@@ -62,21 +62,15 @@ module Einblick
         path
       end
 
-      def interrupt_snapshot_upload
+      def interrupt_snapshot_upload(event_time: Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond))
         @floci.lose_acknowledgement
         with_server_config(backup_config_path) do
           wait(timeout: 25).for { @floci.acknowledgement_waiting? }.to be(true)
           @snapshot_completion_method = @floci.completion_method
           @interrupted_snapshot_keys = @floci.keys
-          export_logs_after_snapshot
+          export_logs_after_snapshot(event_time)
           Process.kill('KILL', Nonnative.pool.process_by_name('server').memory.pid)
         end
-      end
-
-      def export_logs_after_snapshot
-        prepare_export('logs', representative_export('logs'))
-        response = export_telemetry('logs', @payload)
-        expect(response.partial_success).to be_nil
       end
 
       def with_floci

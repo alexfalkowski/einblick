@@ -34,6 +34,7 @@ func NewLogs(ctx context.Context, search query.Search, results *storage.Page, ma
 		ActivityURL:     search.ActivityURL(),
 		NextURL:         search.NextURL(results.NextPageToken),
 		ClearFiltersURL: search.ClearFiltersURL(),
+		RetentionStart:  results.RetentionStart,
 		Filters: Filters{
 			Custom:          search.Custom,
 			StartTime:       filters.StartTime,

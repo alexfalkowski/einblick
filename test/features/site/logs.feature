@@ -42,6 +42,10 @@ Feature: Investigate recent logs in the browser
     When I reopen a custom time range, press Search, and continue to the next page
     Then the exact custom time range and matching logs should survive resubmission and paging
 
+  Scenario: Resubmit a saved Custom search that overlaps retention without JavaScript
+    When I reopen a saved Custom range that overlaps retention and press Search without JavaScript
+    Then the native search should keep both exact saved bounds
+
   Scenario: Count matching logs across a bucket boundary in a paged search
     Given acknowledged matching logs immediately before and on a bucket boundary
     When I view activity for a message search displayed one log at a time

@@ -13,6 +13,27 @@ Feature: Daily database backups
     Then the object uploaded before the interruption had no verification marker
     And the verified backup contains the acknowledged logs
 
+  Scenario: A late expired export stays until its own backup is verified
+    Given acknowledged logs outside the configured local retention window
+    When another expired export arrives during an interrupted backup and verification fails before succeeding on retry
+    Then both exports remain on disk after the failed verification
+    And the verified backup covers the first export
+    And the late export remains on disk until the next verified backup
+
+  @backup_verification
+  Scenario: A marked backup must pass read-back verification before logs expire
+    Given acknowledged logs outside the configured local retention window
+    When the service retries a marked backup whose read-back fails before succeeding
+    Then both exports and the staged copy remain after the marked backup fails verification
+    And only the covered export expires after the marked backup verifies
+
+  @backup_staging
+  Scenario: An unreadable staged copy does not stop later backups
+    Given acknowledged logs outside the configured local retention window
+    When a committed upload is verified after its staged copy becomes unreadable
+    Then the worker skips expiration, clears staging, and keeps both exports
+    And the next verified backup covers both exports so they can expire
+
   Scenario: A database reset starts a new backup history after an interrupted upload
     Given the service has acknowledged a log export for backup
     When the operator resets the database and backup prefix after an interrupted upload
