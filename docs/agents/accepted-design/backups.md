@@ -37,6 +37,9 @@ follow their retention policy. [Recovery contract](../../requirements.md#9-durab
 Ship the storage cutover as Einblick v2 with the `/v2` Go module path and the
 `einblick.v1` protobuf namespace. Start with empty data and staging volumes and
 an empty R2 backup prefix. Evaluate recovery from v2-created snapshots.
+Defer cross-version backup compatibility work until the feature set is complete
+and the storage schema has stabilized.
+Current-schema restore and integrity checks still apply.
 [Upgrade instructions](../../operations.md#-upgrade-to-v2)
 
 ## Backup staging volume

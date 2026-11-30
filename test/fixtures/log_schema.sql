@@ -1,4 +1,8 @@
 -- Reset the disposable feature database's application schema and history.
+DROP TABLE spans;
+DROP TABLE trace_scopes;
+DROP TABLE trace_resources;
+DROP SEQUENCE trace_row_id;
 DROP TABLE logs;
 DROP TABLE log_scopes;
 DROP TABLE log_resources;

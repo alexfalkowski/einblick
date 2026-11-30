@@ -7,6 +7,20 @@ Feature: Recover a missing database at startup
     Then the restored service serves the acknowledged logs
     And the intact database still serves those logs when R2 is unavailable on restart
 
+  Scenario: Restored spans retain their content and replay identity
+    Given the service has acknowledged a trace export for backup
+    And the replacement data volume is empty
+    When the operator restores the latest snapshot and the client replays the trace
+    Then the trace export should succeed without partial success
+    And the complete trace should be stored once
+    And the covered trace should have expired from the original volume
+
+  Scenario: A snapshot from the log-only schema restores after upgrade
+    Given the service has acknowledged a log export for backup
+    And the replacement data volume is empty
+    When the operator restores a snapshot from before trace persistence
+    Then the restored service serves the acknowledged logs
+
   Scenario: An empty backup prefix allows first boot
     Given the replacement data volume is empty
     When the operator starts with an unused backup prefix
@@ -45,11 +59,14 @@ Feature: Recover a missing database at startup
     Then startup fails without installing a database and reports "<diagnostic>"
 
     Examples:
-      | failure                                | diagnostic                                 |
-      | R2 is unavailable                      | (503)                                      |
-      | the download is damaged                | remote object checksum verification failed |
-      | the marker disagrees with the database | object checksum differs from expected      |
-      | the snapshot changes before download   | remote object changed during verification  |
-      | the snapshot uses a newer schema       | unsupported storage schema version 2       |
+      | failure                                | diagnostic                                             |
+      | R2 is unavailable                      | (503)                                                  |
+      | the download is damaged                | remote object checksum verification failed             |
+      | the marker disagrees with the database | object checksum differs from expected                  |
+      | the snapshot changes before download   | remote object changed during verification              |
+      | the snapshot uses a newer schema       | unsupported storage schema version 3                   |
+      | the snapshot omits a prior migration   | missing (out-of-order) migration                       |
       | the snapshot is missing a log column   | snapshot is missing required storage tables or columns |
+      | the snapshot lacks a trace column      | snapshot is missing required storage tables or columns |
       | the snapshot contains a log view       | snapshot is missing required storage tables or columns |
+      | the migration history is a view        | snapshot is missing required storage tables or columns |

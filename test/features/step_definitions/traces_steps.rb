@@ -1,0 +1,81 @@
+# frozen_string_literal: true
+
+Given('a trace export with invalid spans') do
+  prepare_invalid_trace
+end
+
+Given('the service has acknowledged a trace export for backup') do
+  prepare_trace_snapshot
+end
+
+When('the child is exported twice before a batch containing its changed copy and the parent') do
+  export_trace_replays
+end
+
+When('the client exports traces while the database cannot commit') do
+  export_trace_without_writable_disk
+end
+
+When('the service restarts and reopens the trace storage') do
+  reopen_trace_storage
+end
+
+When('the operator checks the stored trace') do
+  inspect_trace_storage
+end
+
+When('the operator restores the latest snapshot and the client replays the trace') do
+  restore_trace_snapshot
+end
+
+When('the operator restores a snapshot from before trace persistence') do
+  restore_log_only_snapshot
+end
+
+Then('the child exports should succeed and only the changed copy should be rejected') do
+  expect(@trace_replays).to all(be_a(Einblick::OTLP.response_type('traces')).and(have_attributes(partial_success: nil)))
+  expect(@response).to be_a(Einblick::OTLP.response_type('traces'))
+  expect(@response.partial_success).to have_attributes(
+    rejected_spans: 1,
+    error_message: 'traces: Span content differs from the retained span with the same trace and span IDs.'
+  )
+end
+
+Then('the trace rejection should explain the invalid IDs and timestamps') do
+  expect(@response.details).to include('Trace IDs must be 16 bytes and span IDs must be 8 bytes.',
+                                       'Start and end timestamps are required.', 'End must be at or after start.')
+end
+
+Then('the complete trace should be stored once') do
+  receipt_end = @trace_acknowledged_ns || Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond)
+  expect(@stored_spans).to have_stored_trace_export(@request, @export_started_ns..receipt_end)
+end
+
+Then('none of the exported spans should be on disk') do
+  expect(@stored_spans).to be_empty
+end
+
+Then('local diagnostics should report the trace export failure at error level') do
+  output = File.read('reports/server.log', nil, @receipt_offset)
+  expect(output.lines).to include(a_string_including('level=error', 'msg="trace export failed"', 'component=traces'))
+end
+
+Then('the covered trace should have expired from the original volume') do
+  expect(@live_spans_after_backup).to be_empty
+end
+
+Given('acknowledged spans that share their resource and scope') do
+  prepare_shared_trace_headers
+  expect(@response).to be_a(Einblick::OTLP.response_type('traces')).and(have_attributes(partial_success: nil))
+end
+
+When('the client replays them with a mixture of original and changed headers') do
+  replay_mixed_trace_headers
+end
+
+Then('only the spans with changed headers should be rejected') do
+  expect(@response).to be_a(Einblick::OTLP.response_type('traces'))
+  expect(@response.partial_success).to have_attributes(
+    rejected_spans: 4, error_message: 'traces: Span content differs from the retained span with the same trace and span IDs.'
+  )
+end

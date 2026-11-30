@@ -5,6 +5,14 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
+const (
+	activityBarFullHeight    = 100
+	activityAxisWidth        = 100
+	activityAxisQuarterCount = 4
+	activityAxisMidpoint     = 2
+	activityDay              = 24 * time.Hour
+)
+
 // Activity presents the matching count and its distribution for an applied search.
 type Activity struct {
 	// TickFormat is the localized time format key for the current resolution.
@@ -61,8 +69,6 @@ type ActivityTick struct {
 // NewActivity scales the chart to the largest bucket and sums its counts.
 // A nil input leaves the response without a chart.
 func NewActivity(data *storage.Activity) *Activity {
-	const fullHeight = 100
-
 	if data == nil {
 		return nil
 	}
@@ -86,7 +92,7 @@ func NewActivity(data *storage.Activity) *Activity {
 		bar := ActivityBar{ActivityBucket: bucket}
 		bar.TooltipStart, bar.TooltipEnd = activityTooltipBounds(bucket, activity.TooltipPrecision)
 		if bucket.Count > 0 {
-			bar.Height = max(1, int(float64(bucket.Count)/float64(peak)*fullHeight))
+			bar.Height = max(1, int(float64(bucket.Count)/float64(peak)*activityBarFullHeight))
 		}
 		activity.Bars[index] = bar
 	}
@@ -106,10 +112,9 @@ func activityTooltipBounds(bucket storage.ActivityBucket, precision time.Duratio
 }
 
 func activityInterval(width time.Duration) (int64, string) {
-	const day = 24 * time.Hour
 	switch {
-	case width >= day:
-		return int64(width / day), "logs.activity_days"
+	case width >= activityDay:
+		return int64(width / activityDay), "logs.activity_days"
 	case width >= time.Hour:
 		return int64(width / time.Hour), "logs.activity_hours"
 	case width >= time.Minute:
@@ -120,15 +125,15 @@ func activityInterval(width time.Duration) (int64, string) {
 }
 
 func activityTicks(buckets []storage.ActivityBucket) []ActivityTick {
-	const axisWidth, quarterCount, midpoint = 100, 4, 2
 	ticks := []ActivityTick{{Time: buckets[0].StartTime}}
-	for quarter := 1; quarter < quarterCount; quarter++ {
-		wide := quarter != midpoint
-		if len(buckets) < quarterCount || (wide && len(buckets) < 2*quarterCount) {
+	for quarter := 1; quarter < activityAxisQuarterCount; quarter++ {
+		wide := quarter != activityAxisMidpoint
+		if len(buckets) < activityAxisQuarterCount || (wide && len(buckets) < 2*activityAxisQuarterCount) {
 			continue
 		}
-		index := len(buckets) * quarter / quarterCount
-		ticks = append(ticks, ActivityTick{Time: buckets[index].StartTime, Position: index * axisWidth / len(buckets), WideOnly: wide})
+		index := len(buckets) * quarter / activityAxisQuarterCount
+		position := index * activityAxisWidth / len(buckets)
+		ticks = append(ticks, ActivityTick{Time: buckets[index].StartTime, Position: position, WideOnly: wide})
 	}
-	return append(ticks, ActivityTick{Time: buckets[len(buckets)-1].EndTime, Position: axisWidth})
+	return append(ticks, ActivityTick{Time: buckets[len(buckets)-1].EndTime, Position: activityAxisWidth})
 }

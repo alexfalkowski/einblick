@@ -8,7 +8,7 @@ checks also select the server receipt range.
 | --- | --- |
 | `logs.json` | Complete stored resource, scope and log messages from DuckDB. |
 | `metrics.json` | Representative metric export for receipt and payload suppression. |
-| `traces.json` | Representative trace export for receipt and payload suppression. |
+| `traces.json` | Complete stored span, event, link, resource and scope content. |
 
 ## 🔎 Sources and identity
 
@@ -105,6 +105,9 @@ the same resource identity. gRPC instrumentation uses the
 `go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc`
 scope at `v0.72.0`. The fixture includes two synthetic services sharing a trace,
 parent/child IDs, span status, trace state, events, links and typed attributes.
+The parent spans UTC midnight on November 20, 2026, and the child starts
+after midnight. Send the child's resource group first to exercise out-of-order
+arrival.
 
 ## 🧪 Harness and architecture
 

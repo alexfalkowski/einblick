@@ -8,16 +8,20 @@ evidence. [AGENTS.md](../AGENTS.md) owns the implementation workflow.
 
 Say `Continue docs/review-and-plan.md`. Each continuation handles one step.
 
-**Current step:** E-17 — Persist OTLP traces in DuckDB.
+**Current step:** E-18 — Add trace search and lookup.
 
 **Status:** ready.
 
-**Next action:** After owner review of E-16, verify the trace fixtures and
-record the agreed event-time, supported-content and duplicate policies before
-adding local trace persistence.
+**Next action:** After owner review of E-17, add bounded trace search and lookup
+through v1 gRPC and HTTP RPC and the multilingual MVC Traces page.
 
 ### Resume context
 
+- Exercise the [trace lookup interval](requirements.md#trace-lookup-interval)
+  with the [two-service trace fixture](../test/fixtures/traces.json), sending
+  its child before its parent. Use the projected service, scope and span
+  columns for selection and the full Protobuf JSON for details and other
+  attributes. `duration_ns` derives from exact start and end nanoseconds.
 - Use the existing MVC service, embedded locales, shared layouts and theme for
   E-18/E-21/E-22. Keep the
   [initial design reference](requirements.md#87-service-catalog-and-standard-ux)
@@ -45,7 +49,6 @@ adding local trace persistence.
 
 | Unit | Phase / entry | Remaining deliverable | Evidence to close |
 | --- | --- | --- | --- |
-| E-17 | P8; E-16 reviewed and trace fixtures, event time, support and duplicate policies recorded | Replace trace receipt-only handling with bounded local persistence, preserving events/links and commit-backed responses. | Trace intake AC-001–AC-003 and AC-008, AC-012, AC-017. Verify typed nanosecond content after restart and snapshot restore. |
 | E-18 | P8; E-17 reviewed | Add trace search and lookup through v1 gRPC and HTTP RPC and the multilingual MVC Traces page. | AC-005, trace portions of AC-001/AC-013/AC-015/AC-025/AC-027. Cross-service and UTC-midnight lookup, missing parent, large trace and restored records. |
 | E-19 | P9; E-18 reviewed and metric fixtures, stream identity, event time, support and duplicate policies recorded | Replace metric receipt-only handling with bounded local persistence and commit-backed responses. | Metric intake AC-001–AC-003 and AC-008, AC-012, AC-017. Verify typed nanosecond content after restart and snapshot restore. |
 | E-20 | P9; E-19 reviewed | Add fixed gauge, rate, and histogram queries over representative go-service metric payloads. Verify the shared retained database and snapshot with all three signals. | AC-006/AC-020/AC-024, all-signal recovery and resource portions of AC-007–AC-013/AC-019. Hand-check resets, gaps, compatible histograms and lookback at the retention boundary. |
@@ -58,9 +61,11 @@ adding local trace persistence.
   current R2 client and disposable Floci harness. Use the owning repository
   workflow and compare the consumed sibling and go-service revisions before
   implementation. [Existing integration surfaces](requirements.md#6-existing-integration-surfaces)
-- Keep migration and restore lifecycle ordering explicit. Validate compatible
-  backup reopening, unsupported schema handling, exclusive writing and
-  shutdown with backup work active. The owner handles deployment and cutover.
+- Keep migration and restore lifecycle ordering explicit. Validate
+  current-schema backup reopening, unsupported schema handling, exclusive writing
+  and shutdown with backup work active. At feature completion, check how restore
+  handles migration conflicts in snapshots from earlier development versions.
+  The owner handles deployment and cutover.
 - The live query path and OTLP acknowledgements depend on the local database.
   During backup and retention, test first page, negative text search, chart
   count, ingestion latency, WAL, spill, and disk high-water use. Size upload

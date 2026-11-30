@@ -35,11 +35,7 @@ module Einblick
       def restore_future_backup
         with_floci do
           publish_restore_fixture
-          bytes = @floci.download(@restore_key)
-          @floci.delete("#{@restore_key}.sha256")
-          @floci.delete(@restore_key)
-          @restore_key = seed_upload(Time.now.utc + (2 * 86_400), bytes)
-          @floci.seed_marker(@restore_key, bytes)
+          replace_restore_snapshot(@floci.download(@restore_key), Time.now.utc + (2 * 86_400))
           start_restored_service
         end
       end
@@ -59,6 +55,12 @@ module Einblick
       end
 
       private
+
+      def replace_restore_snapshot(bytes, captured_at)
+        ["#{@restore_key}.sha256", @restore_key].each { |key| @floci.delete(key) }
+        @restore_key = seed_upload(captured_at, bytes)
+        @floci.seed_marker(@restore_key, bytes)
+      end
 
       def publish_restore_fixture
         run_snapshot

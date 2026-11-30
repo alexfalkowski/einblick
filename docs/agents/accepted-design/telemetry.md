@@ -21,6 +21,28 @@ Go-service registers cleanup for the exporter on Einblick's lifecycle. The
 stdout copy remains available when startup, storage or listener shutdown
 prevents OTLP delivery.
 
-Metric and trace receivers acknowledge receipt and discard payloads until their
-persistence steps. The receivers keep payloads out of stdout. Outgoing metric
-and trace exporters use the configured telemetry path.
+The metric receiver acknowledges receipt and discards payloads until metric
+persistence is implemented. Incoming telemetry payloads stay out of stdout.
+Outgoing metric and trace exporters use the configured telemetry path.
+
+OTLP receivers share [gRPC export failure mapping](../../../internal/transport/grpc)
+for cancellation, deadlines and retryable local writes. Each receiver owns
+validation and partial-success responses for its signal.
+
+## Trace ingestion
+
+Use span start as event time and keep exact start, end and receipt nanoseconds.
+Accept valid late and future spans without an additional cutoff. Reject missing
+timestamps and an end before the start. Preserve the pinned OTLP span, events,
+links and resource and scope context. A span can arrive before its parent.
+
+Trace tables expose the service and instance, scope name, span and parent IDs,
+operation, kind and status in columns for filtering and assembly. Duration is
+derived from the stored start and end nanoseconds. Protobuf JSON retains the
+complete span, resource and scope for display and other attribute filters.
+
+Identify a span by trace ID and span ID. An identical replay succeeds while
+the span is retained, including after restore. Changed content for the same
+identity is rejected, and the original stays in place. Commit accepted spans
+before sending partial success for a mixed export. An expired identity can be
+accepted again.

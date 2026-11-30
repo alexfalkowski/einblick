@@ -1,27 +1,30 @@
 package backup
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/backup/telemetry"
-	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
+	"github.com/alexfalkowski/go-service/v3/context"
+	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 
 // Module provides backup components and registers the publication worker.
 var Module = signal.Module(
-	signal.Constructor(NewStores, NewRestore, NewWorker),
+	signal.Constructor(NewStores, NewSnapshotRestore, NewRestore),
+	signal.Constructor(NewRetention, NewWorkspace, NewSnapshotPublisher, NewPublisher, NewWorker),
 	signal.Register(RegisterWorker),
 )
 
 // RegisterRestore appends the restore hook before DuckDB opens the live file.
 // A nil restore skips registration.
-func RegisterRestore(lc signal.Lifecycle, restore *Restore, log *logger.Logger) {
+func RegisterRestore(lc signal.Lifecycle, restore *Restore) {
 	if restore == nil {
 		return
 	}
 
-	logged := telemetry.NewLoggingRestore(restore.Run, log)
 	lc.Append(signal.Hook{
-		OnStart: logged.Run,
+		OnStart: func(ctx context.Context) error {
+			_, err := restore.Run(ctx)
+			return errors.Prefix("DuckDB restore failed", err)
+		},
 	})
 }
 

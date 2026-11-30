@@ -96,18 +96,22 @@ It writes to stdout and sends a best-effort copy when OTLP logging is configured
 Include fields suitable for retention.
 [Self-telemetry configuration](configuration.md#-self-telemetry)
 
+DuckDB SQL spans report failures through the `error.type` attribute. Raw driver
+exceptions can include bound span IDs or attribute values, so the SQL tracer
+omits exception messages and query text.
+
 ## 🦆 Storage
 
 For direct Go composition, create the live handle with `duckdb.NewDB`, then
-call `Start` after any startup restore. Create the migrator with
-`migrate.NewMigrator` and run `Migrate` on the open pool before using the log
-repository. Call `db.Stop` after database users have stopped to close the pool
-and unregister its metrics.
+call `Start` after any startup restore. Create the history querier with
+`migrate.NewQuerier` and pass it to `migrate.NewMigrator`. Run `Migrate` on the
+open pool before using the log repository. Call `db.Stop` after database users
+have stopped to close the pool and unregister its metrics.
 
-`storage.NewRepository` loads its embedded SQL once. Add SQL files under
-`internal/logs/storage/queries/` and refer to them by their package-relative
-paths. Use `telemetry.NewLoggingRepository` with the application logger to
-decorate ingestion, queries and expiration. See [logging](#-logging) for the
+Pass the application logger to the log and trace `storage.NewRepository`
+constructors. Each loads its embedded SQL once and composes its diagnostics.
+Add SQL files under the owning storage package’s `queries/` directory and refer
+to them by their package-relative paths. See [logging](#-logging) for the
 delivery rules.
 
 ```mermaid
@@ -141,12 +145,34 @@ values or lower-precision timestamp types can lose data.
 The [backup package](../internal/backup) owns snapshot staging, scheduling,
 publication and startup restore. The [server module](../internal/cmd/module.go)
 registers restore before the live DuckDB connector opens. Migrations finish
-before the publication worker and listeners start. For direct composition,
-use `backup.NewStores` once and share the result between `backup.NewRestore`
-and `backup.NewWorker`. When backups are enabled, call `Restore.Run` before
-opening the live database. Start the worker after migrations and stop it before
-closing DuckDB.
-With backups disabled, the worker still runs local expiration. The
+before the publication worker and listeners start. For direct composition, use
+the same backup configuration for `backup.NewStores` and `backup.NewWorkspace`.
+Share the stores with snapshot restore and publication. Run startup restore
+before opening the live database. A nil restore means backups are disabled.
+
+```go
+recovery := backup.NewSnapshotRestore(stores, dbConfig, fs, migrator)
+restore := backup.NewRestore(recovery, logger)
+if restore != nil {
+	if _, err := restore.Run(ctx); err != nil {
+		return err
+	}
+}
+```
+
+```go
+r := backup.NewRetention(logs, traces, queries)
+workspace := backup.NewWorkspace(backupConfig, db, fs)
+snapshots := backup.NewSnapshotPublisher(workspace, stores, r)
+publisher := backup.NewPublisher(snapshots, logger)
+worker := backup.NewWorker(r, publisher)
+```
+
+For local expiration alone, use `backup.NewWorker(r, nil)`. Start the worker
+after migrations and stop it before closing DuckDB. For one publication pass,
+call `publisher.PublishDue(ctx)` directly and then `publisher.Close()`.
+`PublicationResult.LatestCapture` gives the latest verified recovery point,
+including when an attempt returns a partial result and an error. The
 [DuckDB copy operation](../internal/duckdb/copy.go) creates a consistent database
 file. The [R2 adapter](../internal/r2) owns conditional S3 writes, object discovery
 and streamed verification.
@@ -212,14 +238,14 @@ the numbered SQL files through `embed.FS` and applies pending migrations before
 the listeners start. Its DuckDB history queries live in
 [`internal/migrate/queries/`](../internal/migrate/queries).
 [`dialect.go`](../internal/migrate/dialect.go) embeds that directory.
-`migrate.NewMigrator` checks that all six required queries are present during
+`migrate.NewQuerier` checks that all six required history queries are present during
 construction.
 
-During the V1 experiment, refine the bootstrap schema directly and extend
-`test/features/migrate`. After release, preserve applied migrations and add a
-new numbered SQL file for each schema change.
-Each migration and its history entry commit together. Define the supported
-rollback behavior for the change; see [recovery guidance](operations.md#-log-storage-and-recovery).
+Preserve released migrations, including the initial log schema. Add a new
+numbered SQL file for each schema change and extend the
+[migration scenarios](../test/features/migrate). Each migration and its
+history entry commit together. Document the supported rollback procedure in
+the [recovery guidance](operations.md#-log-storage-and-recovery).
 
 ## 📦 Container builds
 

@@ -4,11 +4,12 @@
 the database to R2. [Snapshot publication](operations.md#-duckdb-snapshot-publication)
 and [startup restore](operations.md#-restore-a-missing-duckdb-file) are
 implemented. Log queries serve a rolling seven-day window from local DuckDB.
-Metrics and traces acknowledge receipt and discard the payloads.
+Traces commit locally before acknowledgement. Metrics acknowledge receipt and
+discard the payloads.
 
-**Revision:** 0.30
+**Revision:** 0.31
 
-**Last updated:** 2026-11-29
+**Last updated:** 2026-11-30
 
 **Audience:** Implementing agents, reviewers, product owner, and operators.
 
@@ -422,7 +423,10 @@ The normal deployment uses the private `einblick` R2 bucket for snapshot backup.
 ## 9. Durability and recovery contract
 
 The working durable-v1 acknowledgement boundary is a successful local DuckDB
-commit. This contract applies as each signal gains persistence. Receipt-only responses for metrics and traces provide no recovery guarantee.
+commit. This contract applies as each signal gains persistence. Receipt-only
+metrics provide no recovery guarantee. During feature development, validate
+recovery against the current storage schema. Cross-version backup compatibility
+will be assessed once the feature set and schema are complete.
 
 | Failure | Expected outcome |
 | --- | --- |
@@ -571,9 +575,9 @@ restoring the database.
 | O-001 | Installation ingress identity | Service and module are einblick. Choose the ingress domain and deployment references. | Before configuring ingress |
 | O-002 | Internal ingestion authentication, TLS, certificate provisioning, and client trust | Reuse go-service mechanisms. Header-bearing remote OTLP/gRPC requires TLS under the current exporter contract. | Before a deployed client connects |
 | O-003 | R2 snapshot expiration | Choose the backup object-age expiration independently of the seven-day event-time search window. Measure size, capture-to-upload time and restore cost. | Before enabling snapshot expiration |
-| O-004 | Event time, accepted lateness, missing timestamps, and future clock skew | Logs accept past and future timestamps. Selection is Timestamp, then ObservedTimestamp, then receipt time. Apply local retention to that selection. Select the trace and metric policies when implementing persistence. | Trace and metric persistence at introduction |
-| O-005 | Duplicate policy per signal | Logs: retain repeated exports as additional records, including identical messages; no deduplication index or horizon. This log policy is agreed. The metric candidate uses complete stream identity and point timestamps. Validate counter/histogram semantics before adoption. See [recommended trace policies](#recommended-trace-policies). | Trace and metric persistence |
-| O-006 | Supported OTLP subset and its database mapping | Logs preserve complete content from the pinned OTLP protobuf, including typed bodies/attributes, resource/scope context, correlation and original nanosecond timestamps. Derive the trace and metric schemas from their OTLP contracts and verify representative go-service payloads. Document unsupported shapes and omissions explicitly. See [recommended trace policies](#recommended-trace-policies). | Trace and metric persistence |
+| O-004 | Event time, accepted lateness, missing timestamps, and future clock skew | Logs accept past and future timestamps. Selection is Timestamp, then ObservedTimestamp, then receipt time. Apply local retention to that selection. The [trace policy](agents/accepted-design/telemetry.md#trace-ingestion) uses span start. | Metric persistence |
+| O-005 | Duplicate policy per signal | Logs retain repeated exports as additional records. The [trace policy](agents/accepted-design/telemetry.md#trace-ingestion) deduplicates retained span identities. The metric candidate uses complete stream identity and point timestamps. Validate counter/histogram semantics before adoption. | Metric persistence |
+| O-006 | Supported OTLP subset and its database mapping | Logs and traces preserve typed content from the pinned OTLP schema. Derive the metric schema from its OTLP contract and verify representative go-service payloads. Document unsupported shapes and omissions explicitly. | Metric persistence |
 | O-007 | R2 bucket and persistent-volume ownership/configuration | Reuse infraops' delivered protected-PVC and optional R2 expiration capabilities; choose capacity, path, provisioning profile, backing-volume reclaim policy and operational ownership. Verify actual release-tooling execution and storage preservation before activating storage. | Runtime settings before use |
 | O-008 | Resource and query sizing | Measure local week, concurrent snapshot preparation and upload, restore, and repeated expiration on observed payload sizes. Use those results to size DuckDB, workspace and disk headroom. | E-13, E-14 and each additional signal |
 | O-009 | Reserved: site authentication | Outside v1 under D-012/WEB-012. | No v1 work |
@@ -583,30 +587,11 @@ restoring the database.
 
 Open tuning values do not require new infrastructure or repeated approval requests. Material changes to durability, authentication boundaries, supported data, or deployment scope should be raised with their concrete consequences.
 
-### Recommended trace policies
+### Trace lookup interval
 
-- **O-004 — Time.** Preserve the original start and end timestamps at
-  nanosecond precision and store server receipt time separately. Use the span
-  start as the event time for the local search window. Accept valid late and
-  future-dated spans within the chosen intake policy. Reject missing timestamps
-  or an end before the start as permanent input errors.
-  For trace-ID lookup, select spans whose start falls in the requested range,
-  including the lower bound and excluding the upper bound. Show the lookup
-  range and any missing parents under QRY-004.
-- **O-005 — Retries.** Identify a span by its trace ID and span ID. While the
-  original is local, acknowledge an identical replay without inserting a
-  second span. Reject changed content for the same identity and keep the
-  original. For a mixed export, commit the accepted spans before returning
-  OTLP partial success with the rejected-span count.
-- **O-006 — Supported content.** Persist completed spans independently as
-  they arrive, including when a parent has yet to arrive. Preserve parent IDs,
-  status, events, links, typed attributes, and resource and instrumentation
-  scope context from the pinned OTLP schema. Verify support against
-  representative go-service exports.
-
-The recommended write-time duplicate guarantee lasts while the original span
-is retained locally. Test replays across expiration using the selected
-retention rules. The local commit path has no R2 dependency.
+For trace-ID lookup, select spans whose start falls at or after the requested
+lower bound and before the upper bound. Show the lookup range and any missing
+parents under QRY-004. [Trace intake and delivery](ingestion.md#-trace-support-and-delivery)
 
 ## 16. Definition of first-version readiness
 

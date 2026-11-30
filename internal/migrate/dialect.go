@@ -8,9 +8,6 @@ import (
 	"github.com/pressly/goose/v3/database/dialect"
 )
 
-//go:embed queries
-var queries embed.FS
-
 const (
 	createTable        = "queries/create_table.sql"
 	insertVersion      = "queries/insert_version.sql"
@@ -20,7 +17,11 @@ const (
 	latestVersion      = "queries/latest_version.sql"
 )
 
-func loadHistoryQueries() (dialect.Querier, error) {
+//go:embed queries
+var queries embed.FS
+
+// NewQuerier loads the embedded DuckDB queries for Goose's migration history.
+func NewQuerier() (dialect.Querier, error) {
 	statements := make(querier)
 	for _, path := range []string{createTable, insertVersion, deleteVersion, migrationByVersion, listMigrations, latestVersion} {
 		data, err := queries.ReadFile(path)

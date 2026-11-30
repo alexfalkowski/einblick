@@ -1,6 +1,7 @@
 package grpc
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
 	"github.com/alexfalkowski/go-service/v3/net/grpc"
 	v1 "go.opentelemetry.io/proto/otlp/collector/trace/v1"
 )
@@ -10,14 +11,14 @@ func Register(registrar grpc.ServiceRegistrar, server *Server) {
 	v1.RegisterTraceServiceServer(registrar, server)
 }
 
-// NewServer constructs the receipt-only trace receiver.
-func NewServer() *Server {
-	return &Server{}
+// NewServer constructs the trace receiver over the composed repository.
+func NewServer(repository storage.Repository) *Server {
+	return &Server{repository: repository}
 }
 
-// Server implements standard OTLP/gRPC trace receipt for local development.
-// Successful exports acknowledge receipt and discard the records.
+// Server implements commit-backed OTLP/gRPC trace exports.
 type Server struct {
 	// UnimplementedTraceServiceServer preserves upstream forward compatibility.
 	v1.UnimplementedTraceServiceServer
+	repository storage.Repository
 }

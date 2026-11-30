@@ -63,12 +63,16 @@ module Einblick
       end
 
       def interrupt_snapshot_upload(event_time: Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond))
+        with_interrupted_snapshot_upload { export_logs_after_snapshot(event_time) }
+      end
+
+      def with_interrupted_snapshot_upload
         @floci.lose_acknowledgement
         with_server_config(backup_config_path) do
           wait(timeout: 25).for { @floci.acknowledgement_waiting? }.to be(true)
           @snapshot_completion_method = @floci.completion_method
           @interrupted_snapshot_keys = @floci.keys
-          export_logs_after_snapshot(event_time)
+          yield
           Process.kill('KILL', Nonnative.pool.process_by_name('server').memory.pid)
         end
       end

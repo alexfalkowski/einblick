@@ -9,6 +9,7 @@ module Einblick
         fixture = File.read("fixtures/#{signal}.json").gsub('fixture-request', marker)
         request = Einblick::OTLP.request_type(signal).decode_json(fixture)
         shift_log_fixture_times(request) if signal == 'logs'
+        prepare_trace_fixture(request) if signal == 'traces'
         request
       end
 

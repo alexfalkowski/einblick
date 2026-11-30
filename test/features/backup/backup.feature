@@ -31,6 +31,11 @@ Feature: Daily database backups
     And the verified backup covers the first export
     And the late export remains on disk until the next verified backup
 
+  Scenario: An expired trace acknowledged during upload survives backup verification
+    Given the service has acknowledged a trace export for backup
+    When a second expired trace arrives during upload and the interrupted backup is verified
+    Then only the late trace should remain on the live volume
+
   @backup_verification
   Scenario: A marked backup must pass read-back verification before logs expire
     Given acknowledged logs outside the configured local retention window
@@ -114,6 +119,7 @@ Feature: Daily database backups
     Then the verified backup contains the acknowledged logs
     And retry verified the original uploaded object
     And the backup failure reports the age of the verified copy
+    And the operator is told expiration was skipped because the staged checksum differs
 
   Scenario: A cleanup failure leaves the verified recovery point visible
     Given the service has acknowledged a log export for backup

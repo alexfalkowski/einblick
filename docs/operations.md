@@ -27,12 +27,12 @@ A locked database file fails startup; the previous process must close it before
 a replacement can open it for writing.
 
 On restart, Einblick recovers DuckDB and applies pending migrations before
-accepting traffic. Keep the volume to recover acknowledged logs.
+accepting traffic. Keep the volume to recover acknowledged logs and spans.
 
 Disk write failures return retryable `UNAVAILABLE`. Restore writable capacity
-and allow clients to retry. Repeated exports can produce duplicate records.
-Look for `component=logs` diagnostics to distinguish committed exports from
-storage failures.
+and allow clients to retry. Repeated log exports can produce duplicate records.
+Look for `component=logs` and `component=traces` diagnostics to distinguish
+successful exports from storage failures. [Span replay rules](ingestion.md#-trace-support-and-delivery)
 
 Recent-log reads use the same recovered database; see
 [query scope, pagination and failures](queries.md). A query failure does not
@@ -41,11 +41,15 @@ mean that previously acknowledged logs were discarded.
 Pending schema migrations run automatically at startup. A failed migration
 rolls back its own changes; earlier successful migrations remain applied.
 Repair the reported cause and restart to retry. Do not manually advance recorded
-versions to bypass an error.
+versions to bypass an error. The trace migration runs on startup for log-only
+databases, including those restored from a verified snapshot. During development,
+a snapshot that reports the log-only schema but already contains objects needed
+by the trace migration can be installed and then fail startup. Restarts retry
+migration on that local file. Updating the R2 copy alone will not retry restore.
 
 An older binary refuses a database with a newer schema. There is no automatic
 schema downgrade, so use a binary that supports the stored schema. Deleting the
-database to bypass this check loses the retained logs.
+database to bypass this check loses the retained logs and spans.
 
 ## 💾 DuckDB snapshot publication
 
@@ -92,12 +96,13 @@ The search cutoff advances independently of backups. After verification, the
 worker deletes expired rows covered by that staged copy and reclaims their
 unused scope and resource rows. On a staged retry with an existing marker, the
 worker reads and verifies the marked database bytes before expiration. A failed
-read-back keeps staging and live rows for retry. An expired log committed after
+read-back keeps staging and live rows for retry. An expired record committed after
 capture stays local until a later verified snapshot covers it. If only the
 remote copy survives, the worker can confirm the backup and defer expiration to
 a later capture. An unreadable staged copy reports `log expiration skipped` and the
 worker clears the stage after confirming the remote copy. When local expiration
-fails, `log expiration failed` reports the error. The next scheduled snapshot
+fails, look for `log expiration failed` or `span expiration failed` to identify
+the affected signal and the storage error. The next scheduled snapshot
 can cover the rows still on disk. An R2 outage can grow the database and
 staging requirement while retained queries and ingestion use the live file.
 Watch the last verified capture age and free space on both volumes.

@@ -10,8 +10,14 @@ import (
 func (r *repository) Expire(ctx context.Context, path string) (int64, error) {
 	cutoff := unixNanoseconds(r.config.RetentionStart(time.Now())).String()
 	if strings.IsEmpty(path) {
+		conn, err := r.db.Conn(ctx)
+		if err != nil {
+			return 0, err
+		}
+		defer conn.Close()
+
 		query := r.statements.MustLookup("queries/expire_logs.sql")
-		return r.expire(ctx, r.db.DB, query, cutoff)
+		return r.expire(ctx, conn, query, cutoff)
 	}
 
 	var count int64
@@ -26,12 +32,8 @@ func (r *repository) Expire(ctx context.Context, path string) (int64, error) {
 	return count, err
 }
 
-type transactionStarter interface {
-	BeginTx(ctx context.Context, opts *sql.TxOptions) (*sql.Tx, error)
-}
-
-func (r *repository) expire(ctx context.Context, db transactionStarter, query, cutoff string) (int64, error) {
-	tx, err := db.BeginTx(ctx, nil)
+func (r *repository) expire(ctx context.Context, conn *sql.Conn, query, cutoff string) (int64, error) {
+	tx, err := conn.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err
 	}

@@ -36,6 +36,8 @@ end
 
 require 'einblick/otlp'
 require 'einblick/otlp/world'
+require 'einblick/traces/world'
+require 'einblick/traces/restore'
 require 'einblick/startup/world'
 require 'einblick/logs/world'
 require 'einblick/logs/exports'
