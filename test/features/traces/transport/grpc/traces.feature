@@ -1,11 +1,13 @@
-@receipt
-Feature: Development trace receipt
-  Local clients receive a receipt response. The server discards the traces payload.
+@storage
+Feature: Durable trace ingestion
+  Local clients receive acknowledgement after their accepted spans commit.
 
   Scenario Outline: Acknowledge representative traces without logging their payload
     Given a representative local trace export
     When the client exports traces using "<compression>" compression
+    And the service restarts and reopens the trace storage
     Then the trace export should succeed without partial success
+    And the complete trace should be stored once
     And the server should not print telemetry for this export
 
     Examples:
@@ -25,3 +27,34 @@ Feature: Development trace receipt
     And a valid empty export follows
     Then the first export should fail with status "INTERNAL"
     And the trace export should succeed without partial success
+
+  Scenario: Replaying a child leaves the original and a later parent on disk
+    Given a representative local trace export
+    When the child is exported twice before a batch containing its changed copy and the parent
+    And the operator checks the stored trace
+    Then the child exports should succeed and only the changed copy should be rejected
+    And the complete trace should be stored once
+
+  Scenario: An export of invalid spans is rejected
+    Given a trace export with invalid spans
+    When the client exports traces using "none" compression
+    And the operator checks the stored trace
+    Then the trace export should fail with "INVALID_ARGUMENT"
+    And the trace rejection should explain the invalid IDs and timestamps
+    And none of the exported spans should be on disk
+
+  Scenario: A failed local commit is retryable
+    Given a representative local trace export
+    When the client exports traces while the database cannot commit
+    And the operator checks the stored trace
+    Then the trace export should fail with "UNAVAILABLE"
+    And local diagnostics should report the trace export failure at error level
+    And the server should not print telemetry for this export
+    And none of the exported spans should be on disk
+
+  Scenario: Replay compares each span with its original resource and scope
+    Given acknowledged spans that share their resource and scope
+    When the client replays them with a mixture of original and changed headers
+    And the operator checks the stored trace
+    Then only the spans with changed headers should be rejected
+    And the complete trace should be stored once

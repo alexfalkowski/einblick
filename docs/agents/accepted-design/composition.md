@@ -1,14 +1,25 @@
 # Accepted design for component composition
 
-Go callers in Einblick can construct the live DuckDB handle, migrator, log
-repository and its logging decorator directly. The server modules use the
-same entry points. Constructors load their own embedded SQL.
+Go callers in Einblick can construct the live DuckDB handle, migrator and
+repositories directly. The server modules use the same entry points. The log
+and trace repository constructors load their embedded SQL and compose the
+decorators from `logging.go` in their respective storage packages.
 
-Backup exposes the shared stores, a callable restore operation and a worker
-with callable `Start` and `Stop` methods. Backup diagnostics live in the
-[backup telemetry package](../../../internal/backup/telemetry) and are composed
-with restore and publication by the backup package. Both operations use the
-concrete R2 store, with independent connections for publication and discovery.
+The migration module provides the DuckDB history querier through `NewQuerier`
+and injects it into `NewMigrator`. Direct callers use the same constructors.
+
+The backup module and direct callers use `NewRetention` to share log and span
+expiration between the worker and publisher. Both use `Retention.Expire`.
+`NewWorker` takes a `*Retention` and an optional `*Publisher`. It owns
+scheduling and cancellation.
+`NewSnapshotPublisher` takes the workspace, the stores shared with restore,
+and retention. The R2 stores have independent connections for publication
+and discovery. `NewSnapshotRestore` takes the shared stores, DuckDB configuration,
+filesystem and migrator. `NewRestore` and `NewPublisher` wrap the public `Run`
+and `PublishDue` operations with [backup diagnostics](../../../internal/backup/logging.go).
+Direct callers can capture, inspect and remove a staged snapshot through
+`Workspace`. The worker closes the publisher's workspace as its run ends.
+
 Health exposes one registration for checks and observers. The [server module](../../../internal/cmd/module.go)
 owns hook order. Restore precedes the live DuckDB open, and migrations precede
 the worker and listeners. See [startup restore](backups.md#startup-restore-for-duckdb-snapshots).

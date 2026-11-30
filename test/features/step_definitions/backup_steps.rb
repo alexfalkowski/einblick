@@ -20,6 +20,15 @@ When('another expired export arrives during an interrupted backup and verificati
   resume_backup_across_retention
 end
 
+When('a second expired trace arrives during upload and the interrupted backup is verified') do
+  verify_backup_with_late_trace
+end
+
+Then('only the late trace should remain on the live volume') do
+  expect(@captured_spans_after_backup).to be_empty
+  expect(@late_spans_after_backup).to have_stored_trace_export(@request, @export_started_ns..@trace_acknowledged_ns)
+end
+
 When('the service retries a marked backup whose read-back fails before succeeding') do
   resume_marked_backup_across_retention
 end
@@ -264,6 +273,10 @@ end
 
 Then('retry verified the original uploaded object') do
   expect(@interrupted_snapshot_keys).to contain_exactly(@snapshot_key)
+end
+
+Then('the operator is told expiration was skipped because the staged checksum differs') do
+  expect(@backup_log.lines).to include(a_string_including('log expiration skipped', 'staged snapshot checksum mismatch'))
 end
 
 Then('the backup failure reports the age of the verified copy') do

@@ -103,8 +103,7 @@ in the Logs page. Query, OTLP intake and exporter diagnostics stay on stdout.
 Startup and export failures remain visible in pod output. The listener can
 close before the final export during shutdown. `telemetry.logger.export_timeout`
 bounds the time spent exporting one batch, including retries. Send Einblick's
-outgoing metrics and traces to a separate OTLP destination during receipt-only
-operation.
+outgoing metrics and traces to a separate OTLP destination.
 
 See [telemetry ingestion](ingestion.md) for delivery semantics and request failures.
 
@@ -126,7 +125,8 @@ page. `max_range` is the largest selected event-time interval. `timeout`
 covers queue waits and database work. Both durations must be positive. Einblick
 allows one active log query on the shared DuckDB engine.
 
-`retention` is the rolling event-time window for search and local expiration.
+`retention` is the rolling event-time window for log searches and local
+expiration of logs and spans.
 It defaults to seven days (`168h`). Use a shorter positive duration for
 retention testing. Changing the window applies to subsequent searches and
 expiration passes. Increasing it makes older records searchable if they are

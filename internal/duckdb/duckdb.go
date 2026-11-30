@@ -1,8 +1,10 @@
 package duckdb
 
 import (
+	"fmt"
 	"strconv"
 
+	"github.com/XSAM/otelsql"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/database/sql/telemetry"
@@ -31,7 +33,15 @@ type DB struct {
 // Start opens and verifies the live pool and registers its metrics.
 func (d *DB) Start(ctx context.Context) error {
 	option := telemetry.WithAttributes(attributes.DBSystemNameKey.String("duckdb"))
-	db, err := telemetry.Open("duckdb", dsn(d.cfg, d.cfg.Path, "READ_WRITE"), option)
+	// Driver exceptions may include bound telemetry values, including span identities.
+	spanOptions := telemetry.WithSpanOptions(telemetry.SpanOptions{
+		DisableQuery: true,
+		RecordError: func(error) bool {
+			return false
+		},
+	})
+	errorAttributes := otelsql.WithSpanErrorAttributesGetter(sqlErrorAttributes)
+	db, err := telemetry.Open("duckdb", dsn(d.cfg, d.cfg.Path, "READ_WRITE"), option, spanOptions, errorAttributes)
 	if err != nil {
 		return err
 	}
@@ -72,4 +82,8 @@ func dsn(cfg *Config, path, accessMode string) string {
 	}
 
 	return strings.Concat(path, "?", settings.Encode())
+}
+
+func sqlErrorAttributes(err error) []attributes.KeyValue {
+	return []attributes.KeyValue{attributes.Key("error.type").String(fmt.Sprintf("%T", err))}
 }

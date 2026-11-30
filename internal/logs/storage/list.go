@@ -17,6 +17,8 @@ import (
 	logs "go.opentelemetry.io/proto/otlp/logs/v1"
 )
 
+const timestampBits = 64
+
 // ErrInvalidQuery identifies invalid filters, bounds or pagination tokens.
 var ErrInvalidQuery = errors.New("logs: invalid query")
 
@@ -31,8 +33,6 @@ var ErrTimeRangeTooWide = errors.New("logs: search interval exceeds the configur
 
 // ErrExpiredRange identifies a search entirely outside the local retention window.
 var ErrExpiredRange = errors.New("logs: search interval has expired")
-
-const timestampBits = 64
 
 type cursor struct {
 	BeforeNS  string `json:"before_ns"`

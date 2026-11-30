@@ -1,6 +1,9 @@
 package backup
 
-import "github.com/alexfalkowski/einblick/v2/internal/r2"
+import (
+	"github.com/alexfalkowski/einblick/v2/internal/r2"
+	"github.com/alexfalkowski/go-service/v3/strings"
+)
 
 // Config enables daily database backups to R2.
 type Config struct {
@@ -12,4 +15,8 @@ type Config struct {
 
 	// Prefix identifies the installation's backups within the bucket.
 	Prefix string `yaml:"prefix" json:"prefix" toml:"prefix" validate:"required"`
+}
+
+func (c *Config) objectPrefix() string {
+	return strings.TrimRight(c.Prefix, "/") + "/"
 }

@@ -55,8 +55,8 @@
               "traceState": "fixture=value",
               "name": "fixture-request",
               "kind": "SPAN_KIND_SERVER",
-              "startTimeUnixNano": "1795086245123456789",
-              "endTimeUnixNano": "1795086245124456789",
+              "startTimeUnixNano": "1795132799999499999",
+              "endTimeUnixNano": "1795132800000500002",
               "attributes": [
                 {
                   "key": "request.id",
@@ -100,7 +100,7 @@
               ],
               "events": [
                 {
-                  "timeUnixNano": "1795086245123456799",
+                  "timeUnixNano": "1795132799999500009",
                   "name": "fixture event",
                   "attributes": [
                     {
@@ -256,8 +256,8 @@
               "parentSpanId": "AQIDBAUGBwg=",
               "name": "synthetic peer span",
               "kind": "SPAN_KIND_SERVER",
-              "startTimeUnixNano": "1795086245123556789",
-              "endTimeUnixNano": "1795086245124356789"
+              "startTimeUnixNano": "1795132800000100003",
+              "endTimeUnixNano": "1795132800000400004"
             }
           ]
         }

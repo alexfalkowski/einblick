@@ -7,6 +7,8 @@ import (
 	"github.com/alexfalkowski/go-service/v3/strings"
 )
 
+const defaultSnapshotCatalog = "einblick_snapshot"
+
 // Copy writes a consistent copy of the current database into a new file.
 // It detaches the destination to close and checkpoint it before returning.
 func (d *DB) Copy(ctx context.Context, path string) (err error) {
@@ -97,13 +99,11 @@ func copyDatabases(ctx context.Context, conn *sql.Conn) (string, string, error) 
 		return strings.Empty, strings.Empty, err
 	}
 
-	const defaultTarget = "einblick_snapshot"
-
 	var target string
-	if strings.ToLower(source) == defaultTarget {
+	if strings.ToLower(source) == defaultSnapshotCatalog {
 		target = "einblick_snapshot_copy"
 	} else {
-		target = defaultTarget
+		target = defaultSnapshotCatalog
 	}
 
 	return source, target, nil

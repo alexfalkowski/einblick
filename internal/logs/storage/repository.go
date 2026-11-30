@@ -1,10 +1,12 @@
 package storage
 
 import (
+	"embed"
 	"strconv"
 
 	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/einblick/v2/internal/duckdb"
+	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/encoding/proto"
@@ -15,6 +17,25 @@ import (
 	collector "go.opentelemetry.io/proto/otlp/collector/logs/v1"
 	logs "go.opentelemetry.io/proto/otlp/logs/v1"
 )
+
+//go:embed queries
+var queries embed.FS
+
+// NewRepository loads the embedded SQL and adds diagnostics for writes,
+// page queries, and expiration. A nil logger disables diagnostics. Start and
+// migrate db before use. Share the repository across the service so its callers
+// share query admission.
+func NewRepository(cfg *Config, db *duckdb.DB, pool *sync.BufferPool, log *logger.Logger) (Repository, error) {
+	statements, err := query.Load(queries, "queries")
+	if err != nil {
+		return nil, err
+	}
+
+	repo := &repository{
+		config: cfg, db: db, pool: pool, statements: statements, queries: sync.NewSemaphore(1),
+	}
+	return &loggingRepository{Repository: repo, logger: log}, nil
+}
 
 // repository writes one atomic transaction per nonempty OTLP export. It owns no
 // background queue, extra connection pool, retries or independent lifecycle.

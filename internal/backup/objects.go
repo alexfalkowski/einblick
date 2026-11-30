@@ -13,9 +13,9 @@ import (
 
 const markerSuffix = ".sha256"
 
-func listSnapshots(ctx context.Context, store *r2.Store, prefix string) (map[snapshot]struct{}, map[snapshot]struct{}, error) {
-	files := make(map[snapshot]struct{})
-	markers := make(map[snapshot]struct{})
+func listSnapshots(ctx context.Context, store *r2.Store, prefix string) (map[Snapshot]struct{}, map[Snapshot]struct{}, error) {
+	files := make(map[Snapshot]struct{})
+	markers := make(map[Snapshot]struct{})
 	for key, err := range store.Keys(ctx, prefix) {
 		if err != nil {
 			return files, markers, err

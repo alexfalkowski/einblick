@@ -7,9 +7,6 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-// ErrInvalidDates identifies missing or malformed exact bounds.
-var ErrInvalidDates = errors.New("could not read the submitted dates")
-
 const (
 	quarterHour  = 15 * time.Minute
 	day          = 24 * time.Hour
@@ -18,6 +15,9 @@ const (
 	recentWindow = "recent"
 	oneHour      = "1h"
 )
+
+// ErrInvalidDates identifies missing or malformed exact bounds.
+var ErrInvalidDates = errors.New("could not read the submitted dates")
 
 // Selection holds the exact query bounds and the preset to use for the next search.
 type Selection struct {

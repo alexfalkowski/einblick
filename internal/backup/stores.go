@@ -4,7 +4,6 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/r2"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/os"
-	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 
@@ -19,7 +18,7 @@ func NewStores(lc signal.Lifecycle, cfg *Config, fs *os.FS) (*Stores, error) {
 	if err != nil {
 		return nil, errors.Prefix("backup.r2", err)
 	}
-	return &Stores{publication: publication, discovery: discovery, prefix: strings.TrimRight(cfg.Prefix, "/") + "/"}, nil
+	return &Stores{publication: publication, discovery: discovery, prefix: cfg.objectPrefix()}, nil
 }
 
 // Stores holds the publication and discovery connections for one backup destination.
