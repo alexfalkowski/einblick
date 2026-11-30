@@ -201,5 +201,5 @@ return an error without a page.
 
 Errors use go-service's safe error responses. A disconnected client may receive
 no response. No partial coverage or successful empty result is substituted for
-a failed database read. `component=logs` diagnostics report query outcomes;
-successful-query diagnostics include returned count and duration.
+a failed database read. Query outcomes appear on stdout with `component=logs`.
+Successful-query diagnostics include returned count and duration.

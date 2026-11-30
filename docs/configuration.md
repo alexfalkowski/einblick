@@ -86,9 +86,25 @@ See [health endpoints](operations.md#-health) for what the checks establish.
 
 ## 📤 Self-telemetry
 
-Keep Einblick's own OTLP log exporter disabled to avoid recursive log exports.
-Point its metric and trace exporters at a different collector, never its own
-OTLP listener.
+Set `telemetry.logger` to enable application logging to stdout. To make backup,
+restore and expiration diagnostics searchable in Einblick, point the exporter at
+the existing gRPC listener:
+
+```yaml
+telemetry:
+  logger:
+    kind: otlp
+    protocol: grpc
+    endpoint: localhost:9090
+```
+
+Use port `12000` with the development listener. Search for service `einblick`
+in the Logs page. Query, OTLP intake and exporter diagnostics stay on stdout.
+Startup and export failures remain visible in pod output. The listener can
+close before the final export during shutdown. `telemetry.logger.export_timeout`
+bounds the time spent exporting one batch, including retries. Send Einblick's
+outgoing metrics and traces to a separate OTLP destination during receipt-only
+operation.
 
 See [telemetry ingestion](ingestion.md) for delivery semantics and request failures.
 

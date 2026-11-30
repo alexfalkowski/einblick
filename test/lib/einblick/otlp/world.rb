@@ -4,12 +4,17 @@ module Einblick
   module OTLP
     # Request setup and actions shared by the telemetry feature scenarios.
     module World
-      # Gives each synthetic fixture a fresh request marker in the printed output.
-      def representative_export(signal)
-        fixture = File.read("fixtures/#{signal}.json").gsub('fixture-request', SecureRandom.uuid)
+      # Gives each synthetic fixture a fresh request marker for payload assertions.
+      def representative_export(signal, marker: SecureRandom.uuid)
+        fixture = File.read("fixtures/#{signal}.json").gsub('fixture-request', marker)
         request = Einblick::OTLP.request_type(signal).decode_json(fixture)
         shift_log_fixture_times(request) if signal == 'logs'
         request
+      end
+
+      def prepare_representative_export(signal)
+        @export_marker = SecureRandom.uuid
+        prepare_export(signal, representative_export(signal, marker: @export_marker))
       end
 
       # Captures the expected request and the start of its server output.

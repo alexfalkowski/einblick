@@ -4,7 +4,7 @@
 the database to R2. [Snapshot publication](operations.md#-duckdb-snapshot-publication)
 and [startup restore](operations.md#-restore-a-missing-duckdb-file) are
 implemented. Log queries serve a rolling seven-day window from local DuckDB.
-Metrics and traces remain print-only.
+Metrics and traces acknowledge receipt and discard the payloads.
 
 **Revision:** 0.30
 
@@ -79,8 +79,8 @@ The service should remain understandable to a small engineering team. Prefer an 
 | D-011 | Retention | Serve a rolling seven-day event-time window locally in normal operation. Use a shorter setting for tests. Configure R2 snapshot expiration separately. | Agreed direction |
 | D-012 | UI authentication | Defer site authentication entirely for v1. A reusable go-service solution will be designed separately; no credential-file or session implementation is required here. | Agreed direction |
 | D-013 | Local persistence | A persistent volume holds DuckDB and its WAL. A bounded workspace holds the snapshot during preparation and transfer. | Log persistence implemented; snapshot workspace planned |
-| D-014 | Acknowledgement | Durable v1 acknowledges accepted telemetry after a successful local DuckDB commit; R2 upload is asynchronous. The early P0 printer acknowledges receipt only and discards records. | Working design; durability consequence documented below |
-| D-015 | Implementation order | Print all three signals first, then add persistence, queries, database backups and the frontend through feature steps. | Agreed direction |
+| D-014 | Acknowledgement | Durable v1 acknowledges accepted telemetry after a successful local DuckDB commit; R2 upload is asynchronous. Receipt-only receivers discard records. | Working design; durability consequence documented below |
+| D-015 | Implementation order | Establish OTLP receipt first, then add persistence, queries, database backups and the frontend through feature steps. | Agreed direction |
 | D-016 | Service dashboards | A small service catalog selects ready-made HTTP and/or gRPC panels plus Logs and Traces views, using our shared go-service instrumentation. | Agreed direction |
 | D-017 | R2 transfer library | Use go-micro-s3/client without either AWS Go SDK in its runtime path. Validate against Floci and the R2 API, and check runtime dependencies and binary cost. | Selected, see [client selection](#88-r2-client-selection) |
 | D-018 | Upgrade strategy | Use existing rolling updates with graceful DuckDB shutdown, one active writer and bounded startup/recovery. Do not add Recreate or a strategy selector. | Agreed direction |
@@ -422,8 +422,7 @@ The normal deployment uses the private `einblick` R2 bucket for snapshot backup.
 ## 9. Durability and recovery contract
 
 The working durable-v1 acknowledgement boundary is a successful local DuckDB
-commit. This contract applies as each signal gains persistence. P0 prints and
-discards telemetry; its receipt responses provide no recovery guarantee.
+commit. This contract applies as each signal gains persistence. Receipt-only responses for metrics and traces provide no recovery guarantee.
 
 | Failure | Expected outcome |
 | --- | --- |
@@ -452,7 +451,7 @@ delivery policy.
 - **OPS-003 — Ingestion priority.** Bound historical-query concurrency and expensive work so a browser query cannot consume all resources intended for ingestion and upload.
 - **OPS-004 — Capacity behavior.** Define high-water behavior for the persistent volume and temporary workspace. Preserve pending accepted data, reclaim safe cache/workspace first, and apply backpressure before unsafe exhaustion.
 - **OPS-005 — Observable operation.** Expose accepted/rejected records by signal, ingestion volume, the capture time and age of the newest verified backup, backup outcome, disk headroom, query duration/failures/cancellation, and startup recovery outcome.
-- **OPS-006 — Independent diagnostics.** Emit operational logs to stdout and provide independent health/metrics visibility. Do not feed the OTLP ingestion request's telemetry back into the same intake in a feedback loop.
+- **OPS-006 — Independent diagnostics.** Emit operational logs to stdout and provide independent health and metrics visibility. Application logs may also use the configured OTLP exporter. Keep intake and exporter diagnostics on stdout to prevent feedback loops.
 - **OPS-007 — Health policy.** Keep local ingestion and queries available during snapshot publication failures, including R2 and staging errors, while the local database is usable and sufficient local capacity remains. Startup readiness must reflect completion of required local recovery.
 - **OPS-008 — Measured sizing.** Establish initial budgets and query expectations from the one-application pilot. Do not promise a fixed full-window RAM footprint or production query percentile from the current replica inventory.
 
@@ -626,7 +625,7 @@ The durable first version is ready for its measured one-application pilot when:
 - Applicable active acceptance scenarios have actually run through the supported harness, with failures and limitations reported.
 - No unmeasured throughput, memory, latency, exactly-once, or full-volume-loss recovery guarantee is claimed.
 
-P0 printing does not establish durable readiness or measured capacity.
+Receipt-only responses establish protocol receipt.
 
 ## 17. References and source owners
 

@@ -8,6 +8,14 @@ Given('acknowledged logs outside the configured local retention window') do
   prepare_expired_backup_logs
 end
 
+When('the service publishes a backup and the operator searches its diagnostics') do
+  publish_snapshot_and_find_diagnostics
+end
+
+When('the client sends a conflicting log export before a backup is verified') do
+  reject_export_and_find_diagnostics
+end
+
 When('another expired export arrives during an interrupted backup and verification fails before succeeding on retry') do
   resume_backup_across_retention
 end
@@ -289,4 +297,29 @@ Then('ListLogs and the Logs page return the acknowledged records') do
   expect(@backup_site_response.code).to eq(200)
   messages = records.sort_by(&:time_unix_nano).reverse.map { |record| record.body.string_value }
   expect(@backup_site_response).to show_log_messages(*messages)
+end
+
+Then('the operator can find the backup verification in both log destinations') do
+  expect(@mirrored_export_response).to be_a(Opentelemetry::Proto::Collector::Logs::V1::ExportLogsServiceResponse)
+  expect(@backup_log).to have_correlated_log_commit
+  expect(@backup_log).to include('DuckDB backup verified')
+  expect(@backup_diagnostics).to include('DuckDB backup verified')
+  expect(@backup_diagnostics).not_to include('log export committed')
+  expect(@backup_diagnostics).not_to include('grpc: /opentelemetry.proto.collector.logs.v1.LogsService/Export')
+end
+
+Then('log query diagnostics stay in the pod logs') do
+  expect(@diagnostic_query.code).to eq(200)
+  expect(@invalid_diagnostic_query.code).to eq(400)
+  expect(@backup_log).to have_local_diagnostic('log query completed', @diagnostic_query.headers.fetch(:request_id))
+  expect(@backup_log).to have_local_diagnostic('log query failed', @invalid_diagnostic_query.headers.fetch(:request_id))
+  expect(@backup_diagnostics).not_to include('log query completed')
+  expect(@backup_diagnostics).not_to include('log query failed')
+end
+
+Then('the log export fails and its diagnostic stays in the pod logs') do
+  expect(@mirrored_export_response).to be_a(GRPC::BadStatus)
+  expect(@mirrored_export_response.code).to eq(GRPC::Core::StatusCodes::UNAVAILABLE)
+  expect(@backup_log).to have_local_diagnostic('log export failed', @rejected_request_id)
+  expect(@backup_diagnostics).not_to include('log export failed')
 end

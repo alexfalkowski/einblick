@@ -7,8 +7,8 @@ checks also select the server receipt range.
 | Fixture | What the test reads back |
 | --- | --- |
 | `logs.json` | Complete stored resource, scope and log messages from DuckDB. |
-| `metrics.json` | The complete metric export printed by the service logger. |
-| `traces.json` | The complete trace export printed by the service logger. |
+| `metrics.json` | Representative metric export for receipt and payload suppression. |
+| `traces.json` | Representative trace export for receipt and payload suppression. |
 
 ## 🔎 Sources and identity
 
@@ -95,10 +95,8 @@ The pinned gRPC instrumentation `v0.72.0` defaults to the newer RPC convention:
 `rpc.server.call.duration` is a histogram in seconds. Its scope name and version
 come from `otelgrpc/stats_handler.go` and `version.go`.
 
-The fixture exercises these point shapes, start/collection nanoseconds, bucket
-counts/bounds, typed attributes and a correlated exemplar. Values and buckets
-are synthetic; receipt equality does not establish rate, aggregation, reset,
-lookback or percentile correctness. Those remain later metric query work.
+The fixture includes these point shapes, start and collection nanoseconds,
+bucket counts and bounds, typed attributes and a correlated exemplar.
 
 ## 🔗 Traces
 
@@ -107,7 +105,6 @@ the same resource identity. gRPC instrumentation uses the
 `go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc`
 scope at `v0.72.0`. The fixture includes two synthetic services sharing a trace,
 parent/child IDs, span status, trace state, events, links and typed attributes.
-It tests printing fidelity, not trace search or correlation queries.
 
 ## 🧪 Harness and architecture
 
@@ -115,9 +112,10 @@ The Ruby dependency `opentelemetry-exporter-otlp-common` `0.4.0` supplies upstre
 generated messages under Apache-2.0. Dependencies are locked in
 `test/Gemfile.lock`; none are linked into the Go server. `Einblick::OTLP` shares
 the generic gRPC stub across the three services because the gem ships messages
-without generated service stubs. Setup/actions live in `Einblick::OTLP::World`;
-RSpec's `have_otlp_export` matcher compares printed metric/trace requests;
-`have_stored_log_export` and `have_log_times` check stored content and times.
+without generated service stubs. Setup and actions live in `Einblick::OTLP::World`.
+RSpec's `exclude_telemetry_payload` checks that stdout omits the signal receipt
+and unique payload marker. `have_stored_log_export` and `have_log_times` check
+stored content and times.
 `have_log_storage_growth` checks record and context allocation, while
 `exclude_log_payload` searches all captured export output for the unique marker.
 `have_log_commit` checks the committed diagnostic and exact exported-record count;

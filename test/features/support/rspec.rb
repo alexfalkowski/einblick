@@ -171,30 +171,43 @@ RSpec::Matchers.define :have_duckdb_metric do |name|
   end
 end
 
-RSpec::Matchers.define :have_otlp_export do |signal, request|
+RSpec::Matchers.define :exclude_telemetry_payload do |signal, marker|
   match do |output|
-    receipts = output.lines.filter_map do |line|
-      fields = line.scan(/(?:\A|\s)([\w.]+)=("(?:\\.|[^"\\])*"|\S+)/).to_h
-      fields if fields['signal'] == signal
-    end
-    next receipts.any? unless request
-    next false unless receipts.one?
-    next false if receipts.first.key?('payload')
-
-    # The complete request is the message; slog leaves the empty {} unquoted.
-    payload = receipts.first['msg']
-    next false unless payload
-
-    payload = JSON.parse(payload) if payload.start_with?('"')
-    actual = request.class.decode_json(payload)
-    actual == request
+    !output.include?("signal=#{signal}") && (!marker || !output.include?(marker))
   end
 
   failure_message do
-    if request
-      "expected exactly one OTLP #{signal} message matching the exported request, without a payload field"
-    else
-      "expected an OTLP #{signal} receipt"
+    "expected the server log to omit the #{signal} export payload"
+  end
+end
+
+RSpec::Matchers.define :have_correlated_log_commit do
+  match do |output|
+    messages = output.each_line.filter_map { |line| JSON.parse(line) if line.start_with?('{') }
+    export = "grpc: #{Einblick::OTLP::SERVICES.fetch('logs').fetch(:path)}"
+    commits = messages.filter_map do |fields|
+      fields['request_id'] if fields['msg'] == 'log export committed' && !fields['request_id'].to_s.empty?
     end
+    requests = messages.filter_map { |fields| fields['request_id'] if fields['msg'] == export }
+    commits.intersect?(requests)
+  end
+
+  failure_message do
+    'expected a log export commit and its gRPC access line to share a request ID on stdout'
+  end
+end
+
+RSpec::Matchers.define :have_local_diagnostic do |message, request_id|
+  match do |output|
+    output.each_line.any? do |line|
+      next false unless line.start_with?('{')
+
+      fields = JSON.parse(line)
+      fields['msg'] == message && fields['request_id'] == request_id
+    end
+  end
+
+  failure_message do
+    "expected #{message.inspect} on stdout for request #{request_id}"
   end
 end

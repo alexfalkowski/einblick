@@ -1,5 +1,16 @@
 @backup
 Feature: Daily database backups
+  Scenario: A verified backup is visible in Einblick and in the pod logs
+    Given the service has acknowledged a log export for backup
+    When the service publishes a backup and the operator searches its diagnostics
+    Then the operator can find the backup verification in both log destinations
+    And log query diagnostics stay in the pod logs
+
+  Scenario: A rejected export is visible only in the pod logs with self-export enabled
+    Given the service has acknowledged a log export for backup
+    When the client sends a conflicting log export before a backup is verified
+    Then the log export fails and its diagnostic stays in the pod logs
+
   Scenario: A restart reuses a verified backup with group-accessible staging
     Given the service has acknowledged a log export for backup
     When the service publishes a backup and restarts with group-accessible staging
