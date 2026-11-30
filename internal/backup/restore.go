@@ -46,12 +46,12 @@ type SnapshotRestore struct {
 // Run restores the latest completed snapshot before DuckDB opens the live database.
 // It returns the capture time, or zero if the database exists or no snapshot is available.
 func (r *SnapshotRestore) Run(ctx context.Context) (_ time.Time, err error) {
-	file, err := openMissingDatabase(r.fs, r.cfg.Path)
-	if err != nil || file == nil {
+	target, err := OpenRestoreTarget(r.fs, r.cfg.Path)
+	if err != nil || target == nil {
 		return time.Time{}, err
 	}
 	defer func() {
-		err = errors.Join(err, file.clearStage(), file.close())
+		err = errors.Join(err, target.Close())
 	}()
 
 	latest, err := r.latest(ctx)
@@ -61,15 +61,15 @@ func (r *SnapshotRestore) Run(ctx context.Context) (_ time.Time, err error) {
 
 	key := r.stores.prefix + latest.Name()
 
-	if err := r.fetch(ctx, key, latest.checksum, file); err != nil {
+	if err := r.fetch(ctx, key, latest.checksum, target); err != nil {
 		return time.Time{}, errors.Prefix(key, err)
 	}
 
-	if err := r.validate(ctx, file.stagedPath()); err != nil {
+	if err := r.validate(ctx, target.stagedPath()); err != nil {
 		return time.Time{}, errors.Prefix(key, err)
 	}
 
-	return latest.captured, file.install(ctx)
+	return latest.captured, target.install(ctx)
 }
 
 func (r *SnapshotRestore) validate(ctx context.Context, path string) (err error) {
@@ -84,7 +84,7 @@ func (r *SnapshotRestore) validate(ctx context.Context, path string) (err error)
 	return r.migrator.ValidateSnapshot(ctx, db)
 }
 
-func (r *SnapshotRestore) fetch(ctx context.Context, key, checksum string, file *databaseFile) (err error) {
+func (r *SnapshotRestore) fetch(ctx context.Context, key, checksum string, target *RestoreTarget) (err error) {
 	version, err := markedVersion(ctx, r.stores.discovery, key, checksum)
 	if err != nil {
 		return err
@@ -93,16 +93,18 @@ func (r *SnapshotRestore) fetch(ctx context.Context, key, checksum string, file 
 		return errors.New("completed snapshot or its marker disappeared")
 	}
 
-	dst, err := file.createStage()
+	dst, err := target.createStage()
 	if err != nil {
 		return err
 	}
 	defer func() {
 		err = errors.Join(err, dst.Close())
 	}()
+
 	if err := r.stores.discovery.Download(ctx, key, version, dst); err != nil {
 		return err
 	}
+
 	return dst.Sync()
 }
 

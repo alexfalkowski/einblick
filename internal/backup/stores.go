@@ -18,6 +18,7 @@ func NewStores(lc signal.Lifecycle, cfg *Config, fs *os.FS) (*Stores, error) {
 	if err != nil {
 		return nil, errors.Prefix("backup.r2", err)
 	}
+
 	return &Stores{publication: publication, discovery: discovery, prefix: cfg.objectPrefix()}, nil
 }
 

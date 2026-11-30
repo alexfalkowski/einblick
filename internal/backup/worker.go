@@ -60,11 +60,11 @@ func (w *Worker) Run(ctx context.Context) (err error) {
 				continue
 			}
 
-			result, err := w.publisher.PublishDue(ctx)
+			captured, err := w.publisher.PublishDue(ctx)
 			if err != nil {
 				delay = backupInterval
 			} else {
-				nextCapture := result.LatestCapture.Add(backupInterval.Duration())
+				nextCapture := captured.Add(backupInterval.Duration())
 				delay = min(backupInterval, time.Until(nextCapture))
 			}
 		}
