@@ -171,8 +171,9 @@ worker := backup.NewWorker(r, publisher)
 For local expiration alone, use `backup.NewWorker(r, nil)`. Start the worker
 after migrations and stop it before closing DuckDB. For one publication pass,
 call `publisher.PublishDue(ctx)` directly and then `publisher.Close()`.
-`PublicationResult.LatestCapture` gives the latest verified recovery point,
-including when an attempt returns a partial result and an error. The
+`PublishDue` returns the last known verified capture time and the publication
+error. The capture time can still be available when an attempt fails. A zero
+time means the publisher has no known verified capture. The
 [DuckDB copy operation](../internal/duckdb/copy.go) creates a consistent database
 file. The [R2 adapter](../internal/r2) owns conditional S3 writes, object discovery
 and streamed verification.

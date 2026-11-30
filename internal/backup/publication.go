@@ -26,26 +26,14 @@ func NewPublisher(snapshots *SnapshotPublisher, log *logger.Logger) *Publisher {
 
 // Publisher reports the worker's snapshot verification outcomes and latest known recovery point.
 type Publisher struct {
-	snapshots    *SnapshotPublisher
-	logger       *logger.Logger
-	lastVerified time.Time
+	snapshots *SnapshotPublisher
+	logger    *logger.Logger
 }
 
 // Close releases the staging directory after the final PublishDue call.
 // Worker.Stop waits for this cleanup when the worker owns publication.
 func (p *Publisher) Close() error {
 	return p.snapshots.workspace.Close()
-}
-
-// PublicationResult describes the recovery point known after a publication attempt.
-// It can include a verified capture even when PublishDue returns an error.
-type PublicationResult struct {
-	// LatestCapture is the newest verified capture found, or zero when none was verified.
-	LatestCapture time.Time
-	// ExpirationErr reports a staged-file error that prevented local row expiration.
-	ExpirationErr error
-	// DiscoveryComplete reports whether the pending retry and remote discovery both succeeded.
-	DiscoveryComplete bool
 }
 
 // NewSnapshotPublisher connects the staging workspace to its R2 stores and shared retention.
@@ -59,44 +47,48 @@ func NewSnapshotPublisher(workspace *Workspace, stores *Stores, retention *Reten
 
 // SnapshotPublisher publishes staged DuckDB copies and expires covered rows after verification.
 type SnapshotPublisher struct {
-	workspace *Workspace
-	stores    *Stores
-	retention *Retention
+	workspace    *Workspace
+	stores       *Stores
+	retention    *Retention
+	lastVerified time.Time
 }
 
 // PublishDue retries pending work, verifies remote snapshots and publishes a new copy
-// when due. Call it serially for a workspace and close the workspace after the last call.
-func (s *SnapshotPublisher) PublishDue(ctx context.Context) (PublicationResult, error) {
+// when due. It returns the last known verified capture time, including after a failure,
+// or zero when no verified capture is known. Call it serially and close the workspace
+// after the last call.
+func (s *SnapshotPublisher) PublishDue(ctx context.Context) (time.Time, error) {
+	return s.publishDue(ctx, s.expireCoveredRows)
+}
+
+func (s *SnapshotPublisher) publishDue(ctx context.Context, expire func(context.Context, Snapshot) error) (time.Time, error) {
 	if err := ctx.Err(); err != nil {
-		return PublicationResult{}, err
+		return s.lastVerified, err
 	}
 
-	result, err := s.reconcile(ctx)
-	if err != nil {
-		return result, err
+	if err := s.reconcile(ctx, expire); err != nil {
+		return s.lastVerified, err
 	}
 
-	nextCapture := result.LatestCapture.Add(backupInterval.Duration())
+	nextCapture := s.lastVerified.Add(backupInterval.Duration())
 	if time.Now().UTC().Before(nextCapture) {
-		return result, nil
+		return s.lastVerified, nil
 	}
 
 	staged, err := s.workspace.Capture(ctx)
 	if err != nil {
-		return result, err
+		return s.lastVerified, err
 	}
 
 	if err := s.publishSnapshot(ctx, staged); err != nil {
-		return result, err
+		return s.lastVerified, err
 	}
 
-	result.LatestCapture = staged.captured
-
-	err = s.retireSnapshot(ctx, staged, &result)
-	return result, err
+	s.lastVerified = staged.captured
+	return s.lastVerified, s.retireSnapshot(ctx, staged, expire)
 }
 
-func (s *SnapshotPublisher) reconcile(ctx context.Context) (PublicationResult, error) {
+func (s *SnapshotPublisher) reconcile(ctx context.Context, expire func(context.Context, Snapshot) error) error {
 	pending, stagingErr := s.workspace.Pending()
 	if stagingErr == nil {
 		stagingErr = s.workspace.reclaimWorking(ctx)
@@ -105,7 +97,6 @@ func (s *SnapshotPublisher) reconcile(ctx context.Context) (PublicationResult, e
 	var resumed time.Time
 	var excluded Snapshot
 	var retryErr error
-	var result PublicationResult
 	if !pending.captured.IsZero() {
 		err := s.publishSnapshot(ctx, pending)
 		switch {
@@ -116,44 +107,50 @@ func (s *SnapshotPublisher) reconcile(ctx context.Context) (PublicationResult, e
 			retryErr = err
 		default:
 			resumed = pending.captured
-			stagingErr = errors.Join(stagingErr, s.retireSnapshot(ctx, pending, &result))
+			stagingErr = errors.Join(stagingErr, s.retireSnapshot(ctx, pending, expire))
 		}
 	}
 
-	latest, err := s.discoverLatest(ctx, excluded)
-	publicationErr := errors.Join(stagingErr, retryErr, err)
-	result.LatestCapture = latest
-
-	if err != nil && resumed.After(latest) {
-		result.LatestCapture = resumed
+	latest, discoveryErr := s.discoverLatest(ctx, excluded)
+	if discoveryErr != nil && resumed.After(latest) {
+		latest = resumed
 	}
 
-	result.DiscoveryComplete = retryErr == nil && err == nil
-	return result, publicationErr
+	remoteErr := errors.Join(retryErr, discoveryErr)
+	// Incomplete discovery can only advance the known recovery point.
+	if remoteErr == nil || latest.After(s.lastVerified) {
+		s.lastVerified = latest
+	}
+	return errors.Join(stagingErr, remoteErr)
 }
 
-func (s *SnapshotPublisher) retireSnapshot(ctx context.Context, captured Snapshot, result *PublicationResult) error {
+func (s *SnapshotPublisher) retireSnapshot(ctx context.Context, captured Snapshot, expire func(context.Context, Snapshot) error) error {
 	work := s.workspace
 	if err := work.checkDirectory("."); err != nil {
 		return err
 	}
 
-	// An intact remote upload can be verified even if its staged file was damaged.
-	checksum, err := work.seal(ctx, captured.Name())
-	switch {
-	case err != nil:
-		result.ExpirationErr = errors.Join(result.ExpirationErr, err)
-	case checksum != captured.checksum:
-		result.ExpirationErr = errors.Join(result.ExpirationErr, errors.New("staged snapshot checksum mismatch"))
-	default:
-		s.retention.Expire(ctx, work.fs.Join(work.path, captured.Name()))
-	}
-
+	// The verified remote snapshot remains usable if local expiration is skipped.
+	_ = expire(ctx, captured)
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 
 	return work.Remove(captured)
+}
+
+func (s *SnapshotPublisher) expireCoveredRows(ctx context.Context, captured Snapshot) error {
+	work := s.workspace
+	checksum, err := work.seal(ctx, captured.Name())
+	if err != nil {
+		return err
+	}
+	if checksum != captured.checksum {
+		return errors.New("staged snapshot checksum mismatch")
+	}
+
+	s.retention.Expire(ctx, work.fs.Join(work.path, captured.Name()))
+	return nil
 }
 
 func (s *SnapshotPublisher) discoverLatest(ctx context.Context, excluded Snapshot) (time.Time, error) {

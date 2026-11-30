@@ -37,6 +37,18 @@ func (s Snapshot) Name() string {
 	return strings.Concat(s.captured.Format(captureLayout), "-", s.checksum, fileSuffix)
 }
 
+type contextReader struct {
+	ctx    context.Context
+	reader io.Reader
+}
+
+func (r contextReader) Read(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.reader.Read(p)
+}
+
 func parseSnapshot(name string) (Snapshot, bool) {
 	if !strings.HasSuffix(name, fileSuffix) {
 		return Snapshot{}, false
@@ -66,16 +78,4 @@ func snapshotChecksum(ctx context.Context, file io.Reader) (string, int64, error
 	}
 
 	return hex.EncodeToString(hash.Sum(nil)), size, nil
-}
-
-type contextReader struct {
-	ctx    context.Context
-	reader io.Reader
-}
-
-func (r contextReader) Read(p []byte) (int, error) {
-	if err := r.ctx.Err(); err != nil {
-		return 0, err
-	}
-	return r.reader.Read(p)
 }
