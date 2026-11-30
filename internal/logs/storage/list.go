@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -119,10 +120,7 @@ func (r *repository) search(ctx context.Context, query Query, run logSearch) err
 	}
 
 	err := run(ctx, query, retentionStart)
-	if ctxErr := ctx.Err(); ctxErr != nil {
-		return ctxErr
-	}
-	return err
+	return cmp.Or(ctx.Err(), err)
 }
 
 type logQueryer interface {
