@@ -123,10 +123,11 @@ traces.status: Estado del segmento
 traces.status_ok: Correcto
 traces.status_error: Error
 traces.status_unset: Sin definir
-traces.status_unset_hint: Estado no informado
+traces.status_unset_hint: Estado predeterminado de los spans en OpenTelemetry. La instrumentación suele dejarlo sin definir cuando la operación se completa correctamente.
 traces.status_unknown: Desconocido
 traces.results: Resultados de la consulta de trazas
-traces.sampling: Los resultados y la actividad muestran las trazas recibidas. El muestreo en origen puede omitir solicitudes.
+traces.sampling: Muestreo
+traces.sampling_hint: Los resultados y la actividad solo incluyen las trazas que ha recibido Einblick. El muestreo en origen puede omitir solicitudes.
 traces.details: Detalles de la traza
 traces.waterfall: Cronología de segmentos
 traces.child_spans: Segmentos secundarios de {{.Operation}}

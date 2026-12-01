@@ -23,6 +23,8 @@ when opening a trace by ID. Put the fixed trace link in the address bar while
 the drawer is open and return to the originating view on close. Use the Logs detail layout for selected spans, with
 Attributes, Source, and Timing and IDs. Show recorded durations in both result
 tables and label span status with text as well as color.
+Show the sampling explanation beside the Traces heading with the shared
+JavaScript tooltip on hover or keyboard focus.
 Use log severity and span status for row accents and interaction tints.
 Use the Info blue for OK spans and the Warn amber for UNSET spans.
 Explain UNSET with a status tooltip. Show retention clipping on the search and

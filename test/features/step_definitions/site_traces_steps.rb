@@ -120,7 +120,7 @@ Then('I should see one trace row before activity loads') do
 end
 
 Then('I should see how sampling affects the results and activity') do
-  expect(@trace_activity_page.body).to include('Results and activity show received traces. Upstream sampling can omit requests.')
+  expect(@trace_activity_page).to show_trace_sampling_notice
 end
 
 Then('Trace activity should count the two matching traces once each') do
@@ -144,7 +144,7 @@ When('I select UNSET for the operation search') do
 end
 
 Then('I should see the matching unset span and one trace counted in activity') do
-  expect(@trace_activity_page).to show_filtered_trace_status('STATUS_CODE_UNSET')
+  expect(@trace_activity_page).to show_filtered_trace_status('STATUS_CODE_UNSET').and explain_unset_span_status
   expect(@trace_activity_fragment).to count_distinct_trace_activity(1)
   expect(@trace_activity_partial).to count_distinct_trace_activity(1)
 end

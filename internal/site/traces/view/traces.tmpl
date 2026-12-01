@@ -4,9 +4,13 @@
 {{define "content"}}
   <div class="query-page">
     {{template "query-navigation" (dict "Page" "traces" "Localizer" .Localizer "Links" .Model.Navigation)}}
-    <section class="workspace" aria-labelledby="traces-heading" aria-describedby="trace-sampling">
+    <section class="workspace" aria-labelledby="traces-heading">
       <header class="workspace-header">
-        <h1 id="traces-heading">{{.Localizer.Text "traces.heading"}}</h1>
+        <div class="workspace-title">
+          <h1 id="traces-heading">{{.Localizer.Text "traces.heading"}}</h1>
+          <span id="trace-sampling" class="trace-sampling" tabindex="0"
+                aria-description="{{.Localizer.Text "traces.sampling_hint"}}">{{.Localizer.Text "traces.sampling"}}</span>
+        </div>
         {{template "refresh-control" .}}
       </header>
       <form id="trace-filters" method="get" action="/traces"
@@ -60,7 +64,6 @@
           <button type="button" class="btn btn-outline btn-sm" hx-sync="#main:replace">{{.Localizer.Text "logs.retry"}}</button>
         </div>
       </div>
-      <p id="trace-sampling">{{.Localizer.Text "traces.sampling"}}</p>
       {{template "activity-panel" (dict "Localizer" .Localizer "Label" "traces.activity")}}
       <div aria-live="polite">
         {{template "results" .}}

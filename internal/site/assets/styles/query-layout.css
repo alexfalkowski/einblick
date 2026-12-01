@@ -63,6 +63,29 @@
   margin-bottom: 1rem;
 }
 
+.workspace-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25rem .65rem;
+}
+
+.time-zone-pill, .activity-interval:not(:empty), .activity-partial-range, .trace-sampling, #query-progress:not(:empty) {
+  padding: .1rem .5rem;
+  border: var(--border) solid var(--color-base-300);
+  border-radius: 999px;
+  background: var(--color-base-200);
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.trace-sampling {
+  color: var(--muted);
+  cursor: help;
+}
+
 a.brand {
   display: block;
   width: fit-content;

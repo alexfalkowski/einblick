@@ -149,6 +149,15 @@ RSpec::Matchers.define :show_trace_rows_without_activity do
   end
 end
 
+RSpec::Matchers.define :show_trace_sampling_notice do
+  match do |response|
+    document = Nokogiri::HTML5(response.body)
+    notice = document.at_css('#trace-sampling[tabindex="0"]')
+    notice&.text == 'Sampling' &&
+      notice['aria-description'] == 'Results and activity include only traces Einblick received. Upstream sampling can omit requests.'
+  end
+end
+
 RSpec::Matchers.define :count_distinct_trace_activity do |count|
   match do |response|
     document = Nokogiri::HTML5(response.body)
@@ -188,6 +197,13 @@ RSpec::Matchers.define :show_filtered_trace_status do |status|
     document = Nokogiri::HTML5(response.body)
     document.at_css('#trace-status option[selected]')['value'] == status &&
       document.css('.trace-row').map { |row| row['data-status'] } == [status]
+  end
+end
+
+RSpec::Matchers.define :explain_unset_span_status do
+  match do |response|
+    badge = Nokogiri::HTML5(response.body).at_css('.trace-row .span-status')
+    badge&.[]('title') == 'OpenTelemetry’s default span status. Instrumentation commonly leaves it unset on success.'
   end
 end
 
