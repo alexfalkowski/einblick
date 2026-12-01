@@ -255,9 +255,10 @@ still contribute to the shared time scale. If folding hides the selected span,
 the parent you folded becomes selected.
 Open a span to inspect its exact times, IDs, attributes, source and events.
 Selecting a span updates the details below the waterfall. Expand
-**Attributes**, **Source**, or **Timing and IDs** as in Logs. **UNSET** is
-OpenTelemetry's default span status. Instrumentation commonly leaves it unset
-on success. When checking a known HTTP 5xx or gRPC `INTERNAL` failure, set
+**Attributes**, **Source**, or **Timing and IDs** as in Logs. With JavaScript
+enabled, hover over an **UNSET** badge or focus it with Tab to see its explanation.
+**UNSET** is OpenTelemetry's default span status. Instrumentation commonly leaves
+it unset on success. When checking a known HTTP 5xx or gRPC `INTERNAL` failure, set
 **Span status** to **Error** and search its service and time range. This surfaces
 retained error spans even when a later span from the same trace used **UNSET**.
 Open **Attributes** to inspect any recorded HTTP or gRPC response code.

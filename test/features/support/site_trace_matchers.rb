@@ -202,8 +202,8 @@ end
 
 RSpec::Matchers.define :explain_unset_span_status do
   match do |response|
-    badge = Nokogiri::HTML5(response.body).at_css('.trace-row .span-status')
-    badge&.[]('title') == 'OpenTelemetry’s default span status. Instrumentation commonly leaves it unset on success.'
+    badge = Nokogiri::HTML5(response.body).at_css('.trace-row .span-status[tabindex="0"]:not([title])')
+    badge&.[]('aria-description') == 'OpenTelemetry’s default span status. Instrumentation commonly leaves it unset on success.'
   end
 end
 
