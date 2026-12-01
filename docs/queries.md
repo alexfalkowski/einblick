@@ -212,9 +212,11 @@ Successful-query diagnostics include returned count and duration.
 
 Open `http://localhost:11000/traces` and choose a time range. Filter by exact
 service, exact operation, minimum span duration (for example, `250ms` or `1.5s`), or span status (**UNSET**,
-**OK**, or **Error**). These filters must all match the same span. Each result shows
-the latest matching span for that trace, including that span's status and
-duration. Trace rows show **HTTP**, **gRPC**, or **SQL** for the
+**OK**, or **Error**). These filters must all match the same root span (a span
+without a parent ID). Each result shows the latest matching root span for that
+trace, including its status and duration. If the root is outside the search
+range or never arrived, you can still open retained spans by trace ID.
+Trace rows show **HTTP**, **gRPC**, or **SQL** for the
 `otelhttp`, `otelgrpc`, and `otelsql` instrumentation scopes. Open **Source**
 in span details for the full name.
 For a trace ID you already know, enter it and choose **Search** to
@@ -236,7 +238,7 @@ keeps the applied name and time range, even when the destination has no
 records for that service.
 
 **Trace activity** counts each matching trace once, in the bucket where its
-latest matching span started. Upstream sampling can omit requests from both
+latest matching root span started. Upstream sampling can omit requests from both
 the results and the chart. With JavaScript enabled, hover over **Sampling**
 beside the page title or focus it with Tab to read this reminder.
 The initial rows are available while activity loads. **Retry** reloads activity
@@ -259,8 +261,8 @@ Selecting a span updates the details below the waterfall. Expand
 enabled, hover over an **UNSET** badge or focus it with Tab to see its explanation.
 **UNSET** is OpenTelemetry's default span status. Instrumentation commonly leaves
 it unset on success. When checking a known HTTP 5xx or gRPC `INTERNAL` failure, set
-**Span status** to **Error** and search its service and time range. This surfaces
-retained error spans even when a later span from the same trace used **UNSET**.
+**Span status** to **Error** and search the root span's service and time range.
+Open a trace by ID to investigate failures in its child spans.
 Open **Attributes** to inspect any recorded HTTP or gRPC response code.
 A trace result's **Duration** is for the span shown in that row.
 A missing-parent label means the referenced parent was unavailable at lookup time.
@@ -280,8 +282,9 @@ Spanish according to browser preferences.
 
 Use `einblick.v1.Service/ListTraces` and `einblick.v1.Service/GetTrace` over
 gRPC or the corresponding HTTP RPC POST routes. `ListTraces` requires
-`start_time` and `end_time`. It includes spans starting at or after the start
-and before the end. If retention clips a search, the response carries
+`start_time` and `end_time`. It searches all spans starting at or after the
+start and before the end and shows the latest matching span per trace.
+If retention clips a search, the response carries
 `effective_start_time`. `GetTrace` takes only `trace_id` and returns all retained
 spans for that ID across services in one response. [Query limits](configuration.md#-local-telemetry-queries)
 

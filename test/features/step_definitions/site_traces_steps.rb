@@ -8,6 +8,14 @@ Given('a retained trace has spans with these parents in chronological order') do
   acknowledge_trace_ancestry(table.hashes)
 end
 
+Given('an acknowledged child span matches that operation without its root') do
+  acknowledge_child_without_root
+end
+
+Given('two traces for the same operation have UNSET and ERROR roots') do
+  acknowledge_roots_with_different_statuses
+end
+
 Then('the waterfall should show all spans in chronological order across sources') do
   expect(@response).to show_trace_spans(@trace_records.sort_by(&:start_time_unix_nano))
 end
@@ -115,15 +123,15 @@ Then('both searches should show records from {string}') do |service|
   expect(@service_searches).to all(show_service_results(service))
 end
 
-Then('I should see one trace row before activity loads') do
-  expect(@trace_activity_page).to show_trace_rows_without_activity
+Then('I should see one root span before activity loads') do
+  expect(@trace_activity_page).to show_trace_row_without_activity('e01-client')
 end
 
 Then('I should see how sampling affects the results and activity') do
   expect(@trace_activity_page).to show_trace_sampling_notice
 end
 
-Then('Trace activity should count the two matching traces once each') do
+Then('Trace activity should count only the two matching roots') do
   expect(@trace_activity_fragment.headers[:einblick_view]).to eq('traces-activity')
   expect(@trace_activity_fragment).to count_distinct_trace_activity(2)
   expect(@trace_activity_partial).to count_distinct_trace_activity(2)
@@ -143,7 +151,7 @@ When('I select UNSET for the operation search') do
   trace_activity_for_operation('STATUS_CODE_UNSET')
 end
 
-Then('I should see the matching unset span and one trace counted in activity') do
+Then('I should see the matching unset root span and one trace counted in activity') do
   expect(@trace_activity_page).to show_filtered_trace_status('STATUS_CODE_UNSET').and explain_unset_span_status
   expect(@trace_activity_fragment).to count_distinct_trace_activity(1)
   expect(@trace_activity_partial).to count_distinct_trace_activity(1)

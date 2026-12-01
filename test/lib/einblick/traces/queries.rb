@@ -23,6 +23,14 @@ module Einblick
         @trace_range = trace_range(@search_traces.first.first, @search_traces.last.last)
       end
 
+      def acknowledge_child_without_root
+        request = representative_export('traces')
+        child_resource = request.resource_spans.last
+        request.resource_spans.replace([child_resource])
+        trace_spans(request).first.name = @operation
+        publish_query_trace(request)
+      end
+
       def acknowledge_long_span
         request = representative_export('traces')
         parent, child = trace_spans(request)

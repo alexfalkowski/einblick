@@ -141,10 +141,10 @@ RSpec::Matchers.define :explain_unavailable_trace_search do |message|
   end
 end
 
-RSpec::Matchers.define :show_trace_rows_without_activity do
+RSpec::Matchers.define :show_trace_row_without_activity do |service|
   match do |response|
     results = Nokogiri::HTML5(response.body).at_css('#results')
-    results.css('.trace-row').length == 1 && results.at_css('.activity-summary').nil? &&
+    results.css('.trace-row .service').map(&:text) == [service] && results.at_css('.activity-summary').nil? &&
       URI(results['data-activity-url']).path == '/traces/activity'
   end
 end
