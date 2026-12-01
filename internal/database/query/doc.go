@@ -1,2 +1,2 @@
-// Package query loads SQL text from a filesystem for use by database callers.
+// Package query loads embedded SQL and applies the shared local query limits.
 package query

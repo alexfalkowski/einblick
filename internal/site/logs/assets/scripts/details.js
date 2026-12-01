@@ -23,6 +23,24 @@ function localizeLogTimes(results) {
   }
 }
 
+function showDetailsDrawer(panel, container) {
+  const column = container.querySelector("[data-details-column]");
+  panel.showModal();
+  if (!column) {
+    panel.style.removeProperty("--details-column-start");
+    return;
+  }
+
+  function align() {
+    panel.style.setProperty("--details-column-start", `${column.getBoundingClientRect().left}px`);
+  }
+
+  // Measure after the modal has locked the page's scrolling.
+  align();
+  window.addEventListener("resize", align);
+  panel.addEventListener("close", () => window.removeEventListener("resize", align), { once: true });
+}
+
 function setupLogDetails(results) {
   localizeLogTimes(results);
   const panel = results.querySelector(".log-details-panel");
@@ -64,7 +82,7 @@ function setupLogDetails(results) {
     selection = { disclosure, inlineCell, inspector };
     disclosure.open = true;
     content.append(inspector);
-    panel.showModal();
+    showDetailsDrawer(panel, results);
     content.scrollTop = 0;
   });
 

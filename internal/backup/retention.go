@@ -1,6 +1,7 @@
 package backup
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	logs "github.com/alexfalkowski/einblick/v2/internal/logs/storage"
 	traces "github.com/alexfalkowski/einblick/v2/internal/traces/storage"
 	"github.com/alexfalkowski/go-service/v3/context"
@@ -9,7 +10,7 @@ import (
 
 // NewRetention prepares log and span expiration for the configured event-time window.
 // Pass the same value to NewWorker and NewSnapshotPublisher.
-func NewRetention(logs logs.Repository, traces traces.Repository, queries *logs.Config) *Retention {
+func NewRetention(logs logs.Repository, traces traces.Repository, queries *query.Config) *Retention {
 	return &Retention{logs: logs, traces: traces, queries: queries}
 }
 
@@ -17,7 +18,7 @@ func NewRetention(logs logs.Repository, traces traces.Repository, queries *logs.
 type Retention struct {
 	logs    logs.Repository
 	traces  traces.Repository
-	queries *logs.Config
+	queries *query.Config
 }
 
 // Expire removes old logs and spans covered by the verified local snapshot at snapshotPath.

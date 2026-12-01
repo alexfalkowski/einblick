@@ -23,6 +23,11 @@ module Einblick
         # Cancellation and deadlines propagate through queueing and database work.
         # Storage failures return Unavailable. Failed queries never return partial pages.
         rpc :ListLogs, ::Einblick::V1::ListLogsRequest, ::Einblick::V1::ListLogsResponse
+        # ListTraces searches committed spans using the same range, retention and
+        # failure semantics as ListLogs.
+        rpc :ListTraces, ::Einblick::V1::ListTracesRequest, ::Einblick::V1::ListTracesResponse
+        # GetTrace reads retained spans across services by trace ID.
+        rpc :GetTrace, ::Einblick::V1::GetTraceRequest, ::Einblick::V1::GetTraceResponse
       end
 
       Stub = Service.rpc_stub_class

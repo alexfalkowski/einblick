@@ -46,3 +46,36 @@ the span is retained, including after restore. Changed content for the same
 identity is rejected, and the original stays in place. Commit accepted spans
 before sending partial success for a mixed export. An expired identity can be
 accepted again.
+
+## Pre-release query API
+
+Until the query API goes live, refine the protobuf contract directly. Update
+the Go and Ruby bindings and in-repository callers together. Superseded fields
+and their compatibility paths can be removed.
+
+## Trace search and lookup
+
+Apply service, operation, minimum duration and exact OTLP status filters to the same span.
+Show the latest matching span for each trace. Duration and status describe
+that span. An omitted status matches all spans, while explicit UNSET selects
+spans with an unset status. Use protobuf Duration for the inclusive minimum
+duration and for the elapsed duration in summaries. The browser accepts Go
+duration expressions such as `250ms`. Keep the submitted duration in the form
+and use its canonical Go spelling in generated links.
+Look up a trace using only its ID. Return all retained spans across services
+in one response. Group spans by OTLP resource and instrumentation scope,
+including the schema URL at each level. Order spans by start time within each
+scope. The drawer shows one chronological waterfall across sources and shares
+source details and one related-logs action across span selections.
+Each waterfall row adds depth and bar geometry to the original span details.
+The drawer and the plain HTML links identify shared source sections by their anchors.
+Time bounds and pagination belong to search.
+Return the parent state for every span. Distinguish a root span, a retained
+parent anywhere in the trace, and a referenced parent missing at lookup time.
+Storage classifies that state in the lookup snapshot and returns chronological
+spans with shared, read-only OTLP resource and scope headers. The API groups
+those spans by source, and the drawer consumes them in timeline order.
+Count each matching trace once in Trace activity, using its latest matching
+span's start. Refresh the first result page and chart together from one local
+snapshot. Keep the chart as the operator pages through results.
+[Trace query behavior](../../queries.md#-search-and-look-up-traces)

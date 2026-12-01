@@ -143,6 +143,15 @@
   align-items: end;
   flex: 1;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: inherit;
+}
+
+.activity-bar:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .activity-bar span {
@@ -226,7 +235,7 @@
 }
 
 @container (max-width: 36rem) {
-  .activity-tick-wide {
+  .activity-axis:has(> time:nth-child(5)) > time:nth-child(even) {
     display: none;
   }
   .activity-axis time {

@@ -4,7 +4,7 @@
   position: fixed;
   inset: 0 0 0 auto;
   flex-direction: column;
-  width: min(100%, 32rem);
+  width: clamp(min(100%, 32rem), 100% - var(--details-column-start, calc(100% - 44rem)), 100%);
   height: 100dvh;
   max-width: none;
   max-height: none;
@@ -27,6 +27,7 @@
 
 html:has(.log-details-panel:modal) {
   overflow: hidden;
+  scrollbar-gutter: auto;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -247,12 +248,18 @@ html:has(.log-details-panel:modal) {
   margin: .55rem 0 .25rem;
 }
 
-.log-section > :is(h2, .log-fields, .related-logs) {
+.log-section > :is(h2, .log-fields, .detail-actions) {
   margin-inline: 1rem;
 }
 
 .log-fields dd {
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.log-fields dd:has(> .log-value[open]) {
+  grid-column: 1 / -1;
 }
 
 .log-value {
@@ -270,7 +277,15 @@ html:has(.log-details-panel:modal) {
 }
 
 .log-value .log-fields {
-  margin-inline-start: .75rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .2rem;
+  margin: .45rem 0;
+  padding-inline-start: .65rem;
+  border-inline-start: var(--border) solid var(--color-base-300);
+}
+
+.log-value .log-fields dd + dt {
+  margin-top: .35rem;
 }
 
 .log-value-text {
@@ -287,6 +302,23 @@ html:has(.log-details-panel:modal) {
   user-select: all;
 }
 
-.related-logs {
-  margin-top: .3rem;
+.detail-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.detail-actions > .btn {
+  text-decoration: none;
+}
+
+.log-section > .detail-actions {
+  margin-block-start: .75rem;
+  padding-block-start: .75rem;
+  border-block-start: var(--border) solid var(--color-base-300);
+}
+
+.empty-state > .detail-actions {
+  justify-content: center;
 }

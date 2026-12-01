@@ -21,20 +21,22 @@ import (
 //go:embed queries
 var queries embed.FS
 
-// NewRepository loads the embedded SQL and adds diagnostics for span exports
-// and expiration. A nil logger disables diagnostics. Start and migrate db
+// NewRepository loads the embedded SQL and adds diagnostics for span exports,
+// queries and expiration. A nil logger disables diagnostics. Start and migrate db
 // before using the repository.
-func NewRepository(db *duckdb.DB, log *logger.Logger) (Repository, error) {
+func NewRepository(cfg *query.Config, admission *query.Admission, db *duckdb.DB, log *logger.Logger) (Repository, error) {
 	statements, err := query.Load(queries, "queries")
 	if err != nil {
 		return nil, err
 	}
 
-	repo := &repository{db: db, statements: statements}
+	repo := &repository{config: cfg, admission: admission, db: db, statements: statements}
 	return &loggingRepository{Repository: repo, logger: log}, nil
 }
 
 type repository struct {
+	config     *query.Config
+	admission  *query.Admission
 	db         *duckdb.DB
 	statements query.Set
 }

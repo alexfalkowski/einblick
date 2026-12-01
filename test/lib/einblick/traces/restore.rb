@@ -41,6 +41,13 @@ module Einblick
         end
       end
 
+      def query_trace_after_restore
+        with_floci do
+          run_snapshot
+          with_server_config(@restore_config) { lookup_retained_trace }
+        end
+      end
+
       def restore_log_only_snapshot
         with_floci do
           publish_restore_fixture

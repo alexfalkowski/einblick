@@ -1,0 +1,317 @@
+{{define "title"}}{{.Localizer.Text "traces.title"}}{{end}}
+{{define "skip"}}{{.Localizer.Text "traces.skip"}}{{end}}
+
+{{define "content"}}
+  <div class="query-page">
+    {{template "query-navigation" (dict "Page" "traces" "Localizer" .Localizer "Links" .Model.Navigation)}}
+    <section class="workspace" aria-labelledby="traces-heading" aria-describedby="trace-sampling">
+      <header class="workspace-header">
+        <h1 id="traces-heading">{{.Localizer.Text "traces.heading"}}</h1>
+        {{template "refresh-control" .}}
+      </header>
+      <form id="trace-filters" method="get" action="/traces"
+            hx-put="/traces" hx-target="#results" hx-swap="outerHTML" hx-sync="#main:replace">
+        <div class="filters">
+          {{template "service-control" (dict "Localizer" .Localizer "Service" .Model.Filters.Service)}}
+          {{template "time-controls" (dict "Localizer" .Localizer "Filters" .Model.Filters
+              "RetentionStart" .Model.RetentionStart "ExpiredLabel" "traces.expired_range")}}
+          <div class="signal-filters">
+            <div class="signal-filter">
+              <label for="operation">{{.Localizer.Text "traces.operation"}}</label>
+              <input id="operation" class="input input-sm" name="operation" value="{{.Model.Filters.Operation}}">
+            </div>
+            <div class="signal-filter">
+              <label for="trace-status">{{.Localizer.Text "traces.status"}}</label>
+              <select id="trace-status" class="select select-sm" name="status">
+                <option value="">{{.Localizer.Text "traces.all_statuses"}}</option>
+                <option value="STATUS_CODE_UNSET"{{if eq .Model.Filters.Status "STATUS_CODE_UNSET"}} selected{{end}}>{{.Localizer.Text "traces.status_unset"}}</option>
+                <option value="STATUS_CODE_OK"{{if eq .Model.Filters.Status "STATUS_CODE_OK"}} selected{{end}}>{{.Localizer.Text "traces.status_ok"}}</option>
+                <option value="STATUS_CODE_ERROR"{{if eq .Model.Filters.Status "STATUS_CODE_ERROR"}} selected{{end}}>{{.Localizer.Text "traces.status_error"}}</option>
+              </select>
+            </div>
+            <div class="signal-filter">
+              <label for="trace-id">{{.Localizer.Text "logs.trace_id"}}</label>
+              <input id="trace-id" class="input input-sm" name="trace_id" spellcheck="false" value="{{.Model.Filters.TraceID}}">
+            </div>
+            <div class="signal-filter">
+              <label for="min-duration">{{.Localizer.Text "traces.min_duration"}}</label>
+              <input id="min-duration" class="input input-sm" name="min_duration" placeholder="250ms"
+                     value="{{.Model.Filters.MinDurationInput}}">
+            </div>
+          </div>
+          {{if .Model.Filters.PageSize}}
+            <input type="hidden" name="page_size" value="{{.Model.Filters.PageSize}}">
+          {{end}}
+          <div class="actions">
+            <a class="btn btn-outline btn-sm" href="/traces">{{.Localizer.Text "logs.reset"}}</a>
+            <button type="submit" class="btn btn-primary btn-sm" name="window" value="{{.Model.Filters.RecentWindow}}"
+                    data-search-submit>{{.Localizer.Text "logs.query"}}</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="query-status">
+        <p id="query-progress" role="status" data-message="{{.Localizer.Text "logs.loading"}}"></p>
+        <div id="trace-failure" class="query-alert" hidden
+             data-timeout="{{.Localizer.Text "traces.timed_out"}}"
+             data-cancelled="{{.Localizer.Text "traces.cancelled"}}"
+             data-request="{{.Localizer.Text "traces.unavailable"}}">
+          <p role="alert"></p>
+          <button type="button" class="btn btn-outline btn-sm" hx-sync="#main:replace">{{.Localizer.Text "logs.retry"}}</button>
+        </div>
+      </div>
+      <p id="trace-sampling">{{.Localizer.Text "traces.sampling"}}</p>
+      {{template "activity-panel" (dict "Localizer" .Localizer "Label" "traces.activity")}}
+      <div aria-live="polite">
+        {{template "results" .}}
+      </div>
+      {{if .Model.OpenTrace}}
+        {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
+        <div data-initial-trace>
+          {{template "trace-inspector" (dict "Localizer" .Localizer "Model" .Model.OpenTrace "ExactTime" $exact)}}
+        </div>
+      {{end}}
+      {{template "trace-drawer" .}}
+    </section>
+  </div>
+{{end}}
+
+{{define "results"}}
+  {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
+  {{$canSearch := not (or .Model.Filters.TraceID .Model.SearchErrorLabel)}}
+  <section id="results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "traces.results"}}"
+           data-query-url="{{.Model.QueryURL}}" data-lookup-url="{{.Model.Filters.TraceURL ""}}"
+           data-logs-url="{{.Model.Navigation.Logs}}" data-traces-url="{{.Model.Navigation.Traces}}"
+           {{if $canSearch}}data-activity-url="{{.Model.Filters.ActivityURL}}"{{end}}
+           data-start-time="{{.Model.Filters.StartTime.Format $exact}}"
+           data-end-time="{{.Model.Filters.EndTime.Format $exact}}"
+           data-retention-start="{{.Model.RetentionStart.Format $exact}}" data-custom="{{.Model.Filters.Custom}}"
+           data-window="{{.Model.Filters.SelectedWindow}}" data-recent-window="{{.Model.Filters.RecentWindow}}">
+    {{if .Model.Activity}}
+      <template data-trace-activity>
+        {{template "activity-chart" (dict "Activity" .Model.Activity "Localizer" .Localizer "BucketLabel" "traces.activity_bucket")}}
+      </template>
+    {{end}}
+    {{if $canSearch}}
+      {{template "trace-retention" (dict "Localizer" .Localizer "Model" .Model "ExactTime" $exact)}}
+    {{end}}
+    {{if .Model.Filters.TraceID}}
+      {{template "trace-inspector" (dict "Localizer" .Localizer "Model" .Model "ExactTime" $exact)}}
+    {{else if .Model.SearchErrorLabel}}
+      <p class="empty-state" role="status">{{.Localizer.Text .Model.SearchErrorLabel}}</p>
+    {{else if .Model.Traces}}
+      {{$protocols := dict "otelhttp" "HTTP" "otelgrpc" "gRPC"}}
+      <div class="table-card" tabindex="0" role="region" aria-label="{{.Localizer.Text "traces.results"}}">
+        <table class="table table-sm">
+          <thead><tr>
+            <th scope="col" aria-sort="descending">{{.Localizer.Text "traces.start"}}</th>
+            <th scope="col">{{.Localizer.Text "logs.service"}}</th>
+            <th scope="col">{{.Localizer.Text "traces.status"}}</th>
+            <th scope="col" data-details-column>{{.Localizer.Text "traces.operation"}}</th>
+            <th class="duration-column" scope="col" title="{{.Localizer.Text "traces.duration"}}">{{.Localizer.Text "logs.duration"}}</th>
+          </tr></thead>
+          <tbody>
+            {{range .Model.Traces}}
+              <tr class="trace-row" data-status="{{.Status}}">
+                <td><time datetime="{{.StartTime.Format $exact}}" data-display-time>{{.StartTime.Format ($.Localizer.Text "logs.event_format")}} UTC</time></td>
+                <td class="service">{{if .Service}}{{.Service}}{{else}}{{$.Localizer.Text "logs.no_service"}}{{end}}</td>
+                <td>{{template "span-status" (dict "Span" . "Localizer" $.Localizer)}}</td>
+                <td>
+                  {{$operation := or .Operation .TraceID}}
+                  <a class="open-trace message" href="{{.URL}}" title="{{$operation}}">{{$operation}}</a>
+                  <span class="trace-row-context">
+                    {{if and .Scope (ne .Scope .Service)}}
+                      {{$scope := .ScopeLabel}}
+                      {{if eq $scope "otelsql"}}{{$scope = "SQL"}}{{end}}
+                      {{$protocol := index $protocols $scope}}
+                      <span title="{{.Scope}}"{{with $protocol}} class="trace-protocol" data-protocol="{{.}}"{{end}}>{{or $protocol $scope}}</span>
+                    {{end}}
+                    {{if .Operation}}<code title="{{.TraceID}}">{{.TraceID}}</code>{{end}}
+                  </span>
+                </td>
+                <td class="duration-column">{{template "result-duration" (dict "Value" .Duration "Exact" (printf "%d ns" .DurationNS))}}</td>
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <p class="empty-state">{{.Localizer.Text "traces.empty"}}</p>
+    {{end}}
+    {{if not .Model.Filters.TraceID}}{{template "trace-pagination" .}}{{end}}
+  </section>
+{{end}}
+
+{{define "trace-pagination"}}
+  {{if .Model.NextURL}}
+    <div class="pagination">
+      <a class="next btn btn-outline btn-primary btn-sm" href="{{.Model.NextURL}}"
+         hx-put="{{.Model.NextURL}}" hx-target="#results" hx-swap="outerHTML settle:0" hx-sync="#main:drop">{{.Localizer.Text "logs.next"}}</a>
+    </div>
+  {{end}}
+{{end}}
+
+{{define "trace-retention"}}
+  {{if .Model.RetentionStart.After .Model.Filters.StartTime}}
+    <p class="activity-partial-range" role="status">{{.Localizer.Text "traces.partial_range"}}
+      <time datetime="{{.Model.RetentionStart.Format .ExactTime}}" data-trace-time>{{.Model.RetentionStart.Format .ExactTime}}</time>
+    </p>
+  {{end}}
+{{end}}
+
+{{define "trace-inspector"}}
+  <section class="trace-inspector" data-trace-url="{{.Model.QueryURL}}" aria-labelledby="trace-heading" tabindex="-1">
+    <header class="log-summary log-message trace-inspector-header">
+      <h2 id="trace-heading">{{.Localizer.Text "traces.details"}}</h2>
+      <a class="trace-back btn btn-outline btn-sm" href="{{.Model.BackURL}}">{{.Localizer.Text "traces.back"}}</a>
+    </header>
+    <p>{{.Localizer.Text "traces.retained_scope"}}</p>
+    {{if .Model.Spans}}
+      <div class="log-summary trace-timeline">
+        <h3 class="trace-timeline-heading" id="trace-timeline-heading">{{.Localizer.Text "traces.waterfall"}}</h3>
+        <div class="trace-span-list" role="group" aria-labelledby="trace-timeline-heading">
+          <div class="trace-timeline-axis" aria-hidden="true">
+            <span>{{.Localizer.Text "traces.operation"}}</span>
+            <span class="trace-axis-track">
+              <span class="trace-axis-ticks">{{range .Model.TimelineTicks}}<span>{{.}}</span>{{end}}</span>
+            </span>
+          </div>
+          {{range .Model.Spans}}
+            {{$span := .Span}}
+            {{$operation := or $span.Record.GetName $span.ID}}
+            {{$context := $span.Context}}
+            <div class="trace-span-row" style="--span-depth:{{.Depth}}">
+              <button class="trace-branch-toggle" type="button" aria-expanded="true" hidden
+                      aria-label="{{$.Localizer.Message "traces.child_spans" (dict "Operation" $operation)}}"></button>
+              <details class="trace-span" name="trace-span" id="span-{{$span.ID}}" data-span-id="{{$span.ID}}" data-parent-id="{{$span.Parent.ID}}"
+                       data-resource-id="{{$span.Resource.AnchorID}}"{{if $span.Scope.Fields}} data-scope-id="{{$span.Scope.AnchorID}}"{{end}}>
+                <summary data-status="{{$span.Status}}">
+                  <span class="trace-span-name">
+                    <span class="trace-span-title">
+                      <strong title="{{$operation}}">{{$operation}}</strong>
+                      {{template "span-status" (dict "Span" $span "Localizer" $.Localizer)}}
+                    </span>
+                    <span class="trace-span-source">
+                      <span data-span-service>{{if $span.Resource.Service}}{{$.Localizer.Text "logs.source"}}{{else}}{{$.Localizer.Text "logs.no_service"}}{{end}}</span>{{with $span.Kind}} · {{.}}{{end}}{{with $context}} · {{.}}{{end}}
+                    </span>
+                  </span>
+                  <span class="trace-span-track">
+                    <span class="trace-span-plot">
+                      <span class="trace-span-bar" aria-hidden="true" style="margin-inline-start:{{.Bar.OffsetPercent}}%;inline-size:{{.Bar.WidthPercent}}%"></span>
+                      {{template "result-duration" (dict "Value" $span.Duration "Exact" (printf "%d ns" $span.DurationNS))}}
+                    </span>
+                  </span>
+                  {{if $span.Parent.IsMissing}}<span class="trace-parent-missing">{{$.Localizer.Text "traces.missing_parent"}}</span>{{end}}
+                </summary>
+                {{template "span-inspector" (dict "Span" $span "Operation" $operation "Context" $context "TraceID" $.Model.Filters.TraceID "Localizer" $.Localizer "ExactTime" $.ExactTime)}}
+              </details>
+            </div>
+          {{end}}
+        </div>
+      </div>
+      <div class="trace-selection"></div>
+      <div class="trace-sources">
+        {{range .Model.Resources}}
+          <section id="{{.AnchorID}}" data-service="{{or .Service ($.Localizer.Text "logs.no_service")}}" data-environment="{{.Environment}}">
+            <h3>{{$.Localizer.Text "logs.source"}}</h3>
+            <dl class="log-fields log-resource">{{template "telemetry-fields" (dict "Fields" .Fields "Localizer" $.Localizer)}}</dl>
+          </section>
+        {{end}}
+        {{range .Model.Scopes}}
+          {{if .Fields}}
+            <section id="{{.AnchorID}}" data-trace-scope>
+              <h2>{{$.Localizer.Text "logs.instrumentation"}}</h2>
+              <dl class="log-fields log-scope">{{template "telemetry-fields" (dict "Fields" .Fields "Localizer" $.Localizer)}}</dl>
+            </section>
+          {{end}}
+        {{end}}
+      </div>
+    {{else}}
+      <div class="empty-state">
+        <p>{{.Localizer.Text "traces.empty_lookup"}}</p>
+      </div>
+    {{end}}
+    {{template "detail-actions" (dict "Localizer" .Localizer "TraceURL" "" "RelatedLogsURL" .Model.RelatedLogsURL)}}
+  </section>
+{{end}}
+
+{{define "span-status" -}}
+  <span class="severity span-status" data-status="{{.Span.Status}}"{{if eq .Span.StatusLabel "traces.status_unset"}} title="{{.Localizer.Text "traces.status_unset_hint"}}"{{end}}>{{.Localizer.Text .Span.StatusLabel}}</span>
+{{- end}}
+
+{{define "span-inspector"}}
+  {{$span := .Span}}
+  <section class="trace-span-detail" data-status="{{$span.Status}}">
+    <h3 class="trace-selection-heading">{{.Localizer.Text "traces.selected_span"}}</h3>
+    <div class="log-summary">
+      <p class="log-context">
+        {{template "span-status" .}}
+        <strong data-span-service></strong>
+        <span class="log-environment" hidden></span>
+      </p>
+      <div class="log-message">
+        <p class="log-body">{{.Operation}}</p>
+        {{with .Context}}<p class="span-description">{{.}}</p>{{end}}
+        {{with $span.Record.GetStatus.GetMessage}}<p class="span-description">{{.}}</p>{{end}}
+      </div>
+      <dl class="log-summary-fields log-request-fields">
+        <div>
+          <dt>{{.Localizer.Text "traces.duration"}}</dt>
+          <dd title="{{$span.DurationNS}} ns">{{$span.Duration}}</dd>
+        </div>
+        {{if $span.Kind}}
+          <div>
+            <dt>{{.Localizer.Text "traces.kind"}}</dt>
+            <dd>{{$span.Kind}}</dd>
+          </div>
+        {{end}}
+      </dl>
+    </div>
+    <div class="log-sections">
+      {{$dropped := $span.Record.GetDroppedAttributesCount}}
+      {{if or $span.Attributes $dropped}}
+        <details class="log-section log-attributes trace-span-attributes">
+          <summary>{{.Localizer.Text "logs.attributes"}}</summary>
+          <dl class="log-fields">
+            {{template "telemetry-fields" (dict "Localizer" .Localizer "Fields" $span.Attributes)}}
+            {{if $dropped}}
+              <dt>{{.Localizer.Text "logs.dropped_attributes"}}</dt>
+              <dd><code>{{$dropped}}</code></dd>
+            {{end}}
+          </dl>
+        </details>
+      {{end}}
+      {{if or $span.Resource.Fields $span.Scope.Fields}}
+        <details class="log-section log-source">
+          <summary>{{.Localizer.Text "logs.source"}}</summary>
+          <div class="trace-source-fields">
+            {{if $span.Resource.Fields}}<a href="#{{$span.Resource.AnchorID}}">{{.Localizer.Text "logs.source"}}</a>{{end}}
+            {{if $span.Scope.Fields}}<a href="#{{$span.Scope.AnchorID}}">{{.Localizer.Text "logs.instrumentation"}}</a>{{end}}
+          </div>
+        </details>
+      {{end}}
+      <details class="log-section log-timing">
+        <summary>{{.Localizer.Text "logs.timing"}}</summary>
+        <dl class="log-fields">
+          <dt>{{.Localizer.Text "traces.start"}}</dt>
+          <dd><time datetime="{{$span.Start.Format .ExactTime}}" data-trace-time>{{$span.Start.Format .ExactTime}}</time></dd>
+          <dt>{{.Localizer.Text "traces.end"}}</dt>
+          <dd><time datetime="{{$span.End.Format .ExactTime}}" data-trace-time>{{$span.End.Format .ExactTime}}</time></dd>
+          <dt>{{.Localizer.Text "logs.trace_id"}}</dt><dd><code class="log-id">{{.TraceID}}</code></dd>
+          <dt>{{.Localizer.Text "logs.span_id"}}</dt><dd><code class="log-id">{{$span.ID}}</code></dd>
+          {{if $span.Parent.ID}}
+            <dt>{{.Localizer.Text "traces.parent_id"}}</dt><dd><code class="log-id">{{$span.Parent.ID}}</code></dd>
+          {{end}}
+        </dl>
+      </details>
+      {{with $span.Record.GetEvents}}
+        <details class="log-section">
+          <summary>{{$.Localizer.Text "traces.events"}} ({{len .}})</summary>
+          <ul class="trace-events">
+            {{range .}}<li>{{.GetName}}</li>{{end}}
+          </ul>
+        </details>
+      {{end}}
+    </div>
+  </section>
+{{end}}

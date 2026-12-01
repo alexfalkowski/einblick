@@ -51,6 +51,9 @@ and inputs. Derive values where they are used and group inputs when they form
 an existing domain value. Prefer named operations or domain values when a
 positional boolean would obscure which behavior the caller selected.
 
+When a Go loop produces one slice element per input, use `make` with the final
+length and assign by index. Use `append` for variable-length results.
+
 Keep conditions easy to scan. Separate value binding from long conditions and
 use guard clauses or named predicates to make distinct decisions clear.
 When assigning one of two alternative values in Go, declare the variable with

@@ -21,7 +21,7 @@ module Einblick
         page = site_client.open("/logs?#{URI.encode_www_form(@cleared_filters.merge('text' => ARRIVING_MESSAGE))}", 'en')
         @empty_message_search = choose_time_range('1h', page: page, layout: 'full')
         acknowledge_arriving_log
-        @cleared_search = site_client.submit_log_form(@empty_message_search, 'en', submitter: 'Clear search', layout: 'full')
+        @cleared_search = site_client.submit_query_form(@empty_message_search, 'en', submitter: 'Clear search', layout: 'full')
         refresh_displayed_search(@cleared_search, 'full')
       end
 
@@ -33,7 +33,7 @@ module Einblick
                                   open_rolling_message_search
                                 end
         edits = { 'custom' => fixed ? '1' : 'picker', 'start_utc' => '2000-01-01T00:00:00', 'end_utc' => '' }
-        @response = site_client.submit_log_form(@empty_message_search, 'en', submitter: 'Clear search', layout: 'full', edits: edits)
+        @response = site_client.submit_query_form(@empty_message_search, 'en', submitter: 'Clear search', layout: 'full', edits: edits)
       end
 
       def open_picker_only_bookmark
@@ -51,7 +51,7 @@ module Einblick
         @custom_bounds = { 'start_time' => (cutoff - 300).iso8601(9), 'end_time' => (cutoff + 300).iso8601(9) }
         path = "/logs?#{URI.encode_www_form(@custom_bounds.merge('custom' => '1'))}"
         page = site_client.open(path, 'en')
-        @response = site_client.submit_log_form(page, 'en', submitter: 'Search', layout: 'full')
+        @response = site_client.submit_query_form(page, 'en', submitter: 'Search', layout: 'full')
       end
 
       def prepare_activity_retention_logs
@@ -99,7 +99,7 @@ module Einblick
         @response = if reload
                       site_client.open_log_query(page, 'en')
                     else
-                      site_client.submit_log_form(page, 'en', submitter: 'Search', layout: layout)
+                      site_client.submit_query_form(page, 'en', submitter: 'Search', layout: layout)
                     end
         @search_time = started..Time.now.utc
       end

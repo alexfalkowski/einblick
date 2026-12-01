@@ -4,6 +4,13 @@ Go callers in Einblick can construct the live DuckDB handle, migrator and
 repositories directly. The server modules use the same entry points. The log
 and trace repository constructors load their embedded SQL and compose the
 decorators from `logging.go` in their respective storage packages.
+The log repository uses `RepositoryParams` for named dependencies in direct
+calls and in the server module's dependency injection.
+Each controller package registers its constructor with go-signal. The Logs
+and Traces controllers each hold their signal's repository and range limit.
+Route registration receives the controller and binds the MVC views.
+The site registers `root/layout/shared.tmpl` with the MVC layout so full pages
+and fragments can use the same named templates from the embedded filesystem.
 
 The migration module provides the DuckDB history querier through `NewQuerier`
 and injects it into `NewMigrator`. Direct callers use the same constructors.

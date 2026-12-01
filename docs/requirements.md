@@ -3,13 +3,13 @@
 **Status:** The V1 target serves retained telemetry from local DuckDB and backs up
 the database to R2. [Snapshot publication](operations.md#-duckdb-snapshot-publication)
 and [startup restore](operations.md#-restore-a-missing-duckdb-file) are
-implemented. Log queries serve a rolling seven-day window from local DuckDB.
-Traces commit locally before acknowledgement. Metrics acknowledge receipt and
-discard the payloads.
+implemented. Log and trace queries serve a rolling seven-day window from local
+DuckDB. Logs and traces commit locally before acknowledgement. Metrics
+acknowledge receipt and discard the payloads.
 
-**Revision:** 0.31
+**Revision:** 0.33
 
-**Last updated:** 2026-11-30
+**Last updated:** 2026-12-01
 
 **Audience:** Implementing agents, reviewers, product owner, and operators.
 
@@ -40,7 +40,7 @@ Use the applicable OpenTelemetry specifications as the contract for the supporte
 | --- | --- | --- |
 | OTLP transport | Standard protobuf services, gzip/empty-request handling, response/partial-success and retry rules from the [OTLP specification](https://opentelemetry.io/docs/specs/otlp/). | Local-commit acknowledgement, admission bounds and how storage failures become appropriate protocol responses. |
 | Log representation | Field types, severity, resource/scope and correlation semantics from the [logs data model](https://opentelemetry.io/docs/specs/otel/logs/data-model/). Its preferred single-time recommendation is event Timestamp, then ObservedTimestamp. Preserve both original fields and separate server receipt time. | What happens if both times are absent, event-time retention, accepted lateness and clock-skew bounds. |
-| Trace representation | Span IDs/parentage, timestamps, status, attributes, events and links from the [OTLP trace schema](https://github.com/open-telemetry/opentelemetry-proto/blob/main/opentelemetry/proto/trace/v1/trace.proto). | Bounded lookup/search scope, duplicate/conflict handling and incomplete-trace presentation. |
+| Trace representation | Span IDs/parentage, timestamps, status, attributes, events and links from the [OTLP trace schema](https://github.com/open-telemetry/opentelemetry-proto/blob/main/opentelemetry/proto/trace/v1/trace.proto). | Time-bounded search, ID-only trace lookup, duplicate/conflict handling and incomplete-trace presentation. |
 | Metric representation | Identity, types, units, temporality, point intervals and aggregation semantics from the [metrics data model](https://opentelemetry.io/docs/specs/otel/metrics/data-model/). | Supported-query calculations, handling ambiguous/overlapping points, chart resolution and resource limits. |
 | Built-in metric profile | Derive instrument names/units/dimensions from the supported go-service source and its convention version. Use the [HTTP](https://opentelemetry.io/docs/specs/semconv/http/http-metrics/) and [RPC](https://opentelemetry.io/docs/specs/semconv/rpc/rpc-metrics/) conventions as references. | Which emitted instruments populate the agreed panels, verified through representative payloads. Do not invent renamed instruments or assume migration opt-ins. |
 | Service implementation | Derive config, DI, MVC, build, schema naming and validation details from the owning repository's supported patterns. | Persistence and backup ownership, retention meaning, deployment identity and material changes to agreed behavior. |
@@ -234,13 +234,13 @@ The exact SQL schema and typed-attribute representation are implementation desig
 
 - **QRY-001 — Time and service selection.** Support an explicit time range and service selection through a versioned protobuf API exposed over gRPC and HTTP RPC. Recent-log ranges use start-inclusive and end-exclusive protobuf Timestamps, represented as RFC 3339 with nanosecond precision in protobuf JSON. Preserve exact absolute bounds for pagination and historical investigation. MVC controllers reuse the unversioned query operation directly. See the [query contract](queries.md).
 - **QRY-002 — Logs.** Support service, severity, text, and trace-ID filtering, a latest-first result order, and bounded stable pagination using event-time/ID keysets. New committed records behind the cursor may enter later pages; records ahead require a fresh query. Existing records must not repeat across pages. Pagination does not freeze membership or coordinate with ingestion.
-- **QRY-003 — Traces.** Expose bounded trace-ID lookup and basic service, duration, and error selection through the versioned query API over gRPC and HTTP RPC. Assemble retained spans across services within the lookup's search range.
-- **QRY-004 — Trace completeness.** Make bounded trace-search scope visible. Do not imply a trace is complete when its parent or other spans may fall outside the selected range, retention, or available data.
+- **QRY-003 — Traces.** Expose ID-only trace lookup and paginated search by service, operation, minimum duration, and OTLP status through the versioned query API over gRPC and HTTP RPC. Match all search filters on the same span and show the latest matching span per trace. Return all retained spans for the ID across services in one response, independent of the search interval. Group them by resource and instrumentation scope, ordered by start time within each scope.
+- **QRY-004 — Trace completeness.** Make the search interval and trace lookup scope visible. Do not imply a trace is complete when parents or other spans may have expired or never arrived.
 - **QRY-005 — Metrics.** Support basic gauge charts, counter rates, and histogram-based distributions/percentiles for the supported metric types. Separate instances and stream identities before applying the appropriate aggregation.
 - **QRY-006 — Metric correctness.** Respect cumulative versus delta temporality, counter resets/start times, gaps, and compatible histogram boundaries. Do not average precomputed percentiles or treat bucket counts as ordinary observations. Fetch any lookback points needed for rate calculations.
 - **QRY-007 — Database execution.** Use database operators for query execution. Small telemetry-domain calculations are expected; a second general-purpose query execution pipeline is not.
 - **QRY-008 — Consistent local reads.** While ingestion, snapshot creation and retention run, each query sees a consistent set of local records without duplicates or omissions caused by storage maintenance.
-- **QRY-009 — Bounded work.** Enforce page, time range, timeout and concurrency bounds for local queries. Keep query and backup work within the ingestion resource budget.
+- **QRY-009 — Bounded work.** Enforce page and time range limits for searches. Apply timeout and concurrency limits to all local queries. Keep query and backup work within the ingestion resource budget.
 - **QRY-010 — Explicit failures.** Distinguish empty results, expired history, unavailable storage and cancelled queries. If a query returns partial coverage, identify it explicitly.
 - **QRY-011 — Controlled query surface.** Serve the fixed browser workflows through server-owned parameterized queries. A public arbitrary-SQL endpoint is outside scope.
 - **QRY-012 — Local history.** Execute searches, activity counts and dashboard queries for retained data in local DuckDB. Limit new browser searches to the configured local lookback.
@@ -289,7 +289,7 @@ The exact SQL schema and typed-attribute representation are implementation desig
 - **WEB-012 — Auth deferred.** V1 must run its site without a login page, mounted UI credential file, or browser-session subsystem. Future site authentication is separate shared go-service work. This does not remove R2 credentials or decide internal ingestion TLS/authentication.
 - **WEB-013 — Ready-made service views.** Every configured service has Overview, Logs, and Traces views. Render the standard protocol panels automatically from its catalog entry. Users do not author SQL, panels, or dashboards to obtain the initial experience.
 - **WEB-014 — Chart behavior.** Show units and aggregation scope, use a shared time axis, support hover values and selecting a narrower time range, and provide a route into matching logs/traces. Bound/downsample chart results on the server; never send all raw metric points merely to draw a small chart.
-- **WEB-015 — Log and trace details.** Show bounded, latest-first log results. Open a selected log in a responsive details drawer with the complete message, available request status and duration, structured attributes and source details, exact timestamps, and correlation IDs. Let users find related logs in the same search window using the record's trace ID. At `/traces`, show trace search results with duration/status and an inspectable span waterfall, selected-span attributes/events, and related-log navigation. Trace details must remain usable without loading an unbounded number of spans.
+- **WEB-015 — Log and trace details.** Show bounded, latest-first log results with recorded request durations. Open a selected log in a responsive details drawer with the complete message, available request status and duration, structured attributes and source details, exact timestamps, and correlation IDs. Let users find related logs in the same search window using the record's trace ID. At `/traces`, show the matching span's status and duration in the results. Open the waterfall over the current view and show the selected span's attributes, source, timing, IDs and events alongside related-log navigation. Load all retained spans when the drawer opens and show them on one time scale.
 - **WEB-016 — Interpretable states.** Distinguish no samples, zero values, query errors, incomplete coverage, and stale signals. Preserve visible selection context across navigation. Use responsive layouts, labelled controls, readable contrast, and keyboard-operable navigation; charts must have textual labels and current-value context.
 - **WEB-017 — Multilingual pages.** Follow Web's go-service i18n/MVC pattern: embed English, German and Spanish translation catalogs, negotiate the browser's preferred language, and use English as the fallback. Localize page titles, navigation, controls, chart labels, accessibility text and loading/empty/error/status messages in full pages and partial views. Keep telemetry content, service identities and technical identifiers in their original form. Verify supported languages, fallback and response language/cache metadata through the existing feature harness as each page is introduced.
 
@@ -344,7 +344,9 @@ web
 | Latency spread | p99/p50 ratio, following docker/grafana/services.json. Label it a queueing proxy; it is not measured queue depth, resource utilization, or a saturation guarantee. If p50 is zero/missing, show unavailable rather than infinity. |
 | Runtime context | Go memory, goroutines, and allocation rate per instance using available runtime instruments. Host metrics, if shown, must not be labelled container/process-only measurements. |
 | Logs | Filter by exact service, literal message text, severity or trace ID. Highlight matching message text in the newest-first table and let users clear the text search while keeping the other filters. The severity choices match Debug, Info, Warn, Error and Fatal exactly, with an option for all severities. Keep result pagination stable. Later protocol filtering must use instrumentation fields. |
-| Traces | Service/operation/duration/error selection, sampled trace list, waterfall drawer, selected-span attributes/events, related logs. Missing correlation or unavailable spans is explicit. |
+| Traces | Service/operation/duration/status selection, sampled trace list, waterfall drawer, selected-span attributes/events, related logs. Missing correlation or unavailable spans is explicit. |
+
+Logs and Traces accept an exact service name as free text. An empty field includes all services. Switching between views preserves the applied name, including one with no matching records.
 
 Service, protocol, and instance selectors are server-side query inputs. The protocol catalog controls which metric groups exist; it does not mean every log has a protocol attribute. Unclassified logs must remain visible in the all-protocol view. Do not invent an HTTP/gRPC assignment for unrelated worker logs.
 
@@ -482,9 +484,9 @@ examples. This inventory tracks first-version policy and remaining choices.
 | Testing retention | Shorter configurable local retention. | Agreed direction |
 | R2 lifecycle | Set Infraops object-age expiration for backups independently of local retention. | Installation policy open |
 | DuckDB memory / threads | Required explicit settings; development uses `64MiB` and one worker. Production values require measured Go/native headroom. | Interface implemented; production tuning open |
-| Log-query concurrency | Bound concurrent local query work and keep capacity for ingestion. | Measure with backup and retention work |
-| Query timeout | Required and configurable; development uses 30 seconds, subject to the HTTP deadline. | Recent-log interface implemented; production tuning open |
-| Result and search-range limits | Required. See the [development query configuration](../test/.config/server.yaml). | Recent-log interface implemented; production tuning open |
+| Local query concurrency | Bound concurrent local query work and keep capacity for ingestion. | Measure with backup and retention work |
+| Query timeout | Required and configurable; development uses 30 seconds, subject to the HTTP deadline. | Log and trace interface implemented; production tuning open |
+| Result and search-range limits | Required. See the [development query configuration](../test/.config/server.yaml). | Log and trace interface implemented; production tuning open |
 | Pending-ingestion disk budget | Sized for a chosen R2 outage window plus snapshot and restore workspace. | Open tuning |
 | Service catalog | Service ID plus transports list; optional display label/resource narrowing. | `transports` name agreed; optional selectors proposed |
 | Chart profile | Built-in go-service panel/query profile; no user-authored dashboards. | Agreed direction |
@@ -521,7 +523,7 @@ These are service-boundary scenarios for future implementation, not claims that 
 | AC-002 | Invalid, unsupported, empty, and capacity-rejected exports produce the documented OTLP responses; rejected records are not silently counted as stored. | ING-003, ING-004, ING-005, DAT-006 |
 | AC-003 | A representative sample retains its typed content and precision in local queries and after restoration from an R2 snapshot. | DAT-001, DAT-002, DAT-003, DAT-007, DAT-008 |
 | AC-004 | Matching logs are returned latest first with bounded keyset pagination and no repeated records. Arrivals behind the cursor can enter later pages; a fresh query reveals arrivals ahead. Page counts and ordering follow that policy as records arrive. | QRY-001, QRY-002, QRY-009 |
-| AC-005 | A trace crossing services and midnight is assembled within the documented search scope; missing/out-of-range spans are not presented as guaranteed completeness. | QRY-003, QRY-004, STO-007 |
+| AC-005 | Looking up a trace ID returns retained spans across services and midnight, grouped by resource and scope. Each scope and the cross-service waterfall use span start-time order. A missing parent is identified even after restore. | QRY-003, QRY-004, STO-007 |
 | AC-006 | Gauge charts, cumulative/delta sums, reset counters, gaps, and compatible/incompatible histogram examples produce the documented results or explicit unsupported-query outcome. | QRY-005, QRY-006 |
 | AC-007 | Queries running during ingestion, snapshot creation, and expiration see a consistent local view with no duplicate records or inconsistent counts from storage maintenance. | QRY-008, STO-006 |
 | AC-008 | An intact persistent volume reopens committed records after restart. Backup work resumes safely after interruption. | ING-002, STO-001, STO-003 |
@@ -529,7 +531,7 @@ These are service-boundary scenarios for future implementation, not claims that 
 | AC-010 | During an R2 outage, local records remain queryable, backup age becomes visible and capacity exhaustion produces retryable ingestion failures. A successful backup resumes after recovery. | ING-005, STO-006, OPS-004, OPS-005, OPS-007 |
 | AC-011 | With a missing file, startup restores and verifies the latest completed snapshot before readiness. Confirmed absence permits first boot. An R2 error or failed verification leaves startup unready. With the file present, ordinary startup reopens it directly. | QRY-012, STO-009 |
 | AC-012 | Retention expiration, policy changes/removal, late events, future timestamps, missing timestamps, and client retries follow the explicitly chosen policies. If R2 lifecycle expiration is selected, document and verify its asynchronous object-age behavior and remote-rule disabling; removing configuration alone must not be reported as disabling expiration. | DAT-004, LIF-001, LIF-002, LIF-003, LIF-004, LIF-005 |
-| AC-013 | Long-running or abandoned queries are cancelled or time out within their documented policy; results are bounded and concurrent query work respects its limit. | QRY-009, QRY-010, QRY-011, OPS-001, OPS-002, OPS-003 |
+| AC-013 | Long-running or abandoned queries are cancelled or time out within their documented policy; search pages respect the result limit and concurrent query work respects its limit. | QRY-009, QRY-010, QRY-011, OPS-001, OPS-002, OPS-003 |
 | AC-014 | Reserved; site authentication is outside v1. AC-022 verifies the current boundary. | WEB-004, WEB-005, WEB-006, WEB-007, WEB-008, WEB-009 |
 | AC-015 | Telemetry containing HTML/script-like text is displayed as content, and log-to-trace navigation preserves useful investigation context. | WEB-001, WEB-002, WEB-003, WEB-010 |
 | AC-016 | Storage failures and partial coverage are distinct from no matches. Backup age, restore failure, and resource status are observable independently of intake. | WEB-011, QRY-010, OPS-005, OPS-006, OPS-007 |
@@ -564,9 +566,8 @@ V1 adds backup restore and rolling retention before applying the same local quer
 | P10 | Complete catalog-driven Overview panels and linked investigation across the MVC views. |
 
 For traces, keep the two-service fixture where the parent spans midnight and
-the child starts the following day and arrives first. Verify the complete
-lookup and missing-parent result on each relevant local range and after
-restoring the database.
+the child starts the following day and arrives first. Verify source grouping across both services,
+chronological order in the waterfall, and a missing-parent result after the parent expires, including after restore.
 
 ## 15. Open-decision register
 
@@ -587,11 +588,11 @@ restoring the database.
 
 Open tuning values do not require new infrastructure or repeated approval requests. Material changes to durability, authentication boundaries, supported data, or deployment scope should be raised with their concrete consequences.
 
-### Trace lookup interval
+### Trace lookup scope
 
-For trace-ID lookup, select spans whose start falls at or after the requested
-lower bound and before the upper bound. Show the lookup range and any missing
-parents under QRY-004. [Trace intake and delivery](ingestion.md#-trace-support-and-delivery)
+A trace-ID lookup takes only the ID. Return all spans for
+that ID whose start is within local retention, across services. Show the lookup
+scope and mark any missing parents under QRY-004. [Trace intake and delivery](ingestion.md#-trace-support-and-delivery)
 
 ## 16. Definition of first-version readiness
 

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="htmx-config" content='{"history":"reload","includeIndicatorCSS":false}'>
-    <title>{{.Localizer.Text "site.title"}}</title>
+    <title>{{block "title" .}}{{.Localizer.Text "site.title"}}{{end}}</title>
     <link rel="icon" href="/favicon.ico" type="image/png" sizes="64x64">
 
     {{/* Load the component styles before the Einblick theme and page styles. */}}
@@ -17,17 +17,77 @@
           integrity="sha384-joukrLDwmmmc5txx/GImdiLafnr98Ag+M9y9OvLGeBUpyGyqswbgE8kgDm2oTxcG" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.8.0/components/table.css"
           integrity="sha384-0tKJJR4bAeCQWZwCSXsYpu3Jl7qvYv/U/nySqv+qgViO6lAlO3d9rDX5MKeiAIgV" crossorigin="anonymous">
-    <link rel="stylesheet" href="{{assetURL "logs.css"}}">
+    <link rel="stylesheet" href="{{assetURL "site.css"}}">
 
-    {{/* Deferred scripts run in document order so htmx is available to the Logs bundle. */}}
+    {{/* Deferred scripts run in document order so htmx is available to the site bundle. */}}
     <script defer src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.1/dist/htmx.min.js"
             integrity="sha384-Qp9rdC8H7EqOoX+nR0P3RPG2Noji+qdwJlGpfzwQJsfOpp3sGwIdSP9xO3+UlEhn" crossorigin="anonymous"></script>
-    <script defer src="{{assetURL "logs.js"}}"></script>
+    <script defer src="{{assetURL "site.js"}}"></script>
   </head>
   <body>
-    <a class="skip-link" href="#main">{{.Localizer.Text "site.skip"}}</a>
+    <a class="skip-link" href="#main">{{block "skip" .}}{{.Localizer.Text "site.skip"}}{{end}}</a>
     <main id="main" tabindex="-1">
       {{block "content" .}}{{end}}
     </main>
   </body>
 </html>
+
+{{define "time-controls"}}
+  {{$exactTime := "2006-01-02T15:04:05.999999999Z07:00"}}
+  {{$pickerTime := "2006-01-02T15:04:05"}}
+  <input id="start-time" type="hidden" name="start_time" value="{{.Filters.StartTime.Format $exactTime}}">
+  <input id="end-time" type="hidden" name="end_time" value="{{.Filters.EndTime.Format $exactTime}}">
+  <input id="search-window" type="hidden" name="search_window" value="{{.Filters.RecentWindow}}">
+  <input id="custom-mode" type="hidden" name="custom"
+         value="{{if .Filters.Custom}}1{{else}}picker{{end}}"{{if not .Filters.Custom}} disabled{{end}}>
+  {{/* Enter submits the first submit control. Give it the same value as Search. */}}
+  <input type="submit" name="window" value="{{.Filters.RecentWindow}}" data-search-submit hidden>
+  <span id="time-range-label">{{.Localizer.Text "logs.time_range"}}</span>
+  <div class="time-presets" role="group" aria-labelledby="time-range-label">
+    {{range .Filters.Windows}}
+      <button name="window" value="{{.Value}}" type="submit" formnovalidate
+              aria-pressed="{{eq .Value $.Filters.SelectedWindow}}">{{if .LabelKey}}{{$.Localizer.Text .LabelKey}}{{else}}{{.Value}}{{end}}</button>
+    {{end}}
+    <div class="custom-range-control">
+      <button id="custom-range" type="button" aria-controls="custom-dates"
+              aria-expanded="{{.Filters.Custom}}"
+              aria-pressed="{{.Filters.Custom}}">{{.Localizer.Text "time_range.custom"}}</button>
+      <span id="picker-time-zone" class="time-zone-pill"{{if not .Filters.Custom}} hidden{{end}}
+            data-invalid-time="{{.Localizer.Text "time_range.invalid_local_time"}}"
+            data-expired-range="{{.Localizer.Text .ExpiredLabel}}">UTC</span>
+    </div>
+    <span id="current-range"{{if or .Filters.SelectedWindow .Filters.Custom}} hidden{{end}}>{{.Localizer.Text "logs.current_range"}}</span>
+  </div>
+
+  {{/* The picker shows local values. The hidden fields carry the exact applied bounds. */}}
+  {{$oldest := .RetentionStart.Format $pickerTime}}
+  {{$start := .Filters.StartTime.Format $pickerTime}}
+  {{if .RetentionStart.After .Filters.StartTime}}
+    {{$start = $oldest}}
+    <noscript><input type="hidden" name="rendered_start_utc" value="{{$start}}"></noscript>
+  {{end}}
+  <div id="custom-dates" class="custom-dates"{{if not .Filters.Custom}} hidden{{end}}>
+    <input id="start-utc" class="input input-sm" type="datetime-local" name="start_utc" step="1" min="{{$oldest}}" required
+           aria-label="{{.Localizer.Text "time_range.from"}}"
+           value="{{$start}}"{{if not .Filters.Custom}} disabled{{end}}>
+    <input id="end-utc" class="input input-sm" type="datetime-local" name="end_utc" step="1" min="{{$oldest}}" required
+           aria-label="{{.Localizer.Text "time_range.to"}}"
+           value="{{.Filters.EndTime.Format $pickerTime}}"{{if not .Filters.Custom}} disabled{{end}}>
+  </div>
+{{end}}
+
+{{define "service-control"}}
+  <label for="service">{{.Localizer.Text "logs.service"}}</label>
+  <input id="service" class="input input-sm" type="text" name="service" value="{{.Service}}"
+         placeholder="{{.Localizer.Text "logs.all_services"}}" spellcheck="false">
+{{end}}
+
+{{define "query-navigation"}}
+  <header class="query-header">
+    <a class="brand" href="/logs">Einblick</a>
+    <nav class="query-navigation" aria-label="{{.Localizer.Text "site.investigate"}}">
+      <a data-view="logs" href="{{if .Links}}{{.Links.Logs}}{{else}}/logs{{end}}"{{if eq .Page "logs"}} aria-current="page"{{end}}>{{.Localizer.Text "logs.heading"}}</a>
+      <a data-view="traces" href="{{if .Links}}{{.Links.Traces}}{{else}}/traces{{end}}"{{if eq .Page "traces"}} aria-current="page"{{end}}>{{.Localizer.Text "traces.heading"}}</a>
+    </nav>
+  </header>
+{{end}}

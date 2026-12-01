@@ -4,7 +4,7 @@ module LogView
   LABELS = {
     'en' => {
       title: 'Logs · Einblick', heading: 'Logs', service: 'Service', submit: 'Search', reset: 'Reset', searching: 'Searching…',
-      results: 'Log query results', message: 'Message', empty: 'No matches',
+      results: 'Log query results', message: 'Message', duration: 'Duration', empty: 'No matches',
       unavailable: 'Log storage is unavailable',
       clear_filters: 'Clear filters', structured: 'Structured message', no_message: 'No message',
       timing: 'Timing and IDs', search: 'Search messages', time_range: 'Time range', retry: 'Try again',
@@ -12,14 +12,15 @@ module LogView
       related_logs: 'Find related logs', details: 'Log details', close_details: 'Close details',
       auto_refresh: 'Auto-refresh', refresh_off: 'Off',
       custom: 'Custom', activity: 'Log activity', activity_interval: '1s buckets',
-      activity_interval_detail: 'Each bar counts matches. Drag to search a range.',
+      activity_interval_detail: 'Each bar counts matches. Drag to search a range, or use ' \
+                                'the arrow keys to move, Shift+arrow to extend, and Enter to search.',
       count_updating: 'Updating count…', count_unavailable: 'Match count unavailable',
       'dates out of order': 'End time must be after start time.', 'wide date range': 'This time range exceeds the search limit.',
       'invalid dates': 'Enter a valid start and end time.', 'invalid filter': 'Check the search filters and try again.'
     },
     'de' => {
       title: 'Protokolle · Einblick', heading: 'Protokolle', service: 'Dienst', submit: 'Suchen', reset: 'Zurücksetzen',
-      searching: 'Suche läuft …', results: 'Ergebnisse der Protokollabfrage', message: 'Meldung',
+      searching: 'Suche läuft …', results: 'Ergebnisse der Protokollabfrage', message: 'Meldung', duration: 'Dauer',
       empty: 'Keine Treffer', clear_filters: 'Filter löschen',
       unavailable: 'Der Protokollspeicher ist nicht verfügbar', structured: 'Strukturierte Meldung',
       no_message: 'Keine Meldung', timing: 'Zeitangaben und IDs',
@@ -28,12 +29,13 @@ module LogView
       details: 'Protokolldetails', close_details: 'Details schließen',
       auto_refresh: 'Automatisch aktualisieren', refresh_off: 'Aus',
       custom: 'Benutzerdefiniert', activity: 'Protokollaktivität', activity_interval: '1 s pro Balken',
-      activity_interval_detail: 'Jeder Balken zählt Treffer. Ziehe, um im gewählten Zeitraum zu suchen.',
+      activity_interval_detail: 'Jeder Balken zählt Treffer. Ziehe, um einen Zeitraum zu wählen, oder nutze die Pfeiltasten. Mit ' \
+                                'Umschalt+Pfeiltaste erweiterst du die Auswahl, mit Eingabe startest du die Suche.',
       count_updating: 'Treffer werden gezählt …', count_unavailable: 'Trefferzahl nicht verfügbar'
     },
     'es' => {
       title: 'Registros · Einblick', heading: 'Registros', service: 'Servicio', submit: 'Buscar', reset: 'Restablecer',
-      searching: 'Buscando…', results: 'Resultados de la consulta de registros', message: 'Mensaje',
+      searching: 'Buscando…', results: 'Resultados de la consulta de registros', message: 'Mensaje', duration: 'Duración',
       empty: 'Sin coincidencias', clear_filters: 'Quitar filtros',
       timeout: 'La consulta de registros agotó el tiempo de espera', structured: 'Mensaje estructurado',
       no_message: 'Sin mensaje', timing: 'Tiempos e identificadores',
@@ -42,7 +44,8 @@ module LogView
       related_logs: 'Buscar registros relacionados', details: 'Detalles del registro', close_details: 'Cerrar detalles',
       auto_refresh: 'Actualización automática', refresh_off: 'Desactivada',
       custom: 'Personalizado', activity: 'Actividad de registros', activity_interval: 'Intervalos de 1 s',
-      activity_interval_detail: 'Cada barra cuenta coincidencias. Arrastra para buscar en un intervalo.',
+      activity_interval_detail: 'Cada barra cuenta coincidencias. Arrastra para elegir un intervalo o usa las flechas. ' \
+                                'Mayús+flecha amplía la selección e Intro inicia la búsqueda.',
       count_updating: 'Actualizando recuento…', count_unavailable: 'Recuento no disponible'
     }
   }.freeze
@@ -101,7 +104,7 @@ end
 
 RSpec::Matchers.define :show_log_results do |labels|
   match(notify_expectation_failures: true) do |results|
-    expect(results.css('thead th').map(&:text)).to include(labels.fetch(:message)).and have_attributes(length: 4)
+    expect(results.css('thead th').map(&:text)).to include(labels.fetch(:message), labels.fetch(:duration)).and have_attributes(length: 5)
     expect(results.at_css('thead th')['aria-sort']).to eq('descending')
     panel = results.at_css('dialog.log-details-panel')
     expect(panel.at_css("##{panel['aria-labelledby']}").text).to eq(labels.fetch(:details))
@@ -115,8 +118,8 @@ RSpec::Matchers.define :show_full_log_layout do |language, labels, status|
     expect(document.at_css('html')['lang']).to eq(language)
     expect(document.at_css('title').text).to eq(labels.fetch(:title))
     expect(document.at_css('h1').text).to eq(labels.fetch(:heading))
-    expect(document.at_css('link[href^="/assets/logs.css"]')['href']).to match(%r{\A/assets/logs\.css\?v=[0-9a-f]{64}\z})
-    expect(document.at_css('script[src^="/assets/logs.js"]')['src']).to match(%r{\A/assets/logs\.js\?v=[0-9a-f]{64}\z})
+    expect(document.at_css('link[href^="/assets/site.css"]')['href']).to match(%r{\A/assets/site\.css\?v=[0-9a-f]{64}\z})
+    expect(document.at_css('script[src^="/assets/site.js"]')['src']).to match(%r{\A/assets/site\.js\?v=[0-9a-f]{64}\z})
     if status == 200
       expect(document.at_css('label[for=service]').text).to eq(labels.fetch(:service))
       actions = document.at_css('.filters > .actions')
@@ -156,7 +159,7 @@ RSpec::Matchers.define :show_log_activity_controls do |labels|
   end
 end
 
-RSpec::Matchers.define :serve_fingerprinted_log_assets do
+RSpec::Matchers.define :serve_fingerprinted_site_assets do
   match(notify_expectation_failures: true) do |assets|
     expect(assets.size).to eq(2)
     assets.each do |url, response|
@@ -319,6 +322,7 @@ RSpec::Matchers.define :show_literal_log do |service, message, term|
     attributes = LogView.fields(panel.at_css('.log-attributes'))
     expect(attributes.fetch('request.id').text).to eq('<img src=x>attribute')
     expect(attributes.fetch('large_integer').text).to eq('9007199254740993')
+    expect(LogView.fields(attributes.fetch('request.context')).fetch('request.id').text).to eq('ede10ddb-ae2e-4dd7-9146-dc585768aa9d')
     nested = attributes.fetch('nested')
     expect(nested.css('details > summary').map(&:text)).to eq(['Key-value pairs (1)', 'List (3)'])
     expect(nested.css('ol .log-value-text').map(&:text)).to eq(['true', '1.25', 'AP8='])
@@ -365,6 +369,7 @@ RSpec::Matchers.define :show_log_request do |label, status, duration|
     expect(response.code).to eq(200)
     rows = LogView.rows(response)
     expect(rows.size).to eq(1)
+    expect(rows.first.at_css('.duration-column').text).to eq(duration)
     expect(LogView.inspector(rows.first)).to show_request_summary(label, status, duration)
   end
 end
@@ -577,6 +582,11 @@ RSpec::Matchers.define :show_localized_log_activity do |language|
     expect(summary['data-interval-label']).to eq(labels.fetch(:activity_interval))
     expect(summary['data-interval-detail']).to eq(labels.fetch(:activity_interval_detail))
     expect(doc.at_css('.activity-tooltip')['data-search']).to eq(labels.fetch(:submit))
+    bars = doc.css('[role=toolbar] button.activity-bar')
+    expect(bars).not_to be_empty
+    expect(bars.count { |bar| bar['tabindex'] == '0' }).to eq(1)
+    expect(bars.map { |bar| bar['aria-label'] }).to all(include('UTC'))
+    expect(bars.first.ancestors.none? { |parent| parent['aria-hidden'] == 'true' }).to be(true)
     true
   end
 end
@@ -624,8 +634,8 @@ RSpec::Matchers.define :show_clipped_activity_labels do |start_time, end_time|
     document = Nokogiri::HTML5.fragment(response.body)
     first, *_, last = document.css('.activity-bar')
     expect(document.at_css('.activity-summary')['data-interval-label']).to eq('1min buckets')
-    expect(first['data-summary']).to include('10:30 – 10:31 UTC')
-    expect(last['data-summary']).to include('11:00 – 11:01 UTC')
+    expect(first['aria-label']).to include('10:30 – 10:31 UTC')
+    expect(last['aria-label']).to include('11:00 – 11:01 UTC')
     date = Time.iso8601(start_time).to_date
     expect([first['data-tooltip-start'], first['data-tooltip-end']]).to eq(["#{date}T10:30:00Z", "#{date}T10:31:00Z"])
     expect([last['data-tooltip-start'], last['data-tooltip-end']]).to eq(["#{date}T11:00:00Z", "#{date}T11:01:00Z"])
@@ -647,7 +657,7 @@ RSpec::Matchers.define :show_activity_times_for do |event_time|
     bucket = document.at_css(%(.activity-bar[data-start="#{start.iso8601}"]))
     expect(bucket['data-start']).to eq(start.iso8601)
     expect(bucket['data-end']).to eq((start + 1).iso8601)
-    expect(bucket['data-summary']).to include(start.strftime('%H:%M:%S'), (start + 1).strftime('%H:%M:%S'))
+    expect(bucket['aria-label']).to include(start.strftime('%H:%M:%S'), (start + 1).strftime('%H:%M:%S'))
     ticks = document.css('.activity-axis time')
     expect(ticks.map { |tick| tick['datetime'] }).to include(start.iso8601)
     expect(document.at_css('.activity-tooltip[hidden][data-search="Search"]').text).to be_empty

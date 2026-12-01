@@ -1,0 +1,27 @@
+{{define "title"}}{{.Localizer.Text "traces.title"}}{{end}}
+{{define "skip"}}{{.Localizer.Text "traces.skip"}}{{end}}
+
+{{define "content"}}
+  <div class="query-page">
+    {{template "query-navigation" (dict "Page" "traces" "Localizer" .Localizer)}}
+    <section class="workspace" aria-labelledby="traces-heading">
+      <h1 id="traces-heading">{{.Localizer.Text "traces.heading"}}</h1>
+      {{template "trace-query-error" .}}
+      <a class="btn btn-outline btn-sm" href="/traces">{{.Localizer.Text "traces.open"}}</a>
+    </section>
+  </div>
+{{end}}
+
+{{define "results"}}{{template "trace-query-error" .}}{{end}}
+
+{{define "trace-query-error"}}
+  {{$label := "traces.unavailable"}}
+  {{if eq .Model.Code 400}}{{$label = "traces.invalid"}}
+  {{else if eq .Model.Code 410}}{{$label = "traces.expired_range"}}
+  {{else if eq .Model.Code 499}}{{$label = "traces.cancelled"}}
+  {{else if eq .Model.Code 504}}{{$label = "traces.timed_out"}}
+  {{end}}
+  <section id="results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "traces.results"}}">
+    <div class="query-alert" role="alert"><p>{{.Localizer.Text $label}}</p></div>
+  </section>
+{{end}}

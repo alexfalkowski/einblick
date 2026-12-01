@@ -2,8 +2,12 @@ syntax = "proto3";
 
 package einblick.v1;
 
+import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
+import "opentelemetry/proto/common/v1/common.proto";
 import "opentelemetry/proto/logs/v1/logs.proto";
+import "opentelemetry/proto/resource/v1/resource.proto";
+import "opentelemetry/proto/trace/v1/trace.proto";
 
 option go_package = "github.com/alexfalkowski/einblick/v2/api/einblick/v1";
 option ruby_package = "Einblick::V1";
@@ -79,6 +83,137 @@ message ListLogsResponse {
   string next_page_token = 4;
 }
 
+// ListTracesRequest finds traces with a span matching all supplied filters.
+message ListTracesRequest {
+  // start_time is the required inclusive lower bound on span start times.
+  google.protobuf.Timestamp start_time = 1;
+
+  // end_time is the required exclusive upper bound on span start times.
+  google.protobuf.Timestamp end_time = 2;
+
+  // service exactly matches the resource's service.name when supplied.
+  string service = 3;
+
+  // operation exactly matches the span name when supplied.
+  string operation = 4;
+
+  // min_duration selects spans lasting at least this long. It must fit in an
+  // unsigned 64-bit nanosecond count. Omit it to include spans of any duration.
+  google.protobuf.Duration min_duration = 5;
+
+  // status selects an exact OTLP span status, including UNSET. Omit it to match all statuses.
+  optional opentelemetry.proto.trace.v1.Status.StatusCode status = 6;
+
+  // page_size defaults to the configured maximum and cannot exceed it.
+  int32 page_size = 7;
+
+  // page_token continues a search with the same interval, filters and page size.
+  string page_token = 8;
+}
+
+// TraceSummary describes the latest matching span of a trace.
+message TraceSummary {
+  // trace_id is the 32-character hexadecimal ID accepted by GetTrace.
+  string trace_id = 1;
+
+  // service is the service.name of the resource that produced the matching span.
+  string service = 2;
+
+  // operation is the name of the matching span.
+  string operation = 3;
+
+  // scope is the name of the instrumentation scope that produced the matching span.
+  string scope = 4;
+
+  // status is the OTLP status code of the matching span.
+  opentelemetry.proto.trace.v1.Status.StatusCode status = 5;
+
+  // start_time is the start of the matching span.
+  google.protobuf.Timestamp start_time = 6;
+
+  // duration is the exact elapsed time of the matching span.
+  google.protobuf.Duration duration = 7;
+}
+
+// ListTracesResponse contains distinct traces in latest matching span order.
+message ListTracesResponse {
+  // meta contains infrastructure metadata such as request_id and user_agent.
+  map<string, string> meta = 1;
+
+  // traces contains one summary per trace, newest matching span first.
+  repeated TraceSummary traces = 2;
+
+  // effective_start_time is present when local retention trims the interval.
+  google.protobuf.Timestamp effective_start_time = 3;
+
+  // next_page_token is empty at exhaustion. New spans can change the matching order.
+  string next_page_token = 4;
+}
+
+// GetTraceRequest selects retained spans for one trace across services.
+message GetTraceRequest {
+  // trace_id is a nonzero hexadecimal ID of exactly 32 characters.
+  string trace_id = 1;
+}
+
+// TraceResource groups spans produced by the same OTLP resource.
+message TraceResource {
+  // resource preserves the original resource identity and attributes.
+  opentelemetry.proto.resource.v1.Resource resource = 1;
+
+  // schema_url identifies the schema of the resource data, when supplied.
+  string schema_url = 2;
+
+  // scopes groups this resource's spans by instrumentation scope and schema URL.
+  repeated TraceScope scopes = 3;
+}
+
+// TraceScope groups spans from one instrumentation scope within a resource.
+message TraceScope {
+  // scope preserves the original instrumentation scope and its attributes.
+  opentelemetry.proto.common.v1.InstrumentationScope scope = 1;
+
+  // schema_url identifies the schema of the scope, spans and events, when supplied.
+  string schema_url = 2;
+
+  // spans contains all retained spans in this group, earliest start time first.
+  repeated TraceSpan spans = 3;
+}
+
+// TraceSpan contains the original span and its parent relationship at lookup time.
+message TraceSpan {
+  // ParentState describes the parent relationship at lookup time.
+  enum ParentState {
+    // No parent state was supplied.
+    PARENT_STATE_UNSPECIFIED = 0;
+
+    // The span has no parent span ID.
+    PARENT_STATE_ROOT = 1;
+
+    // The referenced parent is retained.
+    PARENT_STATE_PRESENT = 2;
+
+    // The referenced parent could not be found among the retained spans.
+    PARENT_STATE_MISSING = 3;
+  }
+
+  // record preserves the complete original OTLP span, including events and links.
+  opentelemetry.proto.trace.v1.Span record = 1;
+
+  // parent_state is the root, present or missing state observed by GetTrace.
+  ParentState parent_state = 2;
+}
+
+// GetTraceResponse contains all retained spans grouped by resource and instrumentation scope.
+message GetTraceResponse {
+  // meta contains infrastructure metadata such as request_id and user_agent.
+  map<string, string> meta = 1;
+
+  // resources groups spans by resource and resource schema URL. Spans in different
+  // groups can interleave in time. An unknown trace ID returns an empty collection.
+  repeated TraceResource resources = 2;
+}
+
 // Service provides fixed telemetry query operations.
 service Service {
   // ListLogs reads acknowledged logs from the local database within explicit
@@ -88,4 +223,11 @@ service Service {
   // Cancellation and deadlines propagate through queueing and database work.
   // Storage failures return Unavailable. Failed queries never return partial pages.
   rpc ListLogs(ListLogsRequest) returns (ListLogsResponse) {}
+
+  // ListTraces searches committed spans using the same range, retention and
+  // failure semantics as ListLogs.
+  rpc ListTraces(ListTracesRequest) returns (ListTracesResponse) {}
+
+  // GetTrace reads retained spans across services by trace ID.
+  rpc GetTrace(GetTraceRequest) returns (GetTraceResponse) {}
 }

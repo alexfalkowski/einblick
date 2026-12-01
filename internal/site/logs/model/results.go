@@ -30,6 +30,7 @@ func NewLogs(ctx context.Context, search query.Search, results *storage.Page, ma
 	filters := search.Query()
 	windows, selectedWindow := search.Time.Presets(maxRange)
 	viewModel := &Logs{
+		Navigation:      search.Time.Navigation(filters.Service),
 		QueryURL:        search.ReloadURL(maxRange),
 		ActivityURL:     search.ActivityURL(),
 		NextURL:         search.NextURL(results.NextPageToken),
@@ -49,9 +50,9 @@ func NewLogs(ctx context.Context, search query.Search, results *storage.Page, ma
 			RecentWindow:    search.Time.SearchWindow,
 			PageSize:        filters.PageSize,
 		},
-		Rows: make([]LogRow, 0, len(results.Logs)),
+		Rows: make([]LogRow, len(results.Logs)),
 	}
-	for _, stored := range results.Logs {
+	for i, stored := range results.Logs {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
@@ -61,8 +62,9 @@ func NewLogs(ctx context.Context, search query.Search, results *storage.Page, ma
 			return nil, err
 		}
 
+		row.TraceURL = search.TraceURL(row.TraceID)
 		row.RelatedLogsURL = search.RelatedLogsURL(row.TraceID)
-		viewModel.Rows = append(viewModel.Rows, row)
+		viewModel.Rows[i] = row
 	}
 	return viewModel, nil
 }

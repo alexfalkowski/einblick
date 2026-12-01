@@ -54,14 +54,22 @@ function setupActivitySelection(summary, selectRange) {
     };
   }
 
+  for (const [index, bar] of bars.entries()) {
+    const { start, end } = tooltipRange(index, index);
+    bar.setAttribute("aria-label", summary.dataset.bucketFormat
+      .replace("{start}", start).replace("{end}", end).replace("{count}", bar.dataset.count));
+  }
+
   let first;
+  let keyboardAnchor;
+  let focusedIndex = 0;
   const barAt = (clientX) => {
     // Pointer capture keeps delivering events outside the plot. Clamp to its end bars.
     const { left, width } = chart.getBoundingClientRect();
     const index = Math.floor((clientX - left) * bars.length / width);
     return Math.max(0, Math.min(index, bars.length - 1));
   };
-  const selectThrough = (last) => {
+  const selectThrough = (first, last) => {
     const start = Math.min(first, last);
     const end = Math.max(first, last);
     bars.forEach((bar, index) => bar.toggleAttribute("data-selected", index >= start && index <= end));
@@ -80,13 +88,73 @@ function setupActivitySelection(summary, selectRange) {
     tooltip.style.left = Math.max(halfTooltip, Math.min(center, width - halfTooltip)) + "px";
   }
 
+  function clearSelection() {
+    keyboardAnchor = undefined;
+    tooltip.hidden = true;
+    for (const bar of bars) {
+      bar.removeAttribute("data-selected");
+      bar.removeAttribute("aria-describedby");
+    }
+  }
+
+  chart.addEventListener("focusin", (event) => {
+    bars[focusedIndex].tabIndex = -1;
+    focusedIndex = bars.indexOf(event.target);
+    const bar = bars[focusedIndex];
+    bar.tabIndex = 0;
+    if (keyboardAnchor !== undefined) {
+      selectThrough(keyboardAnchor, focusedIndex);
+      bar.setAttribute("aria-describedby", tooltip.id);
+    } else if (first === undefined) {
+      showTooltip(focusedIndex, bar.getAttribute("aria-label"));
+    }
+  });
+  chart.addEventListener("focusout", (event) => {
+    event.target.removeAttribute("aria-describedby");
+    if (!chart.contains(event.relatedTarget)) {
+      clearSelection();
+    }
+  });
+  chart.addEventListener("keydown", (event) => {
+    const destination = {
+      ArrowLeft: Math.max(0, focusedIndex - 1),
+      ArrowRight: Math.min(bars.length - 1, focusedIndex + 1),
+      Home: 0,
+      End: bars.length - 1,
+    }[event.key];
+    if (destination === undefined || event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    if (destination === focusedIndex) {
+      return;
+    }
+    if (event.shiftKey) {
+      keyboardAnchor ??= focusedIndex;
+    } else {
+      clearSelection();
+    }
+    bars[destination].focus();
+  });
+  chart.addEventListener("click", (event) => {
+    // Pointer ranges are applied on release. Native keyboard and assistive
+    // technology activation arrive as clicks without a pointer click count.
+    if (event.detail === 0) {
+      const last = bars.indexOf(event.target.closest(".activity-bar"));
+      if (last >= 0) {
+        const start = keyboardAnchor ?? last;
+        selectRange(bars[Math.min(start, last)].dataset.start, bars[Math.max(start, last)].dataset.end);
+      }
+    }
+  });
   chart.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary || event.button !== 0) {
       return;
     }
     chart.setPointerCapture(event.pointerId);
     first = barAt(event.clientX);
-    selectThrough(first);
+    keyboardAnchor = undefined;
+    selectThrough(first, first);
   });
   chart.addEventListener("pointermove", (event) => {
     if (!event.isPrimary) {
@@ -94,18 +162,13 @@ function setupActivitySelection(summary, selectRange) {
     }
     const last = barAt(event.clientX);
     if (first === undefined) {
-      const { start, end } = tooltipRange(last, last);
-      const label = summary.dataset.bucketFormat
-        .replace("{start}", start)
-        .replace("{end}", end)
-        .replace("{count}", bars[last].dataset.count);
-      showTooltip(last, label);
+      showTooltip(last, bars[last].getAttribute("aria-label"));
     } else {
-      selectThrough(last);
+      selectThrough(first, last);
     }
   });
   chart.addEventListener("pointerleave", () => {
-    if (first === undefined) {
+    if (first === undefined && !chart.contains(document.activeElement)) {
       tooltip.hidden = true;
     }
   });
@@ -121,12 +184,11 @@ function setupActivitySelection(summary, selectRange) {
   });
   chart.addEventListener("lostpointercapture", () => {
     first = undefined;
-    tooltip.hidden = true;
-    bars.forEach((bar) => bar.removeAttribute("data-selected"));
+    clearSelection();
   });
 }
 
-function setupLogActivity(panel, currentURL, selectRange) {
+function setupActivity(panel, activityView, currentURL, selectRange) {
   const feedback = panel.querySelector("#activity-feedback");
   const status = panel.querySelector("#activity-status");
   const heading = panel.querySelector("#activity-heading");
@@ -148,7 +210,7 @@ function setupLogActivity(panel, currentURL, selectRange) {
   async function prepare(url, signal) {
     try {
       const response = await fetch(url, { signal });
-      if (!response.ok || response.headers.get("Einblick-View") !== "logs-activity") {
+      if (!response.ok || response.headers.get("Einblick-View") !== activityView) {
         return { error: panel.dataset[response.status === 504 ? "timeout" : "unavailable"] };
       }
       const template = document.createElement("template");

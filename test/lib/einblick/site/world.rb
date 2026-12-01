@@ -24,7 +24,7 @@ module Einblick
 
       def open_logs_with_assets
         page = open_logs
-        @log_assets = site_client.load_log_assets(page)
+        @site_assets = site_client.load_site_assets(page)
         @favicon = site_client.load_favicon(page)
       end
 
@@ -44,7 +44,7 @@ module Einblick
 
       def choose_time_range(preset, page: investigate_logs('full', 'en'), layout: 'partial')
         @preset_started = Time.now.utc
-        @response = site_client.submit_log_form(page, 'en', submitter: preset, layout: layout)
+        @response = site_client.submit_query_form(page, 'en', submitter: preset, layout: layout)
         @preset_finished = Time.now.utc
         @response
       end
@@ -57,7 +57,7 @@ module Einblick
       end
 
       def submit_displayed_search
-        @response = site_client.submit_log_form(investigate_logs('full', 'en'), 'en', submitter: 'Search')
+        @response = site_client.submit_query_form(investigate_logs('full', 'en'), 'en', submitter: 'Search')
       end
 
       def submit_and_reopen_custom_search
@@ -66,7 +66,7 @@ module Einblick
         dates.transform_values! { |value| Time.iso8601(value).strftime('%Y-%m-%dT%H:%M:%S') }
         @response = investigate_logs('partial', 'en', dates.merge('custom' => 'picker', 'page_size' => '2'))
         @custom_reload = site_client.open_log_query(@response, 'en')
-        @custom_resubmitted = site_client.submit_log_form(@custom_reload, 'en', submitter: 'Search', layout: 'full')
+        @custom_resubmitted = site_client.submit_query_form(@custom_reload, 'en', submitter: 'Search', layout: 'full')
         @custom_next = site_client.open_next_page(@custom_resubmitted, 'en')
       end
 
@@ -84,7 +84,7 @@ module Einblick
 
       def clear_message_search(layout)
         @empty_message_search = investigate_logs('full', 'en', 'text' => MISSING_TERM, 'severity' => 'WARN')
-        @response = site_client.submit_log_form(@empty_message_search, 'en', submitter: 'Clear search', layout: layout)
+        @response = site_client.submit_query_form(@empty_message_search, 'en', submitter: 'Clear search', layout: layout)
         @cleared_filters = site_client.open_clear_log_filters(@empty_message_search, 'en')
       end
 

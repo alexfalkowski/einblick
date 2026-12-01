@@ -66,6 +66,8 @@ logs.flags: Flags
 logs.http_status: HTTP-Status
 logs.grpc_status: gRPC-Status
 logs.request_duration: Anfragedauer
+logs.duration: Dauer
+logs.duration_unavailable: Keine Anfragedauer aufgezeichnet
 logs.list: Liste
 logs.map: Schlüssel-Wert-Paare
 logs.bytes: Base64-kodierte Bytes
@@ -97,7 +99,7 @@ logs.one_match: '1 Treffer'
 logs.activity_search: Suchen
 logs.activity_tick_format: 02.01. 15:04
 logs.activity_interval: '{{.Size}} {{.Unit}} pro Balken'
-logs.activity_interval_detail: Jeder Balken zählt Treffer. Ziehe, um im gewählten Zeitraum zu suchen.
+logs.activity_interval_detail: Jeder Balken zählt Treffer. Ziehe, um einen Zeitraum zu wählen, oder nutze die Pfeiltasten. Mit Umschalt+Pfeiltaste erweiterst du die Auswahl, mit Eingabe startest du die Suche.
 logs.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} Protokolle'
 logs.activity_seconds: s
 logs.activity_minutes: min
@@ -106,3 +108,45 @@ logs.activity_days: T
 logs.cancelled: Die Protokollabfrage wurde abgebrochen.
 logs.timed_out: Zeitlimit der Protokollabfrage überschritten. Einen kürzeren Zeitraum wählen.
 logs.unavailable: Der Protokollspeicher ist nicht verfügbar. Erneut versuchen.
+site.investigate: Telemetrie untersuchen
+traces.title: Traces · Einblick
+traces.heading: Traces
+traces.skip: Zu den Traces springen
+traces.open: Traces öffnen
+traces.open_trace: Trace öffnen
+traces.operation: Operation
+traces.min_duration: Min. Dauer
+traces.start: Span-Beginn
+traces.end: Span-Ende
+traces.duration: Span-Dauer
+traces.status: Span-Status
+traces.status_ok: OK
+traces.status_error: Fehler
+traces.status_unset: Nicht gesetzt
+traces.status_unset_hint: Kein Status gemeldet
+traces.status_unknown: Unbekannt
+traces.results: Ergebnisse der Trace-Abfrage
+traces.sampling: Ergebnisse und Aktivität zeigen die empfangenen Traces. Durch Sampling in den sendenden Diensten können Anfragen fehlen.
+traces.details: Trace-Details
+traces.waterfall: Span-Zeitleiste
+traces.child_spans: Untergeordnete Spans von {{.Operation}}
+traces.selected_span: Span-Details
+traces.kind: Art
+traces.parent_id: ID des übergeordneten Spans
+traces.missing_parent: Übergeordneter Span in dieser Abfrage nicht verfügbar
+traces.retained_scope: Diese Ansicht zeigt gespeicherte Spans aller Dienste über den gesamten Aufbewahrungszeitraum.
+traces.back: Zurück zur Trace-Suche
+traces.empty: Keine passenden Traces
+traces.empty_lookup: Keine gespeicherten Spans für diese Trace-ID
+traces.partial_range: Die lokale Aufbewahrung begrenzt die Suche auf Spans ab
+traces.expired_range: Dieser Zeitraum liegt außerhalb der lokalen Aufbewahrung für Traces.
+traces.invalid: Prüfen Sie die Trace-Filter und den Zeitraum.
+traces.timed_out: Zeitlimit der Trace-Abfrage überschritten.
+traces.cancelled: Trace-Abfrage abgebrochen.
+traces.unavailable: Trace-Abfragen sind vorübergehend nicht verfügbar.
+traces.all_statuses: Alle Status
+traces.close: Trace-Details schließen
+traces.loading: Trace wird geladen…
+traces.events: Span-Ereignisse
+traces.activity: Trace-Aktivität
+traces.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} Traces'

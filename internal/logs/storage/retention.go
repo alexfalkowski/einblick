@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/strings"
@@ -8,7 +9,7 @@ import (
 )
 
 func (r *repository) Expire(ctx context.Context, path string) (int64, error) {
-	cutoff := unixNanoseconds(r.config.RetentionStart(time.Now())).String()
+	cutoff := query.UnixNanoseconds(r.config.RetentionStart(time.Now())).String()
 	if strings.IsEmpty(path) {
 		conn, err := r.db.Conn(ctx)
 		if err != nil {

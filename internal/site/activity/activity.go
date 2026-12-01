@@ -1,7 +1,7 @@
-package model
+package activity
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
@@ -12,6 +12,14 @@ const (
 	activityAxisMidpoint     = 2
 	activityDay              = 24 * time.Hour
 )
+
+// Fragment contains the chart and its signal-specific bucket label.
+type Fragment struct {
+	// Activity is the chart rendered by the activity route.
+	Activity *Activity
+	// BucketLabel identifies the localized text for a single bucket.
+	BucketLabel string
+}
 
 // Activity presents the matching count and its distribution for an applied search.
 type Activity struct {
@@ -25,10 +33,10 @@ type Activity struct {
 	IntervalUnit string
 
 	// Bars are ordered by event-time interval.
-	Bars []ActivityBar
+	Bars []Bar
 
 	// Ticks label selected time boundaries across the chart.
-	Ticks []ActivityTick
+	Ticks []Tick
 
 	// Total is the exact number of matching records at the time of the query.
 	Total int64
@@ -40,41 +48,38 @@ type Activity struct {
 	TooltipPrecision time.Duration
 }
 
-// ActivityBar shows one event-time interval in the activity chart.
-type ActivityBar struct {
+// Bar shows one event-time interval in the activity chart.
+type Bar struct {
 	// TooltipStart is the display boundary before or at the start of a minute bucket.
 	TooltipStart time.Time
 
 	// TooltipEnd is the display boundary after or at the end of a minute bucket.
 	TooltipEnd time.Time
 
-	storage.ActivityBucket
+	query.ActivityBucket
 
 	// Height is the percentage of the busiest bucket's count.
 	Height int
 }
 
-// ActivityTick labels the time at a bar boundary on the horizontal axis.
-type ActivityTick struct {
+// Tick labels the time at a bar boundary on the horizontal axis.
+type Tick struct {
 	// Time is the UTC boundary displayed under the chart.
 	Time time.Time
 
 	// Position is the boundary's percentage of chart width.
 	Position int
-
-	// WideOnly hides intermediate ticks when the chart has limited space.
-	WideOnly bool
 }
 
-// NewActivity scales the chart to the largest bucket and sums its counts.
+// New scales the chart to the largest bucket and sums its counts.
 // A nil input leaves the response without a chart.
-func NewActivity(data *storage.Activity) *Activity {
+func New(data *query.Activity) *Activity {
 	if data == nil {
 		return nil
 	}
 	intervalSize, intervalUnit := activityInterval(data.Interval)
 	activity := &Activity{
-		Bars: make([]ActivityBar, len(data.Buckets)), Ticks: activityTicks(data.Buckets),
+		Bars: make([]Bar, len(data.Buckets)), Ticks: activityTicks(data.Buckets),
 		TickFormat: "logs.activity_tick_format", IntervalUnit: intervalUnit, IntervalSize: intervalSize,
 		TooltipFormat: "15:04", TooltipPrecision: time.Minute,
 	}
@@ -89,7 +94,7 @@ func NewActivity(data *storage.Activity) *Activity {
 		peak = max(peak, bucket.Count)
 	}
 	for index, bucket := range data.Buckets {
-		bar := ActivityBar{ActivityBucket: bucket}
+		bar := Bar{ActivityBucket: bucket}
 		bar.TooltipStart, bar.TooltipEnd = activityTooltipBounds(bucket, activity.TooltipPrecision)
 		if bucket.Count > 0 {
 			bar.Height = max(1, int(float64(bucket.Count)/float64(peak)*activityBarFullHeight))
@@ -99,7 +104,7 @@ func NewActivity(data *storage.Activity) *Activity {
 	return activity
 }
 
-func activityTooltipBounds(bucket storage.ActivityBucket, precision time.Duration) (time.Time, time.Time) {
+func activityTooltipBounds(bucket query.ActivityBucket, precision time.Duration) (time.Time, time.Time) {
 	step := precision.Duration()
 	if precision == time.Second {
 		return bucket.StartTime.Round(step), bucket.EndTime.Round(step)
@@ -124,16 +129,25 @@ func activityInterval(width time.Duration) (int64, string) {
 	}
 }
 
-func activityTicks(buckets []storage.ActivityBucket) []ActivityTick {
-	ticks := []ActivityTick{{Time: buckets[0].StartTime}}
-	for quarter := 1; quarter < activityAxisQuarterCount; quarter++ {
-		wide := quarter != activityAxisMidpoint
-		if len(buckets) < activityAxisQuarterCount || (wide && len(buckets) < 2*activityAxisQuarterCount) {
-			continue
-		}
-		index := len(buckets) * quarter / activityAxisQuarterCount
-		position := index * activityAxisWidth / len(buckets)
-		ticks = append(ticks, ActivityTick{Time: buckets[index].StartTime, Position: position, WideOnly: wide})
+func activityTicks(buckets []query.ActivityBucket) []Tick {
+	var segments int
+	switch {
+	case len(buckets) >= 2*activityAxisQuarterCount:
+		segments = activityAxisQuarterCount
+	case len(buckets) >= activityAxisQuarterCount:
+		segments = activityAxisMidpoint
+	default:
+		segments = 1
 	}
-	return append(ticks, ActivityTick{Time: buckets[len(buckets)-1].EndTime, Position: activityAxisWidth})
+
+	ticks := make([]Tick, segments+1)
+	for i := range segments {
+		index := len(buckets) * i / segments
+		ticks[i] = Tick{
+			Time:     buckets[index].StartTime,
+			Position: index * activityAxisWidth / len(buckets),
+		}
+	}
+	ticks[segments] = Tick{Time: buckets[len(buckets)-1].EndTime, Position: activityAxisWidth}
+	return ticks
 }

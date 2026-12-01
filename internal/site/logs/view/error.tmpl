@@ -1,8 +1,6 @@
 {{define "content"}}
-  <div class="console">
-    <aside class="sidebar">
-      <a class="brand" href="/logs">Einblick</a>
-    </aside>
+  <div class="query-page">
+    {{template "query-navigation" (dict "Page" "logs" "Localizer" .Localizer)}}
     <section class="workspace" aria-labelledby="logs-heading">
       <h1 id="logs-heading">{{.Localizer.Text "logs.heading"}}</h1>
       {{template "query-error" (dict "Localizer" .Localizer "Model" .Model "Full" true)}}

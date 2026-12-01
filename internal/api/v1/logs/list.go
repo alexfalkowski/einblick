@@ -2,6 +2,7 @@ package logs
 
 import (
 	v1 "github.com/alexfalkowski/einblick/v2/api/einblick/v1"
+	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
 	"github.com/alexfalkowski/go-service/v3/bytes"
 	"github.com/alexfalkowski/go-service/v3/context"
@@ -16,11 +17,11 @@ import (
 // timestamps are validated before conversion; storage owns bounds and filters.
 func (s *Service) ListLogs(ctx context.Context, req *v1.ListLogsRequest) (*v1.ListLogsResponse, error) {
 	if err := req.GetStartTime().CheckValid(); err != nil {
-		return nil, errors.Join(storage.ErrInvalidQuery, err)
+		return nil, errors.Join(query.ErrInvalidQuery, err)
 	}
 
 	if err := req.GetEndTime().CheckValid(); err != nil {
-		return nil, errors.Join(storage.ErrInvalidQuery, err)
+		return nil, errors.Join(query.ErrInvalidQuery, err)
 	}
 
 	page, err := s.repo.List(ctx, storage.Query{
@@ -32,16 +33,19 @@ func (s *Service) ListLogs(ctx context.Context, req *v1.ListLogsRequest) (*v1.Li
 		return nil, err
 	}
 
-	resp := &v1.ListLogsResponse{Meta: meta.Strings(ctx), NextPageToken: page.NextPageToken}
+	resp := &v1.ListLogsResponse{
+		Meta: meta.Strings(ctx), NextPageToken: page.NextPageToken,
+		Logs: make([]*v1.Log, len(page.Logs)),
+	}
 	if page.RetentionStart.After(req.GetStartTime().AsTime()) {
 		resp.EffectiveStartTime = timestamppb.New(page.RetentionStart)
 	}
-	for _, row := range page.Logs {
+	for i, row := range page.Logs {
 		log, err := storedLog(row)
 		if err != nil {
 			return nil, err
 		}
-		resp.Logs = append(resp.Logs, log)
+		resp.Logs[i] = log
 	}
 	return resp, nil
 }

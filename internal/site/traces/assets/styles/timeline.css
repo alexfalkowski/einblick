@@ -1,0 +1,225 @@
+.trace-timeline {
+  --trace-duration-space: clamp(5rem, 6vw, 7rem);
+  padding: 1rem;
+}
+
+.trace-inspector[data-span-selection] .trace-timeline {
+  --trace-branch-gutter: 1.5rem;
+}
+
+.trace-inspector[data-span-selection] .trace-span-list {
+  max-block-size: min(48dvh, 28rem);
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.trace-timeline-axis,
+.trace-span > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+  align-items: center;
+  column-gap: .65rem;
+  border-inline-start: .2rem solid transparent;
+  padding-inline: .4rem;
+}
+
+.trace-timeline-axis {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-base-200);
+  color: var(--muted);
+  font-size: var(--text-small);
+  padding-block: .3rem;
+}
+
+.trace-timeline-axis > :first-child,
+.trace-span-name {
+  padding-inline-start: var(--trace-branch-gutter, 0px);
+}
+
+.trace-axis-ticks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  color: var(--color-base-content);
+  font-weight: 650;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.trace-axis-ticks > :last-child {
+  justify-self: end;
+}
+
+.trace-span > summary {
+  cursor: pointer;
+  white-space: normal;
+}
+
+.trace-span > summary::-webkit-details-marker {
+  display: none;
+}
+
+.trace-span > summary:hover,
+.trace-span[open] > summary {
+  background: var(--primary-tint);
+}
+
+.trace-span[open] > summary {
+  border-inline-start-color: var(--color-primary);
+}
+
+.trace-span > summary:focus-visible {
+  outline-offset: -3px;
+}
+
+.trace-span-row {
+  --span-indent: min(1rem * var(--span-depth), 2rem);
+  position: relative;
+}
+
+.trace-branch-toggle:not([hidden]) {
+  position: absolute;
+  inset-block-start: .1rem;
+  inset-inline-start: calc(.6rem + var(--span-indent));
+  display: grid;
+  place-items: center;
+  inline-size: var(--trace-branch-gutter);
+  block-size: var(--trace-branch-gutter);
+  border: 0;
+  border-radius: var(--radius-field);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.trace-branch-toggle::before {
+  content: "";
+  inline-size: .4rem;
+  block-size: .4rem;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.trace-branch-toggle[aria-expanded="true"]::before {
+  transform: rotate(45deg);
+}
+
+.trace-branch-toggle:hover {
+  background: var(--primary-tint);
+  color: var(--color-primary);
+}
+
+.trace-branch-toggle:focus-visible {
+  outline-offset: -2px;
+}
+
+.trace-span-name {
+  min-width: 0;
+  margin-inline-start: var(--span-indent);
+  padding-block: .28rem;
+  line-height: 1.25;
+}
+
+.trace-span-title {
+  display: flex;
+  align-items: baseline;
+  gap: .35rem;
+}
+
+.trace-span-title > .span-status {
+  flex: none;
+  padding: .05rem .35rem;
+  font-size: .75rem;
+  white-space: nowrap;
+}
+
+.trace-span-title > strong,
+.trace-span-source {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trace-span-source {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.trace-axis-track,
+.trace-span-track {
+  /* The time scale ends before the space used by labels on full-width bars. */
+  padding-inline-end: var(--trace-duration-space);
+}
+
+.trace-span-track {
+  display: flex;
+  align-self: stretch;
+  min-height: 1.125rem;
+  overflow: hidden;
+}
+
+.trace-span-plot {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+}
+
+.trace-span-bar {
+  position: relative;
+  flex: none;
+  height: .625rem;
+}
+
+.trace-span-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  min-width: 2px;
+  background: var(--log-severity-color, var(--muted));
+  border-radius: .2rem;
+}
+
+.trace-span-plot > .result-duration {
+  flex: none;
+  margin-inline-start: .4rem;
+  max-width: calc(var(--trace-duration-space) - .4rem);
+  padding: 0 .25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trace-parent-missing {
+  grid-column: 1 / -1;
+  color: var(--severity-warn);
+  font-size: var(--text-small);
+  padding-block-end: .25rem;
+}
+
+@container trace-inspector (max-width: 36rem) {
+  .trace-timeline {
+    padding: .75rem;
+  }
+
+  .trace-timeline-axis,
+  .trace-span > summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trace-timeline-axis > :first-child {
+    display: none;
+  }
+
+  .trace-span-track {
+    margin-block-end: .2rem;
+  }
+}
+
+@container trace-inspector (max-width: 21rem) {
+  .trace-axis-ticks > :nth-child(2) {
+    visibility: hidden;
+  }
+}

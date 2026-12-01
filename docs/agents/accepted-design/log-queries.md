@@ -9,6 +9,45 @@ Use the existing light palette by default. Apply the dark palette through CSS
 appearance preference. Set `color-scheme` so native controls match.
 [Frontend requirements](../../requirements.md#86-embedded-frontend)
 
+## Shared Logs and Traces navigation
+
+Use the same top navigation and Service text field on Logs and Traces. Accept
+any exact service name. An empty field searches all services. Keep the applied
+service, time preset and exact interval when switching views.
+Open trace rows, trace ID searches and links from logs in the right-side drawer
+over the current view. Open the waterfall across retention and carry the original
+log interval and filters through the link back to related logs. A saved trace
+opens even if its search interval has expired or exceeds the current limit.
+Show the reason in the search results. Use the exact applied interval and filters
+when opening a trace by ID. Put the fixed trace link in the address bar while
+the drawer is open and return to the originating view on close. Use the Logs detail layout for selected spans, with
+Attributes, Source, and Timing and IDs. Show recorded durations in both result
+tables and label span status with text as well as color.
+Use log severity and span status for row accents and interaction tints.
+Use the Info blue for OK spans and the Warn amber for UNSET spans.
+Explain UNSET with a status tooltip. Show retention clipping on the search and
+missing parents in the waterfall drawer. Keep exact span times under
+**Timing and IDs**. Put correlation actions in the same aligned row in that
+section on both views. Show the trace ID there as copyable text.
+Keep duration badges blue across both tables. Label `otelhttp` with a teal
+HTTP badge, `otelgrpc` with a violet gRPC badge, and `otelsql` with muted
+SQL text in the trace results. Shorten other package paths and keep the full
+instrumentation scope name under Source.
+Use the same chevron on Logs and Traces result rows. Align the drawer's left
+edge with the Message or Operation column when the viewport has room, and
+use a full-width drawer on narrow screens. Give the waterfall room for compact
+rows with indented child spans and durations next to their bars. Align elapsed
+time labels above the bars. Use a single unit and omit unnecessary decimal
+zeros. Keep the status labels and show the selected span's details below the
+waterfall. Give spans with children a chevron to fold or unfold their
+descendants. Select the visible parent if folding hides the selected span.
+Load all retained spans when the drawer opens. Keep one shared time scale
+across expanded and folded spans.
+Keep search, table, drawer and timeline assets in component files in the
+owning view and register them in the site-owned manifests. Both pages load
+`site.css` and `site.js` so the trace drawer and waterfall work from either view.
+[Browser trace queries](../../queries.md#-search-and-look-up-traces)
+
 ## Browser time selection and refresh
 
 The Logs page opens on the last hour, capped by the configured query limit.
@@ -43,9 +82,12 @@ occurrence for newly entered repeated times. Shareable fixed ranges use RFC
 3339 bounds.
 [Browser log queries](../../queries.md#-investigate-logs-in-the-browser)
 
-Load the activity chart and total on page entry. Explicit searches and timed
-refreshes return the rows, chart and count in one response using the same
-DuckDB snapshot and retention cutoff. Paging keeps the existing chart and count.
+Load initial rows before fetching the activity chart and total in Logs and
+Traces. Their activity routes use a shared chart fragment for the initial
+chart and its retry. Each controller supplies the bucket label. Explicit
+searches and timed refreshes return the rows, chart and count in one response
+using the same DuckDB snapshot and retention cutoff. Paging keeps the
+existing chart and count.
 Show the exact count on the right of the chart heading. Stack it below the
 heading when space is tight. Show **Partial range** beside the chart heading
 when local retention trims the displayed results.
@@ -59,7 +101,9 @@ running the previous browser assets.
 Use the same time-zone label with the timestamp-specific UTC offset in chart
 and table tooltips and in **Timing and IDs**. Show the zone once for ranges
 whose endpoints have the same offset. Show bucket details on hover and the
-selected interval while dragging. For minute-sized or larger buckets, show
+selected interval while dragging. Give the chart one tab stop for its buckets.
+Use arrow keys to inspect counts, Shift with arrows to extend the range, and
+Enter or Space to search the selected interval. For minute-sized or larger buckets, show
 the enclosing minutes. Round finer buckets to the nearest second, respecting
 UTC offset changes.
 Searches from the chart use exact bounds. On page entry, show **Updating
@@ -105,7 +149,7 @@ querier for the migrator.
 Allow one active local search across log pages and activity queries. The
 request deadline includes admission waits and SQL execution. A synchronized
 refresh uses one admission and deadline for both reads.
-[Query configuration](../../configuration.md#-recent-log-queries)
+[Query configuration](../../configuration.md#-local-telemetry-queries)
 
 ## Response work after repository admission
 

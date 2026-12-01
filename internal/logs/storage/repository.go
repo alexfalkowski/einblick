@@ -13,6 +13,7 @@ import (
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-signal/v2"
 	"github.com/alexfalkowski/go-sync"
 	collector "go.opentelemetry.io/proto/otlp/collector/logs/v1"
 	logs "go.opentelemetry.io/proto/otlp/logs/v1"
@@ -21,29 +22,47 @@ import (
 //go:embed queries
 var queries embed.FS
 
+// RepositoryParams supplies the database and shared dependencies for log storage.
+type RepositoryParams struct {
+	signal.In
+
+	// Config defines the local query bounds and retention.
+	Config *query.Config
+	// Admission shares the query budget across callers.
+	Admission *query.Admission
+	// DB is the live DuckDB handle. Start and migrate it before using the repository.
+	DB *duckdb.DB
+	// Pool provides buffers for encoding OTLP records and metadata.
+	Pool *sync.BufferPool
+	// Logger records repository diagnostics. A nil logger disables diagnostics.
+	Logger *logger.Logger
+}
+
 // NewRepository loads the embedded SQL and adds diagnostics for writes,
-// page queries, and expiration. A nil logger disables diagnostics. Start and
-// migrate db before use. Share the repository across the service so its callers
-// share query admission.
-func NewRepository(cfg *Config, db *duckdb.DB, pool *sync.BufferPool, log *logger.Logger) (Repository, error) {
+// page queries, and expiration.
+func NewRepository(params RepositoryParams) (Repository, error) {
 	statements, err := query.Load(queries, "queries")
 	if err != nil {
 		return nil, err
 	}
 
 	repo := &repository{
-		config: cfg, db: db, pool: pool, statements: statements, queries: sync.NewSemaphore(1),
+		config:     params.Config,
+		db:         params.DB,
+		pool:       params.Pool,
+		admission:  params.Admission,
+		statements: statements,
 	}
-	return &loggingRepository{Repository: repo, logger: log}, nil
+	return &loggingRepository{Repository: repo, logger: params.Logger}, nil
 }
 
 // repository writes one atomic transaction per nonempty OTLP export. It owns no
 // background queue, extra connection pool, retries or independent lifecycle.
 type repository struct {
-	config     *Config
+	config     *query.Config
 	db         *duckdb.DB
 	pool       *sync.BufferPool
-	queries    *sync.Semaphore
+	admission  *query.Admission
 	statements query.Set
 }
 

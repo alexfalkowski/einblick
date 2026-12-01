@@ -1,4 +1,4 @@
-# 🔎 Log queries
+# 🔎 Log and trace queries
 
 [← Back to README](../README.md)
 
@@ -18,12 +18,12 @@ choice matches one exact level (Debug, Info, Warn, Error, or Fatal), while
 | --- | --- |
 | Search up to now | Choose a time preset. To apply filter edits, select **Search** or press Enter. A recent window advances to now each time you search or reload its URL. |
 | Search between dates | Select **Custom**, enter the dates and times in the browser time zone shown beside **Custom**, then select **Search**. Share the address bar link to reopen the same interval on page one in any time zone. |
-| Explore a narrower range | **Log activity** groups matches in UTC-aligned buckets and labels them in your browser time zone. Hover over the bucket-size badge or focus it with Tab for an explanation. Hover over a bar for its rounded range and count. Drag across the bars to search their exact interval. |
+| Explore a narrower range | **Log activity** groups matches in UTC-aligned buckets and labels them in your browser time zone. Hover over the bucket-size badge or focus it with Tab for an explanation. Hover over a bar for its rounded range and count. Drag across the bars to search their exact interval. With the keyboard, Tab to the bars, move with Left or Right, extend with Shift, and press Enter to search. |
 | Automatically refresh | Select **5s**, **10s**, or **15s** under **Auto-refresh**. Each refresh updates the rows, chart, and count together for the applied filters and time range in the address bar. The page and table keep their scroll positions. Updates wait while a query is running, focus is in the chart or results, or custom dates or log details are open. A failed manual search also pauses updates until a search succeeds. Choose **Off** to stop timed updates. The control starts at **Off** on a full page load. |
 | Keep the exact interval | Choose **Next page**, clear the message search with **×** or **Clear search**, or search from an absolute-range bookmark. Clearing or paging retains the preset for the next **Search**. |
 | Share or revisit a query | Copy the address bar URL, such as `/logs?window=15m`. Reloading or sharing it opens the first page for that duration up to now, even when you're viewing a later page. Use Back for the previous query or **Reset** to clear the filters and return to the latest window. |
 | Inspect a log | Select a row or focus its message and press Enter. Use Escape or Close to return to it. On wide screens you can also click the backdrop. |
-| Follow a trace ID | Open **Timing and IDs** and choose **Find related logs**. The search keeps the current range and other filters. |
+| Follow a trace ID | Open **Timing and IDs** and choose **Open trace** to view all retained spans for the ID. **Find related logs** adds the trace ID to the current log filters. |
 
 The page offers **15m**, **1h**, **24h**, **3d**, and **7d**
 as allowed by the configured query range and local retention. Below 15
@@ -31,7 +31,7 @@ minutes, **Recent** uses the allowed duration. The Custom picker allows
 dates from the local retention cutoff. Chart selections and saved links
 keep their exact dates. An overlapping search shows the effective coverage
 start. Opening a wholly expired range shows an expiration message.
-[Query limits](configuration.md#-recent-log-queries)
+[Query limits](configuration.md#-local-telemetry-queries)
 
 The picker rejects times skipped by a clock change. For a newly entered time
 that occurs twice, it uses the earlier occurrence. Reopening and submitting a
@@ -64,6 +64,9 @@ used in its place. The
 inspector fills the screen on narrow displays. It shows the full
 message, available service, environment and time to receipt, and reported status
 and duration for HTTP and gRPC request logs.
+The **Duration** column shows that recorded request duration. A dash means
+the log has no recognized request duration, which is common for ordinary
+application messages.
 Expand **Attributes**, **Source**, or **Timing and IDs** for typed values,
 resource and instrumentation details, exact local timestamps with their UTC
 offsets, and copyable IDs.
@@ -184,7 +187,7 @@ database and treat tokens as opaque.
 
 ## ⏱️ Bounds and failures
 
-Required [query configuration](configuration.md#-recent-log-queries) limits page
+Required [query configuration](configuration.md#-local-telemetry-queries) limits page
 size, selected range, timeout and active queries. The query timeout covers queue
 waits and SQL work together. Cancellation propagates to DuckDB.
 The HTTP request timeout can end the client request earlier. Failed queries
@@ -201,5 +204,111 @@ return an error without a page.
 
 Errors use go-service's safe error responses. A disconnected client may receive
 no response. No partial coverage or successful empty result is substituted for
-a failed database read. Query outcomes appear on stdout with `component=logs`.
+a failed database read. On stdout, filter by `component=logs` for log queries
+or `component=traces` for trace queries.
 Successful-query diagnostics include returned count and duration.
+
+## 🧵 Search and look up traces
+
+Open `http://localhost:11000/traces` and choose a time range. Filter by exact
+service, exact operation, minimum span duration (for example, `250ms` or `1.5s`), or span status (**UNSET**,
+**OK**, or **Error**). These filters must all match the same span. Each result shows
+the latest matching span for that trace, including that span's status and
+duration. Trace rows show **HTTP**, **gRPC**, or **SQL** for the
+`otelhttp`, `otelgrpc`, and `otelsql` instrumentation scopes. Open **Source**
+in span details for the full name.
+For a trace ID you already know, enter it and choose **Search** to
+open its drawer over the current results. The lookup uses the interval and
+filters that produced those results. Unsubmitted form edits stay in the form.
+
+Select a trace row to open its waterfall in the same right-hand drawer used
+for log details. Close the drawer with **Escape** or **Close trace details**
+to return to the same search row. **Open trace** in a log opens the waterfall
+over the log details. Copy the address bar while the drawer is open to share
+the trace and its exact interval. Back closes a drawer opened from the page,
+and Forward reopens it. If the saved interval has expired or exceeds
+the current search limit, the bookmark still opens retained spans and shows
+why the original search is unavailable.
+
+On **Logs** and **Traces**, type an exact name in **Service** and select
+**Search**. Leave the field empty to include all services. Switching tabs
+keeps the applied name and time range, even when the destination has no
+records for that service.
+
+**Trace activity** counts each matching trace once, in the bucket where its
+latest matching span started. The initial rows are available while activity
+loads. **Retry** reloads activity if that request fails. Select an interval
+in the chart to search it. On either chart, Tab to the bars and use Left or
+Right to inspect bucket counts. Hold Shift while moving to extend the range,
+then press Enter or Space to search it.
+**Auto-refresh** starts at **Off** on a full page load. Choose **5s**, **10s**,
+or **15s** to update the matching rows and activity together. Updates pause
+while the drawer is open or you are using the chart, results or Custom dates.
+
+Opening the waterfall loads all retained spans for the trace ID in chronological
+order across services, including spans outside the original search interval.
+Use a parent span's chevron to fold or unfold its descendants. Folded spans
+still contribute to the shared time scale. If folding hides the selected span,
+the parent you folded becomes selected.
+Open a span to inspect its exact times, IDs, attributes, source and events.
+Selecting a span updates the details below the waterfall. Expand
+**Attributes**, **Source**, or **Timing and IDs** as in Logs. The **UNSET**
+badge means the instrumentation did not report a status.
+A trace result's **Duration** is for the span shown in that row.
+A missing-parent label means the referenced parent was unavailable at lookup time.
+In **Timing and IDs**, **Find related logs** uses the trace ID and the original
+search interval. When you open a trace from Logs, the return link also keeps
+your service, severity, and message filters.
+**Back to trace search** keeps the original span filters and exact interval.
+
+Search and paging update results in place when htmx is available. A failed
+update keeps the displayed results and offers **Try again**. A rolling URL
+such as `/traces?window=15m` searches up to now on reload. A fixed lookup link
+opened from a search result or a log includes `custom=1` and keeps the search
+dates for the return link. The page and partial views use English, German or
+Spanish according to browser preferences.
+
+### Query traces through the API
+
+Use `einblick.v1.Service/ListTraces` and `einblick.v1.Service/GetTrace` over
+gRPC or the corresponding HTTP RPC POST routes. `ListTraces` requires
+`start_time` and `end_time`. It includes spans starting at or after the start
+and before the end. If retention clips a search, the response carries
+`effective_start_time`. `GetTrace` takes only `trace_id` and returns all retained
+spans for that ID across services in one response. [Query limits](configuration.md#-local-telemetry-queries)
+
+```sh
+curl --fail http://localhost:11000/einblick.v1.Service/GetTrace \
+  -H 'Content-Type: application/pbjson' \
+  -H 'Accept: application/pbjson' \
+  --data '{"traceId":"0102030405060708090a0b0c0d0e0f10"}'
+```
+
+Replace the example ID with a retained trace ID. The
+trace ID is a nonzero 32-character hexadecimal value. Returned span, resource
+and scope use the complete typed OTLP messages and canonical protobuf JSON.
+Original byte fields, including IDs on a span, use base64. Original OTLP nanosecond timestamps are decimal strings in protobuf JSON.
+
+`ListTraces` returns latest-first summaries for distinct traces. Its
+`min_duration` filter is inclusive and uses the same protobuf Duration type as
+the summary’s `duration`. For 250 milliseconds, send `"minDuration": "0.250s"`
+in protobuf JSON. Negative durations and thresholds exceeding the unsigned OTLP
+nanosecond range return `InvalidArgument`.
+Omit `status` to match all spans or select
+an exact OTLP value with `STATUS_CODE_UNSET`, `STATUS_CODE_OK` or
+`STATUS_CODE_ERROR`. Explicit `UNSET` includes spans without a reported
+status. `ListTraces` accepts `page_size` and `page_token`. Search order can change
+as new spans arrive.
+
+In a `GetTrace` response, follow `resources[].scopes[].spans[]`. Each resource and
+scope carries its original OTLP metadata and schema URL. Each scope lists its spans
+by ascending start time. For a cross-service timeline in protobuf JSON, combine
+the groups and compare each record’s `startTimeUnixNano` as an unsigned integer.
+An unknown trace ID returns no resource groups.
+
+Each span’s `parent_state` is
+`PARENT_STATE_ROOT` when it has no parent ID, `PARENT_STATE_PRESENT` when
+its parent is retained, or `PARENT_STATE_MISSING` when the
+referenced parent could not be found at lookup time.
+See the [versioned protobuf
+contract](../api/einblick/v1/service.proto) and [query failures](#-bounds-and-failures).

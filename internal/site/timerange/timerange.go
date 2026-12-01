@@ -31,6 +31,32 @@ type Selection struct {
 	SearchWindow string
 }
 
+// Navigation carries a selected service and time interval across query views.
+type Navigation struct {
+	// Logs opens the log view with the applied interval and service.
+	Logs string
+	// Traces opens the trace view with the applied interval and service.
+	Traces string
+}
+
+// Navigation links both views to the exact interval displayed in the current results.
+func (s Selection) Navigation(service string) Navigation {
+	values := url.Values{
+		"start_time": {s.StartTime.Format(time.RFC3339Nano)},
+		"end_time":   {s.EndTime.Format(time.RFC3339Nano)},
+	}
+	if strings.IsEmpty(s.SearchWindow) {
+		values.Set("custom", "1")
+	} else {
+		values.Set("search_window", s.SearchWindow)
+	}
+	if !strings.IsEmpty(service) {
+		values.Set("service", service)
+	}
+	params := values.Encode()
+	return Navigation{Logs: "/logs?" + params, Traces: "/traces?" + params}
+}
+
 // Preset is an available duration in the browser's time picker.
 type Preset struct {
 	// Value is the duration submitted by the browser.

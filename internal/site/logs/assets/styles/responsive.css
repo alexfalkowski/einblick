@@ -1,27 +1,6 @@
 /* These viewport overrides follow the component styles in the bundle. */
-@media (max-width: 64rem) {
-  .log-details-panel {
-    width: 100%;
-  }
-}
-
 @media (max-width: 43rem) {
-  .console {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .sidebar {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    align-items: center;
-    gap: .35rem .85rem;
-  }
-  .sidebar label, a.brand {
-    margin: 0;
-  }
-  .brand {
-    grid-row: span 2;
-  }
-  .filters {
+  .filters, .signal-filter {
     grid-template-columns: minmax(0, 1fr);
   }
   .time-presets, .custom-dates, .actions {
@@ -39,5 +18,8 @@
   }
   .log-fields {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+  .log-details-panel {
+    width: 100%;
   }
 }

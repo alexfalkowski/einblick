@@ -133,7 +133,7 @@ flowchart TD
 The [typed API adapter](../internal/api/v1/logs/list.go) converts request and
 response messages. The [MVC controller](../internal/site/logs/controller/controller.go)
 handles form inputs and renders the page or fragment. Queries share one local
-query slot, and a synchronized refresh reads the page and activity in one
+query slot with trace search and lookup. A synchronized Logs refresh reads the page and activity in one
 transaction under a single query deadline. Waiting searches can cancel.
 Log ingestion writes through `Repository.Add` independently of query admission.
 See [pagination](queries.md#-results-and-pagination) for cursor behavior.
@@ -212,22 +212,27 @@ rows only. `GET /logs/activity` supplies the chart on the initial page and on
 chart retry. The [Logs route package](../internal/site/logs/route) wires these
 requests to the controllers. Change the [Logs views](../internal/site/logs/view)
 for page-specific markup and `root/layout` for the shared layouts.
+`GET /traces` renders the initial trace rows. `GET /traces/activity` supplies
+the chart fragment, and first-page `PUT /traces` results include the chart.
+Both activity routes use the [shared activity view](../internal/site/activity/view/activity.tmpl).
 Keep user-facing strings in each [locale catalog](../internal/site/locales).
 The [full-page layout](../internal/site/root/layout/full.tmpl) pins htmx and the
 daisyUI component stylesheets from jsDelivr with Subresource Integrity,
 following Web. Use the shared daisyUI controls with the Einblick theme.
 
-Edit the Logs CSS and JavaScript sources by component. Add new files to the
-corresponding manifest in CSS cascade or JavaScript execution order. A regular
-Go build embeds the sources. At startup, MVC assembles each bundle in manifest
-order and generates its URL from the served bytes. The site returns `404` with
-`Cache-Control: no-store` for outdated fingerprints.
-[CSS sources](../internal/site/logs/assets/styles) ·
-[CSS manifest](../internal/site/logs/assets/logs.css.tmpl) ·
-[JavaScript sources](../internal/site/logs/assets/scripts) ·
-[JavaScript manifest](../internal/site/logs/assets/logs.js.tmpl)
+Logs and Traces load the same site stylesheet and script. Both pages can open
+the trace drawer and waterfall. Put theme and query layout styles under
+`internal/site/assets/styles`. Keep component sources with their owning view
+and add them to the site manifests in CSS cascade or JavaScript execution order.
+A regular Go build embeds the sources. At startup, MVC assembles each bundle in
+manifest order and generates its URL from the served bytes. The site returns
+`404` with `Cache-Control: no-store` for outdated fingerprints.
+[Logs assets](../internal/site/logs/assets) ·
+[Traces assets](../internal/site/traces/assets) ·
+[CSS manifest](../internal/site/assets/site.css.tmpl) ·
+[JavaScript manifest](../internal/site/assets/site.js.tmpl)
 
-Templates send exact RFC 3339 timestamps and UTC fallback text. The Logs script
+Templates send exact RFC 3339 timestamps and UTC fallback text. The site script
 formats user-facing times after initial render and fragment updates. It converts
 Custom picker values to UTC when collecting form data. The repository and
 shareable URLs continue to use absolute bounds.
