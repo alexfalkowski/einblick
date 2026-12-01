@@ -239,7 +239,8 @@
 {{end}}
 
 {{define "span-status" -}}
-  <span class="severity span-status" data-status="{{.Span.Status}}"{{if eq .Span.StatusLabel "traces.status_unset"}} title="{{.Localizer.Text "traces.status_unset_hint"}}"{{end}}>{{.Localizer.Text .Span.StatusLabel}}</span>
+  <span class="severity span-status" data-status="{{.Span.Status}}"
+        {{- if eq .Span.StatusLabel "traces.status_unset"}} tabindex="0" aria-description="{{.Localizer.Text "traces.status_unset_hint"}}"{{end}}>{{.Localizer.Text .Span.StatusLabel}}</span>
 {{- end}}
 
 {{define "span-inspector"}}
