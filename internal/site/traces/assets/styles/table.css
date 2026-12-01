@@ -1,0 +1,68 @@
+.trace-row .open-trace {
+  display: block;
+  overflow: hidden;
+  color: var(--color-base-content);
+  text-decoration: none;
+  text-overflow: ellipsis;
+}
+
+.trace-row .open-trace:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.trace-row-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .1rem .65rem;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.trace-protocol {
+  --protocol-color: var(--color-primary);
+  padding: .1rem .45rem;
+  border-radius: var(--radius-field);
+  background: color-mix(in srgb, var(--protocol-color) 10%, var(--color-base-100));
+  color: var(--protocol-color);
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.trace-protocol[data-protocol="gRPC"] {
+  --protocol-color: var(--protocol-grpc);
+}
+
+.trace-row-context code {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trace-drawer-enabled .trace-row {
+  cursor: pointer;
+}
+
+[data-status="STATUS_CODE_ERROR"] {
+  --log-severity-color: var(--color-error);
+}
+
+[data-status="STATUS_CODE_OK"] {
+  --log-severity-color: var(--severity-info);
+}
+
+[data-status="STATUS_CODE_UNSET"] {
+  --log-severity-color: var(--severity-warn);
+}
+
+.span-status {
+  display: inline-block;
+  width: fit-content;
+  padding: .1rem .5rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--log-severity-color, var(--muted)) 10%, var(--color-base-100));
+  line-height: 1.35;
+}

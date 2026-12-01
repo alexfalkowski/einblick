@@ -1,12 +1,12 @@
 package model
 
 import (
-	"encoding/base64"
 	"encoding/hex"
 	"math"
 	"strconv"
 
 	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/site/fields"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 	common "go.opentelemetry.io/proto/otlp/common/v1"
@@ -18,20 +18,12 @@ const (
 	requestDurationPrecision = 2
 )
 
-var resourceLabels = map[string]string{
-	"service.name":                "logs.service",
-	"service.version":             "logs.service_version",
-	"service.instance.id":         "logs.instance_id",
-	"host.id":                     "logs.host_id",
-	"deployment.environment.name": "logs.environment",
-}
-
 func logDetails(stored *storage.Log, entry *logs.LogRecord, source *logs.ResourceLogs, scope *logs.ScopeLogs) LogDetails {
 	return LogDetails{
-		Body:              logValue(entry.GetBody()),
-		Attributes:        logFields(entry.GetAttributes()),
-		Resource:          resourceFields(source),
-		Scope:             scopeFields(scope),
+		Body:              fields.FromValue(entry.GetBody()),
+		Attributes:        fields.FromAttributes(entry.GetAttributes()),
+		Resource:          fields.FromResource(source.GetResource(), source.GetSchemaUrl()),
+		Scope:             fields.FromScope(scope.GetScope(), scope.GetSchemaUrl()),
 		Environment:       stringAttribute(source.GetResource().GetAttributes(), "deployment.environment.name"),
 		Request:           requestDetails(entry.GetAttributes()),
 		Timing:            logTiming(stored.EventTime, stored.ReceiveTime, entry),
@@ -131,117 +123,4 @@ func durationText(seconds float64, precision int) string {
 		return "<1 ms"
 	}
 	return strings.Concat(strconv.FormatFloat(value, 'f', precision, 64), " ", unit)
-}
-
-func logFields(attributes []*common.KeyValue) []LogField {
-	fields := make([]LogField, 0, len(attributes))
-	for _, attribute := range attributes {
-		key := attribute.GetKey()
-
-		var name string
-		if strings.IsEmpty(key) && attribute.GetKeyStrindex() != 0 {
-			name = "#" + strconv.FormatInt(int64(attribute.GetKeyStrindex()), 10)
-		} else {
-			name = key
-		}
-
-		fields = append(fields, LogField{Name: name, Value: logValue(attribute.GetValue())})
-	}
-	return fields
-}
-
-func logValue(value *common.AnyValue) LogValue {
-	switch typed := value.GetValue().(type) {
-	case *common.AnyValue_StringValue:
-		return logString(typed.StringValue)
-	case *common.AnyValue_BoolValue:
-		return LogValue{Text: strconv.FormatBool(typed.BoolValue)}
-	case *common.AnyValue_IntValue:
-		return LogValue{Text: strconv.FormatInt(typed.IntValue, 10)}
-	case *common.AnyValue_DoubleValue:
-		return LogValue{Text: strconv.FormatFloat(typed.DoubleValue, 'g', -1, 64)}
-	case *common.AnyValue_BytesValue:
-		return LogValue{Text: base64.StdEncoding.EncodeToString(typed.BytesValue), Label: "logs.bytes"}
-	case *common.AnyValue_StringValueStrindex:
-		return LogValue{Text: strconv.FormatInt(int64(typed.StringValueStrindex), 10), Label: "logs.string_index"}
-	case *common.AnyValue_ArrayValue:
-		return logList(typed.ArrayValue.GetValues())
-	case *common.AnyValue_KvlistValue:
-		return LogValue{Fields: logFields(typed.KvlistValue.GetValues()), Label: "logs.map"}
-	default:
-		return LogValue{Label: "logs.empty_value"}
-	}
-}
-
-func logString(text string) LogValue {
-	if strings.IsEmpty(strings.TrimSpace(text)) {
-		return LogValue{Text: text, Label: "logs.blank_value"}
-	}
-	return LogValue{Text: text}
-}
-
-func logList(values []*common.AnyValue) LogValue {
-	items := make([]LogValue, 0, len(values))
-	for _, value := range values {
-		items = append(items, logValue(value))
-	}
-	return LogValue{Items: items, Label: "logs.list"}
-}
-
-func resourceFields(source *logs.ResourceLogs) []LogField {
-	resource := source.GetResource()
-	fields := logFields(resource.GetAttributes())
-	for i := range fields {
-		fields[i].Label = resourceLabels[fields[i].Name]
-	}
-
-	fields = appendContextFields(fields, source.GetSchemaUrl(), resource.GetDroppedAttributesCount())
-	if refs := resource.GetEntityRefs(); len(refs) > 0 {
-		entities := make([]LogValue, 0, len(refs))
-		for _, ref := range refs {
-			entity := appendContextFields(nil, ref.GetSchemaUrl(), 0)
-			entity = append(entity, LogField{Label: "logs.entity_type", Value: LogValue{Text: ref.GetType()}})
-			entity = appendEntityKeys(entity, "logs.entity_id_keys", ref.GetIdKeys())
-			entity = appendEntityKeys(entity, "logs.entity_description_keys", ref.GetDescriptionKeys())
-			entities = append(entities, LogValue{Fields: entity, Label: "logs.map"})
-		}
-		fields = append(fields, LogField{Label: "logs.entity_refs", Value: LogValue{Items: entities, Label: "logs.list"}})
-	}
-	return fields
-}
-
-func scopeFields(source *logs.ScopeLogs) []LogField {
-	scope := source.GetScope()
-	var fields []LogField
-	if name := scope.GetName(); !strings.IsEmpty(name) {
-		fields = append(fields, LogField{Label: "logs.scope_name", Value: LogValue{Text: name}})
-	}
-	if version := scope.GetVersion(); !strings.IsEmpty(version) {
-		fields = append(fields, LogField{Label: "logs.scope_version", Value: LogValue{Text: version}})
-	}
-	fields = append(fields, logFields(scope.GetAttributes())...)
-	return appendContextFields(fields, source.GetSchemaUrl(), scope.GetDroppedAttributesCount())
-}
-
-func appendContextFields(fields []LogField, schemaURL string, dropped uint32) []LogField {
-	if !strings.IsEmpty(schemaURL) {
-		fields = append(fields, LogField{Label: "logs.schema_url", Value: LogValue{Text: schemaURL}})
-	}
-	if dropped != 0 {
-		count := strconv.FormatUint(uint64(dropped), 10)
-		fields = append(fields, LogField{Label: "logs.dropped_attributes", Value: LogValue{Text: count}})
-	}
-	return fields
-}
-
-func appendEntityKeys(fields []LogField, label string, keys []string) []LogField {
-	if len(keys) == 0 {
-		return fields
-	}
-
-	items := make([]LogValue, 0, len(keys))
-	for _, key := range keys {
-		items = append(items, LogValue{Text: key})
-	}
-	return append(fields, LogField{Label: label, Value: LogValue{Items: items, Label: "logs.list"}})
 }

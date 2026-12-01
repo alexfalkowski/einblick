@@ -7,9 +7,13 @@
 package v1
 
 import (
+	v13 "go.opentelemetry.io/proto/otlp/common/v1"
 	v1 "go.opentelemetry.io/proto/otlp/logs/v1"
+	v12 "go.opentelemetry.io/proto/otlp/resource/v1"
+	v11 "go.opentelemetry.io/proto/otlp/trace/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	durationpb "google.golang.org/protobuf/types/known/durationpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -22,6 +26,63 @@ const (
 	// Verify that runtime/protoimpl is sufficiently up-to-date.
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
+
+// ParentState describes the parent relationship at lookup time.
+type TraceSpan_ParentState int32
+
+const (
+	// No parent state was supplied.
+	TraceSpan_PARENT_STATE_UNSPECIFIED TraceSpan_ParentState = 0
+	// The span has no parent span ID.
+	TraceSpan_PARENT_STATE_ROOT TraceSpan_ParentState = 1
+	// The referenced parent is retained.
+	TraceSpan_PARENT_STATE_PRESENT TraceSpan_ParentState = 2
+	// The referenced parent could not be found among the retained spans.
+	TraceSpan_PARENT_STATE_MISSING TraceSpan_ParentState = 3
+)
+
+// Enum value maps for TraceSpan_ParentState.
+var (
+	TraceSpan_ParentState_name = map[int32]string{
+		0: "PARENT_STATE_UNSPECIFIED",
+		1: "PARENT_STATE_ROOT",
+		2: "PARENT_STATE_PRESENT",
+		3: "PARENT_STATE_MISSING",
+	}
+	TraceSpan_ParentState_value = map[string]int32{
+		"PARENT_STATE_UNSPECIFIED": 0,
+		"PARENT_STATE_ROOT":        1,
+		"PARENT_STATE_PRESENT":     2,
+		"PARENT_STATE_MISSING":     3,
+	}
+)
+
+func (x TraceSpan_ParentState) Enum() *TraceSpan_ParentState {
+	p := new(TraceSpan_ParentState)
+	*p = x
+	return p
+}
+
+func (x TraceSpan_ParentState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TraceSpan_ParentState) Descriptor() protoreflect.EnumDescriptor {
+	return file_einblick_v1_service_proto_enumTypes[0].Descriptor()
+}
+
+func (TraceSpan_ParentState) Type() protoreflect.EnumType {
+	return &file_einblick_v1_service_proto_enumTypes[0]
+}
+
+func (x TraceSpan_ParentState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TraceSpan_ParentState.Descriptor instead.
+func (TraceSpan_ParentState) EnumDescriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{9, 0}
+}
 
 // ListLogsRequest selects a bounded page of committed logs.
 // Filters are conjunctive and remain fixed across continuation requests.
@@ -304,11 +365,579 @@ func (x *ListLogsResponse) GetNextPageToken() string {
 	return ""
 }
 
+// ListTracesRequest finds traces with a span matching all supplied filters.
+type ListTracesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// start_time is the required inclusive lower bound on span start times.
+	StartTime *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`
+	// end_time is the required exclusive upper bound on span start times.
+	EndTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=end_time,json=endTime,proto3" json:"end_time,omitempty"`
+	// service exactly matches the resource's service.name when supplied.
+	Service string `protobuf:"bytes,3,opt,name=service,proto3" json:"service,omitempty"`
+	// operation exactly matches the span name when supplied.
+	Operation string `protobuf:"bytes,4,opt,name=operation,proto3" json:"operation,omitempty"`
+	// min_duration selects spans lasting at least this long. It must fit in an
+	// unsigned 64-bit nanosecond count. Omit it to include spans of any duration.
+	MinDuration *durationpb.Duration `protobuf:"bytes,5,opt,name=min_duration,json=minDuration,proto3" json:"min_duration,omitempty"`
+	// status selects an exact OTLP span status, including UNSET. Omit it to match all statuses.
+	Status *v11.Status_StatusCode `protobuf:"varint,6,opt,name=status,proto3,enum=opentelemetry.proto.trace.v1.Status_StatusCode,oneof" json:"status,omitempty"`
+	// page_size defaults to the configured maximum and cannot exceed it.
+	PageSize int32 `protobuf:"varint,7,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token continues a search with the same interval, filters and page size.
+	PageToken     string `protobuf:"bytes,8,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTracesRequest) Reset() {
+	*x = ListTracesRequest{}
+	mi := &file_einblick_v1_service_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTracesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTracesRequest) ProtoMessage() {}
+
+func (x *ListTracesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_einblick_v1_service_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTracesRequest.ProtoReflect.Descriptor instead.
+func (*ListTracesRequest) Descriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ListTracesRequest) GetStartTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.StartTime
+	}
+	return nil
+}
+
+func (x *ListTracesRequest) GetEndTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EndTime
+	}
+	return nil
+}
+
+func (x *ListTracesRequest) GetService() string {
+	if x != nil {
+		return x.Service
+	}
+	return ""
+}
+
+func (x *ListTracesRequest) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+func (x *ListTracesRequest) GetMinDuration() *durationpb.Duration {
+	if x != nil {
+		return x.MinDuration
+	}
+	return nil
+}
+
+func (x *ListTracesRequest) GetStatus() v11.Status_StatusCode {
+	if x != nil && x.Status != nil {
+		return *x.Status
+	}
+	return v11.Status_StatusCode(0)
+}
+
+func (x *ListTracesRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListTracesRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+// TraceSummary describes the latest matching span of a trace.
+type TraceSummary struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// trace_id is the 32-character hexadecimal ID accepted by GetTrace.
+	TraceId string `protobuf:"bytes,1,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
+	// service is the service.name of the resource that produced the matching span.
+	Service string `protobuf:"bytes,2,opt,name=service,proto3" json:"service,omitempty"`
+	// operation is the name of the matching span.
+	Operation string `protobuf:"bytes,3,opt,name=operation,proto3" json:"operation,omitempty"`
+	// scope is the name of the instrumentation scope that produced the matching span.
+	Scope string `protobuf:"bytes,4,opt,name=scope,proto3" json:"scope,omitempty"`
+	// status is the OTLP status code of the matching span.
+	Status v11.Status_StatusCode `protobuf:"varint,5,opt,name=status,proto3,enum=opentelemetry.proto.trace.v1.Status_StatusCode" json:"status,omitempty"`
+	// start_time is the start of the matching span.
+	StartTime *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`
+	// duration is the exact elapsed time of the matching span.
+	Duration      *durationpb.Duration `protobuf:"bytes,7,opt,name=duration,proto3" json:"duration,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TraceSummary) Reset() {
+	*x = TraceSummary{}
+	mi := &file_einblick_v1_service_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TraceSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TraceSummary) ProtoMessage() {}
+
+func (x *TraceSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_einblick_v1_service_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TraceSummary.ProtoReflect.Descriptor instead.
+func (*TraceSummary) Descriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *TraceSummary) GetTraceId() string {
+	if x != nil {
+		return x.TraceId
+	}
+	return ""
+}
+
+func (x *TraceSummary) GetService() string {
+	if x != nil {
+		return x.Service
+	}
+	return ""
+}
+
+func (x *TraceSummary) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+func (x *TraceSummary) GetScope() string {
+	if x != nil {
+		return x.Scope
+	}
+	return ""
+}
+
+func (x *TraceSummary) GetStatus() v11.Status_StatusCode {
+	if x != nil {
+		return x.Status
+	}
+	return v11.Status_StatusCode(0)
+}
+
+func (x *TraceSummary) GetStartTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.StartTime
+	}
+	return nil
+}
+
+func (x *TraceSummary) GetDuration() *durationpb.Duration {
+	if x != nil {
+		return x.Duration
+	}
+	return nil
+}
+
+// ListTracesResponse contains distinct traces in latest matching span order.
+type ListTracesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// meta contains infrastructure metadata such as request_id and user_agent.
+	Meta map[string]string `protobuf:"bytes,1,rep,name=meta,proto3" json:"meta,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// traces contains one summary per trace, newest matching span first.
+	Traces []*TraceSummary `protobuf:"bytes,2,rep,name=traces,proto3" json:"traces,omitempty"`
+	// effective_start_time is present when local retention trims the interval.
+	EffectiveStartTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=effective_start_time,json=effectiveStartTime,proto3" json:"effective_start_time,omitempty"`
+	// next_page_token is empty at exhaustion. New spans can change the matching order.
+	NextPageToken string `protobuf:"bytes,4,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTracesResponse) Reset() {
+	*x = ListTracesResponse{}
+	mi := &file_einblick_v1_service_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTracesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTracesResponse) ProtoMessage() {}
+
+func (x *ListTracesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_einblick_v1_service_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTracesResponse.ProtoReflect.Descriptor instead.
+func (*ListTracesResponse) Descriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ListTracesResponse) GetMeta() map[string]string {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+func (x *ListTracesResponse) GetTraces() []*TraceSummary {
+	if x != nil {
+		return x.Traces
+	}
+	return nil
+}
+
+func (x *ListTracesResponse) GetEffectiveStartTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EffectiveStartTime
+	}
+	return nil
+}
+
+func (x *ListTracesResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+// GetTraceRequest selects retained spans for one trace across services.
+type GetTraceRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// trace_id is a nonzero hexadecimal ID of exactly 32 characters.
+	TraceId       string `protobuf:"bytes,1,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTraceRequest) Reset() {
+	*x = GetTraceRequest{}
+	mi := &file_einblick_v1_service_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTraceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTraceRequest) ProtoMessage() {}
+
+func (x *GetTraceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_einblick_v1_service_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTraceRequest.ProtoReflect.Descriptor instead.
+func (*GetTraceRequest) Descriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetTraceRequest) GetTraceId() string {
+	if x != nil {
+		return x.TraceId
+	}
+	return ""
+}
+
+// TraceResource groups spans produced by the same OTLP resource.
+type TraceResource struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// resource preserves the original resource identity and attributes.
+	Resource *v12.Resource `protobuf:"bytes,1,opt,name=resource,proto3" json:"resource,omitempty"`
+	// schema_url identifies the schema of the resource data, when supplied.
+	SchemaUrl string `protobuf:"bytes,2,opt,name=schema_url,json=schemaUrl,proto3" json:"schema_url,omitempty"`
+	// scopes groups this resource's spans by instrumentation scope and schema URL.
+	Scopes        []*TraceScope `protobuf:"bytes,3,rep,name=scopes,proto3" json:"scopes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TraceResource) Reset() {
+	*x = TraceResource{}
+	mi := &file_einblick_v1_service_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TraceResource) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TraceResource) ProtoMessage() {}
+
+func (x *TraceResource) ProtoReflect() protoreflect.Message {
+	mi := &file_einblick_v1_service_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TraceResource.ProtoReflect.Descriptor instead.
+func (*TraceResource) Descriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *TraceResource) GetResource() *v12.Resource {
+	if x != nil {
+		return x.Resource
+	}
+	return nil
+}
+
+func (x *TraceResource) GetSchemaUrl() string {
+	if x != nil {
+		return x.SchemaUrl
+	}
+	return ""
+}
+
+func (x *TraceResource) GetScopes() []*TraceScope {
+	if x != nil {
+		return x.Scopes
+	}
+	return nil
+}
+
+// TraceScope groups spans from one instrumentation scope within a resource.
+type TraceScope struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// scope preserves the original instrumentation scope and its attributes.
+	Scope *v13.InstrumentationScope `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
+	// schema_url identifies the schema of the scope, spans and events, when supplied.
+	SchemaUrl string `protobuf:"bytes,2,opt,name=schema_url,json=schemaUrl,proto3" json:"schema_url,omitempty"`
+	// spans contains all retained spans in this group, earliest start time first.
+	Spans         []*TraceSpan `protobuf:"bytes,3,rep,name=spans,proto3" json:"spans,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TraceScope) Reset() {
+	*x = TraceScope{}
+	mi := &file_einblick_v1_service_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TraceScope) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TraceScope) ProtoMessage() {}
+
+func (x *TraceScope) ProtoReflect() protoreflect.Message {
+	mi := &file_einblick_v1_service_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TraceScope.ProtoReflect.Descriptor instead.
+func (*TraceScope) Descriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *TraceScope) GetScope() *v13.InstrumentationScope {
+	if x != nil {
+		return x.Scope
+	}
+	return nil
+}
+
+func (x *TraceScope) GetSchemaUrl() string {
+	if x != nil {
+		return x.SchemaUrl
+	}
+	return ""
+}
+
+func (x *TraceScope) GetSpans() []*TraceSpan {
+	if x != nil {
+		return x.Spans
+	}
+	return nil
+}
+
+// TraceSpan contains the original span and its parent relationship at lookup time.
+type TraceSpan struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// record preserves the complete original OTLP span, including events and links.
+	Record *v11.Span `protobuf:"bytes,1,opt,name=record,proto3" json:"record,omitempty"`
+	// parent_state is the root, present or missing state observed by GetTrace.
+	ParentState   TraceSpan_ParentState `protobuf:"varint,2,opt,name=parent_state,json=parentState,proto3,enum=einblick.v1.TraceSpan_ParentState" json:"parent_state,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TraceSpan) Reset() {
+	*x = TraceSpan{}
+	mi := &file_einblick_v1_service_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TraceSpan) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TraceSpan) ProtoMessage() {}
+
+func (x *TraceSpan) ProtoReflect() protoreflect.Message {
+	mi := &file_einblick_v1_service_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TraceSpan.ProtoReflect.Descriptor instead.
+func (*TraceSpan) Descriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *TraceSpan) GetRecord() *v11.Span {
+	if x != nil {
+		return x.Record
+	}
+	return nil
+}
+
+func (x *TraceSpan) GetParentState() TraceSpan_ParentState {
+	if x != nil {
+		return x.ParentState
+	}
+	return TraceSpan_PARENT_STATE_UNSPECIFIED
+}
+
+// GetTraceResponse contains all retained spans grouped by resource and instrumentation scope.
+type GetTraceResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// meta contains infrastructure metadata such as request_id and user_agent.
+	Meta map[string]string `protobuf:"bytes,1,rep,name=meta,proto3" json:"meta,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// resources groups spans by resource and resource schema URL. Spans in different
+	// groups can interleave in time. An unknown trace ID returns an empty collection.
+	Resources     []*TraceResource `protobuf:"bytes,2,rep,name=resources,proto3" json:"resources,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTraceResponse) Reset() {
+	*x = GetTraceResponse{}
+	mi := &file_einblick_v1_service_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTraceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTraceResponse) ProtoMessage() {}
+
+func (x *GetTraceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_einblick_v1_service_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTraceResponse.ProtoReflect.Descriptor instead.
+func (*GetTraceResponse) Descriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *GetTraceResponse) GetMeta() map[string]string {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+func (x *GetTraceResponse) GetResources() []*TraceResource {
+	if x != nil {
+		return x.Resources
+	}
+	return nil
+}
+
 var File_einblick_v1_service_proto protoreflect.FileDescriptor
 
 const file_einblick_v1_service_proto_rawDesc = "" +
 	"\n" +
-	"\x19einblick/v1/service.proto\x12\veinblick.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a&opentelemetry/proto/logs/v1/logs.proto\"\xa4\x02\n" +
+	"\x19einblick/v1/service.proto\x12\veinblick.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a*opentelemetry/proto/common/v1/common.proto\x1a&opentelemetry/proto/logs/v1/logs.proto\x1a.opentelemetry/proto/resource/v1/resource.proto\x1a(opentelemetry/proto/trace/v1/trace.proto\"\xa4\x02\n" +
 	"\x0fListLogsRequest\x129\n" +
 	"\n" +
 	"start_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tstartTime\x125\n" +
@@ -335,9 +964,68 @@ const file_einblick_v1_service_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x04 \x01(\tR\rnextPageToken\x1a7\n" +
 	"\tMetaEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x012T\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x90\x03\n" +
+	"\x11ListTracesRequest\x129\n" +
+	"\n" +
+	"start_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tstartTime\x125\n" +
+	"\bend_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\aendTime\x12\x18\n" +
+	"\aservice\x18\x03 \x01(\tR\aservice\x12\x1c\n" +
+	"\toperation\x18\x04 \x01(\tR\toperation\x12<\n" +
+	"\fmin_duration\x18\x05 \x01(\v2\x19.google.protobuf.DurationR\vminDuration\x12L\n" +
+	"\x06status\x18\x06 \x01(\x0e2/.opentelemetry.proto.trace.v1.Status.StatusCodeH\x00R\x06status\x88\x01\x01\x12\x1b\n" +
+	"\tpage_size\x18\a \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\b \x01(\tR\tpageTokenB\t\n" +
+	"\a_status\"\xb2\x02\n" +
+	"\fTraceSummary\x12\x19\n" +
+	"\btrace_id\x18\x01 \x01(\tR\atraceId\x12\x18\n" +
+	"\aservice\x18\x02 \x01(\tR\aservice\x12\x1c\n" +
+	"\toperation\x18\x03 \x01(\tR\toperation\x12\x14\n" +
+	"\x05scope\x18\x04 \x01(\tR\x05scope\x12G\n" +
+	"\x06status\x18\x05 \x01(\x0e2/.opentelemetry.proto.trace.v1.Status.StatusCodeR\x06status\x129\n" +
+	"\n" +
+	"start_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tstartTime\x125\n" +
+	"\bduration\x18\a \x01(\v2\x19.google.protobuf.DurationR\bduration\"\xb5\x02\n" +
+	"\x12ListTracesResponse\x12=\n" +
+	"\x04meta\x18\x01 \x03(\v2).einblick.v1.ListTracesResponse.MetaEntryR\x04meta\x121\n" +
+	"\x06traces\x18\x02 \x03(\v2\x19.einblick.v1.TraceSummaryR\x06traces\x12L\n" +
+	"\x14effective_start_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x12effectiveStartTime\x12&\n" +
+	"\x0fnext_page_token\x18\x04 \x01(\tR\rnextPageToken\x1a7\n" +
+	"\tMetaEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\",\n" +
+	"\x0fGetTraceRequest\x12\x19\n" +
+	"\btrace_id\x18\x01 \x01(\tR\atraceId\"\xa6\x01\n" +
+	"\rTraceResource\x12E\n" +
+	"\bresource\x18\x01 \x01(\v2).opentelemetry.proto.resource.v1.ResourceR\bresource\x12\x1d\n" +
+	"\n" +
+	"schema_url\x18\x02 \x01(\tR\tschemaUrl\x12/\n" +
+	"\x06scopes\x18\x03 \x03(\v2\x17.einblick.v1.TraceScopeR\x06scopes\"\xa4\x01\n" +
+	"\n" +
+	"TraceScope\x12I\n" +
+	"\x05scope\x18\x01 \x01(\v23.opentelemetry.proto.common.v1.InstrumentationScopeR\x05scope\x12\x1d\n" +
+	"\n" +
+	"schema_url\x18\x02 \x01(\tR\tschemaUrl\x12,\n" +
+	"\x05spans\x18\x03 \x03(\v2\x16.einblick.v1.TraceSpanR\x05spans\"\x86\x02\n" +
+	"\tTraceSpan\x12:\n" +
+	"\x06record\x18\x01 \x01(\v2\".opentelemetry.proto.trace.v1.SpanR\x06record\x12E\n" +
+	"\fparent_state\x18\x02 \x01(\x0e2\".einblick.v1.TraceSpan.ParentStateR\vparentState\"v\n" +
+	"\vParentState\x12\x1c\n" +
+	"\x18PARENT_STATE_UNSPECIFIED\x10\x00\x12\x15\n" +
+	"\x11PARENT_STATE_ROOT\x10\x01\x12\x18\n" +
+	"\x14PARENT_STATE_PRESENT\x10\x02\x12\x18\n" +
+	"\x14PARENT_STATE_MISSING\x10\x03\"\xc2\x01\n" +
+	"\x10GetTraceResponse\x12;\n" +
+	"\x04meta\x18\x01 \x03(\v2'.einblick.v1.GetTraceResponse.MetaEntryR\x04meta\x128\n" +
+	"\tresources\x18\x02 \x03(\v2\x1a.einblick.v1.TraceResourceR\tresources\x1a7\n" +
+	"\tMetaEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x012\xf0\x01\n" +
 	"\aService\x12I\n" +
-	"\bListLogs\x12\x1c.einblick.v1.ListLogsRequest\x1a\x1d.einblick.v1.ListLogsResponse\"\x00BEZ4github.com/alexfalkowski/einblick/v2/api/einblick/v1\xea\x02\fEinblick::V1b\x06proto3"
+	"\bListLogs\x12\x1c.einblick.v1.ListLogsRequest\x1a\x1d.einblick.v1.ListLogsResponse\"\x00\x12O\n" +
+	"\n" +
+	"ListTraces\x12\x1e.einblick.v1.ListTracesRequest\x1a\x1f.einblick.v1.ListTracesResponse\"\x00\x12I\n" +
+	"\bGetTrace\x12\x1c.einblick.v1.GetTraceRequest\x1a\x1d.einblick.v1.GetTraceResponse\"\x00BEZ4github.com/alexfalkowski/einblick/v2/api/einblick/v1\xea\x02\fEinblick::V1b\x06proto3"
 
 var (
 	file_einblick_v1_service_proto_rawDescOnce sync.Once
@@ -351,35 +1039,74 @@ func file_einblick_v1_service_proto_rawDescGZIP() []byte {
 	return file_einblick_v1_service_proto_rawDescData
 }
 
-var file_einblick_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_einblick_v1_service_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_einblick_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_einblick_v1_service_proto_goTypes = []any{
-	(*ListLogsRequest)(nil),       // 0: einblick.v1.ListLogsRequest
-	(*Log)(nil),                   // 1: einblick.v1.Log
-	(*ListLogsResponse)(nil),      // 2: einblick.v1.ListLogsResponse
-	nil,                           // 3: einblick.v1.ListLogsResponse.MetaEntry
-	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
-	(*v1.ResourceLogs)(nil),       // 5: opentelemetry.proto.logs.v1.ResourceLogs
-	(*v1.ScopeLogs)(nil),          // 6: opentelemetry.proto.logs.v1.ScopeLogs
-	(*v1.LogRecord)(nil),          // 7: opentelemetry.proto.logs.v1.LogRecord
+	(TraceSpan_ParentState)(0),       // 0: einblick.v1.TraceSpan.ParentState
+	(*ListLogsRequest)(nil),          // 1: einblick.v1.ListLogsRequest
+	(*Log)(nil),                      // 2: einblick.v1.Log
+	(*ListLogsResponse)(nil),         // 3: einblick.v1.ListLogsResponse
+	(*ListTracesRequest)(nil),        // 4: einblick.v1.ListTracesRequest
+	(*TraceSummary)(nil),             // 5: einblick.v1.TraceSummary
+	(*ListTracesResponse)(nil),       // 6: einblick.v1.ListTracesResponse
+	(*GetTraceRequest)(nil),          // 7: einblick.v1.GetTraceRequest
+	(*TraceResource)(nil),            // 8: einblick.v1.TraceResource
+	(*TraceScope)(nil),               // 9: einblick.v1.TraceScope
+	(*TraceSpan)(nil),                // 10: einblick.v1.TraceSpan
+	(*GetTraceResponse)(nil),         // 11: einblick.v1.GetTraceResponse
+	nil,                              // 12: einblick.v1.ListLogsResponse.MetaEntry
+	nil,                              // 13: einblick.v1.ListTracesResponse.MetaEntry
+	nil,                              // 14: einblick.v1.GetTraceResponse.MetaEntry
+	(*timestamppb.Timestamp)(nil),    // 15: google.protobuf.Timestamp
+	(*v1.ResourceLogs)(nil),          // 16: opentelemetry.proto.logs.v1.ResourceLogs
+	(*v1.ScopeLogs)(nil),             // 17: opentelemetry.proto.logs.v1.ScopeLogs
+	(*v1.LogRecord)(nil),             // 18: opentelemetry.proto.logs.v1.LogRecord
+	(*durationpb.Duration)(nil),      // 19: google.protobuf.Duration
+	(v11.Status_StatusCode)(0),       // 20: opentelemetry.proto.trace.v1.Status.StatusCode
+	(*v12.Resource)(nil),             // 21: opentelemetry.proto.resource.v1.Resource
+	(*v13.InstrumentationScope)(nil), // 22: opentelemetry.proto.common.v1.InstrumentationScope
+	(*v11.Span)(nil),                 // 23: opentelemetry.proto.trace.v1.Span
 }
 var file_einblick_v1_service_proto_depIdxs = []int32{
-	4,  // 0: einblick.v1.ListLogsRequest.start_time:type_name -> google.protobuf.Timestamp
-	4,  // 1: einblick.v1.ListLogsRequest.end_time:type_name -> google.protobuf.Timestamp
-	4,  // 2: einblick.v1.Log.event_time:type_name -> google.protobuf.Timestamp
-	4,  // 3: einblick.v1.Log.receive_time:type_name -> google.protobuf.Timestamp
-	5,  // 4: einblick.v1.Log.resource:type_name -> opentelemetry.proto.logs.v1.ResourceLogs
-	6,  // 5: einblick.v1.Log.scope:type_name -> opentelemetry.proto.logs.v1.ScopeLogs
-	7,  // 6: einblick.v1.Log.record:type_name -> opentelemetry.proto.logs.v1.LogRecord
-	3,  // 7: einblick.v1.ListLogsResponse.meta:type_name -> einblick.v1.ListLogsResponse.MetaEntry
-	1,  // 8: einblick.v1.ListLogsResponse.logs:type_name -> einblick.v1.Log
-	4,  // 9: einblick.v1.ListLogsResponse.effective_start_time:type_name -> google.protobuf.Timestamp
-	0,  // 10: einblick.v1.Service.ListLogs:input_type -> einblick.v1.ListLogsRequest
-	2,  // 11: einblick.v1.Service.ListLogs:output_type -> einblick.v1.ListLogsResponse
-	11, // [11:12] is the sub-list for method output_type
-	10, // [10:11] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	15, // 0: einblick.v1.ListLogsRequest.start_time:type_name -> google.protobuf.Timestamp
+	15, // 1: einblick.v1.ListLogsRequest.end_time:type_name -> google.protobuf.Timestamp
+	15, // 2: einblick.v1.Log.event_time:type_name -> google.protobuf.Timestamp
+	15, // 3: einblick.v1.Log.receive_time:type_name -> google.protobuf.Timestamp
+	16, // 4: einblick.v1.Log.resource:type_name -> opentelemetry.proto.logs.v1.ResourceLogs
+	17, // 5: einblick.v1.Log.scope:type_name -> opentelemetry.proto.logs.v1.ScopeLogs
+	18, // 6: einblick.v1.Log.record:type_name -> opentelemetry.proto.logs.v1.LogRecord
+	12, // 7: einblick.v1.ListLogsResponse.meta:type_name -> einblick.v1.ListLogsResponse.MetaEntry
+	2,  // 8: einblick.v1.ListLogsResponse.logs:type_name -> einblick.v1.Log
+	15, // 9: einblick.v1.ListLogsResponse.effective_start_time:type_name -> google.protobuf.Timestamp
+	15, // 10: einblick.v1.ListTracesRequest.start_time:type_name -> google.protobuf.Timestamp
+	15, // 11: einblick.v1.ListTracesRequest.end_time:type_name -> google.protobuf.Timestamp
+	19, // 12: einblick.v1.ListTracesRequest.min_duration:type_name -> google.protobuf.Duration
+	20, // 13: einblick.v1.ListTracesRequest.status:type_name -> opentelemetry.proto.trace.v1.Status.StatusCode
+	20, // 14: einblick.v1.TraceSummary.status:type_name -> opentelemetry.proto.trace.v1.Status.StatusCode
+	15, // 15: einblick.v1.TraceSummary.start_time:type_name -> google.protobuf.Timestamp
+	19, // 16: einblick.v1.TraceSummary.duration:type_name -> google.protobuf.Duration
+	13, // 17: einblick.v1.ListTracesResponse.meta:type_name -> einblick.v1.ListTracesResponse.MetaEntry
+	5,  // 18: einblick.v1.ListTracesResponse.traces:type_name -> einblick.v1.TraceSummary
+	15, // 19: einblick.v1.ListTracesResponse.effective_start_time:type_name -> google.protobuf.Timestamp
+	21, // 20: einblick.v1.TraceResource.resource:type_name -> opentelemetry.proto.resource.v1.Resource
+	9,  // 21: einblick.v1.TraceResource.scopes:type_name -> einblick.v1.TraceScope
+	22, // 22: einblick.v1.TraceScope.scope:type_name -> opentelemetry.proto.common.v1.InstrumentationScope
+	10, // 23: einblick.v1.TraceScope.spans:type_name -> einblick.v1.TraceSpan
+	23, // 24: einblick.v1.TraceSpan.record:type_name -> opentelemetry.proto.trace.v1.Span
+	0,  // 25: einblick.v1.TraceSpan.parent_state:type_name -> einblick.v1.TraceSpan.ParentState
+	14, // 26: einblick.v1.GetTraceResponse.meta:type_name -> einblick.v1.GetTraceResponse.MetaEntry
+	8,  // 27: einblick.v1.GetTraceResponse.resources:type_name -> einblick.v1.TraceResource
+	1,  // 28: einblick.v1.Service.ListLogs:input_type -> einblick.v1.ListLogsRequest
+	4,  // 29: einblick.v1.Service.ListTraces:input_type -> einblick.v1.ListTracesRequest
+	7,  // 30: einblick.v1.Service.GetTrace:input_type -> einblick.v1.GetTraceRequest
+	3,  // 31: einblick.v1.Service.ListLogs:output_type -> einblick.v1.ListLogsResponse
+	6,  // 32: einblick.v1.Service.ListTraces:output_type -> einblick.v1.ListTracesResponse
+	11, // 33: einblick.v1.Service.GetTrace:output_type -> einblick.v1.GetTraceResponse
+	31, // [31:34] is the sub-list for method output_type
+	28, // [28:31] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_einblick_v1_service_proto_init() }
@@ -387,18 +1114,20 @@ func file_einblick_v1_service_proto_init() {
 	if File_einblick_v1_service_proto != nil {
 		return
 	}
+	file_einblick_v1_service_proto_msgTypes[3].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_einblick_v1_service_proto_rawDesc), len(file_einblick_v1_service_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   4,
+			NumEnums:      1,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_einblick_v1_service_proto_goTypes,
 		DependencyIndexes: file_einblick_v1_service_proto_depIdxs,
+		EnumInfos:         file_einblick_v1_service_proto_enumTypes,
 		MessageInfos:      file_einblick_v1_service_proto_msgTypes,
 	}.Build()
 	File_einblick_v1_service_proto = out.File

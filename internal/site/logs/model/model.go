@@ -1,6 +1,8 @@
 package model
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
+	"github.com/alexfalkowski/einblick/v2/internal/site/fields"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
@@ -11,11 +13,14 @@ type Results struct {
 	*Logs
 
 	// Activity contains the chart. It is absent for page entry and pagination.
-	Activity *Activity
+	Activity *activity.Activity
 }
 
 // Logs contains the filters and results for the full and partial views.
 type Logs struct {
+	// Navigation carries the service and applied time range between views.
+	Navigation timerange.Navigation
+
 	// NextURL continues the current search. It is empty on the last page.
 	NextURL string
 
@@ -109,6 +114,9 @@ type LogRow struct {
 	// TraceID is the hexadecimal trace identifier, when present.
 	TraceID string
 
+	// TraceURL opens the distributed trace in the applied range when a valid ID is present.
+	TraceURL string
+
 	// RelatedLogsURL opens the current search with the row's trace as a filter.
 	RelatedLogsURL string
 
@@ -140,7 +148,7 @@ type LogDetails struct {
 	Request RequestDetails
 
 	// Body contains the original value, including structured and blank messages.
-	Body LogValue
+	Body fields.Value
 
 	// Environment is the deployment environment when supplied by the resource.
 	Environment string
@@ -152,13 +160,13 @@ type LogDetails struct {
 	EventName string
 
 	// Attributes contains the record's attributes in their original order.
-	Attributes []LogField
+	Attributes []fields.Field
 
 	// Resource describes the source, including resource attributes and metadata.
-	Resource []LogField
+	Resource []fields.Field
 
 	// Scope describes the instrumentation scope and its attributes.
-	Scope []LogField
+	Scope []fields.Field
 
 	// DroppedAttributes is the number of attributes the producer dropped.
 	DroppedAttributes uint32
@@ -195,31 +203,4 @@ type RequestDetails struct {
 
 	// Duration is a formatted duration from a request log, when available.
 	Duration string
-}
-
-// LogField represents a named metadata field or an attribute with its original key.
-type LogField struct {
-	// Name is the original attribute key, when this field is an attribute.
-	Name string
-
-	// Label is the catalog key for a known field, or empty for a literal key.
-	Label string
-
-	// Value is the scalar or expandable value associated with the field.
-	Value LogValue
-}
-
-// LogValue presents an OTLP value as selectable text or as an expandable collection.
-type LogValue struct {
-	// Text is the display value for a scalar, with string whitespace preserved.
-	Text string
-
-	// Label identifies a collection type, an encoded value, or a blank value.
-	Label string
-
-	// Items contains the elements of a list in their original order.
-	Items []LogValue
-
-	// Fields contains the entries of a map in their original order.
-	Fields []LogField
 }

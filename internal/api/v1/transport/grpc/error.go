@@ -1,7 +1,7 @@
 package grpc
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/grpc/codes"
@@ -10,9 +10,9 @@ import (
 
 func (s *Server) error(err error) error {
 	switch {
-	case errors.Is(err, storage.ErrExpiredRange):
+	case errors.Is(err, query.ErrExpiredRange):
 		return status.SafeError(codes.OutOfRange, err)
-	case errors.Is(err, storage.ErrInvalidQuery):
+	case errors.Is(err, query.ErrInvalidQuery):
 		return status.SafeError(codes.InvalidArgument, err)
 	case errors.Is(err, context.Canceled):
 		return status.SafeError(codes.Canceled, err)

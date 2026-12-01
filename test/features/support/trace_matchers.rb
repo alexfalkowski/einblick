@@ -24,3 +24,25 @@ RSpec::Matchers.define :have_stored_trace_export do |request, receipt_window|
     "expected #{@expected.size} stored spans with complete context and exact timestamps, got #{@actual.size} rows"
   end
 end
+
+RSpec::Matchers.define :have_queried_trace_context do |request|
+  match(notify_expectation_failures: true) do |response|
+    resources = request.resource_spans.group_by { |batch| [batch.resource, batch.schema_url] }
+    expected = resources.map do |(resource, schema_url), batches|
+      have_attributes(resource:, schema_url:, scopes: match_array(expected_scopes(batches)))
+    end
+    expect(response.resources.to_a).to match_array(expected)
+  end
+
+  def expected_scopes(batches)
+    scopes = batches.flat_map { |batch| batch.scope_spans.to_a }.group_by { |batch| [batch.scope, batch.schema_url] }
+    scopes.map do |(scope, schema_url), groups|
+      have_attributes(scope:, schema_url:, spans: match(ordered_spans(groups)))
+    end
+  end
+
+  def ordered_spans(groups)
+    records = groups.flat_map { |group| group.spans.to_a }.sort_by(&:start_time_unix_nano)
+    records.map { |record| have_attributes(record:) }
+  end
+end

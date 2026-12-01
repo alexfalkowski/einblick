@@ -33,32 +33,33 @@ curl --fail http://localhost:11000/einblick/readyz
 
 The development configuration listens on HTTP port `11000` and gRPC port `12000`.
 Its local database is `test/reports/recent.duckdb`. This development location is
-disposable; use a persistent mount to retain accepted logs.
+disposable. Use a persistent mount to retain accepted telemetry.
 
 ## 📥 Telemetry ingestion
 
 ```mermaid
 flowchart LR
     accTitle: Telemetry in Einblick today
-    accDescr: Einblick acknowledges logs and traces after a DuckDB commit. The browser and API query logs. Einblick optionally backs up DuckDB to R2 and restores a missing database at startup. Metrics receive receipt-only responses.
+    accDescr: Einblick acknowledges logs and traces after a DuckDB commit. The browser and API query logs and traces. Einblick optionally backs up DuckDB to R2 and restores a missing database at startup. Metrics receive receipt-only responses.
     OTLP["OTLP/gRPC exports"] -->|Logs and traces commit before acknowledgement| DB[(DuckDB)]
     OTLP -->|Metrics| Receipt[Receipt only]
     DB -->|Optional daily backups| R2[(Cloudflare R2)]
     R2 -->|Restore missing database at startup| DB
-    Queries[Logs page and ListLogs API] -->|Query logs| DB
+    Queries[Logs and Traces pages and query API] -->|Query logs and traces| DB
 ```
 
 See [telemetry ingestion](docs/ingestion.md) for OTLP/gRPC methods, gzip,
 responses and local examples. See [daily backups](docs/configuration.md#-daily-duckdb-backups) to configure R2 snapshots.
 
-## 🔎 Log queries
+## 🔎 Log and trace queries
 
 Open `http://localhost:11000/logs` to investigate acknowledged logs with
 service, severity, string-body text and trace-ID filters. The Logs page
 uses your browser language preferences and displays expandable typed log
 details. Displayed times and the Custom range picker use your browser's time
-zone. Searches read a rolling seven-day window from local DuckDB. See
-[log queries](docs/queries.md) for the browser and API usage.
+zone. Open `http://localhost:11000/traces` to search by service, operation,
+span duration and status, or open a trace ID across services. Both views read a
+rolling seven-day window from local DuckDB. See [log and trace queries](docs/queries.md).
 
 ## ⚙️ Configuration
 
@@ -80,6 +81,6 @@ history is available in [GitHub releases](https://github.com/alexfalkowski/einbl
 
 ## 🧭 Roadmap
 
-Trace queries and views, along with metric persistence, queries and views, are planned.
+Metric persistence, queries and views are planned.
 See the [product requirements](docs/requirements.md) and
 [implementation plan](docs/review-and-plan.md).

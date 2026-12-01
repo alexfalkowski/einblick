@@ -2,9 +2,9 @@ package config
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/backup"
+	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/einblick/v2/internal/duckdb"
 	"github.com/alexfalkowski/einblick/v2/internal/health"
-	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
 	"github.com/alexfalkowski/go-service/v3/config"
 )
 
@@ -13,8 +13,8 @@ type Config struct {
 	// Backup enables daily database snapshots in R2.
 	Backup *backup.Config `yaml:"backup,omitempty" json:"backup,omitempty" toml:"backup,omitempty"`
 
-	// Queries configures required server-side limits for log reads.
-	Queries *storage.Config `yaml:"queries,omitempty" json:"queries,omitempty" toml:"queries,omitempty" validate:"required"`
+	// Queries configures required server-side limits for local reads.
+	Queries *query.Config `yaml:"queries,omitempty" json:"queries,omitempty" toml:"queries,omitempty" validate:"required"`
 
 	// DuckDB configures the required local file and native engine resources.
 	DuckDB *duckdb.Config `yaml:"duckdb,omitempty" json:"duckdb,omitempty" toml:"duckdb,omitempty" validate:"required"`
@@ -38,7 +38,7 @@ func duckdbConfig(cfg *Config) *duckdb.Config {
 	return cfg.DuckDB
 }
 
-func queryConfig(cfg *Config) *storage.Config {
+func queryConfig(cfg *Config) *query.Config {
 	return cfg.Queries
 }
 

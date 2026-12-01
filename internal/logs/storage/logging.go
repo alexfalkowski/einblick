@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/time"
@@ -36,7 +37,7 @@ func (r *loggingRepository) List(ctx context.Context, query Query) (*Page, error
 	return page, err
 }
 
-func (r *loggingRepository) ListWithActivity(ctx context.Context, query Query) (*Page, *Activity, error) {
+func (r *loggingRepository) ListWithActivity(ctx context.Context, query Query) (*Page, *query.Activity, error) {
 	started := time.Now()
 	page, activity, err := r.Repository.ListWithActivity(ctx, query)
 	r.logQuery(ctx, started, page, err)

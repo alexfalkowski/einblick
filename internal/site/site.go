@@ -10,8 +10,10 @@ import (
 )
 
 //go:embed root/layout/*.tmpl
-//go:embed logs/view/*.tmpl
-//go:embed logs/assets/*.tmpl logs/assets/styles/*.css logs/assets/scripts/*.js
+//go:embed activity/view/*.tmpl logs/view/*.tmpl traces/view/*.tmpl
+//go:embed assets/*.tmpl assets/styles/*.css
+//go:embed logs/assets/styles/*.css logs/assets/scripts/*.js
+//go:embed traces/assets/styles/*.css traces/assets/scripts/*.js
 //go:embed locales/*.yaml
 //go:embed static/favicon.png
 var filesystem embed.FS
@@ -27,7 +29,7 @@ func NewCatalog(fs io.FS) (*i18n.Catalog, error) {
 	return i18n.NewCatalog(language.English, fs, "locales/*.yaml")
 }
 
-// NewLayout selects the shared layout for full documents and partial responses.
+// NewLayout makes the shared template definitions available to full pages and fragments.
 func NewLayout() *mvc.Layout {
-	return mvc.NewLayout("root/layout/full.tmpl", "root/layout/partial.tmpl")
+	return mvc.NewLayout("root/layout/full.tmpl", "root/layout/partial.tmpl", "root/layout/shared.tmpl")
 }

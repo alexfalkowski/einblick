@@ -19,7 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Service_ListLogs_FullMethodName = "/einblick.v1.Service/ListLogs"
+	Service_ListLogs_FullMethodName   = "/einblick.v1.Service/ListLogs"
+	Service_ListTraces_FullMethodName = "/einblick.v1.Service/ListTraces"
+	Service_GetTrace_FullMethodName   = "/einblick.v1.Service/GetTrace"
 )
 
 // ServiceClient is the client API for Service service.
@@ -35,6 +37,11 @@ type ServiceClient interface {
 	// Cancellation and deadlines propagate through queueing and database work.
 	// Storage failures return Unavailable. Failed queries never return partial pages.
 	ListLogs(ctx context.Context, in *ListLogsRequest, opts ...grpc.CallOption) (*ListLogsResponse, error)
+	// ListTraces searches committed spans using the same range, retention and
+	// failure semantics as ListLogs.
+	ListTraces(ctx context.Context, in *ListTracesRequest, opts ...grpc.CallOption) (*ListTracesResponse, error)
+	// GetTrace reads retained spans across services by trace ID.
+	GetTrace(ctx context.Context, in *GetTraceRequest, opts ...grpc.CallOption) (*GetTraceResponse, error)
 }
 
 type serviceClient struct {
@@ -55,6 +62,26 @@ func (c *serviceClient) ListLogs(ctx context.Context, in *ListLogsRequest, opts 
 	return out, nil
 }
 
+func (c *serviceClient) ListTraces(ctx context.Context, in *ListTracesRequest, opts ...grpc.CallOption) (*ListTracesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListTracesResponse)
+	err := c.cc.Invoke(ctx, Service_ListTraces_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *serviceClient) GetTrace(ctx context.Context, in *GetTraceRequest, opts ...grpc.CallOption) (*GetTraceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetTraceResponse)
+	err := c.cc.Invoke(ctx, Service_GetTrace_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ServiceServer is the server API for Service service.
 // All implementations must embed UnimplementedServiceServer
 // for forward compatibility.
@@ -68,6 +95,11 @@ type ServiceServer interface {
 	// Cancellation and deadlines propagate through queueing and database work.
 	// Storage failures return Unavailable. Failed queries never return partial pages.
 	ListLogs(context.Context, *ListLogsRequest) (*ListLogsResponse, error)
+	// ListTraces searches committed spans using the same range, retention and
+	// failure semantics as ListLogs.
+	ListTraces(context.Context, *ListTracesRequest) (*ListTracesResponse, error)
+	// GetTrace reads retained spans across services by trace ID.
+	GetTrace(context.Context, *GetTraceRequest) (*GetTraceResponse, error)
 	mustEmbedUnimplementedServiceServer()
 }
 
@@ -80,6 +112,12 @@ type UnimplementedServiceServer struct{}
 
 func (UnimplementedServiceServer) ListLogs(context.Context, *ListLogsRequest) (*ListLogsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListLogs not implemented")
+}
+func (UnimplementedServiceServer) ListTraces(context.Context, *ListTracesRequest) (*ListTracesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListTraces not implemented")
+}
+func (UnimplementedServiceServer) GetTrace(context.Context, *GetTraceRequest) (*GetTraceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetTrace not implemented")
 }
 func (UnimplementedServiceServer) mustEmbedUnimplementedServiceServer() {}
 func (UnimplementedServiceServer) testEmbeddedByValue()                 {}
@@ -120,6 +158,42 @@ func _Service_ListLogs_Handler(srv interface{}, ctx context.Context, dec func(in
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Service_ListTraces_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListTracesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ServiceServer).ListTraces(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Service_ListTraces_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ServiceServer).ListTraces(ctx, req.(*ListTracesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Service_GetTrace_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetTraceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ServiceServer).GetTrace(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Service_GetTrace_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ServiceServer).GetTrace(ctx, req.(*GetTraceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Service_ServiceDesc is the grpc.ServiceDesc for Service service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -130,6 +204,14 @@ var Service_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListLogs",
 			Handler:    _Service_ListLogs_Handler,
+		},
+		{
+			MethodName: "ListTraces",
+			Handler:    _Service_ListTraces_Handler,
+		},
+		{
+			MethodName: "GetTrace",
+			Handler:    _Service_GetTrace_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

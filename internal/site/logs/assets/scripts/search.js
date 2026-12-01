@@ -6,12 +6,15 @@ function setupLogSearch(form) {
   const refreshInterval = document.querySelector("#refresh-interval");
   const timeFilters = setupTimeFilters(form);
   setupMessageFilter(form);
+  const workspace = form.closest(".workspace");
+  const traceDrawer = workspace.querySelector(".trace-drawer");
+  setupTraceDrawer(workspace);
 
   let results = document.querySelector("#results");
   let details = setupLogDetails(results);
   let queryURL = results.dataset.queryUrl;
   const activityPanel = document.querySelector("#log-activity");
-  const activity = setupLogActivity(activityPanel, () => results.dataset.activityUrl, openActivityRange);
+  const activity = setupActivity(activityPanel, "logs-activity", () => results.dataset.activityUrl, openActivityRange);
   const activityRange = document.querySelector("#activity-range");
   let activeRequest;
   let latestSearch;
@@ -28,7 +31,7 @@ function setupLogSearch(form) {
   // Pause timed swaps while someone is interacting with the chart, results, or picker.
   function refreshPaused() {
     const focused = document.activeElement;
-    return details?.open || results.contains(focused) || activityPanel.contains(focused) || timeFilters.isCustomOpen();
+    return traceDrawer.open || details?.open || results.contains(focused) || activityPanel.contains(focused) || timeFilters.isCustomOpen();
   }
 
   function openActivityRange(activityURL, startTime, endTime) {
@@ -117,6 +120,9 @@ function setupLogSearch(form) {
   }
 
   function isSuperseded(ctx, request) {
+    if (traceDrawer.open) {
+      return true;
+    }
     if (request.automatic) {
       // Changing the refresh interval invalidates any timed result still in flight.
       return Boolean(latestSearch) || request.refreshVersion !== refreshVersion || refreshPaused();
@@ -196,6 +202,7 @@ function setupLogSearch(form) {
     }
     results = document.querySelector("#results");
     details = setupLogDetails(results);
+    updateQueryNavigation(results);
     clearFailure();
     if (!request.automatic) {
       manualQueryFailed = false;

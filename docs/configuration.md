@@ -107,7 +107,7 @@ outgoing metrics and traces to a separate OTLP destination.
 
 See [telemetry ingestion](ingestion.md) for delivery semantics and request failures.
 
-## 🔎 Recent-log queries
+## 🔎 Local telemetry queries
 
 Page size, interval length and timeout are required:
 
@@ -119,14 +119,16 @@ queries:
   retention: 168h
 ```
 
-`max_results` bounds each page and supplies its size when omitted or zero.
+`max_results` bounds each log or trace search page and supplies its size when omitted or zero.
 It must be positive and leave room for the extra row used to detect another
-page. `max_range` is the largest selected event-time interval. `timeout`
+page. `max_range` bounds explicit event-time intervals. Trace ID lookups
+return all retained spans for the selected ID in one response. `timeout`
 covers queue waits and database work. Both durations must be positive. Einblick
-allows one active log query on the shared DuckDB engine.
+allows one active query across log search, activity and trace search or
+lookup on the shared DuckDB engine.
 
-`retention` is the rolling event-time window for log searches and local
-expiration of logs and spans.
+`retention` is the rolling event-time window for log and trace searches and local
+expiration.
 It defaults to seven days (`168h`). Use a shorter positive duration for
 retention testing. Changing the window applies to subsequent searches and
 expiration passes. Increasing it makes older records searchable if they are
@@ -136,4 +138,4 @@ These are development tuning values, not measured production capacity. The
 development HTTP timeout is shorter than the query budget and can end a request
 earlier. Align the transport and query budgets for the intended installation.
 DuckDB's configured memory and thread settings also apply to reads. See
-[recent-log queries](queries.md) for filtering, pagination and failure behavior.
+[log and trace queries](queries.md) for filtering, pagination and failure behavior.

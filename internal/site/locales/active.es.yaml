@@ -66,6 +66,8 @@ logs.flags: Indicadores
 logs.http_status: Estado HTTP
 logs.grpc_status: Estado gRPC
 logs.request_duration: Duración de la solicitud
+logs.duration: Duración
+logs.duration_unavailable: No se registró la duración de la solicitud
 logs.list: Lista
 logs.map: Pares de clave y valor
 logs.bytes: Bytes en base64
@@ -97,7 +99,7 @@ logs.one_match: '1 coincidencia'
 logs.activity_search: Buscar
 logs.activity_tick_format: 02/01 15:04
 logs.activity_interval: 'Intervalos de {{.Size}} {{.Unit}}'
-logs.activity_interval_detail: Cada barra cuenta coincidencias. Arrastra para buscar en un intervalo.
+logs.activity_interval_detail: Cada barra cuenta coincidencias. Arrastra para elegir un intervalo o usa las flechas. Mayús+flecha amplía la selección e Intro inicia la búsqueda.
 logs.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} registros'
 logs.activity_seconds: s
 logs.activity_minutes: min
@@ -106,3 +108,45 @@ logs.activity_days: d
 logs.cancelled: Se canceló la consulta de registros.
 logs.timed_out: La consulta de registros agotó el tiempo de espera. Prueba con un intervalo más corto.
 logs.unavailable: El almacenamiento de registros no está disponible. Vuelve a intentarlo.
+site.investigate: Investigar telemetría
+traces.title: Trazas · Einblick
+traces.heading: Trazas
+traces.skip: Ir a las trazas
+traces.open: Abrir Trazas
+traces.open_trace: Abrir traza
+traces.operation: Operación
+traces.min_duration: Duración mín.
+traces.start: Inicio del segmento
+traces.end: Fin del segmento
+traces.duration: Duración del segmento
+traces.status: Estado del segmento
+traces.status_ok: Correcto
+traces.status_error: Error
+traces.status_unset: Sin definir
+traces.status_unset_hint: Estado no informado
+traces.status_unknown: Desconocido
+traces.results: Resultados de la consulta de trazas
+traces.sampling: Los resultados y la actividad muestran las trazas recibidas. El muestreo en origen puede omitir solicitudes.
+traces.details: Detalles de la traza
+traces.waterfall: Cronología de segmentos
+traces.child_spans: Segmentos secundarios de {{.Operation}}
+traces.selected_span: Detalles del segmento
+traces.kind: Tipo
+traces.parent_id: ID del segmento padre
+traces.missing_parent: Segmento padre no disponible en esta consulta
+traces.retained_scope: Se muestran los segmentos conservados de todos los servicios durante todo el período de retención.
+traces.back: Volver a la búsqueda de trazas
+traces.empty: No hay trazas que coincidan
+traces.empty_lookup: No hay segmentos retenidos para esta traza
+traces.partial_range: La retención local limita la búsqueda a los segmentos que empiezan desde
+traces.expired_range: Este intervalo queda fuera de la retención local de trazas.
+traces.invalid: Revisa los filtros de trazas y el intervalo.
+traces.timed_out: Se agotó el tiempo de la consulta de trazas.
+traces.cancelled: Consulta de trazas cancelada.
+traces.unavailable: Las consultas de trazas no están disponibles temporalmente.
+traces.all_statuses: Todos los estados
+traces.close: Cerrar detalles de la traza
+traces.loading: Cargando traza…
+traces.events: Eventos del segmento
+traces.activity: Actividad de trazas
+traces.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} trazas'

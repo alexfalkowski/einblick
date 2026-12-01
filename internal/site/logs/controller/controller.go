@@ -1,7 +1,9 @@
 package controller
 
 import (
+	database "github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
 	"github.com/alexfalkowski/einblick/v2/internal/site/logs/model"
 	"github.com/alexfalkowski/einblick/v2/internal/site/logs/query"
 	"github.com/alexfalkowski/go-service/v3/context"
@@ -13,9 +15,19 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-// NewLogs queries the log repository and prepares a model for the supplied
-// full or partial view. The error view renders localized request failures.
-func NewLogs(repo storage.Repository, maxRange time.Duration, view, errorView *mvc.View) mvc.Controller[model.Results] {
+// NewLogs creates the controller shared by the log routes.
+func NewLogs(repo storage.Repository, cfg *database.Config) *Logs {
+	return &Logs{repo: repo, maxRange: cfg.RecentRange()}
+}
+
+// Logs serves log results and activity using shared query dependencies.
+type Logs struct {
+	repo     storage.Repository
+	maxRange time.Duration
+}
+
+// Controller binds a full or partial logs view and its localized error view.
+func (l *Logs) Controller(view, errorView *mvc.View) mvc.Controller[model.Results] {
 	return func(ctx context.Context) (*mvc.View, *model.Results, error) {
 		req, res := meta.Request(ctx), meta.Response(ctx)
 		res.Header().Set("Cache-Control", "no-store")
@@ -25,34 +37,45 @@ func NewLogs(repo storage.Repository, maxRange time.Duration, view, errorView *m
 		}
 
 		if err := req.ParseForm(); err != nil {
-			return errorView, nil, queryError(req, errors.Join(storage.ErrInvalidQuery, err))
+			return errorView, nil, queryError(req, errors.Join(database.ErrInvalidQuery, err))
 		}
-		search, err := query.Parse(req.Form, time.Now(), maxRange)
+		search, err := query.Parse(req.Form, time.Now(), l.maxRange)
 		if err != nil {
 			return errorView, nil, queryError(req, err)
 		}
 
-		filters := search.Query()
-		var page *storage.Page
-		var activity *storage.Activity
-		if partial && strings.IsEmpty(filters.PageToken) {
-			page, activity, err = repo.ListWithActivity(ctx, filters)
-		} else {
-			page, err = repo.List(ctx, filters)
-		}
-		if err != nil {
-			return errorView, nil, queryError(req, err)
-		}
-
-		viewModel, err := model.NewLogs(ctx, search, page, maxRange)
+		results, err := l.readLogs(ctx, search)
 		if err != nil {
 			return errorView, nil, queryError(req, err)
 		}
 
 		if partial && req.Header.Get("Hx-Request") == "true" {
-			res.Header().Set("Hx-Push-Url", viewModel.QueryURL)
+			res.Header().Set("Hx-Push-Url", results.QueryURL)
 		}
 
-		return view, &model.Results{Logs: viewModel, Activity: model.NewActivity(activity)}, nil
+		return view, results, nil
 	}
+}
+
+func (l *Logs) readLogs(ctx context.Context, search query.Search) (*model.Results, error) {
+	filters := search.Query()
+	var (
+		page    *storage.Page
+		buckets *database.Activity
+		err     error
+	)
+	if meta.Request(ctx).Method == http.MethodPut && strings.IsEmpty(filters.PageToken) {
+		page, buckets, err = l.repo.ListWithActivity(ctx, filters)
+	} else {
+		page, err = l.repo.List(ctx, filters)
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	viewModel, err := model.NewLogs(ctx, search, page, l.maxRange)
+	if err != nil {
+		return nil, err
+	}
+	return &model.Results{Logs: viewModel, Activity: activity.New(buckets)}, nil
 }

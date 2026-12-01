@@ -1,0 +1,188 @@
+# frozen_string_literal: true
+
+Given('an acknowledged log correlates with the distributed trace') do
+  acknowledge_correlated_log
+end
+
+Given('a retained trace has spans with these parents in chronological order') do |table|
+  acknowledge_trace_ancestry(table.hashes)
+end
+
+Then('the waterfall should show all spans in chronological order across sources') do
+  expect(@response).to show_trace_spans(@trace_records.sort_by(&:start_time_unix_nano))
+end
+
+Then('the waterfall depths should be {string}') do |depths|
+  expect(@response).to show_waterfall_depths(depths.split(', '))
+end
+
+Then('only span {int} should have a missing-parent label') do |index|
+  expect(@response).to mark_missing_parents([index])
+end
+
+When('I investigate that trace in a {string} view with browser languages {string}') do |layout, languages|
+  investigate_trace(layout, languages)
+end
+
+When('I open its drawer from a one-result search and reopen the trace link') do
+  open_trace_from_paged_search
+end
+
+Given('I bookmarked it from a one-hour trace search') do
+  bookmark_trace_from_hour_search
+end
+
+Given('I bookmarked the trace ID submitted from a rolling one-hour search') do
+  bookmark_trace_from_rolling_form
+end
+
+When('I reopen the bookmark with a {int}-minute search limit') do |minutes|
+  reopen_trace_bookmark(minutes)
+end
+
+When('I type {string} in the Service field and search on both pages') do |service|
+  search_pages_by_service(service)
+end
+
+When('I reopen a recent Traces search link') do
+  reopen_rolling_trace_search
+end
+
+When('I follow the log to its trace and back to related logs') do
+  follow_trace_from_log
+end
+
+When('I switch from Logs to Traces and back with {string} selected') do |service|
+  switch_trace_views(service)
+end
+
+When('I search for the operation with one trace per page') do
+  trace_activity_for_operation
+end
+
+When('I switch views with a rolling range selected') do
+  switch_recent_views
+end
+
+When('I submit a trace lookup with an expired query budget') do
+  submit_trace_with_expired_budget
+end
+
+Then('the {string} trace view should use {string} with heading {string}') do |layout, language, heading|
+  expect(@response).to show_trace_view(layout, language, 200).and show_trace_heading(heading)
+end
+
+Then('the original span names and event should be displayed as text') do
+  expect(@response).to show_trace_spans(@trace_records).and show_escaped_trace_content(@trace_records.first.name)
+end
+
+Then('I should see the span attributes, source, timing and status') do
+  expect(@response).to show_span_details(@trace_records.first, @trace_request.resource_spans.first)
+end
+
+Then('the waterfall ruler should read {string}, {string}, and {string}') do |start, midpoint, finish|
+  expect(@response).to show_waterfall_ticks([start, midpoint, finish])
+end
+
+Then('both views should show every span in order within the saved search context') do
+  expect(@trace_drawer).to show_trace_view('partial', 'en', 200).and show_trace_spans(@trace_records)
+  expect(@trace_reloaded).to show_trace_spans(@trace_records).and apply_trace_range(@trace_range)
+end
+
+Then('the spans should share their source details and related-logs link') do
+  expect([@trace_drawer, @trace_reloaded]).to all(share_trace_details)
+end
+
+Then('the saved trace should leave the search results in place') do
+  expect(@trace_reloaded).to keep_trace_search_under_lookup
+end
+
+Then('the reapplied Traces range should be the last fifteen minutes') do
+  expect(@response).to apply_recent_trace_range('15m', 900)
+end
+
+Then('the linked trace and logs should keep the original trace and exact range') do
+  expect(@linked_trace).to show_trace_spans(@trace_records).and apply_trace_range(@log_range)
+  expect(@linked_logs).to have_trace_log_results(@log_range, @log_filters)
+end
+
+Then('both views should keep the selected service and exact time range') do
+  expect(@from_logs).to show_query_tab('traces', @selected_service).and apply_trace_range(@trace_range)
+  expect(@back_to_logs).to show_query_tab('logs', @selected_service).and apply_trace_range(@trace_range)
+end
+
+Then('both searches should show records from {string}') do |service|
+  expect(@service_searches).to all(show_service_results(service))
+end
+
+Then('I should see one trace row before activity loads') do
+  expect(@trace_activity_page).to show_trace_rows_without_activity
+end
+
+Then('I should see how sampling affects the results and activity') do
+  expect(@trace_activity_page.body).to include('Results and activity show received traces. Upstream sampling can omit requests.')
+end
+
+Then('Trace activity should count the two matching traces once each') do
+  expect(@trace_activity_fragment.headers[:einblick_view]).to eq('traces-activity')
+  expect(@trace_activity_fragment).to count_distinct_trace_activity(2)
+  expect(@trace_activity_partial).to count_distinct_trace_activity(2)
+end
+
+Then('both views should keep the rolling range and its exact applied bounds') do
+  expect(@recent_from_logs).to show_rolling_trace_controls('15m')
+  expect(@recent_back_to_logs).to show_rolling_trace_controls('15m')
+  expect(@recent_back_to_logs).to apply_same_trace_range(@recent_from_logs)
+end
+
+Then('the partial view should show a Spanish trace timeout') do
+  expect(@response).to show_trace_view('partial', 'es', 504).and show_trace_timeout('Se agotó el tiempo de la consulta de trazas.')
+end
+
+When('I select UNSET for the operation search') do
+  trace_activity_for_operation('STATUS_CODE_UNSET')
+end
+
+Then('I should see the matching unset span and one trace counted in activity') do
+  expect(@trace_activity_page).to show_filtered_trace_status('STATUS_CODE_UNSET')
+  expect(@trace_activity_fragment).to count_distinct_trace_activity(1)
+  expect(@trace_activity_partial).to count_distinct_trace_activity(1)
+end
+
+When('I search the operation with minimum duration {string}') do |duration|
+  filter_by_span_duration(duration)
+end
+
+Then('the duration filter should be {string} and show {int} matching traces') do |duration, count|
+  expect(@response).to show_trace_duration_results(duration, count)
+end
+
+When('I search for the operation with minimum durations {string} and {string}') do |first, second|
+  @duration_searches = [first, second].map do |duration|
+    investigate_trace('partial', 'en', 'operation' => @operation, 'min_duration' => duration)
+  end
+end
+
+Then('both searches should link to the same two traces with minimum duration {string}') do |duration|
+  expect(@duration_searches).to share_trace_links_with_duration(duration)
+end
+
+When('I reopen its trace link with an expired search interval') do
+  reopen_trace_with_expired_search
+end
+
+Then('I should see the retained spans over the expired search') do
+  expect(@response.code).to eq(200)
+  expect(@response).to show_trace_spans(@trace_records).and apply_trace_range(@trace_range)
+  expect(@response).to explain_unavailable_trace_search('This time range is outside local trace retention.')
+end
+
+Then('I should see the retained spans and the search limit message') do
+  expect(@response.code).to eq(200)
+  expect(@response).to show_trace_spans(@trace_records).and apply_trace_range(@trace_range)
+  expect(@response).to explain_unavailable_trace_search('This time range exceeds the search limit.')
+end
+
+Then('the trace permalink and related logs should keep the displayed interval') do
+  expect(@response).to link_trace_context(@trace_id, @trace_range)
+end

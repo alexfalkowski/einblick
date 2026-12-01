@@ -8,10 +8,10 @@ module Einblick
         get(path, options(languages))
       end
 
-      def load_log_assets(page)
+      def load_site_assets(page)
         document = Nokogiri::HTML5(page.body)
-        stylesheet = document.at_css('link[href^="/assets/logs.css"]')['href']
-        script = document.at_css('script[src^="/assets/logs.js"]')['src']
+        stylesheet = document.at_css('link[href^="/assets/site.css"]')['href']
+        script = document.at_css('script[src^="/assets/site.js"]')['src']
         [stylesheet, script].to_h { |url| [url, get(url)] }
       end
 
@@ -31,11 +31,12 @@ module Einblick
         get(link['href'], options(languages))
       end
 
-      def submit_log_form(page, languages, submitter: nil, layout: 'partial', edits: {})
+      def submit_query_form(page, languages, submitter: nil, layout: 'partial', edits: {})
         document = Nokogiri::HTML5(page.body)
-        form = document.at_css('#log-filters')
-        filters = log_form_filters(document, form).merge(edits)
-        button = log_form_button(document, form, submitter) if submitter
+        form = document.at_css('form[hx-target="#results"]')
+        yield form if block_given?
+        filters = form_filters(document, form).merge(edits)
+        button = form_button(document, form, submitter) if submitter
         filters[button['name']] = button['value'] if button&.[]('name')
         return submit_get_form(form, button, filters, languages) if layout == 'full'
 
@@ -64,11 +65,11 @@ module Einblick
 
       private
 
-      def log_form_button(document, form, label)
+      def form_button(document, form, label)
         buttons = form.css('button[type=submit]:not([disabled]):not([form])') +
                   document.css("button[type=submit][name][form='#{form['id']}']:not([disabled])")
         buttons.find { |button| (button['aria-label'] || button.text) == label } ||
-          raise("no enabled Logs submit button labelled #{label.inspect}")
+          raise("no enabled query submit button labelled #{label.inspect}")
       end
 
       def submit_get_form(form, button, filters, languages)
@@ -80,7 +81,7 @@ module Einblick
         get(url.to_s, options(languages))
       end
 
-      def log_form_filters(document, form)
+      def form_filters(document, form)
         inputs = form.css('input[name]:not([type=submit]):not([disabled]):not([form])') +
                  document.css("input[name][form='#{form['id']}']:not([type=submit]):not([disabled])")
         filters = inputs.to_h { |input| [input['name'], input['value'].to_s] }

@@ -96,6 +96,9 @@ module Einblick
         record.body.string_value = MARKUP_MESSAGE
         record.attributes.first.value.string_value = '<img src=x>attribute'
         record.attributes.push(*request_attributes('http', '200', '235.055614ms'))
+        request = { key: 'request.id', value: { string_value: 'ede10ddb-ae2e-4dd7-9146-dc585768aa9d' } }
+        key_value = Opentelemetry::Proto::Common::V1::KeyValue
+        record.attributes << key_value.new(key: 'request.context', value: { kvlist_value: { values: [request] } })
         record.severity_number = 100
         record
       end

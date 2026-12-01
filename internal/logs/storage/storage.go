@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	collector "go.opentelemetry.io/proto/otlp/collector/logs/v1"
@@ -19,15 +20,15 @@ type Repository interface {
 
 	// List returns a bounded latest-first page using event-time/ID keysets.
 	// New arrivals behind the cursor can enter later pages; refresh to see those ahead.
-	// Invalid input returns ErrInvalidQuery; cancellation/deadline errors remain inspectable.
+	// Invalid input returns query.ErrInvalidQuery; cancellation/deadline errors remain inspectable.
 	List(ctx context.Context, query Query) (*Page, error)
 
 	// ListWithActivity returns the first page and total activity from the same
 	// database snapshot and retention cutoff. It rejects continuation tokens.
-	ListWithActivity(ctx context.Context, query Query) (*Page, *Activity, error)
+	ListWithActivity(ctx context.Context, query Query) (*Page, *query.Activity, error)
 
 	// Activity counts all matching logs across the selected interval in one read.
-	Activity(ctx context.Context, query Query) (*Activity, error)
+	Activity(ctx context.Context, query Query) (*query.Activity, error)
 
 	// Expire removes expired logs covered by the verified copy at path. An empty
 	// path removes expired logs without a coverage check, for local-only operation.

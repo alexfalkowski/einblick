@@ -166,7 +166,7 @@ Then('I should see the available time presets and the five severity choices') do
 end
 
 Then('the stylesheet and script URLs should identify the content they serve') do
-  expect(@log_assets).to serve_fingerprinted_log_assets
+  expect(@site_assets).to serve_fingerprinted_site_assets
 end
 
 Then('I should see the Einblick icon in the browser tab') do

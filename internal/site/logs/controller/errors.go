@@ -1,7 +1,7 @@
 package controller
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
@@ -12,9 +12,9 @@ import (
 
 func queryError(req *http.Request, err error) error {
 	switch {
-	case errors.Is(err, storage.ErrExpiredRange):
+	case errors.Is(err, query.ErrExpiredRange):
 		return errors.Join(status.Error(http.StatusGone, "logs.expired_range"), err)
-	case errors.Is(err, storage.ErrInvalidQuery):
+	case errors.Is(err, query.ErrInvalidQuery):
 		if badRequest := status.BadRequestError(err); status.Code(badRequest) != http.StatusBadRequest {
 			return badRequest
 		}
@@ -33,11 +33,11 @@ func invalidQueryLabel(req *http.Request, err error) string {
 	switch {
 	case isLink:
 		return "logs.invalid_link"
-	case errors.Is(err, storage.ErrTimeOrder):
+	case errors.Is(err, query.ErrTimeOrder):
 		return "logs.date_order"
-	case errors.Is(err, storage.ErrTimeRangeTooWide):
+	case errors.Is(err, query.ErrTimeRangeTooWide):
 		return "logs.date_range_too_wide"
-	case errors.Is(err, storage.ErrTimeBounds), errors.Is(err, timerange.ErrInvalidDates):
+	case errors.Is(err, query.ErrTimeBounds), errors.Is(err, timerange.ErrInvalidDates):
 		return "logs.invalid_dates"
 	default:
 		return "logs.invalid_filters"

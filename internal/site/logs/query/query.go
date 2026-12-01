@@ -1,8 +1,10 @@
 package query
 
 import (
+	"maps"
 	"strconv"
 
+	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/go-service/v3/errors"
@@ -30,28 +32,20 @@ func Parse(form url.Values, now time.Time, maxRange time.Duration) (Search, erro
 	}
 	if form.Get("clear_message") == "1" {
 		filters.Text = strings.Empty
+		form = maps.Clone(form)
+		form.Del("start_utc")
+		form.Del("end_utc")
 	}
 	if size := form.Get("page_size"); !strings.IsEmpty(size) {
 		var err error
 		if filters.PageSize, err = strconv.Atoi(size); err != nil {
-			return Search{}, errors.Join(storage.ErrInvalidQuery, err)
+			return Search{}, errors.Join(query.ErrInvalidQuery, err)
 		}
 	}
 
-	selection, err := resolveTime(form, filters.PageToken, now, maxRange)
+	selection, custom, err := timerange.ResolveForm(form, filters.PageToken, now, maxRange)
 	if err != nil {
-		return Search{}, errors.Join(storage.ErrInvalidQuery, err)
-	}
-	custom, err := customSelection(form, selection, now)
-	if err != nil {
-		return Search{}, errors.Join(storage.ErrInvalidQuery, err)
-	}
-	// Pagination and filter clearing carry the preset for a fresh search.
-	if !custom && strings.IsEmpty(selection.SearchWindow) {
-		preset := form.Get("search_window")
-		if timerange.Duration(preset, maxRange) != 0 {
-			selection.SearchWindow = preset
-		}
+		return Search{}, errors.Join(query.ErrInvalidQuery, err)
 	}
 	return Search{Time: selection, Custom: custom, filters: filters}, nil
 }
@@ -120,6 +114,18 @@ func (s Search) RelatedLogsURL(traceID string) string {
 	values := s.snapshotValues()
 	values.Set("trace_id", traceID)
 	return "/logs?" + values.Encode()
+}
+
+// TraceURL opens the retained trace and carries the log filters for the return link.
+func (s Search) TraceURL(traceID string) string {
+	if !storage.ValidTraceID(traceID) {
+		return strings.Empty
+	}
+	values := s.snapshotValues()
+	values.Set("trace_id", traceID)
+	values.Set("custom", "1")
+	values.Set("from", "logs")
+	return "/traces?" + values.Encode()
 }
 
 func (s Search) snapshotValues() url.Values {

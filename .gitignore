@@ -9,6 +9,7 @@ FEATURES.md
 PROJECTS.md
 RELIABILITY.md
 vendor/
+/tmp/
 test/reports/*
 !test/reports/.keep
 *.prof

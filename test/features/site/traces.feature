@@ -1,0 +1,122 @@
+@site
+Feature: Investigate a distributed trace in the browser
+
+  Scenario Outline: Read the trace in the browser's language
+    Given an acknowledged trace crosses services and UTC midnight
+    When I investigate that trace in a "<layout>" view with browser languages "<preferences>"
+    Then the "<layout>" trace view should use "<language>" with heading "<heading>"
+    And the original span names and event should be displayed as text
+    And I should see the span attributes, source, timing and status
+    And the waterfall ruler should read "0 ms", "0.5 ms", and "1 ms"
+
+    Examples:
+      | layout  | preferences          | language | heading            |
+      | full    | fr-FR                | en       | Trace details      |
+      | full    | de-AT, en;q=0.5      | de       | Trace-Details      |
+      | partial | fr;q=0.7, es-MX      | es       | Detalles de la traza |
+
+  Scenario: Open a whole trace from a paginated search
+    Given an acknowledged trace exceeds the configured search page limit
+    When I open its drawer from a one-result search and reopen the trace link
+    Then both views should show every span in order within the saved search context
+    And the spans should share their source details and related-logs link
+    And the saved trace should leave the search results in place
+
+  Scenario: Read a single timeline across interleaved sources
+    Given interleaved spans were exported separately from two resources sharing an instrumentation scope
+    When I investigate that trace in a "partial" view with browser languages "en"
+    Then the waterfall should show all spans in chronological order across sources
+
+  Scenario: Read a waterfall with incomplete or cyclic ancestry
+    Given a retained trace has spans with these parents in chronological order
+      | span | parent |
+      | 1    | 2      |
+      | 2    | 3      |
+      | 3    | root   |
+      | 4    | 8      |
+      | 5    | 6      |
+      | 6    | 5      |
+      | 7    | 5      |
+    When I investigate that trace in a "partial" view with browser languages "en"
+    Then the waterfall depths should be "2, 1, 0, 0, 1, 1, 2"
+    And only span 4 should have a missing-parent label
+
+  Scenario: Reopen a trace after its originating search interval has expired
+    Given an acknowledged trace crosses services and UTC midnight
+    When I reopen its trace link with an expired search interval
+    Then I should see the retained spans over the expired search
+
+  Scenario: Reopen a bookmarked trace after the search limit is reduced
+    Given an acknowledged trace crosses services and UTC midnight
+    And I bookmarked it from a one-hour trace search
+    When I reopen the bookmark with a 15-minute search limit
+    Then I should see the retained spans and the search limit message
+
+  Scenario: Reopen a typed trace saved from a rolling search after the search limit is reduced
+    Given an acknowledged trace crosses services and UTC midnight
+    And I bookmarked the trace ID submitted from a rolling one-hour search
+    When I reopen the bookmark with a 15-minute search limit
+    Then I should see the retained spans and the search limit message
+    And the trace permalink and related logs should keep the displayed interval
+
+  Scenario: Reopen a rolling Traces search
+    When I reopen a recent Traces search link
+    Then the reapplied Traces range should be the last fifteen minutes
+
+  Scenario: Follow a log to its trace and related logs
+    Given an acknowledged log correlates with the distributed trace
+    When I follow the log to its trace and back to related logs
+    Then the linked trace and logs should keep the original trace and exact range
+
+  Scenario Outline: Keep the investigation context when switching views
+    Given an acknowledged log correlates with the distributed trace
+    When I switch from Logs to Traces and back with "<service>" selected
+    Then both views should keep the selected service and exact time range
+
+    Examples:
+      | service         |
+      | e01-client      |
+      | e01-peer        |
+      | retired-service |
+
+  Scenario: Search both signals by typing an exact service name
+    Given an acknowledged log correlates with the distributed trace
+    When I type "e01-client" in the Service field and search on both pages
+    Then both searches should show records from "e01-client"
+
+  Scenario: Keep the date controls steady on a rolling range
+    When I switch views with a rolling range selected
+    Then both views should keep the rolling range and its exact applied bounds
+
+  Scenario: Compare activity with a paged trace search
+    Given two acknowledged traces have multiple spans matching the operation
+    When I search for the operation with one trace per page
+    Then I should see one trace row before activity loads
+    And I should see how sampling affects the results and activity
+    And Trace activity should count the two matching traces once each
+
+  Scenario: Filter trace results and activity by an unset span status
+    Given two acknowledged traces have multiple spans matching the operation
+    When I select UNSET for the operation search
+    Then I should see the matching unset span and one trace counted in activity
+
+  Scenario Outline: Search by a human-readable minimum span duration
+    Given an acknowledged trace crosses services and UTC midnight
+    When I search the operation with minimum duration "<duration>"
+    Then the duration filter should be "<duration>" and show <count> matching traces
+
+    Examples:
+      | duration   | count |
+      | 1.000003ms | 1     |
+      | 1000003ns  | 1     |
+      | 1.000004ms | 0     |
+
+  Scenario: Share the same trace links for equivalent minimum durations
+    Given two acknowledged traces have multiple spans matching the operation
+    When I search for the operation with minimum durations "1ms" and "0.001s"
+    Then both searches should link to the same two traces with minimum duration "1ms"
+
+  Scenario: Report a localized timeout for an in-place lookup
+    Given an acknowledged trace crosses services and UTC midnight
+    When I submit a trace lookup with an expired query budget
+    Then the partial view should show a Spanish trace timeout

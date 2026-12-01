@@ -1,0 +1,53 @@
+.trace-drawer .trace-inspector-header {
+  display: none;
+}
+
+.trace-drawer :is(.trace-drawer-loading, .trace-drawer-error) {
+  margin: var(--details-padding);
+}
+
+.trace-inspector {
+  container: trace-inspector / inline-size;
+  padding: var(--details-padding, 1.25rem);
+  overflow-wrap: anywhere;
+  font-size: var(--text-body);
+}
+
+.trace-inspector-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block-end: .75rem;
+}
+
+.trace-inspector-header h2 {
+  margin: 0;
+}
+
+.trace-timeline-heading, .trace-selection-heading {
+  margin: 0 0 .6rem;
+  font-size: .9375rem;
+}
+
+.trace-span-detail {
+  margin-block: 1rem;
+}
+
+.trace-span > .trace-span-detail {
+  margin-inline: .4rem;
+}
+
+.trace-source-fields {
+  margin-inline: 1rem;
+}
+
+.span-description {
+  margin: .3rem 0 0;
+  color: var(--muted);
+}
+
+.trace-events {
+  margin: .6rem 1rem .15rem;
+}

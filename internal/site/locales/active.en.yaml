@@ -66,6 +66,8 @@ logs.flags: Flags
 logs.http_status: HTTP status
 logs.grpc_status: gRPC status
 logs.request_duration: Request duration
+logs.duration: Duration
+logs.duration_unavailable: No request duration recorded
 logs.list: List
 logs.map: Key-value pairs
 logs.bytes: Base64 bytes
@@ -97,7 +99,7 @@ logs.one_match: '1 match'
 logs.activity_search: Search
 logs.activity_tick_format: 02 Jan 15:04
 logs.activity_interval: '{{.Size}}{{.Unit}} buckets'
-logs.activity_interval_detail: Each bar counts matches. Drag to search a range.
+logs.activity_interval_detail: Each bar counts matches. Drag to search a range, or use the arrow keys to move, Shift+arrow to extend, and Enter to search.
 logs.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} logs'
 logs.activity_seconds: s
 logs.activity_minutes: min
@@ -106,3 +108,45 @@ logs.activity_days: d
 logs.cancelled: The log query was cancelled.
 logs.timed_out: The log query timed out. Try a narrower time range.
 logs.unavailable: Log storage is unavailable. Try again.
+site.investigate: Investigate telemetry
+traces.title: Traces · Einblick
+traces.heading: Traces
+traces.skip: Skip to traces
+traces.open: Open Traces
+traces.open_trace: Open trace
+traces.operation: Operation
+traces.min_duration: Min. duration
+traces.start: Span start
+traces.end: Span end
+traces.duration: Span duration
+traces.status: Span status
+traces.status_ok: OK
+traces.status_error: Error
+traces.status_unset: UNSET
+traces.status_unset_hint: Status not reported
+traces.status_unknown: Unknown
+traces.results: Trace query results
+traces.sampling: Results and activity show received traces. Upstream sampling can omit requests.
+traces.details: Trace details
+traces.waterfall: Span timeline
+traces.child_spans: Child spans of {{.Operation}}
+traces.selected_span: Span details
+traces.kind: Kind
+traces.parent_id: Parent span ID
+traces.missing_parent: Parent span unavailable in this lookup
+traces.retained_scope: Showing retained spans across all services and dates.
+traces.back: Back to trace search
+traces.empty: No matching traces
+traces.empty_lookup: No retained spans for this trace
+traces.partial_range: Local retention limits this search to spans from
+traces.expired_range: This time range is outside local trace retention.
+traces.invalid: Check the trace filters and time range.
+traces.timed_out: Trace query timed out.
+traces.cancelled: Trace query cancelled.
+traces.unavailable: Trace queries are temporarily unavailable.
+traces.all_statuses: All statuses
+traces.close: Close trace details
+traces.loading: Loading trace…
+traces.events: Span events
+traces.activity: Trace activity
+traces.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} traces'

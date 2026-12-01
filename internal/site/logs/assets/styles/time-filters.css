@@ -1,18 +1,37 @@
-#log-filters, .log-summary, .log-sections {
+#log-filters, #trace-filters, .log-summary, .log-sections {
   border: var(--border) solid var(--color-base-300);
   border-radius: var(--radius-box);
   background: var(--color-base-100);
 }
 
-#log-filters {
+#log-filters, #trace-filters {
   padding: 1rem;
 }
 
 .filters {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
   align-items: center;
   gap: .65rem .85rem;
+}
+
+.signal-filters {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem .85rem;
+}
+
+.signal-filter {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
+  align-items: center;
+  gap: .4rem .85rem;
+}
+
+.signal-filter :is(input, select, .message-field) {
+  min-width: 0;
+  width: 100%;
 }
 
 .time-presets {

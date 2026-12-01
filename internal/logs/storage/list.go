@@ -1,163 +1,125 @@
 package storage
 
 import (
-	"cmp"
-	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
-	"math"
-	"math/big"
 	"strconv"
 
+	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/encoding/json"
-	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 	logs "go.opentelemetry.io/proto/otlp/logs/v1"
 )
-
-const timestampBits = 64
-
-// ErrInvalidQuery identifies invalid filters, bounds or pagination tokens.
-var ErrInvalidQuery = errors.New("logs: invalid query")
-
-// ErrTimeBounds identifies search dates outside the supported OTLP timestamp range.
-var ErrTimeBounds = errors.New("logs: dates outside the supported range")
-
-// ErrTimeOrder identifies a search end time at or before its start time.
-var ErrTimeOrder = errors.New("logs: end time must be after start time")
-
-// ErrTimeRangeTooWide identifies a search interval longer than the configured maximum.
-var ErrTimeRangeTooWide = errors.New("logs: search interval exceeds the configured maximum")
-
-// ErrExpiredRange identifies a search entirely outside the local retention window.
-var ErrExpiredRange = errors.New("logs: search interval has expired")
-
-type cursor struct {
-	BeforeNS  string `json:"before_ns"`
-	QueryHash string `json:"query_hash"`
-	BeforeID  int64  `json:"before_id"`
-}
-
-var maxPageTokenLength = cursorTokenLimit()
 
 // logSearch runs a validated query while the local query slot is held.
 type logSearch func(ctx context.Context, query Query, retentionStart time.Time) error
 
 // List executes a fixed, bounded query. It propagates cancellation through queue
 // waits and SQL execution. No partial page is returned.
-func (r *repository) List(ctx context.Context, query Query) (*Page, error) {
+func (r *repository) List(ctx context.Context, filters Query) (*Page, error) {
 	var page *Page
-	err := r.search(ctx, query, func(ctx context.Context, query Query, retentionStart time.Time) error {
+	err := r.search(ctx, filters, func(ctx context.Context, filters Query, retentionStart time.Time) error {
 		var err error
-		page, err = r.readPage(ctx, r.db, query, retentionStart)
+		page, err = r.readPage(ctx, r.db, filters, retentionStart)
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
+
 	return page, nil
 }
 
-func (r *repository) readPage(ctx context.Context, db logQueryer, query Query, retentionStart time.Time) (*Page, error) {
-	position, err := queryCursor(query)
+func (r *repository) readPage(ctx context.Context, db logQueryer, filters Query, retentionStart time.Time) (*Page, error) {
+	position, err := queryCursor(filters)
 	if err != nil {
 		return nil, err
 	}
 
-	if query.StartTime.Before(retentionStart) {
-		query.StartTime = retentionStart
+	if filters.StartTime.Before(retentionStart) {
+		filters.StartTime = retentionStart
 	}
 
 	// Give DuckDB an explicit time bound before the composite cursor filter.
-	if position.BeforeID > 0 {
-		beforeNS, _ := strconv.ParseUint(position.BeforeNS, 10, 64)
-		end := timestamp(beforeNS).Add(time.Nanosecond.Duration())
-		if end.Before(query.EndTime) {
-			query.EndTime = end
+	if position.ID > 0 {
+		beforeNS, _ := strconv.ParseUint(position.TimestampNS, 10, 64)
+		end := query.Timestamp(beforeNS).Add(time.Nanosecond.Duration())
+		if end.Before(filters.EndTime) {
+			filters.EndTime = end
 		}
 	}
 
-	cursorArgs := []any{position.BeforeNS, position.BeforeNS, position.BeforeID, query.PageSize + 1}
-	statement, args := r.logStatement("queries/list_logs.sql", query, cursorArgs...)
+	cursorArgs := []any{position.TimestampNS, position.TimestampNS, position.ID, filters.PageSize + 1}
+	statement, args := r.logStatement("queries/list_logs.sql", filters, cursorArgs...)
+
 	rows, err := db.QueryContext(ctx, statement, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	page, err := scanPage(ctx, rows, query.PageSize, position)
+	page, err := scanPage(ctx, rows, filters.PageSize, position)
 	if err != nil {
 		return nil, err
 	}
+
 	page.RetentionStart = retentionStart
 	return page, nil
 }
 
-func (r *repository) search(ctx context.Context, query Query, run logSearch) error {
-	ctx, cancel := context.WithTimeout(ctx, r.config.Timeout)
-	defer cancel()
-
-	query.StartTime, query.EndTime = query.StartTime.UTC(), query.EndTime.UTC()
-	if query.PageSize == 0 {
-		query.PageSize = r.config.MaxResults
+func (r *repository) search(ctx context.Context, filters Query, run logSearch) error {
+	filters.StartTime, filters.EndTime = filters.StartTime.UTC(), filters.EndTime.UTC()
+	if filters.PageSize == 0 {
+		filters.PageSize = r.config.MaxResults
 	}
 
-	if err := r.validateQuery(query); err != nil {
+	if err := r.validateQuery(filters); err != nil {
 		return err
 	}
 
-	if err := r.queries.Acquire(ctx, 1); err != nil {
-		return err
-	}
-	defer r.queries.Release(1)
-
-	retentionStart := r.config.RetentionStart(time.Now())
-	if !query.EndTime.After(retentionStart) {
-		return ErrExpiredRange
-	}
-
-	err := run(ctx, query, retentionStart)
-	return cmp.Or(ctx.Err(), err)
+	return r.admission.Run(ctx, filters.EndTime, func(ctx context.Context, retentionStart time.Time) error {
+		return run(ctx, filters, retentionStart)
+	})
 }
 
 type logQueryer interface {
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
 
-func (r *repository) logStatement(path string, query Query, args ...any) (string, []any) {
+func (r *repository) logStatement(path string, filters Query, args ...any) (string, []any) {
 	statement := r.statements.MustLookup(path)
 	filter := r.statements.MustLookup("queries/filter_logs.sql")
-	filters := filterArgs(query)
-	if !strings.IsEmpty(query.Service) {
+	filterValues := filterArgs(filters)
+	if !strings.IsEmpty(filters.Service) {
 		filter = strings.Concat(filter, r.statements.MustLookup("queries/filter_service.sql"))
-		filters = append(filters, query.Service)
+		filterValues = append(filterValues, filters.Service)
 	}
 
 	querySQL := strings.Concat("WITH filtered_logs AS (", filter, ") ", statement)
-	return querySQL, append(filters, args...)
+	return querySQL, append(filterValues, args...)
 }
 
-func filterArgs(query Query) []any {
-	trace, _ := hex.DecodeString(query.TraceID)
+func filterArgs(filters Query) []any {
+	trace, _ := hex.DecodeString(filters.TraceID)
 
 	var severity string
-	if !strings.IsEmpty(query.Severity) {
-		severity = strings.Concat("SEVERITY_NUMBER_", query.Severity)
+	if !strings.IsEmpty(filters.Severity) {
+		severity = strings.Concat("SEVERITY_NUMBER_", filters.Severity)
 	} else {
 		severity = strings.Empty
 	}
 
 	return []any{
-		unixNanoseconds(query.StartTime).String(), unixNanoseconds(query.EndTime.Add(-time.Nanosecond.Duration())).String(),
-		severity, severity, query.Text, query.Text,
-		query.TraceID, base64.StdEncoding.EncodeToString(trace),
+		query.UnixNanoseconds(filters.StartTime).String(), query.UnixNanoseconds(filters.EndTime.Add(-time.Nanosecond.Duration())).String(),
+		severity, severity, filters.Text, filters.Text,
+		filters.TraceID, base64.StdEncoding.EncodeToString(trace),
 	}
 }
 
-func scanPage(ctx context.Context, rows *sql.Rows, size int, position *cursor) (*Page, error) {
+func scanPage(ctx context.Context, rows *sql.Rows, size int, position *query.Cursor) (*Page, error) {
 	page := &Page{Logs: make([]*Log, 0, size)}
 	for rows.Next() {
 		var log Log
@@ -167,7 +129,7 @@ func scanPage(ctx context.Context, rows *sql.Rows, size int, position *cursor) (
 			return nil, err
 		}
 
-		log.EventTime, log.ReceiveTime = timestamp(event), timestamp(received)
+		log.EventTime, log.ReceiveTime = query.Timestamp(event), query.Timestamp(received)
 		log.Resource, log.Scope, log.Record = json.RawMessage(resource), json.RawMessage(scope), json.RawMessage(record)
 
 		page.Logs = append(page.Logs, &log)
@@ -184,101 +146,40 @@ func scanPage(ctx context.Context, rows *sql.Rows, size int, position *cursor) (
 
 	page.Logs = page.Logs[:size]
 	last := page.Logs[len(page.Logs)-1]
-	position.BeforeNS, position.BeforeID = unixNanoseconds(last.EventTime).String(), last.ID
 
-	content, err := json.Marshal(position)
+	token, err := position.Token(last.EventTime, last.ID)
 	if err != nil {
 		return nil, err
 	}
 
-	page.NextPageToken = base64.RawURLEncoding.EncodeToString(content)
+	page.NextPageToken = token
 	return page, nil
 }
 
-func (r *repository) validateQuery(query Query) error {
-	if err := r.validateRange(query); err != nil {
+func (r *repository) validateQuery(filters Query) error {
+	if err := r.config.ValidateRange(filters.StartTime, filters.EndTime); err != nil {
 		return err
 	}
 
-	if query.PageSize < 1 || query.PageSize > r.config.MaxResults {
-		return ErrInvalidQuery
+	if filters.PageSize < 1 || filters.PageSize > r.config.MaxResults {
+		return query.ErrInvalidQuery
 	}
 
-	if !strings.IsEmpty(query.Severity) {
-		if _, ok := logs.SeverityNumber_value[strings.Concat("SEVERITY_NUMBER_", query.Severity)]; !ok {
-			return ErrInvalidQuery
+	if !strings.IsEmpty(filters.Severity) {
+		if _, ok := logs.SeverityNumber_value[strings.Concat("SEVERITY_NUMBER_", filters.Severity)]; !ok {
+			return query.ErrInvalidQuery
 		}
 	}
 
-	if !strings.IsEmpty(query.TraceID) && !ValidTraceID(query.TraceID) {
-		return ErrInvalidQuery
+	if !strings.IsEmpty(filters.TraceID) && !ValidTraceID(filters.TraceID) {
+		return query.ErrInvalidQuery
 	}
 
 	return nil
 }
 
-func (r *repository) validateRange(query Query) error {
-	start, end := unixNanoseconds(query.StartTime), unixNanoseconds(query.EndTime)
-	if start.Sign() < 0 || start.BitLen() > timestampBits || end.Cmp(new(big.Int).Lsh(big.NewInt(1), timestampBits)) > 0 {
-		return errors.Join(ErrInvalidQuery, ErrTimeBounds)
-	}
-
-	if end.Cmp(start) <= 0 {
-		return errors.Join(ErrInvalidQuery, ErrTimeOrder)
-	}
-
-	if new(big.Int).Sub(end, start).Cmp(big.NewInt(int64(r.config.MaxRange))) > 0 {
-		return errors.Join(ErrInvalidQuery, ErrTimeRangeTooWide)
-	}
-
-	return nil
-}
-
-func queryCursor(query Query) (*cursor, error) {
-	token := query.PageToken
-	if len(token) > maxPageTokenLength {
-		return nil, ErrInvalidQuery
-	}
-
-	query.PageToken = strings.Empty
-	content, err := json.Marshal(query)
-	if err != nil {
-		return nil, err
-	}
-
-	// Bind normalized filters without repeating large text in every token.
-	sum := sha256.Sum256(content)
-	fingerprint := hex.EncodeToString(sum[:])
-
-	if !strings.IsEmpty(token) {
-		content, err := base64.RawURLEncoding.DecodeString(token)
-		if err != nil {
-			return nil, ErrInvalidQuery
-		}
-
-		var position cursor
-		if err := json.Unmarshal(content, &position); err != nil {
-			return nil, ErrInvalidQuery
-		}
-
-		_, err = strconv.ParseUint(position.BeforeNS, 10, 64)
-		if err != nil || position.QueryHash != fingerprint || position.BeforeID <= 0 {
-			return nil, ErrInvalidQuery
-		}
-
-		return &position, nil
-	}
-
-	return &cursor{QueryHash: fingerprint, BeforeNS: unixNanoseconds(query.EndTime).String()}, nil
-}
-
-func cursorTokenLimit() int {
-	// Bound the token by the largest values that can appear in an emitted cursor.
-	longest := cursor{
-		BeforeNS:  strconv.FormatUint(math.MaxUint64, 10),
-		QueryHash: hex.EncodeToString(make([]byte, sha256.Size)),
-		BeforeID:  math.MaxInt64,
-	}
-	content, _ := json.Marshal(longest) // The cursor only contains strings and an integer.
-	return base64.RawURLEncoding.EncodedLen(len(content))
+func queryCursor(filters Query) (*query.Cursor, error) {
+	token := filters.PageToken
+	filters.PageToken = strings.Empty
+	return query.NewCursor(filters, token, filters.EndTime)
 }

@@ -8,22 +8,18 @@ evidence. [AGENTS.md](../AGENTS.md) owns the implementation workflow.
 
 Say `Continue docs/review-and-plan.md`. Each continuation handles one step.
 
-**Current step:** E-18 — Add trace search and lookup.
+**Current step:** E-19 — Persist metrics before acknowledgement.
 
 **Status:** ready.
 
-**Next action:** After owner review of E-17, add bounded trace search and lookup
-through v1 gRPC and HTTP RPC and the multilingual MVC Traces page.
+**Next action:** After owner review of E-18, record metric fixtures, stream
+identity, event time, supported payloads and duplicate policy before implementing
+commit-backed metric intake.
 
 ### Resume context
 
-- Exercise the [trace lookup interval](requirements.md#trace-lookup-interval)
-  with the [two-service trace fixture](../test/fixtures/traces.json), sending
-  its child before its parent. Use the projected service, scope and span
-  columns for selection and the full Protobuf JSON for details and other
-  attributes. `duration_ns` derives from exact start and end nanoseconds.
 - Use the existing MVC service, embedded locales, shared layouts and theme for
-  E-18/E-21/E-22. Keep the
+  E-21 and E-22. Keep the
   [initial design reference](requirements.md#87-service-catalog-and-standard-ux)
   and test direct fixed-range links, relative reloads, in-place paging and
   localized partial-page timeout feedback.
@@ -49,7 +45,6 @@ through v1 gRPC and HTTP RPC and the multilingual MVC Traces page.
 
 | Unit | Phase / entry | Remaining deliverable | Evidence to close |
 | --- | --- | --- | --- |
-| E-18 | P8; E-17 reviewed | Add trace search and lookup through v1 gRPC and HTTP RPC and the multilingual MVC Traces page. | AC-005, trace portions of AC-001/AC-013/AC-015/AC-025/AC-027. Cross-service and UTC-midnight lookup, missing parent, large trace and restored records. |
 | E-19 | P9; E-18 reviewed and metric fixtures, stream identity, event time, support and duplicate policies recorded | Replace metric receipt-only handling with bounded local persistence and commit-backed responses. | Metric intake AC-001–AC-003 and AC-008, AC-012, AC-017. Verify typed nanosecond content after restart and snapshot restore. |
 | E-20 | P9; E-19 reviewed | Add fixed gauge, rate, and histogram queries over representative go-service metric payloads. Verify the shared retained database and snapshot with all three signals. | AC-006/AC-020/AC-024, all-signal recovery and resource portions of AC-007–AC-013/AC-019. Hand-check resets, gaps, compatible histograms and lookback at the retention boundary. |
 | E-21 | P10; E-20 reviewed | Add catalog validation and protocol-specific Overview panels over verified metric queries. | AC-023/AC-024/AC-027: HTTP-only, gRPC-only, dual and worker entries, uncatalogued telemetry, units, aggregation, bounded charts and no-data states. |
