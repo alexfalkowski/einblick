@@ -102,8 +102,28 @@ Use port `12000` with the development listener. Search for service `einblick`
 in the Logs page. Query, OTLP intake and exporter diagnostics stay on stdout.
 Startup and export failures remain visible in pod output. The listener can
 close before the final export during shutdown. `telemetry.logger.export_timeout`
-bounds the time spent exporting one batch, including retries. Send Einblick's
-outgoing metrics and traces to a separate OTLP destination.
+bounds the time spent exporting one batch, including retries.
+
+To retain Einblick's own spans, point `telemetry.tracer` at the same gRPC listener:
+
+```yaml
+telemetry:
+  tracer:
+    kind: otlp
+    protocol: grpc
+    endpoint: localhost:9090
+```
+
+The development configuration exports to `localhost:12000`. Open the Traces page
+and filter by service `einblick` to find sampled browser requests, query API
+calls and their DuckDB spans. Trace exports skip gRPC request telemetry and the
+DuckDB spans from ingesting those exports, which prevents a feedback loop.
+Exported spans commit before acknowledgement. The listener can close before the
+last span batch is delivered during shutdown.
+
+Expose Einblick's metrics through Prometheus or send them to a separate OTLP
+destination. Einblick's metrics receiver currently acknowledges and discards
+incoming metrics.
 
 See [telemetry ingestion](ingestion.md) for delivery semantics and request failures.
 

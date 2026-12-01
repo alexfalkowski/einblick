@@ -34,6 +34,25 @@ module Einblick
         @trace_lookup.resources.flat_map { |resource| resource.scopes.flat_map { |scope| scope.spans.to_a } }
       end
 
+      def export_with_trace_context
+        request = representative_export('traces')
+        @trace_records = trace_spans(request)
+        parent = @trace_records.first
+        @trace_id = parent.trace_id.unpack1('H*')
+        @traceparent = "00-#{@trace_id}-#{parent.span_id.unpack1('H*')}-01"
+        response = export_telemetry('traces', request.class.encode(request), metadata: { 'traceparent' => @traceparent })
+        expect(response).to have_attributes(partial_success: nil)
+      end
+
+      def request_favicon_with_trace_context
+        trace_http.favicon(@traceparent)
+      end
+
+      def retained_span_names
+        lookup_retained_trace
+        queried_spans.map { |span| span.record.name }
+      end
+
       def query_trace_with_expired_budget
         with_server_profile('query_timeout') do
           @trace_timeout = trace_http.query('GetTrace', { 'trace_id' => @trace_id })

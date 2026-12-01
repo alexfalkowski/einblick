@@ -5,7 +5,7 @@ go 1.27.2
 require (
 	github.com/XSAM/otelsql v0.44.0
 	github.com/alexfalkowski/go-health/v2 v2.45.0
-	github.com/alexfalkowski/go-service/v3 v3.25.0
+	github.com/alexfalkowski/go-service/v3 v3.27.0
 	github.com/alexfalkowski/go-signal/v2 v2.1.0
 	github.com/alexfalkowski/go-sync v1.40.0
 	github.com/duckdb/duckdb-go/v2 v2.20001.0

@@ -20,7 +20,12 @@ telemetry:
     kind: prometheus
   tracer:
     kind: otlp
-    endpoint: http://localhost:4318/v1/traces
+    protocol: grpc
+    endpoint: localhost:12000
+    batch_timeout: 1s
+    export_timeout: 1s
+    sampler:
+      kind: always_on
 transport:
   http:
     address: tcp://:11000

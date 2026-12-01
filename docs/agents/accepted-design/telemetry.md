@@ -23,7 +23,10 @@ prevents OTLP delivery.
 
 The metric receiver acknowledges receipt and discards payloads until metric
 persistence is implemented. Incoming telemetry payloads stay out of stdout.
-Outgoing metric and trace exporters use the configured telemetry path.
+The trace exporter can target Einblick's own gRPC listener. The trace receiver
+excludes its Export method from go-service request telemetry. DuckDB honors
+that exclusion for its spans so persisting an export cannot produce a new one.
+Outgoing metrics use the configured telemetry path.
 
 OTLP receivers share [gRPC export failure mapping](../../../internal/transport/grpc)
 for cancellation, deadlines and retryable local writes. Each receiver owns
