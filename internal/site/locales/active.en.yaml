@@ -123,10 +123,11 @@ traces.status: Span status
 traces.status_ok: OK
 traces.status_error: Error
 traces.status_unset: UNSET
-traces.status_unset_hint: Status not reported
+traces.status_unset_hint: OpenTelemetry’s default span status. Instrumentation commonly leaves it unset on success.
 traces.status_unknown: Unknown
 traces.results: Trace query results
-traces.sampling: Results and activity show received traces. Upstream sampling can omit requests.
+traces.sampling: Sampling
+traces.sampling_hint: Results and activity include only traces Einblick received. Upstream sampling can omit requests.
 traces.details: Trace details
 traces.waterfall: Span timeline
 traces.child_spans: Child spans of {{.Operation}}

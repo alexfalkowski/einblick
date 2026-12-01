@@ -236,10 +236,13 @@ keeps the applied name and time range, even when the destination has no
 records for that service.
 
 **Trace activity** counts each matching trace once, in the bucket where its
-latest matching span started. The initial rows are available while activity
-loads. **Retry** reloads activity if that request fails. Select an interval
-in the chart to search it. On either chart, Tab to the bars and use Left or
-Right to inspect bucket counts. Hold Shift while moving to extend the range,
+latest matching span started. Upstream sampling can omit requests from both
+the results and the chart. With JavaScript enabled, hover over **Sampling**
+beside the page title or focus it with Tab to read this reminder.
+The initial rows are available while activity loads. **Retry** reloads activity
+if that request fails. Select an interval in the chart to search it. On either
+chart, Tab to the bars and use Left or Right to inspect bucket counts.
+Hold Shift while moving to extend the range,
 then press Enter or Space to search it.
 **Auto-refresh** starts at **Off** on a full page load. Choose **5s**, **10s**,
 or **15s** to update the matching rows and activity together. Updates pause
@@ -252,8 +255,12 @@ still contribute to the shared time scale. If folding hides the selected span,
 the parent you folded becomes selected.
 Open a span to inspect its exact times, IDs, attributes, source and events.
 Selecting a span updates the details below the waterfall. Expand
-**Attributes**, **Source**, or **Timing and IDs** as in Logs. The **UNSET**
-badge means the instrumentation did not report a status.
+**Attributes**, **Source**, or **Timing and IDs** as in Logs. **UNSET** is
+OpenTelemetry's default span status. Instrumentation commonly leaves it unset
+on success. When checking a known HTTP 5xx or gRPC `INTERNAL` failure, set
+**Span status** to **Error** and search its service and time range. This surfaces
+retained error spans even when a later span from the same trace used **UNSET**.
+Open **Attributes** to inspect any recorded HTTP or gRPC response code.
 A trace result's **Duration** is for the span shown in that row.
 A missing-parent label means the referenced parent was unavailable at lookup time.
 In **Timing and IDs**, **Find related logs** uses the trace ID and the original

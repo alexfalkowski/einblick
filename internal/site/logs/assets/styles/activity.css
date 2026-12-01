@@ -98,17 +98,6 @@
   text-overflow: ellipsis;
 }
 
-.time-zone-pill, .activity-interval:not(:empty), .activity-partial-range, #query-progress:not(:empty) {
-  padding: .1rem .5rem;
-  border: var(--border) solid var(--color-base-300);
-  border-radius: 999px;
-  background: var(--color-base-200);
-  font-size: .75rem;
-  font-weight: 600;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
 .activity-partial-range {
   display: inline-block;
   border-color: color-mix(in srgb, var(--severity-warn) 25%, var(--color-base-100));
