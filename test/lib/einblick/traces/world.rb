@@ -13,6 +13,16 @@ module Einblick
         WHERE span.trace_id = from_hex(?)
       SQL
 
+      def acknowledge_roots_with_different_statuses
+        @operation = SecureRandom.uuid
+        unset = representative_export('traces', marker: @operation)
+        trace_spans(unset).first.status = nil
+        acknowledge_lookup(unset)
+
+        error = representative_export('traces', marker: @operation)
+        publish_query_trace(error)
+      end
+
       def prepare_trace_fixture(request)
         trace_id = SecureRandom.random_bytes(16)
         midnight = Time.now.to_i.div(86_400) * 86_400

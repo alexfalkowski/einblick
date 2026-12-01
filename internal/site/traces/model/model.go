@@ -81,6 +81,7 @@ func ParseFilters(form url.Values, now time.Time, maxRange time.Duration) (Filte
 	search := storage.Search{
 		PageQuery: page, Service: form.Get("service"), Operation: form.Get("operation"),
 		MinDurationNS: uint64(duration), Status: form.Get("status"),
+		SpanSelection: storage.RootSpans,
 	}
 	filters := Filters{
 		Search: search, logFilters: originatingLogs(form),
@@ -205,7 +206,7 @@ type Results struct {
 	// OpenTrace is the lookup opened over the search results by a full-page trace link.
 	OpenTrace *Results
 
-	// Activity counts one latest matching span per trace over the search range.
+	// Activity counts one matching root span per trace over the search range.
 	Activity *activity.Activity
 
 	// TimelineTicks labels the start, midpoint and end in a shared time unit.
@@ -226,7 +227,7 @@ type Results struct {
 	BackURL string
 	// RelatedLogsURL searches logs for the same trace within the same dates.
 	RelatedLogsURL string
-	// Traces contains one latest matching span per trace in search order.
+	// Traces contains the latest matching root span per trace in search order.
 	Traces []TraceRow
 	// Resources holds the shared source details referenced by waterfall rows.
 	Resources []*TraceResource
@@ -242,7 +243,7 @@ type Results struct {
 type TraceRow struct {
 	// URL opens the retained trace over the current search.
 	URL string
-	// Summary describes the latest matching span.
+	// Summary describes the latest matching root span.
 	storage.Summary
 }
 

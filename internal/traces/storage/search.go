@@ -24,6 +24,15 @@ type PageQuery struct {
 	PageSize int
 }
 
+// SpanSelection identifies which spans can match a trace search.
+type SpanSelection string
+
+// AllSpans includes root and child spans.
+const AllSpans SpanSelection = strings.Empty
+
+// RootSpans includes spans without a parent ID.
+const RootSpans SpanSelection = "root"
+
 // Search selects one summary per trace with a span matching all filters.
 type Search struct {
 	// Service exactly matches service.name when supplied.
@@ -32,6 +41,8 @@ type Search struct {
 	Operation string
 	// Status is the canonical OTLP status name, or empty to match every status.
 	Status string
+	// SpanSelection limits which spans can match. It defaults to AllSpans.
+	SpanSelection SpanSelection `json:"span_selection,omitempty"`
 	// PageQuery defines the time scope and pagination.
 	PageQuery
 	// MinDurationNS selects spans lasting at least this many nanoseconds.
@@ -158,7 +169,7 @@ func (r *repository) traceStatement(path string, search Search, cutoff time.Time
 	}
 	filters := []any{
 		query.UnixNanoseconds(start).String(), query.UnixNanoseconds(search.EndTime.Add(-time.Nanosecond.Duration())).String(),
-		search.Service, search.Operation, strconv.FormatUint(search.MinDurationNS, 10), search.Status,
+		search.Service, search.Operation, strconv.FormatUint(search.MinDurationNS, 10), search.Status, string(search.SpanSelection),
 	}
 	return strings.Concat(matches, statement), slices.Concat(filters, extra)
 }

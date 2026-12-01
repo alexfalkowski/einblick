@@ -344,7 +344,7 @@ web
 | Latency spread | p99/p50 ratio, following docker/grafana/services.json. Label it a queueing proxy; it is not measured queue depth, resource utilization, or a saturation guarantee. If p50 is zero/missing, show unavailable rather than infinity. |
 | Runtime context | Go memory, goroutines, and allocation rate per instance using available runtime instruments. Host metrics, if shown, must not be labelled container/process-only measurements. |
 | Logs | Filter by exact service, literal message text, severity or trace ID. Highlight matching message text in the newest-first table and let users clear the text search while keeping the other filters. The severity choices match Debug, Info, Warn, Error and Fatal exactly, with an option for all severities. Keep result pagination stable. Later protocol filtering must use instrumentation fields. |
-| Traces | Service/operation/duration/status selection, sampled trace list, waterfall drawer, selected-span attributes/events, related logs. Missing correlation or unavailable spans is explicit. |
+| Traces | Service/operation/duration/status filters on root spans, sampled trace list, waterfall drawer with all retained spans, selected-span attributes/events, related logs. Missing correlation or unavailable spans is explicit. |
 
 Logs and Traces accept an exact service name as free text. An empty field includes all services. Switching between views preserves the applied name, including one with no matching records.
 

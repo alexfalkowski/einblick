@@ -15,7 +15,7 @@ Feature: Investigate a distributed trace in the browser
       | full    | de-AT, en;q=0.5      | de       | Trace-Details      |
       | partial | fr;q=0.7, es-MX      | es       | Detalles de la traza |
 
-  Scenario: Open a whole trace from a paginated search
+  Scenario: Open the whole waterfall from a root span result
     Given an acknowledged trace exceeds the configured search page limit
     When I open its drawer from a one-result search and reopen the trace link
     Then both views should show every span in order within the saved search context
@@ -88,17 +88,18 @@ Feature: Investigate a distributed trace in the browser
     When I switch views with a rolling range selected
     Then both views should keep the rolling range and its exact applied bounds
 
-  Scenario: Compare activity with a paged trace search
+  Scenario: Compare root trace results with activity
     Given two acknowledged traces have multiple spans matching the operation
+    And an acknowledged child span matches that operation without its root
     When I search for the operation with one trace per page
-    Then I should see one trace row before activity loads
+    Then I should see one root span before activity loads
     And I should see how sampling affects the results and activity
-    And Trace activity should count the two matching traces once each
+    And Trace activity should count only the two matching roots
 
-  Scenario: Filter trace results and activity by an unset span status
-    Given two acknowledged traces have multiple spans matching the operation
+  Scenario: Filter trace results and activity by an unset root span status
+    Given two traces for the same operation have UNSET and ERROR roots
     When I select UNSET for the operation search
-    Then I should see the matching unset span and one trace counted in activity
+    Then I should see the matching unset root span and one trace counted in activity
 
   Scenario Outline: Search by a human-readable minimum span duration
     Given an acknowledged trace crosses services and UTC midnight

@@ -59,10 +59,12 @@ and their compatibility paths can be removed.
 ## Trace search and lookup
 
 Apply service, operation, minimum duration and exact OTLP status filters to the same span.
-Show the latest matching span for each trace. Duration and status describe
-that span. An omitted status matches all spans, while explicit UNSET selects
-spans with an unset status. Use protobuf Duration for the inclusive minimum
-duration and for the elapsed duration in summaries. The browser accepts Go
+The query API shows the latest matching span for each trace. The browser
+searches only root spans and shows the latest matching root per trace.
+Duration and status describe the span shown. An omitted status matches any
+status, while explicit UNSET selects spans with an unset status. Use protobuf
+Duration for the inclusive minimum duration and the elapsed duration in
+summaries. The browser accepts Go
 duration expressions such as `250ms`. Keep the submitted duration in the form
 and use its canonical Go spelling in generated links.
 Look up a trace using only its ID. Return all retained spans across services
@@ -79,6 +81,6 @@ Storage classifies that state in the lookup snapshot and returns chronological
 spans with shared, read-only OTLP resource and scope headers. The API groups
 those spans by source, and the drawer consumes them in timeline order.
 Count each matching trace once in Trace activity, using its latest matching
-span's start. Refresh the first result page and chart together from one local
+root span's start. Refresh the first result page and chart together from one local
 snapshot. Keep the chart as the operator pages through results.
 [Trace query behavior](../../queries.md#-search-and-look-up-traces)
