@@ -2,12 +2,16 @@
 
 module Einblick
   module Traces
-    # Sends canonical protobuf JSON to the trace RPC methods.
+    # Calls the trace RPC methods and follows trace context into a browser request.
     class HTTP < Nonnative::HTTPClient
       def query(method, filters)
         post("einblick.v1.Service/#{method}", JSON.generate(filters),
              headers: { accept: 'application/pbjson', content_type: 'application/pbjson' },
              read_timeout: 10, open_timeout: 10)
+      end
+
+      def favicon(traceparent)
+        get('/favicon.ico', headers: { traceparent: traceparent }, read_timeout: 5)
       end
     end
 

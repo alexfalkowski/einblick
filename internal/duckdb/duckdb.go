@@ -7,10 +7,12 @@ import (
 	"github.com/XSAM/otelsql"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
-	"github.com/alexfalkowski/go-service/v3/database/sql/telemetry"
+	"github.com/alexfalkowski/go-service/v3/database/sql/driver"
+	sqltelemetry "github.com/alexfalkowski/go-service/v3/database/sql/telemetry"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/url"
 	"github.com/alexfalkowski/go-service/v3/strings"
+	"github.com/alexfalkowski/go-service/v3/telemetry"
 	"github.com/alexfalkowski/go-service/v3/telemetry/attributes"
 	"github.com/alexfalkowski/go-service/v3/telemetry/metrics"
 	_ "github.com/duckdb/duckdb-go/v2" // Register DuckDB for the shared SQL opener.
@@ -32,23 +34,27 @@ type DB struct {
 
 // Start opens and verifies the live pool and registers its metrics.
 func (d *DB) Start(ctx context.Context) error {
-	option := telemetry.WithAttributes(attributes.DBSystemNameKey.String("duckdb"))
+	option := sqltelemetry.WithAttributes(attributes.DBSystemNameKey.String("duckdb"))
 	// Driver exceptions may include bound telemetry values, including span identities.
-	spanOptions := telemetry.WithSpanOptions(telemetry.SpanOptions{
+	spanOptions := sqltelemetry.WithSpanOptions(sqltelemetry.SpanOptions{
 		DisableQuery: true,
 		RecordError: func(error) bool {
 			return false
 		},
+		// Trace intake inherits the exclusion so committing spans cannot generate another export.
+		SpanFilter: func(ctx context.Context, _ otelsql.Method, _ string, _ []driver.NamedValue) bool {
+			return !telemetry.IsRequestExcluded(ctx)
+		},
 	})
 	errorAttributes := otelsql.WithSpanErrorAttributesGetter(sqlErrorAttributes)
-	db, err := telemetry.Open("duckdb", dsn(d.cfg, d.cfg.Path, "READ_WRITE"), option, spanOptions, errorAttributes)
+	db, err := sqltelemetry.Open("duckdb", dsn(d.cfg, d.cfg.Path, "READ_WRITE"), option, spanOptions, errorAttributes)
 	if err != nil {
 		return err
 	}
 	if err := db.PingContext(ctx); err != nil {
 		return errors.Join(err, db.Close())
 	}
-	registration, err := telemetry.RegisterDBStatsMetrics(db, option)
+	registration, err := sqltelemetry.RegisterDBStatsMetrics(db, option)
 	if err != nil {
 		return errors.Join(err, db.Close())
 	}

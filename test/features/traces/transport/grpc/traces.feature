@@ -15,6 +15,11 @@ Feature: Durable trace ingestion
       | none        |
       | gzip        |
 
+  Scenario: Retain Einblick's own spans without tracing their ingestion
+    Given a client trace has been exported with its active trace context
+    When a browser request continues that trace in Einblick
+    Then lookup should show the original spans and Einblick's browser span
+
   Scenario: Receive an empty export
     Given an empty trace export
     When the client exports traces using "gzip" compression

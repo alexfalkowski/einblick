@@ -4,8 +4,16 @@ Given('a trace export with invalid spans') do
   prepare_invalid_trace
 end
 
+Given('a client trace has been exported with its active trace context') do
+  export_with_trace_context
+end
+
 Given('the service has acknowledged a trace export for backup') do
   prepare_trace_snapshot
+end
+
+When('a browser request continues that trace in Einblick') do
+  request_favicon_with_trace_context
 end
 
 When('the child is exported twice before a batch containing its changed copy and the parent') do
@@ -44,6 +52,12 @@ end
 Then('the trace rejection should explain the invalid IDs and timestamps') do
   expect(@response.details).to include('Trace IDs must be 16 bytes and span IDs must be 8 bytes.',
                                        'Start and end timestamps are required.', 'End must be at or after start.')
+end
+
+Then('lookup should show the original spans and Einblick\'s browser span') do
+  browser_span = 'GET /favicon.ico'
+  wait_for { retained_span_names }.to include(browser_span)
+  expect(retained_span_names).to contain_exactly(*@trace_records.map(&:name), browser_span)
 end
 
 Then('the complete trace should be stored once') do

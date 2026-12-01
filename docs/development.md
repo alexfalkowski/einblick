@@ -22,9 +22,9 @@ The gem detects Homebrew without extra build flags. The configured
 ## 🧱 Local dependencies
 
 From the Einblick repository root, run `make start` when you need the shared
-Floci emulator for R2 scenarios or the OpenTelemetry collector for outgoing
-traces. The local-only Logs quickstart serves requests without the shared
-stack. Run `make stop` when you are done using the stack.
+Floci emulator for R2 scenarios or test profiles that export traces to the
+OpenTelemetry collector. The quickstart exports traces to Einblick's own gRPC
+listener. Run `make stop` when you are done using the stack.
 [Shared local dependencies](https://github.com/alexfalkowski/docker#-local-dependencies)
 
 ## 🥒 Tests and checks
