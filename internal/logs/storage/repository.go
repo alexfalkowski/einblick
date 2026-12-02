@@ -30,7 +30,7 @@ type RepositoryParams struct {
 	Config *query.Config
 	// Admission shares the query budget across callers.
 	Admission *query.Admission
-	// DB is the live DuckDB handle. Start and migrate it before using the repository.
+	// DB is the live DuckDB handle. Migrate it before using the repository.
 	DB *duckdb.DB
 	// Pool provides buffers for encoding OTLP records and metadata.
 	Pool *sync.BufferPool

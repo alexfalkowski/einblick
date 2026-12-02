@@ -61,6 +61,7 @@ Feature: Recover a missing database at startup
     Examples:
       | failure                                | diagnostic                                             |
       | R2 is unavailable                      | (503)                                                  |
+      | the restore deadline expires           | context deadline exceeded                              |
       | the download is damaged                | remote object checksum verification failed             |
       | the marker disagrees with the database | object checksum differs from expected                  |
       | the snapshot changes before download   | remote object changed during verification              |

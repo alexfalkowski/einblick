@@ -52,6 +52,7 @@ publish a snapshot after pod replacement.
 backup:
   workspace: /staging
   prefix: snapshots/v1
+  restore_timeout: 2m
   r2:
     client:
       endpoint: https://ACCOUNT_ID.r2.cloudflarestorage.com
@@ -62,13 +63,17 @@ backup:
     secret_access_key: file:/etc/secrets/einblick/r2-secret-access-key
 ```
 
-Set the transfer timeout for a full snapshot download at the available
-throughput. Size the data volume for the startup download beside the live
-path as well as for the database, WAL and spill. Measure the download and
-schema check within the service startup budget. Apply R2 object expiration to
-the backup prefix in Infraops. The worker stages snapshots under `snapshots/`
-in the workspace, in a separate directory for each R2 endpoint, bucket and
-prefix.
+Set `backup.restore_timeout` to a positive duration that covers snapshot
+discovery, download and verification at startup. It defaults to `15s`. Restore
+honors the deadline where operations support cancellation. A blocked filesystem
+sync or native DuckDB open can outlast it.
+
+Set `backup.r2.client.timeout` to allow a full snapshot download in one HTTP
+request at the available throughput. Size the data volume for the startup
+download beside the live path as well as for the database, WAL and spill.
+Apply R2 object expiration to the backup prefix in Infraops. The worker stages
+snapshots under `snapshots/` in the workspace, in a separate directory for each
+R2 endpoint, bucket and prefix.
 [Backup operations](operations.md#-duckdb-snapshot-publication)
 [Startup restore](operations.md#-restore-a-missing-duckdb-file)
 

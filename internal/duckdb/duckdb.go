@@ -6,58 +6,55 @@ import (
 
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
-	sqltelemetry "github.com/alexfalkowski/go-service/v3/database/sql/telemetry"
+	"github.com/alexfalkowski/go-service/v3/database/sql/telemetry"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/url"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/telemetry/attributes"
 	"github.com/alexfalkowski/go-service/v3/telemetry/metrics"
+	"github.com/alexfalkowski/go-signal/v2"
 	_ "github.com/duckdb/duckdb-go/v2" // Register DuckDB for the shared SQL opener.
 )
 
-// NewDB prepares the live database handle. Call Start after startup restore.
-func NewDB(cfg *Config) *DB {
-	return &DB{cfg: cfg}
+// Open opens the live DuckDB pool and registers startup verification and cleanup.
+// Run startup restore before calling Open.
+func Open(lc signal.Lifecycle, cfg *Config) (*DB, error) {
+	option := telemetry.WithAttributes(attributes.DBSystemNameKey.String("duckdb"))
+	// Einblick records SQL text and driver exceptions to diagnose local database failures.
+	// We accept that these spans can contain local paths and bound telemetry values.
+	errorAttributes := telemetry.WithSpanErrorAttributesGetter(errorAttributes)
+
+	db, err := telemetry.Open("duckdb", dsn(cfg, cfg.Path, "READ_WRITE"), option, errorAttributes)
+	if err != nil {
+		return nil, err
+	}
+
+	registration, err := telemetry.RegisterDBStatsMetrics(db, option)
+	if err != nil {
+		return nil, errors.Join(err, db.Close())
+	}
+
+	live := &DB{DB: db, registration: registration}
+	lc.Append(signal.Hook{
+		OnStart: func(ctx context.Context) error {
+			if err := db.PingContext(ctx); err != nil {
+				return errors.Join(err, errors.Join(db.Close(), registration.Unregister()))
+			}
+			return nil
+		},
+		OnStop: func(context.Context) error {
+			return errors.Join(db.Close(), registration.Unregister())
+		},
+	})
+	return live, nil
 }
 
 // DB owns the live DuckDB pool and its metrics registration.
 type DB struct {
-	// DB is the SQL pool available after Start. Call Stop to release it.
+	// DB is the open SQL pool.
 	*sql.DB
 
-	cfg          *Config
 	registration metrics.Registration
-}
-
-// Start opens and verifies the live pool and registers its metrics.
-func (d *DB) Start(ctx context.Context) error {
-	option := sqltelemetry.WithAttributes(attributes.DBSystemNameKey.String("duckdb"))
-	// Einblick records SQL text and driver exceptions to diagnose local database failures.
-	// We accept that these spans can contain local paths and bound telemetry values.
-	errorAttributes := sqltelemetry.WithSpanErrorAttributesGetter(sqlErrorAttributes)
-
-	db, err := sqltelemetry.Open("duckdb", dsn(d.cfg, d.cfg.Path, "READ_WRITE"), option, errorAttributes)
-	if err != nil {
-		return err
-	}
-
-	if err := db.PingContext(ctx); err != nil {
-		return errors.Join(err, db.Close())
-	}
-
-	registration, err := sqltelemetry.RegisterDBStatsMetrics(db, option)
-	if err != nil {
-		return errors.Join(err, db.Close())
-	}
-
-	d.DB = db
-	d.registration = registration
-	return nil
-}
-
-// Stop closes the pool and unregisters its metrics after a successful Start.
-func (d *DB) Stop(_ context.Context) error {
-	return errors.Join(d.Close(), d.registration.Unregister())
 }
 
 // OpenReadOnly opens an existing DuckDB file with the configured engine limits.
@@ -81,6 +78,6 @@ func dsn(cfg *Config, path, accessMode string) string {
 	return strings.Concat(path, "?", settings.Encode())
 }
 
-func sqlErrorAttributes(err error) []attributes.KeyValue {
+func errorAttributes(err error) []attributes.KeyValue {
 	return []attributes.KeyValue{attributes.Key("error.type").String(fmt.Sprintf("%T", err))}
 }

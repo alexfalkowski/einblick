@@ -19,18 +19,16 @@ import (
 
 // Module composes the server, configuration, database, health and telemetry receivers.
 var Module = signal.Module(
-	// Restore runs before the live DuckDB connector opens. Migrations finish
-	// before publication and listeners start. Shutdown reverses that order.
 	config.Module,
 	logger.Module,
-	signal.Register(backup.RegisterRestore),
 	duckdb.Module,
+	// Run migrations before the backup worker starts and the transports serve requests.
 	migrate.Module,
 	logs.Module,
 	backup.Module,
 	module.Server,
 	health.Module,
-	// The receiver registers after the shared module initializes gRPC.
+	// Register the log receiver after the shared gRPC TLS setup.
 	grpc.Module,
 	v1.Module,
 	site.Module,

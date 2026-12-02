@@ -24,8 +24,11 @@ Einblick to open and accepts the risk to service-readable files if that write
 access is compromised. Restrict backup-prefix writes to Einblick and trusted
 backup operators. [Backup configuration](../../configuration.md#-daily-duckdb-backups)
 
-Keep one backup module. The server registers backup's restore hook explicitly
-before the live DuckDB connector opens and before migrations run.
+Keep one backup module. It restores the file in `BeforeRegister`. The DuckDB
+module then opens the live pool when the server graph resolves it. Migrations
+run during lifecycle startup. `backup.restore_timeout` sets a cooperative deadline
+for the restore attempt. Blocked native DuckDB and filesystem calls can outlast
+it. Existing backup configurations default to 15 seconds.
 
 The owner selected a clean cutover with a fresh DuckDB database and an empty R2
 backup prefix. Let the seven-day window fill from new ingestion. For later
