@@ -42,7 +42,7 @@ type Restore struct {
 
 // NewSnapshotRestore prepares recovery using the discovery connection in stores.
 // Nil stores disable recovery. The live database is opened separately after Run.
-func NewSnapshotRestore(stores *Stores, cfg *duckdb.Config, fs *os.FS, migrator *migrate.Migrator) *SnapshotRestore {
+func NewSnapshotRestore(stores *Stores, cfg *duckdb.Config, fs *os.FS, migrator migrate.Migrator) *SnapshotRestore {
 	if stores == nil {
 		return nil
 	}
@@ -54,7 +54,7 @@ type SnapshotRestore struct {
 	stores   *Stores
 	cfg      *duckdb.Config
 	fs       *os.FS
-	migrator *migrate.Migrator
+	migrator migrate.Migrator
 }
 
 // Run restores the latest completed snapshot before DuckDB opens the live database.

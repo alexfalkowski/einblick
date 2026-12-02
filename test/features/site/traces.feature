@@ -22,6 +22,10 @@ Feature: Investigate a distributed trace in the browser
     And the spans should share their source details and related-logs link
     And the saved trace should leave the search results in place
 
+  Scenario: Follow startup migration work in one waterfall
+    When I restart Einblick and open its startup migration trace
+    Then the migration waterfall should show DuckDB queries and their result rows under the migration span
+
   Scenario: Read a single timeline across interleaved sources
     Given interleaved spans were exported separately from two resources sharing an instrumentation scope
     When I investigate that trace in a "partial" view with browser languages "en"

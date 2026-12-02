@@ -37,6 +37,9 @@ Record SQL text and raw driver exceptions in DuckDB spans to diagnose local
 database failures. Einblick accepts that these spans can include local paths
 and bound telemetry values.
 
+Record startup schema checks and migrations under one `duckdb.migrate` root
+span. Pass its context to Goose so the DuckDB spans appear in the same waterfall.
+
 OTLP receivers share [gRPC export failure mapping](../../../internal/transport/grpc)
 for cancellation, deadlines and retryable local writes. Each receiver owns
 validation and partial-success responses for its signal.

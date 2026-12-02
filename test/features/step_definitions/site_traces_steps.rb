@@ -36,6 +36,10 @@ When('I open its drawer from a one-result search and reopen the trace link') do
   open_trace_from_paged_search
 end
 
+When('I restart Einblick and open its startup migration trace') do
+  open_startup_migration_trace
+end
+
 Given('I bookmarked it from a one-hour trace search') do
   bookmark_trace_from_hour_search
 end
@@ -95,6 +99,10 @@ end
 Then('both views should show every span in order within the saved search context') do
   expect(@trace_drawer).to show_trace_view('partial', 'en', 200).and show_trace_spans(@trace_records)
   expect(@trace_reloaded).to show_trace_spans(@trace_records).and apply_trace_range(@trace_range)
+end
+
+Then('the migration waterfall should show DuckDB queries and their result rows under the migration span') do
+  expect(@response).to show_startup_migration_waterfall
 end
 
 Then('the spans should share their source details and related-logs link') do
