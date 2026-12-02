@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/XSAM/otelsql"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/database/sql/driver"
@@ -35,25 +34,25 @@ type DB struct {
 // Start opens and verifies the live pool and registers its metrics.
 func (d *DB) Start(ctx context.Context) error {
 	option := sqltelemetry.WithAttributes(attributes.DBSystemNameKey.String("duckdb"))
-	// Driver exceptions may include bound telemetry values, including span identities.
+	// Einblick records SQL text and driver exceptions to diagnose local database failures.
+	// We accept that these spans can contain local paths and bound telemetry values.
 	spanOptions := sqltelemetry.WithSpanOptions(sqltelemetry.SpanOptions{
-		DisableQuery: true,
-		RecordError: func(error) bool {
-			return false
-		},
-		// Trace intake inherits the exclusion so committing spans cannot generate another export.
-		SpanFilter: func(ctx context.Context, _ otelsql.Method, _ string, _ []driver.NamedValue) bool {
+		// Honor exclusions to prevent recursive trace exports and keep probe queries out of traces.
+		SpanFilter: func(ctx context.Context, _ sqltelemetry.Method, _ string, _ []driver.NamedValue) bool {
 			return !telemetry.IsRequestExcluded(ctx)
 		},
 	})
-	errorAttributes := otelsql.WithSpanErrorAttributesGetter(sqlErrorAttributes)
+	errorAttributes := sqltelemetry.WithSpanErrorAttributesGetter(sqlErrorAttributes)
+
 	db, err := sqltelemetry.Open("duckdb", dsn(d.cfg, d.cfg.Path, "READ_WRITE"), option, spanOptions, errorAttributes)
 	if err != nil {
 		return err
 	}
+
 	if err := db.PingContext(ctx); err != nil {
 		return errors.Join(err, db.Close())
 	}
+
 	registration, err := sqltelemetry.RegisterDBStatsMetrics(db, option)
 	if err != nil {
 		return errors.Join(err, db.Close())

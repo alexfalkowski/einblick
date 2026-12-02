@@ -54,10 +54,13 @@ Then('the trace rejection should explain the invalid IDs and timestamps') do
                                        'Start and end timestamps are required.', 'End must be at or after start.')
 end
 
-Then('lookup should show the original spans and Einblick\'s browser span') do
-  browser_span = 'GET /favicon.ico'
-  wait_for { retained_span_names }.to include(browser_span)
-  expect(retained_span_names).to contain_exactly(*@trace_records.map(&:name), browser_span)
+Then('lookup should show the original spans and Einblick\'s export and browser spans') do
+  expected = [*@trace_records.map(&:name), Einblick::Traces::EXPORT_OPERATION, 'sql.conn.begin_tx', 'GET /favicon.ico']
+  wait_for { retained_span_names }.to include(*expected)
+end
+
+Then('trace search should show only the client export') do
+  expect(recent_trace_exports).to contain_exactly(have_attributes(trace_id: @trace_id))
 end
 
 Then('the complete trace should be stored once') do

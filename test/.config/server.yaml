@@ -22,6 +22,8 @@ telemetry:
     kind: otlp
     protocol: grpc
     endpoint: localhost:12000
+    headers:
+      trace-origin: einblick
     batch_timeout: 1s
     export_timeout: 1s
     sampler:

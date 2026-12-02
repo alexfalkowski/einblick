@@ -8,6 +8,6 @@ import (
 
 // Module composes local trace storage and registers the standard OTLP receiver.
 var Module = signal.Module(
-	signal.Constructor(storage.NewRepository, grpc.NewServer),
-	signal.Register(grpc.Register),
+	storage.Module,
+	grpc.Module,
 )

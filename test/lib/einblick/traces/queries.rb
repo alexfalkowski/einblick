@@ -2,6 +2,8 @@
 
 module Einblick
   module Traces
+    EXPORT_OPERATION = Einblick::OTLP::SERVICES.fetch('traces').fetch(:path).delete_prefix('/').freeze
+
     # Calls the trace RPC methods and follows trace context into a browser request.
     class HTTP < Nonnative::HTTPClient
       def query(method, filters)
@@ -13,10 +15,20 @@ module Einblick
       def favicon(traceparent)
         get('/favicon.ico', headers: { traceparent: traceparent }, read_timeout: 5)
       end
+
+      def search(traceparent)
+        get('/traces', headers: { traceparent: traceparent }, read_timeout: 5)
+      end
     end
 
     # Exercises trace searches and lookup through the public query transports.
     module World
+      def recent_trace_exports
+        filters = { 'operation' => EXPORT_OPERATION, 'start_time' => @trace_export_start,
+                    'end_time' => Time.now(in: 'UTC').iso8601(9) }
+        query_trace_grpc(:list_traces, Einblick::V1::ListTracesRequest, filters).traces
+      end
+
       def acknowledge_traces_for_search
         @operation = SecureRandom.uuid
         @search_traces = [:STATUS_CODE_OK, nil].map { |status| publish_search_trace(status) }

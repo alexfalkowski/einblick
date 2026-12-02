@@ -171,6 +171,24 @@ RSpec::Matchers.define :have_duckdb_metric do |name|
   end
 end
 
+RSpec::Matchers.define :have_recorded_duckdb_rows_since do |previous|
+  match do |output|
+    duckdb_rows_count(output) > duckdb_rows_count(previous)
+  end
+
+  def duckdb_rows_count(output)
+    output.lines.sum do |line|
+      sample = line.match(/\Aeinblick_db_client_operation_duration_seconds_count\{([^}]*)\}\s+(\d+)/)
+      next 0 unless sample
+
+      labels = sample[1].split(',')
+      next 0 unless labels.include?('db_operation_name="sql.rows"') && labels.include?('db_system_name="duckdb"')
+
+      sample[2].to_i
+    end
+  end
+end
+
 RSpec::Matchers.define :exclude_telemetry_payload do |signal, marker|
   match do |output|
     !output.include?("signal=#{signal}") && (!marker || !output.include?(marker))

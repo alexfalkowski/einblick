@@ -40,11 +40,14 @@ module Einblick
         parent = @trace_records.first
         @trace_id = parent.trace_id.unpack1('H*')
         @traceparent = "00-#{@trace_id}-#{parent.span_id.unpack1('H*')}-01"
+        @trace_export_start = Time.now(in: 'UTC').iso8601(9)
         response = export_telemetry('traces', request.class.encode(request), metadata: { 'traceparent' => @traceparent })
         expect(response).to have_attributes(partial_success: nil)
       end
 
       def request_favicon_with_trace_context
+        # The browser span travels in a later batch, giving any recursive export span time to arrive.
+        wait_for { retained_span_names }.to include(EXPORT_OPERATION)
         trace_http.favicon(@traceparent)
       end
 
