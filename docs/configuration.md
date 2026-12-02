@@ -89,6 +89,15 @@ health:
 
 See [health endpoints](operations.md#-health) for what the checks establish.
 
+## 🧭 Services for Logs and Traces
+
+Set the top-level `services` list to the exact OpenTelemetry `service.name`
+values you want to offer in the **Service** dropdown on Logs and Traces. The
+development configuration lists `abgleich`, `bezeichner`, `einblick`, `standort`,
+and `web`. Einblick reads the list at startup and displays it alphabetically.
+**All services** includes telemetry from every source and is the only choice
+if the list is omitted or empty. [Development configuration](../test/.config/server.yaml)
+
 ## 📤 Self-telemetry
 
 Set `telemetry.logger` to enable application logging to stdout. To make backup,

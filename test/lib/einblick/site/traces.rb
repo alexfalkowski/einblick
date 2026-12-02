@@ -36,16 +36,6 @@ module Einblick
         with_server_profile("query_range_#{minutes}m") { @response = site_client.open(@trace_bookmark, 'en') }
       end
 
-      def search_pages_by_service(service)
-        range = URI.encode_www_form(@trace_range.merge('custom' => '1'))
-        @service_searches = %w[logs traces].map do |page|
-          response = site_client.open("/#{page}?#{range}", 'en')
-          site_client.submit_query_form(response, 'en', submitter: 'Search', layout: 'full') do |form|
-            form.at_css('input[type=text][name=service]:not([readonly]):not([disabled])')['value'] = service
-          end
-        end
-      end
-
       def open_trace_from_paged_search
         filters = @trace_range.merge('operation' => @trace_records.first.name, 'custom' => '1', 'page_size' => '1')
         page = site_client.open("/traces?#{URI.encode_www_form(filters)}", 'en')
@@ -91,14 +81,6 @@ module Einblick
         record.time_unix_nano = @trace_records.last.start_time_unix_nano
         prepare_export('logs', request)
         expect(export_telemetry('logs', @payload).partial_success).to be_nil
-      end
-
-      def switch_trace_views(service)
-        @selected_service = service
-        filters = @trace_range.merge('service' => service, 'custom' => '1')
-        first = site_client.open("/logs?#{URI.encode_www_form(filters)}", 'en')
-        @from_logs = follow_query_tab(first, 'traces')
-        @back_to_logs = follow_query_tab(@from_logs, 'logs')
       end
 
       def follow_trace_from_log

@@ -208,6 +208,8 @@ type Results struct {
 
 	// Activity counts one matching root span per trace over the search range.
 	Activity *activity.Activity
+	// Services contains the names available in the service filter.
+	Services []string
 
 	// TimelineTicks labels the start, midpoint and end in a shared time unit.
 	TimelineTicks [3]string

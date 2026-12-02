@@ -55,7 +55,7 @@ module Einblick
       end
 
       def prepare_activity_retention_logs
-        prepare_searchable_logs
+        prepare_catalogued_logs
         prepare_retention_query
       end
 

@@ -14,4 +14,5 @@ var Module = signal.Module(
 	signal.Constructor(duckdbConfig),
 	signal.Constructor(queryConfig, query.NewAdmission),
 	signal.Constructor(backupConfig),
+	signal.Constructor(servicesConfig),
 )

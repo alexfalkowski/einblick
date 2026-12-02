@@ -14,6 +14,8 @@ type Results struct {
 
 	// Activity contains the chart. It is absent for page entry and pagination.
 	Activity *activity.Activity
+	// Services contains the names available in the service filter.
+	Services []string
 }
 
 // Logs contains the filters and results for the full and partial views.

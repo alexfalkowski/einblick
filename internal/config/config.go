@@ -6,7 +6,11 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/duckdb"
 	"github.com/alexfalkowski/einblick/v2/internal/health"
 	"github.com/alexfalkowski/go-service/v3/config"
+	"github.com/alexfalkowski/go-service/v3/slices"
 )
+
+// Services lists the configured OpenTelemetry service names in display order.
+type Services []string
 
 // Config for the service.
 type Config struct {
@@ -24,6 +28,9 @@ type Config struct {
 
 	// Config contains the required shared transport and telemetry configuration.
 	*config.Config `yaml:",inline" json:",inline" toml:",inline" validate:"required"`
+
+	// Services lists the OpenTelemetry service names offered in the browser.
+	Services Services `yaml:"services,omitempty" json:"services,omitempty" toml:"services,omitempty"`
 }
 
 func decorateConfig(cfg *Config) *config.Config {
@@ -44,4 +51,10 @@ func queryConfig(cfg *Config) *query.Config {
 
 func backupConfig(cfg *Config) *backup.Config {
 	return cfg.Backup
+}
+
+func servicesConfig(cfg *Config) Services {
+	services := slices.Clone(cfg.Services)
+	slices.Sort(services)
+	return services
 }

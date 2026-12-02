@@ -8,10 +8,10 @@ Open `http://localhost:11000/logs` with the development configuration.
 The page follows your device or browser’s light or dark appearance setting.
 Change that setting to switch themes while the page is open.
 
-The page opens on the last hour, capped by the configured query range. Use the exact service name, **Search messages**, a hexadecimal
-**Trace ID**, or severity to narrow the results. An empty service filter includes
-unnamed services. A severity
-choice matches one exact level (Debug, Info, Warn, Error, or Fatal), while
+The page opens on the last hour, capped by the configured query range. Choose a
+configured **Service**, use **Search messages**, enter a hexadecimal **Trace ID**,
+or select a severity to narrow the results. **All services** includes unnamed
+services. A severity choice matches one exact level (Debug, Info, Warn, Error, or Fatal), while
 **All severities** includes every level. Matching message text is highlighted.
 
 | Goal | Action |
@@ -232,10 +232,10 @@ and Forward reopens it. If the saved interval has expired or exceeds
 the current search limit, the bookmark still opens retained spans and shows
 why the original search is unavailable.
 
-On **Logs** and **Traces**, type an exact name in **Service** and select
-**Search**. Leave the field empty to include all services. Switching tabs
-keeps the applied name and time range, even when the destination has no
-records for that service.
+On **Logs** and **Traces**, choose a configured service name or **All services**
+from the **Service** dropdown, then select **Search**. Switching tabs keeps
+the selected service and time range, even when the destination has no records
+for that service.
 
 **Trace activity** counts each matching trace once, in the bucket where its
 latest matching root span started. Upstream sampling can omit requests from both
