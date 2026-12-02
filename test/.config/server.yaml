@@ -12,6 +12,12 @@ health:
   timeout: 1s
 id:
   kind: uuid
+services:
+  - abgleich
+  - bezeichner
+  - einblick
+  - standort
+  - web
 telemetry:
   logger:
     kind: text

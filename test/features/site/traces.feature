@@ -78,14 +78,13 @@ Feature: Investigate a distributed trace in the browser
     Then both views should keep the selected service and exact time range
 
     Examples:
-      | service         |
-      | e01-client      |
-      | e01-peer        |
-      | retired-service |
+      | service    |
+      | e01-client |
+      | e01-peer   |
 
-  Scenario: Search both signals by typing an exact service name
+  Scenario: Search both signals by selecting a configured service
     Given an acknowledged log correlates with the distributed trace
-    When I type "e01-client" in the Service field and search on both pages
+    When I select "e01-client" and search on both pages
     Then both searches should show records from "e01-client"
 
   Scenario: Keep the date controls steady on a rolling range

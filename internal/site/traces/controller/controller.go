@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/config"
 	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/model"
@@ -16,13 +17,14 @@ import (
 )
 
 // NewTraces creates the controller shared by the trace routes.
-func NewTraces(repo storage.Repository, cfg *query.Config) *Traces {
-	return &Traces{repo: repo, maxRange: cfg.RecentRange()}
+func NewTraces(repo storage.Repository, cfg *query.Config, services config.Services) *Traces {
+	return &Traces{repo: repo, services: services, maxRange: cfg.RecentRange()}
 }
 
 // Traces serves trace search and lookup using shared query dependencies.
 type Traces struct {
 	repo     storage.Repository
+	services config.Services
 	maxRange time.Duration
 }
 
@@ -58,6 +60,7 @@ func (t *Traces) Controller(view, errorView *mvc.View) mvc.Controller[model.Resu
 		if partial && req.Header.Get("Hx-Request") == "true" {
 			res.Header().Set("Hx-Push-Url", results.QueryURL)
 		}
+		results.Services = t.services
 		return view, results, nil
 	}
 }

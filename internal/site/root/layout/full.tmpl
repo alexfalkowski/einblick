@@ -78,8 +78,12 @@
 
 {{define "service-control"}}
   <label for="service">{{.Localizer.Text "logs.service"}}</label>
-  <input id="service" class="input input-sm" type="text" name="service" value="{{.Service}}"
-         placeholder="{{.Localizer.Text "logs.all_services"}}" spellcheck="false">
+  <select id="service" class="select select-sm" name="service">
+    <option value="">{{.Localizer.Text "logs.all_services"}}</option>
+    {{range .Services}}
+      <option value="{{.}}"{{if eq $.Service .}} selected{{end}}>{{.}}</option>
+    {{end}}
+  </select>
 {{end}}
 
 {{define "query-navigation"}}

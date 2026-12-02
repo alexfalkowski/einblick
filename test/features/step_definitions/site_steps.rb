@@ -1,5 +1,13 @@
 # frozen_string_literal: true
 
+Given('acknowledged logs for a configured service') do
+  prepare_catalogued_logs
+end
+
+Given('acknowledged recent logs for a configured service with matching requests and other messages, severities and traces') do
+  prepare_recent_catalogued_logs
+end
+
 Given('an acknowledged log with markup-like content') do
   prepare_markup_log
 end

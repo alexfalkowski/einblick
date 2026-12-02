@@ -9,7 +9,7 @@
       <form id="log-filters" action="/logs" method="get" hx-put="/logs" hx-target="#results"
             hx-sync="#main:queue last">
         <div class="filters">
-          {{template "service-control" (dict "Localizer" .Localizer "Service" .Model.Filters.ServiceName)}}
+          {{template "service-control" (dict "Localizer" .Localizer "Service" .Model.Filters.ServiceName "Services" .Model.Services)}}
           {{template "time-controls" (dict "Localizer" .Localizer "Filters" .Model.Filters
               "RetentionStart" .Model.RetentionStart "ExpiredLabel" "logs.expired_range")}}
           <div class="signal-filters">

@@ -52,7 +52,7 @@ When('I reopen the bookmark with a {int}-minute search limit') do |minutes|
   reopen_trace_bookmark(minutes)
 end
 
-When('I type {string} in the Service field and search on both pages') do |service|
+When('I select {string} and search on both pages') do |service|
   search_pages_by_service(service)
 end
 

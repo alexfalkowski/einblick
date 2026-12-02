@@ -11,9 +11,10 @@ appearance preference. Set `color-scheme` so native controls match.
 
 ## Shared Logs and Traces navigation
 
-Use the same top navigation and Service text field on Logs and Traces. Accept
-any exact service name. An empty field searches all services. Keep the applied
-service, time preset and exact interval when switching views.
+Use the same top navigation and **Service** dropdown on Logs and Traces. Offer
+the [configured service names](telemetry.md) and **All services**. A selected
+name matches exactly. Keep the applied service, time preset and exact interval
+when switching views.
 Open trace rows, trace ID searches and links from logs in the right-side drawer
 over the current view. Open the waterfall across retention and carry the original
 log interval and filters through the link back to related logs. A saved trace

@@ -9,8 +9,8 @@ module Einblick
       QUERY_SHIFT_SECONDS = (QUERY_DAY - FIXTURE_DAY).to_i * 86_400
       QUERY_TIME = 1_795_086_245_123_456_789 + (QUERY_SHIFT_SECONDS * 1_000_000_000)
 
-      def prepare_searchable_logs
-        @query_service = "query-#{SecureRandom.uuid}"
+      def prepare_searchable_logs(service: nil)
+        @query_service = service || "query-#{SecureRandom.uuid}"
         @query_receipt_windows = {}
         @query_record_count = 0
         request = query_fixture('log_queries')

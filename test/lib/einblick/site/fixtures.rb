@@ -32,10 +32,10 @@ module Einblick
         end
       end
 
-      def prepare_recent_filtered_logs
+      def prepare_recent_filtered_logs(service: nil)
         recent = Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond) - 10_000_000_000
         shift = recent - Einblick::Logs::World::QUERY_TIME
-        prepare_searchable_logs do |records|
+        prepare_searchable_logs(service: service) do |records|
           configure_recent_trace(records)
           records.each { |record| record.time_unix_nano += shift }
         end

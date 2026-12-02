@@ -9,8 +9,9 @@ Feature: Investigate recent logs in the browser
     And the stylesheet and script URLs should identify the content they serve
     And I should see the Einblick icon in the browser tab
 
+  @site_catalog_search
   Scenario Outline: Replace a saved time range with a recent preset
-    Given acknowledged searchable logs
+    Given acknowledged logs for a configured service
     When I choose the "<preset>" time range
     Then the query link should preserve the "<preset>" window of <minutes> minutes ending now for the selected service
 
@@ -31,14 +32,16 @@ Feature: Investigate recent logs in the browser
       | Recent | 14      |
       | 15m    | 15      |
 
+  @site_catalog_search
   Scenario: Preserve exact bounds when submitting a saved search
-    Given acknowledged searchable logs
+    Given acknowledged logs for a configured service
     When I submit the displayed search filters
     Then I should see the selected service's log messages and exact event times
     And the results should retain the original fractional seconds
 
+  @site_catalog_search
   Scenario: Reopen and resubmit a custom search before paging
-    Given acknowledged searchable logs
+    Given acknowledged logs for a configured service
     When I reopen a custom time range, press Search, and continue to the next page
     Then the exact custom time range and matching logs should survive resubmission and paging
 
@@ -46,6 +49,7 @@ Feature: Investigate recent logs in the browser
     When I reopen a saved Custom range that overlaps retention and press Search without JavaScript
     Then the native search should keep both exact saved bounds
 
+  @site_catalog_search
   Scenario: Refresh rows and activity across the local retention cutoff
     Given acknowledged logs on both sides of the local retention cutoff
     When I submit the displayed search filters
@@ -65,8 +69,9 @@ Feature: Investigate recent logs in the browser
     When I request activity with invalid time bounds
     Then activity should report an invalid search
 
+  @site_catalog_search
   Scenario Outline: Clear the message filter while editing custom dates
-    Given acknowledged searchable logs
+    Given acknowledged logs for a configured service
     When I edit the dates for a "<range>" search and clear its message filter
     Then the message filter should clear while the "<range>" interval stays applied
 
@@ -75,8 +80,9 @@ Feature: Investigate recent logs in the browser
       | fixed   |
       | rolling |
 
+  @site_catalog_search
   Scenario Outline: Search again after new logs arrive
-    Given acknowledged searchable logs
+    Given acknowledged logs for a configured service
     When I repeat a search for the "<range>" range after a new log arrives in the "<layout>" view
     Then the new log should appear in a refreshed "<preset>" window of <hours> hours
 
@@ -86,13 +92,15 @@ Feature: Investigate recent logs in the browser
       | 1h      | partial | 1h     | 1     |
       | 1h      | full    | 1h     | 1     |
 
+  @site_catalog_search
   Scenario: Reload a recent search link after new logs arrive
-    Given acknowledged searchable logs
+    Given acknowledged logs for a configured service
     When I reload the "15m" search link after a new log arrives
     Then the new log should appear in the last 15 minutes
 
+  @site_catalog_search
   Scenario: Clear a filter and refresh recent logs without htmx
-    Given acknowledged searchable logs
+    Given acknowledged logs for a configured service
     When I clear the message filter before rerunning a one-hour search after a new log arrives
     Then clearing the filter should keep the exact time bounds
     And the next search should show the new log in a refreshed one-hour window
@@ -157,8 +165,9 @@ Feature: Investigate recent logs in the browser
     When I search for the literal markup in that message
     Then I should see the original message, service and typed log details as text
 
+  @site_catalog_search
   Scenario Outline: Clear a message search with no matches
-    Given acknowledged searchable logs
+    Given acknowledged logs for a configured service
     When I clear a message search with no matches in the "<layout>" view
     Then I should see a short empty state with an option to clear all filters
     And the "<layout>" view should show warnings in the same time range for the selected service
@@ -189,8 +198,9 @@ Feature: Investigate recent logs in the browser
     When I read the selected logs in two-record pages
     Then I should see each matching log once in newest-first order
 
+  @site_catalog_search
   Scenario: Search and page through filtered logs when htmx is unavailable
-    Given acknowledged recent logs with matching requests and other messages, severities and traces
+    Given acknowledged recent logs for a configured service with matching requests and other messages, severities and traces
     When I choose the last 15 minutes and follow Next page without htmx
     And I reload the paged search link after a matching log arrives
     Then the full pages should show "same-time first" followed by "first" in the same filtered search

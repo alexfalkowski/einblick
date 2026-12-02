@@ -1,5 +1,10 @@
 # Accepted design for telemetry
 
+The top-level `services` array lists the exact OpenTelemetry service names in
+the Logs and Traces dropdowns. Seed the development configuration from
+repositories with a root `.cd` file. Both pages use the same list, and the
+metrics catalog will reuse it. **All services** includes telemetry from any source.
+
 Einblick code uses [its internal logger package](../../../internal/telemetry/logger).
 It preserves the go-service message and attribute API and owns the dependency
 on go-service's logger. Use `slog.NewMultiHandler` to write application events

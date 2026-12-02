@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/config"
 	database "github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
@@ -16,13 +17,14 @@ import (
 )
 
 // NewLogs creates the controller shared by the log routes.
-func NewLogs(repo storage.Repository, cfg *database.Config) *Logs {
-	return &Logs{repo: repo, maxRange: cfg.RecentRange()}
+func NewLogs(repo storage.Repository, cfg *database.Config, services config.Services) *Logs {
+	return &Logs{repo: repo, services: services, maxRange: cfg.RecentRange()}
 }
 
 // Logs serves log results and activity using shared query dependencies.
 type Logs struct {
 	repo     storage.Repository
+	services config.Services
 	maxRange time.Duration
 }
 
@@ -53,6 +55,7 @@ func (l *Logs) Controller(view, errorView *mvc.View) mvc.Controller[model.Result
 			res.Header().Set("Hx-Push-Url", results.QueryURL)
 		}
 
+		results.Services = l.services
 		return view, results, nil
 	}
 }

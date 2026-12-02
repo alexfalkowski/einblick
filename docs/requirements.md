@@ -295,7 +295,7 @@ The exact SQL schema and typed-attribute representation are implementation desig
 
 ### 8.7 Service catalog and standard UX
 
-The catalog belongs in the existing service configuration, using go-service decoding/validation and service-local configuration projections. The `transports` list selects the incoming HTTP/gRPC server groups to display. A minimal catalog example is:
+The Logs and Traces service dropdowns use the top-level `services` list of exact OpenTelemetry service names. The planned metrics catalog builds on this list. Its `transports` list selects the incoming HTTP/gRPC server groups to display. A minimal example of the planned shape is:
 
 ```yaml
 services:
@@ -346,7 +346,7 @@ web
 | Logs | Filter by exact service, literal message text, severity or trace ID. Highlight matching message text in the newest-first table and let users clear the text search while keeping the other filters. The severity choices match Debug, Info, Warn, Error and Fatal exactly, with an option for all severities. Keep result pagination stable. Later protocol filtering must use instrumentation fields. |
 | Traces | Service/operation/duration/status filters on root spans, sampled trace list, waterfall drawer with all retained spans, selected-span attributes/events, related logs. Missing correlation or unavailable spans is explicit. |
 
-Logs and Traces accept an exact service name as free text. An empty field includes all services. Switching between views preserves the applied name, including one with no matching records.
+Logs and Traces list configured service names alphabetically in the Service dropdown. **All services** is the default and includes unconfigured and unnamed telemetry. Switching between views preserves a selected configured service, including one with no matching records.
 
 Service, protocol, and instance selectors are server-side query inputs. The protocol catalog controls which metric groups exist; it does not mean every log has a protocol attribute. Unclassified logs must remain visible in the all-protocol view. Do not invent an HTTP/gRPC assignment for unrelated worker logs.
 

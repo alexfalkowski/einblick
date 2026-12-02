@@ -131,17 +131,22 @@ end
 RSpec::Matchers.define :show_query_tab do |view, service|
   match do |response|
     document = Nokogiri::HTML5(response.body)
-    input = document.at_css('input[type=text][name=service]')
+    option = document.at_css('select[name=service] option[selected]')
     tab = document.at_css('.query-navigation [aria-current=page]')
-    input&.[]('value') == service && tab['data-view'] == view
+    option&.[]('value') == service && tab['data-view'] == view
   end
 end
 
 RSpec::Matchers.define :show_service_results do |service|
-  match do |response|
+  match(notify_expectation_failures: true) do |response|
     document = Nokogiri::HTML5(response.body)
-    response.code == 200 && document.at_css('input[name=service]')&.[]('value') == service &&
-      document.css('#results td.service').map(&:text).uniq == [service]
+    select = document.at_css('select[name=service]')
+    expect(response.code).to eq(200)
+    services = %w[abgleich bezeichner e01-client e01-peer einblick standort web]
+    expect(select.css('option').map { |option| option['value'] }).to eq([''] + services)
+    expect(select.at_css('option').text).to eq('All services')
+    expect(select.at_css('option[selected]')['value']).to eq(service)
+    expect(document.css('#results td.service').map(&:text).uniq).to eq([service])
   end
 end
 

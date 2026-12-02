@@ -16,7 +16,7 @@
       <form id="trace-filters" method="get" action="/traces"
             hx-put="/traces" hx-target="#results" hx-swap="outerHTML" hx-sync="#main:replace">
         <div class="filters">
-          {{template "service-control" (dict "Localizer" .Localizer "Service" .Model.Filters.Service)}}
+          {{template "service-control" (dict "Localizer" .Localizer "Service" .Model.Filters.Service "Services" .Model.Services)}}
           {{template "time-controls" (dict "Localizer" .Localizer "Filters" .Model.Filters
               "RetentionStart" .Model.RetentionStart "ExpiredLabel" "traces.expired_range")}}
           <div class="signal-filters">
