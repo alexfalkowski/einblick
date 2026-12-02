@@ -30,5 +30,7 @@ Direct callers can capture, inspect and remove a staged snapshot through
 `Workspace`. The worker closes the publisher's workspace as its run ends.
 
 Health exposes one registration for checks and observers. The [server module](../../../internal/cmd/module.go)
-owns hook order. Restore precedes the live DuckDB open, and migrations precede
-the worker and listeners. See [startup restore](backups.md#startup-restore-for-duckdb-snapshots).
+orders the migration, worker, and listener hooks. The backup module runs restore
+in `BeforeRegister`, and the DuckDB provider opens the live pool during graph
+construction. DuckDB pings the pool in `OnStart` before migrations. See
+[startup restore](backups.md#startup-restore-for-duckdb-snapshots).

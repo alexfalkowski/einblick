@@ -56,12 +56,19 @@ module Einblick
       def configure_restore_failure(failure)
         case failure
         when 'R2 is unavailable' then @floci.reject_requests
+        when 'the restore deadline expires' then expire_restore_deadline
         when 'the download is damaged' then @floci.corrupt_verification
         when 'the marker disagrees with the database' then replace_restore_marker
         when 'the snapshot changes before download'
           @floci.before_download(@restore_key) { @floci.seed(@restore_key, 'replacement snapshot') }
         else publish_changed_schema(SNAPSHOT_SCHEMA_CHANGES.fetch(failure))
         end
+      end
+
+      def expire_restore_deadline
+        config = YAML.safe_load_file(@restore_config)
+        config.fetch('backup')['restore_timeout'] = '1ns'
+        @restore_config = write_backup_config('restore', config)
       end
 
       def replace_restore_marker

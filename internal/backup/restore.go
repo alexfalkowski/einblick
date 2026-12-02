@@ -11,6 +11,20 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
+// RestoreSnapshot runs startup recovery with the configured timeout before the live
+// DuckDB pool opens. A nil restore skips recovery.
+func RestoreSnapshot(restore *Restore, cfg *Config) error {
+	if restore == nil {
+		return nil
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), cfg.GetRestoreTimeout())
+	defer cancel()
+
+	_, err := restore.Run(ctx)
+	return errors.Prefix("DuckDB restore failed", err)
+}
+
 // NewRestore adds startup diagnostics to snapshot recovery. A nil snapshot restore
 // disables the startup hook. A nil logger disables diagnostics.
 func NewRestore(snapshots *SnapshotRestore, log *logger.Logger) *Restore {

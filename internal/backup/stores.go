@@ -19,7 +19,7 @@ func NewStores(lc signal.Lifecycle, cfg *Config, fs *os.FS) (*Stores, error) {
 		return nil, errors.Prefix("backup.r2", err)
 	}
 
-	return &Stores{publication: publication, discovery: discovery, prefix: cfg.objectPrefix()}, nil
+	return &Stores{publication: publication, discovery: discovery, prefix: cfg.ObjectPrefix()}, nil
 }
 
 // Stores holds the publication and discovery connections for one backup destination.

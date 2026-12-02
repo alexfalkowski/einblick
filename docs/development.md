@@ -103,11 +103,11 @@ values.
 
 ## 🦆 Storage
 
-For direct Go composition, create the live handle with `duckdb.NewDB`, then
-call `Start` after any startup restore. Create the history querier with
-`migrate.NewQuerier` and pass it to `migrate.NewMigrator`. Run `Migrate` on the
-open pool before using the log repository. Call `db.Stop` after database users
-have stopped to close the pool and unregister its metrics.
+For direct Go composition, finish any startup restore before calling
+`duckdb.Open`. It opens the pool and registers a startup ping and cleanup with
+the supplied lifecycle. Create the history querier with `migrate.NewQuerier`
+and pass it to `migrate.NewMigrator`. After the startup ping succeeds, run
+`Migrate` before using the log repository.
 
 Pass the application logger to the log and trace `storage.NewRepository`
 constructors. Each loads its embedded SQL once and composes its diagnostics.

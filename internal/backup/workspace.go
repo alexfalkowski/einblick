@@ -27,7 +27,7 @@ func NewWorkspace(cfg *Config, db *duckdb.DB, fs *os.FS) *Workspace {
 	}
 
 	endpoint := strings.TrimSuffix(cfg.R2.Client.Endpoint, "/")
-	destination := sha256.Sum256([]byte(strings.Concat(endpoint, "\x00", cfg.R2.Bucket, "\x00", cfg.objectPrefix())))
+	destination := sha256.Sum256([]byte(strings.Concat(endpoint, "\x00", cfg.R2.Bucket, "\x00", cfg.ObjectPrefix())))
 	path := fs.Join(cfg.Workspace, "snapshots", hex.EncodeToString(destination[:]))
 	return &Workspace{fs: fs, db: db, path: path}
 }
