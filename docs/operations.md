@@ -11,7 +11,8 @@
 | `/einblick/readyz` | Database connectivity after startup recovery and migrations. |
 
 The gRPC health service `einblick` uses the same database check as readiness.
-The scheduled DuckDB check records SQL operation metrics and emits no spans.
+Startup and scheduled DuckDB checks skip SQL spans and operation metrics.
+DuckDB pool metrics remain available.
 Readiness does not establish free disk space or writable capacity.
 With the development configuration:
 

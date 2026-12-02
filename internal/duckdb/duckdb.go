@@ -6,12 +6,10 @@ import (
 
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
-	"github.com/alexfalkowski/go-service/v3/database/sql/driver"
 	sqltelemetry "github.com/alexfalkowski/go-service/v3/database/sql/telemetry"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/url"
 	"github.com/alexfalkowski/go-service/v3/strings"
-	"github.com/alexfalkowski/go-service/v3/telemetry"
 	"github.com/alexfalkowski/go-service/v3/telemetry/attributes"
 	"github.com/alexfalkowski/go-service/v3/telemetry/metrics"
 	_ "github.com/duckdb/duckdb-go/v2" // Register DuckDB for the shared SQL opener.
@@ -36,15 +34,9 @@ func (d *DB) Start(ctx context.Context) error {
 	option := sqltelemetry.WithAttributes(attributes.DBSystemNameKey.String("duckdb"))
 	// Einblick records SQL text and driver exceptions to diagnose local database failures.
 	// We accept that these spans can contain local paths and bound telemetry values.
-	spanOptions := sqltelemetry.WithSpanOptions(sqltelemetry.SpanOptions{
-		// Honor exclusions to prevent recursive trace exports and keep probe queries out of traces.
-		SpanFilter: func(ctx context.Context, _ sqltelemetry.Method, _ string, _ []driver.NamedValue) bool {
-			return !telemetry.IsRequestExcluded(ctx)
-		},
-	})
 	errorAttributes := sqltelemetry.WithSpanErrorAttributesGetter(sqlErrorAttributes)
 
-	db, err := sqltelemetry.Open("duckdb", dsn(d.cfg, d.cfg.Path, "READ_WRITE"), option, spanOptions, errorAttributes)
+	db, err := sqltelemetry.Open("duckdb", dsn(d.cfg, d.cfg.Path, "READ_WRITE"), option, errorAttributes)
 	if err != nil {
 		return err
 	}
