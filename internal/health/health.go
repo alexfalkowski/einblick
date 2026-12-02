@@ -1,7 +1,7 @@
 package health
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/duckdb"
+	"github.com/alexfalkowski/einblick/v2/internal/database/sql"
 	"github.com/alexfalkowski/go-health/v2/checker"
 	"github.com/alexfalkowski/go-health/v2/server"
 	"github.com/alexfalkowski/go-service/v3/context"
@@ -12,7 +12,7 @@ import (
 
 // Register installs the service checks and the HTTP and gRPC observers before
 // the listeners start. DuckDB must be open when the database check runs.
-func Register(name env.Name, srv *server.Server, cfg *Config, db *duckdb.DB) error {
+func Register(name env.Name, srv *server.Server, cfg *Config, db *sql.DB) error {
 	regs := health.Registrations{
 		server.NewRegistration("noop", cfg.Duration.Duration(), checker.NewNoopChecker()),
 		server.NewOnlineRegistration(cfg.Timeout.Duration(), cfg.Duration.Duration()),
@@ -34,7 +34,7 @@ func Register(name env.Name, srv *server.Server, cfg *Config, db *duckdb.DB) err
 }
 
 type databaseChecker struct {
-	db      *duckdb.DB
+	db      *sql.DB
 	timeout time.Duration
 }
 

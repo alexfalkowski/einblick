@@ -4,7 +4,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/alexfalkowski/einblick/v2/internal/r2"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/r2"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"

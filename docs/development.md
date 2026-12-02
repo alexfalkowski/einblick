@@ -104,8 +104,9 @@ values.
 ## 🦆 Storage
 
 For direct Go composition, finish any startup restore before calling
-`duckdb.Open`. It opens the pool and registers a startup ping and cleanup with
-the supplied lifecycle. Create the history querier with `migrate.NewQuerier`,
+`sql.Open` from [the database SQL package](../internal/database/sql). It opens
+the pool and registers a startup ping and cleanup with the supplied lifecycle.
+Create the history querier with `migrate.NewQuerier`,
 then construct the migrator with `migrate.NewMigrator(querier, migrate.NewTracer())`.
 If you configure a custom tracer provider, install it before calling
 `migrate.NewTracer()` or pass a tracer from that provider to `NewMigrator`.
@@ -145,8 +146,8 @@ Keep timestamps as unsigned nanoseconds. Writes bind decimal strings to
 `UBIGINT` to preserve the full unsigned range; conversions through floating-point
 values or lower-precision timestamp types can lose data.
 
-The [backup package](../internal/backup) owns snapshot staging, scheduling,
-publication and startup restore. The [server module](../internal/cmd/module.go)
+The [backup package](../internal/database/backup) owns snapshot staging,
+scheduling, publication and startup restore. The [server module](../internal/cmd/module.go)
 registers restore before the live DuckDB connector opens. Migrations finish
 before the publication worker and listeners start. For direct composition, use
 the same backup configuration for `backup.NewStores` and `backup.NewWorkspace`.
@@ -177,9 +178,9 @@ call `publisher.PublishDue(ctx)` directly and then `publisher.Close()`.
 `PublishDue` returns the last known verified capture time and the publication
 error. The capture time can still be available when an attempt fails. A zero
 time means the publisher has no known verified capture. The
-[DuckDB copy operation](../internal/duckdb/copy.go) creates a consistent database
-file. The [R2 adapter](../internal/r2) owns conditional S3 writes, object discovery
-and streamed verification.
+[DuckDB copy operation](../internal/database/sql/copy.go) creates a consistent
+database file. The [R2 adapter](../internal/storage/r2) owns conditional S3 writes,
+object discovery and streamed verification.
 
 ## 🔌 Query API
 
@@ -242,11 +243,10 @@ shareable URLs continue to use absolute bounds.
 
 ## 🪿 Schema migrations
 
-Application migrations live in `internal/migrate/migrations/`. Goose discovers
-the numbered SQL files through `embed.FS` and applies pending migrations before
-the listeners start. Its DuckDB history queries live in
-[`internal/migrate/queries/`](../internal/migrate/queries).
-[`dialect.go`](../internal/migrate/dialect.go) embeds that directory.
+Goose discovers the numbered [application migrations](../internal/database/migrate/migrations)
+through `embed.FS` and applies pending migrations before the listeners start.
+[`dialect.go`](../internal/database/migrate/dialect.go) embeds the
+[DuckDB history queries](../internal/database/migrate/queries).
 `migrate.NewQuerier` checks that all six required history queries are present during
 construction.
 

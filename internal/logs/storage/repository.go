@@ -5,7 +5,7 @@ import (
 	"strconv"
 
 	"github.com/alexfalkowski/einblick/v2/internal/database/query"
-	"github.com/alexfalkowski/einblick/v2/internal/duckdb"
+	duck "github.com/alexfalkowski/einblick/v2/internal/database/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
@@ -31,7 +31,7 @@ type RepositoryParams struct {
 	// Admission shares the query budget across callers.
 	Admission *query.Admission
 	// DB is the live DuckDB handle. Migrate it before using the repository.
-	DB *duckdb.DB
+	DB *duck.DB
 	// Pool provides buffers for encoding OTLP records and metadata.
 	Pool *sync.BufferPool
 	// Logger records repository diagnostics. A nil logger disables diagnostics.
@@ -60,7 +60,7 @@ func NewRepository(params RepositoryParams) (Repository, error) {
 // background queue, extra connection pool, retries or independent lifecycle.
 type repository struct {
 	config     *query.Config
-	db         *duckdb.DB
+	db         *duck.DB
 	pool       *sync.BufferPool
 	admission  *query.Admission
 	statements query.Set

@@ -8,7 +8,7 @@ import (
 
 // NewTracer obtains the migration-scoped tracer from go-service's global provider.
 func NewTracer() Tracer {
-	return tracer.GetProvider().Tracer("github.com/pressly/goose/v3")
+	return tracer.GetProvider().Tracer("github.com/pressly/goose/v3/sql")
 }
 
 // Tracer gives the migration tracer a distinct type for go-signal registration.
@@ -25,7 +25,7 @@ type traceMigrator struct {
 // Migrate traces the schema check and any pending migrations together, passing
 // the span context through to the underlying migrator.
 func (m *traceMigrator) Migrate(ctx context.Context, db *sql.DB) error {
-	ctx, span := m.Start(ctx, "duckdb.migrate", tracer.WithNewRoot())
+	ctx, span := m.Start(ctx, "sql.duckdb.migrate", tracer.WithNewRoot())
 	defer span.End()
 
 	if err := m.Migrator.Migrate(ctx, db); err != nil {

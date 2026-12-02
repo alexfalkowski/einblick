@@ -216,9 +216,10 @@ service, exact operation, minimum span duration (for example, `250ms` or `1.5s`)
 without a parent ID). Each result shows the latest matching root span for that
 trace, including its status and duration. If the root is outside the search
 range or never arrived, you can still open retained spans by trace ID.
-Trace rows show **HTTP**, **gRPC**, or **SQL** for the
-`otelhttp`, `otelgrpc`, and `otelsql` instrumentation scopes. Open **Source**
-in span details for the full name.
+Trace rows show **HTTP** for `otelhttp` and **gRPC** for `otelgrpc`.
+An orange **SQL** badge identifies scopes whose final path component is
+`sql` or `otelsql`, including Goose migration spans. Hover over the badge or
+open **Source** in span details to see the full instrumentation scope.
 For a trace ID you already know, enter it and choose **Search** to
 open its drawer over the current results. The lookup uses the interval and
 filters that produced those results. Unsubmitted form edits stay in the form.

@@ -26,6 +26,18 @@ Feature: Investigate a distributed trace in the browser
     When I restart Einblick and open its startup migration trace
     Then the migration waterfall should show DuckDB queries and their result rows under the migration span
 
+  Scenario Outline: Recognize SQL instrumentation in trace results
+    Given an acknowledged trace has instrumentation scope "<scope>"
+    When I search for that trace's operation
+    Then its result should show a SQL badge for "<scope>"
+
+    Examples:
+      | scope                           |
+      | github.com/XSAM/otelsql         |
+      | github.com/pressly/goose/v3/sql |
+      | example.org/orders/sql          |
+      | sql                             |
+
   Scenario: Read a single timeline across interleaved sources
     Given interleaved spans were exported separately from two resources sharing an instrumentation scope
     When I investigate that trace in a "partial" view with browser languages "en"

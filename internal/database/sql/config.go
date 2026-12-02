@@ -1,4 +1,4 @@
-package duckdb
+package sql
 
 // Config configures the required local database.
 type Config struct {

@@ -104,7 +104,7 @@ module Einblick
       end
 
       def wait_for_migration_trace(start_time, timeout)
-        filters = { 'custom' => '1', 'operation' => 'duckdb.migrate', 'start_time' => start_time,
+        filters = { 'custom' => '1', 'operation' => 'sql.duckdb.migrate', 'start_time' => start_time,
                     'end_time' => Time.now(in: 'UTC').iso8601(9) }
         path = "/traces?#{URI.encode_www_form(filters)}"
         link = nil

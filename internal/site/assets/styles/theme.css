@@ -20,6 +20,7 @@
   --severity-warn: #825000;
   --severity-info: #245e90;
   --protocol-grpc: #69478e;
+  --protocol-sql: #9a4317;
   --search-highlight: #ceeee8;
   --details-backdrop: rgb(22 39 45 / .42);
   --text-body: .875rem;
@@ -45,6 +46,7 @@
     --severity-warn: #f3c37e;
     --severity-info: #9bcdf6;
     --protocol-grpc: #cdaef8;
+    --protocol-sql: #ffb682;
     --search-highlight: #315b52;
     --details-backdrop: rgb(0 0 0 / .60);
   }

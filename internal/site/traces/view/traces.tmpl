@@ -103,7 +103,7 @@
     {{else if .Model.SearchErrorLabel}}
       <p class="empty-state" role="status">{{.Localizer.Text .Model.SearchErrorLabel}}</p>
     {{else if .Model.Traces}}
-      {{$protocols := dict "otelhttp" "HTTP" "otelgrpc" "gRPC"}}
+      {{$protocols := dict "otelhttp" "HTTP" "otelgrpc" "gRPC" "otelsql" "SQL" "sql" "SQL"}}
       <div class="table-card" tabindex="0" role="region" aria-label="{{.Localizer.Text "traces.results"}}">
         <table class="table table-sm">
           <thead><tr>
@@ -125,7 +125,6 @@
                   <span class="trace-row-context">
                     {{if and .Scope (ne .Scope .Service)}}
                       {{$scope := .ScopeLabel}}
-                      {{if eq $scope "otelsql"}}{{$scope = "SQL"}}{{end}}
                       {{$protocol := index $protocols $scope}}
                       <span title="{{.Scope}}"{{with $protocol}} class="trace-protocol" data-protocol="{{.}}"{{end}}>{{or $protocol $scope}}</span>
                     {{end}}

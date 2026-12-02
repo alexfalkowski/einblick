@@ -1,4 +1,4 @@
-package duckdb
+package sql
 
 import (
 	"fmt"

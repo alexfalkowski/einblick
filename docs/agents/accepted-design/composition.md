@@ -1,5 +1,9 @@
 # Accepted design for component composition
 
+The [database packages](../../../internal/database) group the DuckDB
+connection in `sql`, schema migrations in `migrate`, snapshot management in
+`backup`, and shared query helpers in `query`.
+
 Go callers in Einblick can construct the live DuckDB handle, migrator and
 repositories directly. The server modules use the same entry points. The log
 and trace repository constructors load their embedded SQL and compose the
@@ -25,10 +29,11 @@ expiration between the worker and publisher. Both use `Retention.Expire`.
 `NewWorker` takes a `*Retention` and an optional `*Publisher`. It owns
 scheduling and cancellation.
 `NewSnapshotPublisher` takes the workspace, the stores shared with restore,
-and retention. The R2 stores have independent connections for publication
-and discovery. `NewSnapshotRestore` takes the shared stores, DuckDB configuration,
+and retention. The [R2 adapter](../../../internal/storage/r2) provides
+independent connections for publication and discovery.
+`NewSnapshotRestore` takes the shared stores, DuckDB configuration,
 filesystem and migrator. `NewRestore` and `NewPublisher` wrap the public `Run`
-and `PublishDue` operations with [backup diagnostics](../../../internal/backup/logging.go).
+and `PublishDue` operations with [backup diagnostics](../../../internal/database/backup/logging.go).
 Direct callers can capture, inspect and remove a staged snapshot through
 `Workspace`. The worker closes the publisher's workspace as its run ends.
 

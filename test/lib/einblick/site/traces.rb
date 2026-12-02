@@ -4,6 +4,16 @@ module Einblick
   module Site
     # Follows trace links and requests full and partial views through the browser client.
     module World
+      def acknowledge_sql_trace(scope)
+        request = representative_export('traces')
+        request.resource_spans.first.scope_spans.first.scope.name = scope
+        acknowledge_lookup(request)
+      end
+
+      def search_for_trace_operation
+        investigate_trace('full', 'en', 'operation' => @trace_records.first.name)
+      end
+
       def investigate_trace(layout, languages, selection = { 'trace_id' => @trace_id, 'custom' => '1' })
         filters = @trace_range.merge(selection)
         @response = if layout == 'full'

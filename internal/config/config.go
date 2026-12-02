@@ -1,9 +1,9 @@
 package config
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/backup"
+	"github.com/alexfalkowski/einblick/v2/internal/database/backup"
 	"github.com/alexfalkowski/einblick/v2/internal/database/query"
-	"github.com/alexfalkowski/einblick/v2/internal/duckdb"
+	"github.com/alexfalkowski/einblick/v2/internal/database/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/health"
 	"github.com/alexfalkowski/go-service/v3/config"
 	"github.com/alexfalkowski/go-service/v3/slices"
@@ -21,7 +21,7 @@ type Config struct {
 	Queries *query.Config `yaml:"queries,omitempty" json:"queries,omitempty" toml:"queries,omitempty" validate:"required"`
 
 	// DuckDB configures the required local file and native engine resources.
-	DuckDB *duckdb.Config `yaml:"duckdb,omitempty" json:"duckdb,omitempty" toml:"duckdb,omitempty" validate:"required"`
+	DuckDB *sql.Config `yaml:"duckdb,omitempty" json:"duckdb,omitempty" toml:"duckdb,omitempty" validate:"required"`
 
 	// Health configures the required service health checks and observers.
 	Health *health.Config `yaml:"health,omitempty" json:"health,omitempty" toml:"health,omitempty" validate:"required"`
@@ -41,7 +41,7 @@ func healthConfig(cfg *Config) *health.Config {
 	return cfg.Health
 }
 
-func duckdbConfig(cfg *Config) *duckdb.Config {
+func duckdbConfig(cfg *Config) *sql.Config {
 	return cfg.DuckDB
 }
 
