@@ -105,9 +105,11 @@ values.
 
 For direct Go composition, finish any startup restore before calling
 `duckdb.Open`. It opens the pool and registers a startup ping and cleanup with
-the supplied lifecycle. Create the history querier with `migrate.NewQuerier`
-and pass it to `migrate.NewMigrator`. After the startup ping succeeds, run
-`Migrate` before using the log repository.
+the supplied lifecycle. Create the history querier with `migrate.NewQuerier`,
+then construct the migrator with `migrate.NewMigrator(querier, migrate.NewTracer())`.
+If you configure a custom tracer provider, install it before calling
+`migrate.NewTracer()` or pass a tracer from that provider to `NewMigrator`.
+After the startup ping succeeds, run `Migrate` before using the log repository.
 
 Pass the application logger to the log and trace `storage.NewRepository`
 constructors. Each loads its embedded SQL once and composes its diagnostics.

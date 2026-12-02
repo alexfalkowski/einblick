@@ -17,8 +17,25 @@ import (
 //go:embed migrations/*.sql
 var migrations embed.FS
 
-// NewMigrator uses querier for migration history and loads the embedded migrations and snapshot check.
-func NewMigrator(querier dialect.Querier) (*Migrator, error) {
+// Migrator checks snapshot compatibility and applies pending local schema migrations.
+// Each migration and its history row commit together. Earlier completed
+// migrations survive a later failure.
+//
+// Callers supply the database for each operation. Restore validates a read-only
+// snapshot before the live pool opens for migration.
+type Migrator interface {
+	// Migrate applies pending migrations during startup. A database newer than
+	// the embedded schema fails without rewriting its version. Migrate never downgrades a schema.
+	Migrate(ctx context.Context, db *sql.DB) error
+
+	// ValidateSnapshot checks required tables and migration history in a staged database.
+	ValidateSnapshot(ctx context.Context, db *sql.DB) error
+}
+
+// NewMigrator loads the embedded migrations and snapshot check. It uses querier
+// for Goose's migration history and the supplied tracer to group startup SQL
+// operations under one migration span.
+func NewMigrator(querier dialect.Querier, tracer Tracer) (Migrator, error) {
 	store, err := database.NewStoreFromQuerier(goose.DefaultTablename, querier)
 	if err != nil {
 		return nil, err
@@ -34,23 +51,23 @@ func NewMigrator(querier dialect.Querier) (*Migrator, error) {
 		return nil, err
 	}
 
-	return &Migrator{store: store, files: files, snapshotCheck: bytes.String(check)}, nil
+	return &traceMigrator{
+		Migrator: &migrator{
+			store:         store,
+			files:         files,
+			snapshotCheck: bytes.String(check),
+		},
+		Tracer: tracer,
+	}, nil
 }
 
-// Migrator checks compatibility and applies pending local schema migrations.
-// Each migration and its history row commit together. Earlier completed
-// migrations survive a later failure; startup returns that failure without
-// accepting traffic. Only the application's startup lifecycle runs migrations.
-type Migrator struct {
+type migrator struct {
 	store         database.Store
 	files         io.FS
 	snapshotCheck string
 }
 
-// Migrate applies pending up migrations with ctx. A database newer than this
-// binary's embedded migrations fails startup without rewriting its version.
-// It never automatically downgrades a schema.
-func (m *Migrator) Migrate(ctx context.Context, db *sql.DB) error {
+func (m *migrator) Migrate(ctx context.Context, db *sql.DB) error {
 	provider, err := m.provider(db)
 	if err != nil {
 		return err
@@ -64,8 +81,7 @@ func (m *Migrator) Migrate(ctx context.Context, db *sql.DB) error {
 	return err
 }
 
-// ValidateSnapshot checks required tables and migration history in a staged database.
-func (m *Migrator) ValidateSnapshot(ctx context.Context, db *sql.DB) error {
+func (m *migrator) ValidateSnapshot(ctx context.Context, db *sql.DB) error {
 	// Inspect catalog metadata before Goose reads the snapshot's history relation.
 	if err := m.validateTables(ctx, db, 1); err != nil {
 		return err
@@ -95,7 +111,7 @@ func (m *Migrator) ValidateSnapshot(ctx context.Context, db *sql.DB) error {
 	return err
 }
 
-func (m *Migrator) validateTables(ctx context.Context, db *sql.DB, version int64) error {
+func (m *migrator) validateTables(ctx context.Context, db *sql.DB, version int64) error {
 	var compatible bool
 	if err := db.QueryRowContext(ctx, m.snapshotCheck, version).Scan(&compatible); err != nil {
 		return err
@@ -107,7 +123,7 @@ func (m *Migrator) validateTables(ctx context.Context, db *sql.DB, version int64
 	return nil
 }
 
-func (m *Migrator) provider(db *sql.DB) (*goose.Provider, error) {
+func (m *migrator) provider(db *sql.DB) (*goose.Provider, error) {
 	return goose.NewProvider(goose.DialectCustom, db, m.files, goose.WithStore(m.store))
 }
 

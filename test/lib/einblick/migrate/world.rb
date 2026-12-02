@@ -21,6 +21,16 @@ module Einblick
         end
       end
 
+      def open_startup_migration_trace
+        # Keep the startup spans in the batch until the service can receive its own export.
+        batch_timeout = Nonnative.configuration.process_by_name('server').timeout + 1
+        start_time = Time.now(in: 'UTC').iso8601(9)
+        with_server_config(migration_trace_config(batch_timeout)) do
+          link = wait_for_migration_trace(start_time, 2 * batch_timeout)
+          @response = site_client.open(link, 'en')
+        end
+      end
+
       def attempt_future_migration
         Nonnative.stop
         change_schema_version(2, 3)
@@ -79,6 +89,31 @@ module Einblick
           @migration_probe = connection.query('SELECT marker FROM log_migration_probe').to_a
           connection.query('DROP TABLE log_migration_probe')
         end
+      end
+
+      private
+
+      def migration_trace_config(timeout)
+        config = YAML.safe_load_file('.config/server.yaml')
+        tracer = config.fetch('telemetry').fetch('tracer')
+        tracer['batch_timeout'] = "#{timeout}s"
+        tracer['export_timeout'] = "#{timeout}s"
+        path = 'reports/migration_trace.yaml'
+        File.write(path, YAML.dump(config))
+        path
+      end
+
+      def wait_for_migration_trace(start_time, timeout)
+        filters = { 'custom' => '1', 'operation' => 'duckdb.migrate', 'start_time' => start_time,
+                    'end_time' => Time.now(in: 'UTC').iso8601(9) }
+        path = "/traces?#{URI.encode_www_form(filters)}"
+        link = nil
+        # Each search adds spans to the export the scenario is waiting for.
+        wait(timeout: timeout, delay: 1).for do
+          page = site_client.open(path, 'en')
+          link = Nokogiri::HTML5(page.body).at_css('.trace-row a.open-trace')&.[]('href')
+        end.to be_a(String)
+        link
       end
     end
   end

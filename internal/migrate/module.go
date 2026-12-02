@@ -6,14 +6,16 @@ import (
 	"github.com/alexfalkowski/go-signal/v2"
 )
 
-// Module registers schema recovery before transport startup. The duckdb package
-// opens and closes the shared connection; the migrator never closes it.
+// Module registers schema migration before the transports start. The duckdb
+// package owns the shared database connection.
 var Module = signal.Module(
-	signal.Constructor(NewQuerier, NewMigrator),
-	signal.Register(register),
+	signal.Constructor(NewQuerier, NewMigrator, NewTracer),
+	signal.Register(Register),
 )
 
-func register(lc signal.Lifecycle, migrator *Migrator, db *duckdb.DB) {
+// Register adds the startup migration hook for the live DuckDB pool. Call it
+// after DuckDB registers its startup ping so migration runs after the ping.
+func Register(lc signal.Lifecycle, migrator Migrator, db *duckdb.DB) {
 	lc.Append(signal.Hook{
 		OnStart: func(ctx context.Context) error {
 			return migrator.Migrate(ctx, db.DB)

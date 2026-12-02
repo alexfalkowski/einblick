@@ -47,6 +47,17 @@ RSpec::Matchers.define :show_waterfall_depths do |depths|
   end
 end
 
+RSpec::Matchers.define :show_startup_migration_waterfall do
+  match(notify_expectation_failures: true) do |response|
+    spans = Nokogiri::HTML5(response.body).css('.trace-inspector .trace-span')
+    roots = spans.select { |span| span['data-parent-id'].empty? }
+    expect(roots.map { |span| span.at_css('summary strong').text }).to eq(['duckdb.migrate'])
+
+    children = spans.select { |span| span['data-parent-id'] == roots.first['data-span-id'] }
+    expect(children.map { |span| span.at_css('summary strong').text }).to include('sql.conn.query', 'sql.rows')
+  end
+end
+
 RSpec::Matchers.define :mark_missing_parents do |indexes|
   match do |response|
     rows = Nokogiri::HTML5(response.body).css('.trace-span')

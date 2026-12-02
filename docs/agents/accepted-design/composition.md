@@ -14,8 +14,11 @@ Route registration receives the controller and binds the MVC views.
 The site registers `root/layout/shared.tmpl` with the MVC layout so full pages
 and fragments can use the same named templates from the embedded filesystem.
 
-The migration module provides the DuckDB history querier through `NewQuerier`
-and injects it into `NewMigrator`. Direct callers use the same constructors.
+The migration module passes the DuckDB history querier and the tracer from
+`NewTracer` to `NewMigrator`. `NewTracer` obtains its tracer from the current
+global OpenTelemetry provider. The decorator traces startup migrations and
+delegates snapshot validation to the underlying migrator. Direct callers use
+the same constructors.
 
 The backup module and direct callers use `NewRetention` to share log and span
 expiration between the worker and publisher. Both use `Retention.Expire`.
