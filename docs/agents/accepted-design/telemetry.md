@@ -28,9 +28,10 @@ The trace exporter can target Einblick's own gRPC listener. Set its
 exclusion before gRPC starts tracing marked trace exports, including their
 DuckDB writes, so retaining them cannot generate another export span. Use
 standard gRPC and DuckDB tracing for client exports.
-Apply the same exclusion to the scheduled DuckDB health check to keep probe
-queries out of retained traces. Keep recording DuckDB operation metrics.
-Outgoing metrics use the configured telemetry path.
+Pass the go-service health lifecycle context through to the DuckDB check.
+Shared SQL instrumentation skips spans and operation metrics for startup and
+scheduled probes and for marked self-export writes. Pool statistics and
+operation metrics for ordinary database work remain available.
 
 Record SQL text and raw driver exceptions in DuckDB spans to diagnose local
 database failures. Einblick accepts that these spans can include local paths

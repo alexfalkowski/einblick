@@ -7,7 +7,6 @@ import (
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/env"
 	"github.com/alexfalkowski/go-service/v3/health"
-	"github.com/alexfalkowski/go-service/v3/telemetry"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
@@ -40,6 +39,5 @@ type databaseChecker struct {
 }
 
 func (c *databaseChecker) Check(ctx context.Context) error {
-	ctx = telemetry.WithRequestExcluded(ctx)
 	return checker.NewDBChecker(c.db.DB, c.timeout.Duration()).Check(ctx)
 }

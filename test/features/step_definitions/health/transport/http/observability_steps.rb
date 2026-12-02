@@ -23,6 +23,11 @@ Then('trace search should contain no SQL spans from the health check') do
   expect(health_check_sql_spans).to be_empty
 end
 
+Then('DuckDB operation metrics should exclude the health check') do
+  expect(@metrics_after_health_check).not_to have_recorded_duckdb_rows_since(@metrics_before_health_check)
+  expect(duckdb_metrics).to have_recorded_duckdb_rows_since(@metrics_after_health_check)
+end
+
 Then('the system should respond with metrics') do
   expect(@response.code).to eq(200)
   expect(@response.body).to include('go_info')

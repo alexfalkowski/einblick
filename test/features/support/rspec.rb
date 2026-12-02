@@ -176,6 +176,14 @@ RSpec::Matchers.define :have_recorded_duckdb_rows_since do |previous|
     duckdb_rows_count(output) > duckdb_rows_count(previous)
   end
 
+  failure_message do
+    'expected the DuckDB row operation count to increase after ordinary queries'
+  end
+
+  failure_message_when_negated do
+    'expected the DuckDB row operation count to stay the same during the health check'
+  end
+
   def duckdb_rows_count(output)
     output.lines.sum do |line|
       sample = line.match(/\Aeinblick_db_client_operation_duration_seconds_count\{([^}]*)\}\s+(\d+)/)
