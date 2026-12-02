@@ -5,7 +5,7 @@ import (
 	"strconv"
 
 	"github.com/alexfalkowski/einblick/v2/internal/database/query"
-	"github.com/alexfalkowski/einblick/v2/internal/duckdb"
+	duck "github.com/alexfalkowski/einblick/v2/internal/database/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/bytes"
 	"github.com/alexfalkowski/go-service/v3/context"
@@ -24,7 +24,7 @@ var queries embed.FS
 // NewRepository loads the embedded SQL and adds diagnostics for span exports,
 // queries and expiration. A nil logger disables diagnostics. Start and migrate db
 // before using the repository.
-func NewRepository(cfg *query.Config, admission *query.Admission, db *duckdb.DB, log *logger.Logger) (Repository, error) {
+func NewRepository(cfg *query.Config, admission *query.Admission, db *duck.DB, log *logger.Logger) (Repository, error) {
 	statements, err := query.Load(queries, "queries")
 	if err != nil {
 		return nil, err
@@ -37,7 +37,7 @@ func NewRepository(cfg *query.Config, admission *query.Admission, db *duckdb.DB,
 type repository struct {
 	config     *query.Config
 	admission  *query.Admission
-	db         *duckdb.DB
+	db         *duck.DB
 	statements query.Set
 }
 

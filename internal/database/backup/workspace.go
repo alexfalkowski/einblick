@@ -5,7 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 
-	"github.com/alexfalkowski/einblick/v2/internal/duckdb"
+	"github.com/alexfalkowski/einblick/v2/internal/database/sql"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/io"
@@ -21,7 +21,7 @@ const (
 
 // NewWorkspace derives the staging directory for the configured R2 destination.
 // A nil config disables staging. The worker opens the directory on its first publication attempt.
-func NewWorkspace(cfg *Config, db *duckdb.DB, fs *os.FS) *Workspace {
+func NewWorkspace(cfg *Config, db *sql.DB, fs *os.FS) *Workspace {
 	if cfg == nil {
 		return nil
 	}
@@ -36,7 +36,7 @@ func NewWorkspace(cfg *Config, db *duckdb.DB, fs *os.FS) *Workspace {
 // Use its operations serially, including Close.
 type Workspace struct {
 	fs   *os.FS
-	db   *duckdb.DB
+	db   *sql.DB
 	root *os.Root
 	path string
 }

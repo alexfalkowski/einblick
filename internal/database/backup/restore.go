@@ -1,8 +1,8 @@
 package backup
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/duckdb"
-	"github.com/alexfalkowski/einblick/v2/internal/migrate"
+	"github.com/alexfalkowski/einblick/v2/internal/database/migrate"
+	"github.com/alexfalkowski/einblick/v2/internal/database/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
@@ -42,7 +42,7 @@ type Restore struct {
 
 // NewSnapshotRestore prepares recovery using the discovery connection in stores.
 // Nil stores disable recovery. The live database is opened separately after Run.
-func NewSnapshotRestore(stores *Stores, cfg *duckdb.Config, fs *os.FS, migrator migrate.Migrator) *SnapshotRestore {
+func NewSnapshotRestore(stores *Stores, cfg *sql.Config, fs *os.FS, migrator migrate.Migrator) *SnapshotRestore {
 	if stores == nil {
 		return nil
 	}
@@ -52,7 +52,7 @@ func NewSnapshotRestore(stores *Stores, cfg *duckdb.Config, fs *os.FS, migrator 
 // SnapshotRestore verifies a completed snapshot and installs it at the missing database's path.
 type SnapshotRestore struct {
 	stores   *Stores
-	cfg      *duckdb.Config
+	cfg      *sql.Config
 	fs       *os.FS
 	migrator migrate.Migrator
 }
@@ -87,7 +87,7 @@ func (r *SnapshotRestore) Run(ctx context.Context) (_ time.Time, err error) {
 }
 
 func (r *SnapshotRestore) validate(ctx context.Context, path string) (err error) {
-	db, err := duckdb.OpenReadOnly(r.cfg, path)
+	db, err := sql.OpenReadOnly(r.cfg, path)
 	if err != nil {
 		return err
 	}

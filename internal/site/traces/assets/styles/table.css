@@ -35,6 +35,10 @@
   --protocol-color: var(--protocol-grpc);
 }
 
+.trace-protocol[data-protocol="SQL"] {
+  --protocol-color: var(--protocol-sql);
+}
+
 .trace-row-context code {
   max-width: 100%;
   white-space: nowrap;

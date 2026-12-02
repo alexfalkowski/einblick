@@ -2,14 +2,14 @@ package cmd
 
 import (
 	v1 "github.com/alexfalkowski/einblick/v2/internal/api/v1"
-	"github.com/alexfalkowski/einblick/v2/internal/backup"
 	"github.com/alexfalkowski/einblick/v2/internal/config"
-	"github.com/alexfalkowski/einblick/v2/internal/duckdb"
+	"github.com/alexfalkowski/einblick/v2/internal/database/backup"
+	"github.com/alexfalkowski/einblick/v2/internal/database/migrate"
+	"github.com/alexfalkowski/einblick/v2/internal/database/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/health"
 	"github.com/alexfalkowski/einblick/v2/internal/logs"
 	"github.com/alexfalkowski/einblick/v2/internal/logs/transport/grpc"
 	"github.com/alexfalkowski/einblick/v2/internal/metrics"
-	"github.com/alexfalkowski/einblick/v2/internal/migrate"
 	"github.com/alexfalkowski/einblick/v2/internal/site"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/einblick/v2/internal/traces"
@@ -21,7 +21,7 @@ import (
 var Module = signal.Module(
 	config.Module,
 	logger.Module,
-	duckdb.Module,
+	sql.Module,
 	// Run migrations before the backup worker starts and the transports serve requests.
 	migrate.Module,
 	logs.Module,

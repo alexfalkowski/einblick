@@ -19,6 +19,13 @@ RSpec::Matchers.define :show_trace_heading do |heading|
   match { |response| Nokogiri::HTML5(response.body).at_css('#trace-heading')&.text == heading }
 end
 
+RSpec::Matchers.define :show_sql_trace_badge do |scope|
+  match do |response|
+    badge = Nokogiri::HTML5(response.body).at_css('.trace-row .trace-protocol[data-protocol="SQL"]')
+    badge&.text == 'SQL' && badge['title'] == scope
+  end
+end
+
 RSpec::Matchers.define :show_trace_spans do |spans|
   match do |response|
     inspector = Nokogiri::HTML5(response.body).at_css('.trace-inspector')
@@ -49,9 +56,12 @@ end
 
 RSpec::Matchers.define :show_startup_migration_waterfall do
   match(notify_expectation_failures: true) do |response|
-    spans = Nokogiri::HTML5(response.body).css('.trace-inspector .trace-span')
+    inspector = Nokogiri::HTML5(response.body).at_css('.trace-inspector')
+    spans = inspector.css('.trace-span')
     roots = spans.select { |span| span['data-parent-id'].empty? }
-    expect(roots.map { |span| span.at_css('summary strong').text }).to eq(['duckdb.migrate'])
+    expect(roots.map { |span| span.at_css('summary strong').text }).to eq(['sql.duckdb.migrate'])
+    scope = inspector.at_css("##{roots.first['data-scope-id']} .log-scope dd")
+    expect(scope.text).to eq('github.com/pressly/goose/v3/sql')
 
     children = spans.select { |span| span['data-parent-id'] == roots.first['data-span-id'] }
     expect(children.map { |span| span.at_css('summary strong').text }).to include('sql.conn.query', 'sql.rows')

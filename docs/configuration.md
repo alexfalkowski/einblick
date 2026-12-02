@@ -139,8 +139,11 @@ to Einblick must forward this header.
 The development configuration exports to `localhost:12000`. Open the Traces page
 and filter by service `einblick` to find sampled browser requests, query API
 calls, client `TraceService/Export` calls and their DuckDB spans.
-Search for `duckdb.migrate` on the Traces page to see startup schema checks
-and any applied migrations in a single waterfall.
+Search for `sql.duckdb.migrate` on the Traces page to see startup schema checks
+and any applied migrations in a single waterfall. Update saved searches that
+use `duckdb.migrate`. If your telemetry pipeline filters by instrumentation
+scope, use `github.com/pressly/goose/v3/sql` for new migration spans. Older
+spans retain the `duckdb.migrate` operation and `github.com/pressly/goose/v3` scope.
 Exported spans commit before acknowledgement. The listener can close before
 the last span batch is delivered during shutdown.
 

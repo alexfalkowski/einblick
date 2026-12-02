@@ -1,7 +1,7 @@
 package backup
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/r2"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/r2"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/os"
 	"github.com/alexfalkowski/go-signal/v2"

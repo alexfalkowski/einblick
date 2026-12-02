@@ -1,4 +1,4 @@
-package duckdb
+package sql
 
 import "github.com/alexfalkowski/go-signal/v2"
 

@@ -33,9 +33,9 @@ missing parents in the waterfall drawer. Keep exact span times under
 **Timing and IDs**. Put correlation actions in the same aligned row in that
 section on both views. Show the trace ID there as copyable text.
 Keep duration badges blue across both tables. Label `otelhttp` with a teal
-HTTP badge, `otelgrpc` with a violet gRPC badge, and `otelsql` with muted
-SQL text in the trace results. Shorten other package paths and keep the full
-instrumentation scope name under Source.
+HTTP badge and `otelgrpc` with a violet gRPC badge. Use the orange SQL badge
+when the final scope path component is `sql` or `otelsql`. Shorten other
+package paths and keep the full instrumentation scope name under Source.
 Use the same chevron on Logs and Traces result rows. Align the drawer's left
 edge with the Message or Operation column when the viewport has room, and
 use a full-width drawer on narrow screens. Give the waterfall room for compact
