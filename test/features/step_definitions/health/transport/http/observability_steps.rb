@@ -9,9 +9,18 @@ When('the system requests the {string} with HTTP') do |name|
   @response = Nonnative.observability.send(name, opts)
 end
 
+When('I observe a scheduled DuckDB health check') do
+  observe_duckdb_health_check
+end
+
 Then('the system should respond with a healthy status with HTTP') do
   expect(@response.code).to eq(200)
   expect(@response.body.strip).to eq('SERVING')
+end
+
+Then('trace search should contain no SQL spans from the health check') do
+  wait_for { retained_span_names }.to include('GET /traces', 'sql.conn.query', 'sql.rows')
+  expect(health_check_sql_spans).to be_empty
 end
 
 Then('the system should respond with metrics') do

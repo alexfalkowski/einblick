@@ -4,6 +4,8 @@ Go callers in Einblick can construct the live DuckDB handle, migrator and
 repositories directly. The server modules use the same entry points. The log
 and trace repository constructors load their embedded SQL and compose the
 decorators from `logging.go` in their respective storage packages.
+The traces module composes the storage and gRPC modules. Trace storage
+registers its own repository constructor.
 The log repository uses `RepositoryParams` for named dependencies in direct
 calls and in the server module's dependency injection.
 Each controller package registers its constructor with go-signal. The Logs

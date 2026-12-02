@@ -23,10 +23,18 @@ prevents OTLP delivery.
 
 The metric receiver acknowledges receipt and discards payloads until metric
 persistence is implemented. Incoming telemetry payloads stay out of stdout.
-The trace exporter can target Einblick's own gRPC listener. The trace receiver
-excludes its Export method from go-service request telemetry. DuckDB honors
-that exclusion for its spans so persisting an export cannot produce a new one.
+The trace exporter can target Einblick's own gRPC listener. Set its
+`trace-origin` header to the service name. Apply the go-service request telemetry
+exclusion before gRPC starts tracing marked trace exports, including their
+DuckDB writes, so retaining them cannot generate another export span. Use
+standard gRPC and DuckDB tracing for client exports.
+Apply the same exclusion to the scheduled DuckDB health check to keep probe
+queries out of retained traces. Keep recording DuckDB operation metrics.
 Outgoing metrics use the configured telemetry path.
+
+Record SQL text and raw driver exceptions in DuckDB spans to diagnose local
+database failures. Einblick accepts that these spans can include local paths
+and bound telemetry values.
 
 OTLP receivers share [gRPC export failure mapping](../../../internal/transport/grpc)
 for cancellation, deadlines and retryable local writes. Each receiver owns

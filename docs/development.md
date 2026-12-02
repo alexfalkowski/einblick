@@ -96,9 +96,10 @@ It writes to stdout and sends a best-effort copy when OTLP logging is configured
 Include fields suitable for retention.
 [Self-telemetry configuration](configuration.md#-self-telemetry)
 
-DuckDB SQL spans report failures through the `error.type` attribute. Raw driver
-exceptions can include bound span IDs or attribute values, so the SQL tracer
-omits exception messages and query text.
+DuckDB spans include SQL text for traced statements. Driver errors set the span
+status to `ERROR` and include the exception message and `error.type`. SQL text
+can include local paths, and exception messages can include bound telemetry
+values.
 
 ## 🦆 Storage
 

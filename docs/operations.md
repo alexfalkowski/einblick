@@ -11,6 +11,7 @@
 | `/einblick/readyz` | Database connectivity after startup recovery and migrations. |
 
 The gRPC health service `einblick` uses the same database check as readiness.
+The scheduled DuckDB check records SQL operation metrics and emits no spans.
 Readiness does not establish free disk space or writable capacity.
 With the development configuration:
 
@@ -167,3 +168,9 @@ the service's runtime user.
 Deployment settings live in the [application definitions](https://github.com/alexfalkowski/infraops/blob/master/area/apps/apps.hjson)
 and [Einblick configuration](https://github.com/alexfalkowski/infraops/blob/master/area/apps/lean/einblick.yaml).
 See [CircleCI](../.circleci/config.yml) for the release workflow.
+
+If the deployment already sends its own spans back to Einblick, update its
+exporter configuration before starting pods that trace client
+`TraceService/Export` calls. The production image provides `SERVICE_NAME`, so set
+`trace-origin: env:SERVICE_NAME` under `telemetry.tracer.headers`. This keeps
+self-exports from generating a feedback loop. [Self-telemetry configuration](configuration.md#-self-telemetry)
