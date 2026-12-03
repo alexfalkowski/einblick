@@ -12,6 +12,15 @@ Given('the service has acknowledged a trace export for backup') do
   prepare_trace_snapshot
 end
 
+Given('acknowledged spans that share their resource and scope') do
+  acknowledge_shared_trace_headers
+  expect(@response).to be_a(Einblick::OTLP.response_type('traces')).and(have_attributes(partial_success: nil))
+end
+
+Given('new spans that share their resource and scope') do
+  prepare_shared_trace_headers
+end
+
 When('a browser request continues that trace in Einblick') do
   request_favicon_with_trace_context
 end
@@ -38,6 +47,18 @@ end
 
 When('the operator restores a snapshot from before trace persistence') do
   restore_log_only_snapshot
+end
+
+When('the client replays them with a mixture of original and changed headers') do
+  replay_mixed_trace_headers
+end
+
+When('the client sends them and their copies with mixed headers in one export') do
+  export_mixed_trace_headers
+end
+
+When('one export contains an invalid copy, the valid span, an identical copy, and copies with changed span, resource or scope data') do
+  export_new_span_copies
 end
 
 Then('the child exports should succeed and only the changed copy should be rejected') do
@@ -81,18 +102,17 @@ Then('the covered trace should have expired from the original volume') do
   expect(@live_spans_after_backup).to be_empty
 end
 
-Given('acknowledged spans that share their resource and scope') do
-  prepare_shared_trace_headers
-  expect(@response).to be_a(Einblick::OTLP.response_type('traces')).and(have_attributes(partial_success: nil))
-end
-
-When('the client replays them with a mixture of original and changed headers') do
-  replay_mixed_trace_headers
-end
-
 Then('only the spans with changed headers should be rejected') do
   expect(@response).to be_a(Einblick::OTLP.response_type('traces'))
   expect(@response.partial_success).to have_attributes(
     rejected_spans: 4, error_message: 'traces: Span content differs from the retained span with the same trace and span IDs.'
+  )
+end
+
+Then('only the invalid and conflicting copies should be rejected') do
+  expect(@response).to be_a(Einblick::OTLP.response_type('traces'))
+  expect(@response.partial_success).to have_attributes(
+    rejected_spans: 4,
+    error_message: a_string_including('End must be at or after start.', 'Span content differs from the retained span')
   )
 end

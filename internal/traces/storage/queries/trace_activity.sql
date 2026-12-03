@@ -1,4 +1,9 @@
-SELECT (((start_timestamp_ns - ?::UBIGINT) + ?::UBIGINT) // ?::UBIGINT)::INTEGER AS bucket_index,
+, latest_starts AS (
+    SELECT max(start_timestamp_ns) AS start_timestamp_ns
+    FROM matching_spans
+    GROUP BY trace_id
+)
+SELECT (((start_timestamp_ns - $8::UBIGINT) + $9::UBIGINT) // $10::UBIGINT)::INTEGER AS bucket_index,
        count(*) AS traces
-FROM matches
+FROM latest_starts
 GROUP BY bucket_index;
