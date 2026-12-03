@@ -115,12 +115,12 @@ func (r *repository) Add(ctx context.Context, req *collector.ExportLogsServiceRe
 }
 
 func (r *repository) writeScope(ctx context.Context, tx *sql.Tx, scope *logs.ScopeLogs, resourceID, received int64) error {
-	if len(scope.GetLogRecords()) == 0 {
+	records := scope.GetLogRecords()
+	if len(records) == 0 {
 		return nil
 	}
 
 	insertScope := r.statements.MustLookup("queries/insert_scope.sql")
-	insertLog := r.statements.MustLookup("queries/insert_log.sql")
 
 	header := &logs.ScopeLogs{Scope: scope.GetScope(), SchemaUrl: scope.GetSchemaUrl()}
 	scopeID, err := r.insertHeader(ctx, tx, insertScope, header, resourceID)
@@ -128,23 +128,28 @@ func (r *repository) writeScope(ctx context.Context, tx *sql.Tx, scope *logs.Sco
 		return err
 	}
 
-	for _, record := range scope.GetLogRecords() {
-		content, err := r.encode(record)
-		if err != nil {
+	timestamps := make([]string, len(records))
+	observed := make([]string, len(records))
+	contents := make([]string, len(records))
+	for i, record := range records {
+		if err := ctx.Err(); err != nil {
 			return err
 		}
 
 		// Decimal binding avoids database/sql's signed conversion of uint64
 		// through instrumented statements. DuckDB stores exact UBIGINTs.
-		timestamp := strconv.FormatUint(record.GetTimeUnixNano(), 10)
-		observed := strconv.FormatUint(record.GetObservedTimeUnixNano(), 10)
-
-		_, err = tx.ExecContext(ctx, insertLog, scopeID, timestamp, observed, received, timestamp, observed, received, content)
+		timestamps[i] = strconv.FormatUint(record.GetTimeUnixNano(), 10)
+		observed[i] = strconv.FormatUint(record.GetObservedTimeUnixNano(), 10)
+		content, err := r.encode(record)
 		if err != nil {
 			return err
 		}
+		contents[i] = content
 	}
-	return nil
+
+	insertLogs := r.statements.MustLookup("queries/insert_logs.sql")
+	_, err = tx.ExecContext(ctx, insertLogs, timestamps, observed, contents, scopeID, received)
+	return err
 }
 
 func (r *repository) insertHeader(ctx context.Context, tx *sql.Tx, query string, header proto.Message, args ...any) (int64, error) {
