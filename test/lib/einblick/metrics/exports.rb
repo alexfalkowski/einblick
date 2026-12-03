@@ -2,7 +2,7 @@
 
 module Einblick
   module Metrics
-    # Builds synthetic OTLP boundary cases around the representative export.
+    # Builds OTLP test fixtures and exercises metric exports.
     module World
       def prepare_mixed_metric_export
         prepare_metric_export
@@ -69,6 +69,14 @@ module Einblick
         use_delta_sum(@request)
         use_unsigned_histogram_count(histogram)
         prepare_export('metrics', @request)
+      end
+
+      def export_metrics_with_trace_context
+        @metric_export_trace_id = SecureRandom.hex(16)
+        traceparent = "00-#{@metric_export_trace_id}-#{SecureRandom.hex(8)}-01"
+        prepare_representative_export('metrics')
+        response = export_telemetry('metrics', @payload, metadata: { 'traceparent' => traceparent })
+        expect(response).to have_attributes(partial_success: nil)
       end
 
       private

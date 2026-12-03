@@ -67,7 +67,28 @@ module Einblick
         @restored_goroutines = query_metric(observed_metric('go.goroutine.count'), 'LAST_VALUE')
       end
 
+      def collect_einblick_metrics
+        @self_metrics_start = Time.now.utc.iso8601(9)
+        wait_for { @goroutine_buckets = recent_goroutine_buckets }.to include(have_attributes(coverage: :COVERAGE_OBSERVED))
+      end
+
+      def recent_metric_export_trace_ids
+        operation = Einblick::OTLP::SERVICES.fetch('metrics').fetch(:path).delete_prefix('/')
+        filters = { 'service' => 'einblick', 'operation' => operation, 'start_time' => @self_metrics_start,
+                    'end_time' => Time.now.utc.iso8601(9) }
+        query_trace_grpc(:list_traces, Einblick::V1::ListTracesRequest, filters).traces.map(&:trace_id)
+      end
+
       private
+
+      def recent_goroutine_buckets
+        metrics = list_metrics('service' => 'einblick', 'page_size' => 100).metrics
+        instrument = metrics.find { |metric| metric.name == 'go.goroutine.count' }
+        return [] unless instrument
+
+        @metric_range = { 'start_time' => @self_metrics_start, 'end_time' => Time.now.utc.iso8601(9) }
+        query_metric(instrument, 'LAST_VALUE').time_series.flat_map { |series| series.buckets.to_a }
+      end
 
       def check_damaged_metric_tokens(token)
         bytes = Base64.urlsafe_decode64(token)

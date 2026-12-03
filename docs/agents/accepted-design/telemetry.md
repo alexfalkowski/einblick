@@ -27,11 +27,21 @@ stdout copy remains available when startup, storage or listener shutdown
 prevents OTLP delivery.
 
 Incoming telemetry payloads stay out of stdout.
-The trace exporter can target Einblick's own gRPC listener. Set its
-`trace-origin` header to the service name. Apply the go-service request telemetry
-exclusion before gRPC starts tracing marked trace exports, including their
-DuckDB writes, so retaining them cannot generate another export span. Use
-standard gRPC and DuckDB tracing for client exports.
+The trace and metrics exporters can target Einblick's own gRPC listener. Set
+`trace-origin` for traces and `metrics-origin` for metrics to the service name.
+Apply the go-service request telemetry exclusion in a shared gRPC tap for
+each matching export method and header, including its DuckDB writes. Use
+standard gRPC and DuckDB instrumentation for unmarked client exports.
+The internal OTLP listener trusts its callers to reserve these headers for
+Einblick's own batches. A matching service name is sufficient to exclude the
+request, even when the corresponding local exporter is disabled.
+The shared gRPC module supplies the tap to the server module.
+[Module registration](../../../internal/transport/grpc/module.go)
+
+The development profile sends cumulative metrics to its own listener every
+second. We accept that distinct HTTP authorities in local test traffic can
+produce histogram series that recur in subsequent batches.
+
 Pass the go-service health lifecycle context through to the DuckDB check.
 Shared SQL instrumentation skips spans and operation metrics for startup and
 scheduled probes and for marked self-export writes. Pool statistics and

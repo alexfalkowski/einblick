@@ -14,11 +14,13 @@ Feature: Observability
     When the system requests the "readiness" with HTTP
     Then the system should respond with a healthy status with HTTP
 
+  @prometheus_metrics
   Scenario: Scheduled DuckDB health checks stay out of operation telemetry
     When I observe a scheduled DuckDB health check
     Then trace search should contain no SQL spans from the health check
     And DuckDB operation metrics should exclude the health check
 
+  @prometheus_metrics
   Scenario: Metrics
     When the system requests the "metrics" with HTTP
     Then the system should respond with metrics

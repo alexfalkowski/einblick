@@ -23,7 +23,13 @@ telemetry:
     kind: text
     level: debug
   metrics:
-    kind: prometheus
+    kind: otlp
+    protocol: grpc
+    endpoint: localhost:12000
+    headers:
+      metrics-origin: einblick
+    interval: 1s
+    timeout: 1s
   tracer:
     kind: otlp
     protocol: grpc
