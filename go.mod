@@ -4,7 +4,7 @@ go 1.27.2
 
 require (
 	github.com/alexfalkowski/go-health/v2 v2.45.0
-	github.com/alexfalkowski/go-service/v3 v3.34.0
+	github.com/alexfalkowski/go-service/v3 v3.35.0
 	github.com/alexfalkowski/go-signal/v2 v2.2.0
 	github.com/alexfalkowski/go-sync v1.40.0
 	github.com/duckdb/duckdb-go/v2 v2.20001.0
