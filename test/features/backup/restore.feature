@@ -65,9 +65,10 @@ Feature: Recover a missing database at startup
       | the download is damaged                | remote object checksum verification failed             |
       | the marker disagrees with the database | object checksum differs from expected                  |
       | the snapshot changes before download   | remote object changed during verification              |
-      | the snapshot uses a newer schema       | unsupported storage schema version 3                   |
+      | the snapshot uses a newer schema       | unsupported storage schema version 4                   |
       | the snapshot omits a prior migration   | missing (out-of-order) migration                       |
       | the snapshot is missing a log column   | snapshot is missing required storage tables or columns |
       | the snapshot lacks a trace column      | snapshot is missing required storage tables or columns |
+      | the snapshot lacks a metric column     | snapshot is missing required storage tables or columns |
       | the snapshot contains a log view       | snapshot is missing required storage tables or columns |
       | the migration history is a view        | snapshot is missing required storage tables or columns |

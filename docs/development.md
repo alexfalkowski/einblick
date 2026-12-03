@@ -62,7 +62,7 @@ Put new scenarios in at most one of `@storage`, `@backup`, `@queries`, and
 other backup scenarios. The service group covers scenarios outside the four
 main tags.
 `make features` runs every scenario.
-Use `make features tags=@receipt` or `make features feature=features/migrate`
+Use `make features feature=features/metrics/transport/grpc` or `make features feature=features/migrate`
 to narrow a local run. Run groups one at a time locally because they share ports
 and the test database. Run `make coverage` to merge the profiles in `test/reports/`
 and write `coverage.html` in that directory.
@@ -112,7 +112,7 @@ If you configure a custom tracer provider, install it before calling
 `migrate.NewTracer()` or pass a tracer from that provider to `NewMigrator`.
 After the startup ping succeeds, run `Migrate` before using the log repository.
 
-Pass the application logger to the log and trace `storage.NewRepository`
+Pass the application logger to the log, trace and metric `storage.NewRepository`
 constructors. Each loads its embedded SQL once and composes its diagnostics.
 Add SQL files under the owning storage package’s `queries/` directory and refer
 to them by their package-relative paths. See [logging](#-logging) for the
@@ -165,7 +165,7 @@ if restore != nil {
 ```
 
 ```go
-r := backup.NewRetention(logs, traces, queries)
+r := backup.NewRetention(logs, traces, metrics, queries)
 workspace := backup.NewWorkspace(backupConfig, db, fs)
 snapshots := backup.NewSnapshotPublisher(workspace, stores, r)
 publisher := backup.NewPublisher(snapshots, logger)
@@ -190,6 +190,20 @@ query operation and its `NewServer`/`Register` transport adapters. HTTP uses
 `POST /einblick.v1.Service/ListLogs`; select `application/pbjson` for canonical
 protobuf JSON with RFC 3339 Timestamp values. See [query usage](queries.md).
 
+The metric API uses the metric repository's `List` and `Query` operations.
+The repository uses the shared query admission and UTC activity bucket
+boundaries. DuckDB selects one page of series for the requested instrument and
+the retained predecessor per stream. Metric calculations consume these ordered
+observations and produce bounded time buckets. Each point references its metric descriptor, which belongs to a scope and resource.
+The original OTLP headers are stored once per group when its first new point commits.
+
+The metric series key groups successive points from the same resource,
+instrumentation scope, instrument and set of point attributes. For example,
+two instances exporting the same counter have separate keys, so their
+cumulative values are subtracted within each instance before combining rates.
+The database stores the key in `metric_points.stream_identity`. Point
+timestamps distinguish samples within that series.
+
 After changing the contract, regenerate the Go and Ruby clients and run the
 protobuf checks.
 
@@ -200,7 +214,9 @@ make proto-lint
 make proto-breaking
 ```
 
-`make proto-breaking` checks compatibility against `master`, as CI does.
+`make proto-breaking` checks compatibility against `master`. Run it manually
+while this branch renumbers the pre-release query fields. Re-enable the
+CircleCI step when the renumbering merges into `master`.
 Buf downloads the dependencies pinned in [api/buf.lock](../api/buf.lock) and
 uses the remote plugins in [api/buf.gen.yaml](../api/buf.gen.yaml). Update the
 OTLP schema dependency together with the Go and Ruby OTLP messages. Generated

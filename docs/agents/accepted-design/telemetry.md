@@ -26,8 +26,7 @@ Go-service registers cleanup for the exporter on Einblick's lifecycle. The
 stdout copy remains available when startup, storage or listener shutdown
 prevents OTLP delivery.
 
-The metric receiver acknowledges receipt and discards payloads until metric
-persistence is implemented. Incoming telemetry payloads stay out of stdout.
+Incoming telemetry payloads stay out of stdout.
 The trace exporter can target Einblick's own gRPC listener. Set its
 `trace-origin` header to the service name. Apply the go-service request telemetry
 exclusion before gRPC starts tracing marked trace exports, including their
@@ -73,6 +72,21 @@ accepted again.
 Until the query API goes live, refine the protobuf contract directly. Update
 the Go and Ruby bindings and in-repository callers together. Superseded fields
 and their compatibility paths can be removed.
+
+Number fields consecutively in declaration order during pre-release design.
+Put time bounds before selectors and calculations, and pagination last. Start
+each versioned service response with `meta` at field 1, followed by the results.
+Regenerate binary clients against the current schema when field numbers change.
+
+## Metric series queries
+
+Discover retained OTLP instruments through `ListMetrics` and calculate time
+buckets for one of them through `QueryMetrics`. Both operations use the
+versioned gRPC and HTTP RPC service and paginate their results. Return typed
+OTLP context for each series and allow callers to request a combined result.
+Overview decides which instruments to use and how to display the results.
+Each bucket uses an enum to distinguish missing, observed, partial, unavailable
+and explicitly stale values. [Metric series queries](../../queries.md#-query-metric-series-through-the-api)
 
 ## Trace search and lookup
 

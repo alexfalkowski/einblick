@@ -1,0 +1,30 @@
+{
+  "resourceMetrics": [
+    {
+      "resource": {
+        "attributes": [
+          {"key": "service.name", "value": {"stringValue": "fixture-service"}}
+        ]
+      },
+      "scopeMetrics": [
+        {
+          "scope": {"name": "example.jobs"},
+          "metrics": [
+            {
+              "name": "job.duration",
+              "unit": "s",
+              "histogram": {
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA",
+                "dataPoints": [
+                  {"startTimeUnixNano": "1795086000000000000", "timeUnixNano": "1795086010000000000", "count": "10", "bucketCounts": ["0", "10", "0"], "explicitBounds": [0, 2]},
+                  {"startTimeUnixNano": "1795086030000000000", "timeUnixNano": "1795086040000000000", "count": "10", "bucketCounts": ["0", "10", "0"], "explicitBounds": [0, 2]},
+                  {"startTimeUnixNano": "1795086040000000000", "timeUnixNano": "1795086070000000000", "count": "30", "bucketCounts": ["0", "30", "0"], "explicitBounds": [0, 2]}
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

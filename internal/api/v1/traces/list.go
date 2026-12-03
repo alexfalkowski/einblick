@@ -46,7 +46,7 @@ func (s *Service) ListTraces(ctx context.Context, req *v1.ListTracesRequest) (*v
 	}
 	for i, row := range page.Rows {
 		resp.Traces[i] = &v1.TraceSummary{
-			TraceId: row.TraceID, Service: row.Service, Operation: row.Operation, Scope: row.Scope,
+			TraceId: row.TraceID, Service: row.Service, Scope: row.Scope, Operation: row.Operation,
 			Status: row.Status, StartTime: timestamppb.New(row.StartTime), Duration: spanDuration(row.DurationNS),
 		}
 	}

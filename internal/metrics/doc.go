@@ -1,3 +1,2 @@
-// Package metrics composes the standard OTLP metric receiver with the existing service
-// transport. Its initial receiver is for development receipt only.
+// Package metrics composes metric storage and the standard OTLP receiver.
 package metrics

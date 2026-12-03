@@ -1,0 +1,119 @@
+# frozen_string_literal: true
+
+Given('acknowledged metric points') do
+  prepare_metric_replay
+end
+
+Given('an export with valid, invalid and unsupported metric points') do
+  prepare_mixed_metric_export
+end
+
+Given('an export with missing metric collection times') do
+  prepare_invalid_metric_export
+end
+
+Given('a stale histogram marker and a zero-count histogram with a nonzero sum') do
+  prepare_empty_histogram_export
+end
+
+Given('a metric export with unsigned times and counts and a delta sum') do
+  prepare_unsigned_metric_export
+end
+
+Given('acknowledged metric points and an empty replacement volume') do
+  prepare_metric_snapshot
+end
+
+Given('acknowledged metric points outside retention') do
+  prepare_expired_metric_points
+end
+
+When('the service restarts and reopens the metric storage') do
+  reopen_metric_storage
+end
+
+When('the client replays a gauge and sends changed copies of the sum and histogram') do
+  replay_changed_points
+  inspect_metric_storage
+end
+
+When('the operator checks the stored metric points') do
+  inspect_metric_storage
+end
+
+When('the client corrects the sum and retries only the zero-count histogram') do
+  retry_corrected_histogram
+end
+
+When('the client exports metrics while local storage cannot commit and retries after repair') do
+  export_metrics_without_writable_disk
+end
+
+When('the client replays the same export after snapshot restore') do
+  restore_metric_points
+end
+
+When('a verified snapshot covers those metrics and the client exports them again') do
+  publish_and_expire_metrics
+end
+
+Then('the complete supported metric points should be stored once') do
+  expect(@stored_points).to have_stored_metric_points(@request, @export_started_ns, @metric_inspected_ns)
+end
+
+Then('only the two changed metric points should be rejected') do
+  expect(@original_response.partial_success).to be_nil
+  expect(@response).to be_a(Einblick::OTLP.response_type('metrics'))
+  expect(@response.partial_success.rejected_data_points).to eq(2)
+  expect(@response.partial_success.error_message).to include('differs from the retained point')
+end
+
+Then('the response should reject three metric points and explain the causes') do
+  expect(@response).to be_a(Einblick::OTLP.response_type('metrics'))
+  expect(@response.partial_success.rejected_data_points).to eq(3)
+  expect(@response.partial_success.error_message).to include('point timestamps', 'Exponential histograms')
+end
+
+Then('none of the exported metric points should be on disk') do
+  expect(@stored_points).to be_empty
+end
+
+Then('the first export should reject one metric point') do
+  expect(@original_response).to be_a(Einblick::OTLP.response_type('metrics'))
+  expect(@original_response.partial_success).to have_attributes(rejected_data_points: 1)
+end
+
+Then('the failed metric commit should be retryable without leaving partial data') do
+  expect(@failed_metric_response).to be_a(GRPC::BadStatus)
+  expect(@failed_metric_response.code).to eq(GRPC::Core::StatusCodes::UNAVAILABLE)
+  expect(@points_after_failure).to be_empty
+end
+
+Then('the expired metric points should have been reclaimed before the retry') do
+  expect(@original_response.partial_success).to be_nil
+  expect(@points_after_expiration).to be_empty
+end
+
+Given('two identical readings from different instrumentation scope schemas') do
+  prepare_schema_scoped_export
+end
+
+When('the client exports and replays both readings') do
+  replay_schema_scoped_export
+end
+
+Then('both exports should be acknowledged') do
+  expect(@original_response.partial_success).to be_nil
+  expect(@response.partial_success).to be_nil
+end
+
+When('another expired metric export is acknowledged during snapshot upload and verification resumes') do
+  verify_backup_with_late_metrics
+end
+
+Then('only the late metric export should remain on the live volume') do
+  expect(@original_response.partial_success).to be_nil
+  expect(@response.partial_success).to be_nil
+  expect(@captured_points).to be_empty
+  expect(@stored_points).to have_stored_metric_points(@request, @export_started_ns, @metric_inspected_ns)
+end

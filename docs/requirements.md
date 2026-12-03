@@ -4,12 +4,13 @@
 the database to R2. [Snapshot publication](operations.md#-duckdb-snapshot-publication)
 and [startup restore](operations.md#-restore-a-missing-duckdb-file) are
 implemented. Log and trace queries serve a rolling seven-day window from local
-DuckDB. Logs and traces commit locally before acknowledgement. Metrics
-acknowledge receipt and discard the payloads.
+DuckDB. Accepted logs, metric points and spans commit locally before
+acknowledgement. The versioned API discovers and queries emitted metrics. Metric dashboards
+are planned.
 
-**Revision:** 0.33
+**Revision:** 0.34
 
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-03
 
 **Audience:** Implementing agents, reviewers, product owner, and operators.
 
@@ -236,7 +237,7 @@ The exact SQL schema and typed-attribute representation are implementation desig
 - **QRY-002 — Logs.** Support service, severity, text, and trace-ID filtering, a latest-first result order, and bounded stable pagination using event-time/ID keysets. New committed records behind the cursor may enter later pages; records ahead require a fresh query. Existing records must not repeat across pages. Pagination does not freeze membership or coordinate with ingestion.
 - **QRY-003 — Traces.** Expose ID-only trace lookup and paginated search by service, operation, minimum duration, and OTLP status through the versioned query API over gRPC and HTTP RPC. Match all search filters on the same span and show the latest matching span per trace. Return all retained spans for the ID across services in one response, independent of the search interval. Group them by resource and instrumentation scope, ordered by start time within each scope.
 - **QRY-004 — Trace completeness.** Make the search interval and trace lookup scope visible. Do not imply a trace is complete when parents or other spans may have expired or never arrived.
-- **QRY-005 — Metrics.** Support basic gauge charts, counter rates, and histogram-based distributions/percentiles for the supported metric types. Separate instances and stream identities before applying the appropriate aggregation.
+- **QRY-005 — Metrics.** Discover retained native instruments and query their series through the versioned API over gRPC and HTTP RPC. Expose fixed latest-value, rate and histogram percentile calculations. Return typed series context and coverage, and separate streams before applying any requested aggregation. [Metric series queries](queries.md#-query-metric-series-through-the-api)
 - **QRY-006 — Metric correctness.** Respect cumulative versus delta temporality, counter resets/start times, gaps, and compatible histogram boundaries. Do not average precomputed percentiles or treat bucket counts as ordinary observations. Fetch any lookback points needed for rate calculations.
 - **QRY-007 — Database execution.** Use database operators for query execution. Small telemetry-domain calculations are expected; a second general-purpose query execution pipeline is not.
 - **QRY-008 — Consistent local reads.** While ingestion, snapshot creation and retention run, each query sees a consistent set of local records without duplicates or omissions caused by storage maintenance.
@@ -424,11 +425,10 @@ The normal deployment uses the private `einblick` R2 bucket for snapshot backup.
 
 ## 9. Durability and recovery contract
 
-The working durable-v1 acknowledgement boundary is a successful local DuckDB
-commit. This contract applies as each signal gains persistence. Receipt-only
-metrics provide no recovery guarantee. During feature development, validate
-recovery against the current storage schema. Cross-version backup compatibility
-will be assessed once the feature set and schema are complete.
+The durable acknowledgement boundary is a successful local DuckDB commit.
+During feature development, validate recovery against the current storage
+schema. Cross-version backup compatibility will be assessed once the feature
+set and schema are complete.
 
 | Failure | Expected outcome |
 | --- | --- |
@@ -576,9 +576,9 @@ chronological order in the waterfall, and a missing-parent result after the pare
 | O-001 | Installation ingress identity | Service and module are einblick. Choose the ingress domain and deployment references. | Before configuring ingress |
 | O-002 | Internal ingestion authentication, TLS, certificate provisioning, and client trust | Reuse go-service mechanisms. Header-bearing remote OTLP/gRPC requires TLS under the current exporter contract. | Before a deployed client connects |
 | O-003 | R2 snapshot expiration | Choose the backup object-age expiration independently of the seven-day event-time search window. Measure size, capture-to-upload time and restore cost. | Before enabling snapshot expiration |
-| O-004 | Event time, accepted lateness, missing timestamps, and future clock skew | Logs accept past and future timestamps. Selection is Timestamp, then ObservedTimestamp, then receipt time. Apply local retention to that selection. The [trace policy](agents/accepted-design/telemetry.md#trace-ingestion) uses span start. | Metric persistence |
-| O-005 | Duplicate policy per signal | Logs retain repeated exports as additional records. The [trace policy](agents/accepted-design/telemetry.md#trace-ingestion) deduplicates retained span identities. The metric candidate uses complete stream identity and point timestamps. Validate counter/histogram semantics before adoption. | Metric persistence |
-| O-006 | Supported OTLP subset and its database mapping | Logs and traces preserve typed content from the pinned OTLP schema. Derive the metric schema from its OTLP contract and verify representative go-service payloads. Document unsupported shapes and omissions explicitly. | Metric persistence |
+| O-004 | Event time, accepted lateness, missing timestamps, and future clock skew | The [ingestion contract](ingestion.md) records each signal's event time and accepted timestamps. | Implemented |
+| O-005 | Duplicate policy per signal | The [ingestion contract](ingestion.md) records replay for logs, spans and metric points. Overlapping metric intervals remain available for query-time handling. | Intake implemented. Query semantics in E-20. |
+| O-006 | Supported OTLP subset and its database mapping | The [ingestion contract](ingestion.md) records the supported shapes and their storage. | Implemented |
 | O-007 | R2 bucket and persistent-volume ownership/configuration | Reuse infraops' delivered protected-PVC and optional R2 expiration capabilities; choose capacity, path, provisioning profile, backing-volume reclaim policy and operational ownership. Verify actual release-tooling execution and storage preservation before activating storage. | Runtime settings before use |
 | O-008 | Resource and query sizing | Measure local week, concurrent snapshot preparation and upload, restore, and repeated expiration on observed payload sizes. Use those results to size DuckDB, workspace and disk headroom. | E-13, E-14 and each additional signal |
 | O-009 | Reserved: site authentication | Outside v1 under D-012/WEB-012. | No v1 work |

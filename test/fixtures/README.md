@@ -7,7 +7,8 @@ checks also select the server receipt range.
 | Fixture | What the test reads back |
 | --- | --- |
 | `logs.json` | Complete stored resource, scope and log messages from DuckDB. |
-| `metrics.json` | Representative metric export for receipt and payload suppression. |
+| `metrics.json` | Stored gauge, sum and histogram points, accompanying context and exact times. |
+| `metric_charts.json` | Synthetic runtime and request series for chart calculations across two instances. |
 | `traces.json` | Complete stored span, event, link, resource and scope content. |
 
 ## 🔎 Sources and identity
@@ -89,14 +90,30 @@ The view is never part of the application schema and does not measure capacity.
 
 The pinned `telemetry/metrics/provider.go` registers runtime and host
 instrumentation, and `reader.go` selects the OTLP reader/exporter.
-The runtime instrumentation `v0.72.0` supplies the fixture's
-`go.goroutine.count` gauge and `go.memory.allocations` cumulative monotonic sum.
-The pinned gRPC instrumentation `v0.72.0` defaults to the newer RPC convention:
-`rpc.server.call.duration` is a histogram in seconds. Its scope name and version
-come from `otelgrpc/stats_handler.go` and `version.go`.
+The pinned runtime instrumentation emits `go.goroutine.count` as a cumulative
+non-monotonic sum and `go.memory.allocations` as a cumulative monotonic sum.
+The pinned gRPC instrumentation emits `rpc.server.call.duration` as a histogram
+in seconds. The gauge under the `synthetic.metrics` scope exercises the gauge
+wire type with synthetic values and attributes.
 
 The fixture includes these point shapes, start and collection nanoseconds,
 bucket counts and bounds, typed attributes and a correlated exemplar.
+The storage scenarios add synthetic floating-point gauge, delta sum,
+unsigned timestamp and count, conflicting replay, and unsupported or missing
+point cases. Restore and expiration scenarios reuse the representative export.
+The chart fixture includes a retained lookback point, a reset, a delta sum,
+a stale marker, and HTTP and gRPC status dimensions. The HTTP histograms use
+delta intervals, including an incompatible bucket layout. The cumulative gRPC
+histograms have different interval and lifetime distributions to check that
+rates and percentiles use the change since the preceding sample.
+`metric_gaps.json` places two delta intervals in one minute with a gap
+between them, followed by a contiguous interval in the next minute. The same
+intervals exercise cumulative resets. `metric_distributions.json` pairs a
+wide finite distribution without a start time with a worker reporting zero observations.
+`metric_mixed_counter.json` switches between double and integer observations
+while the cumulative count grows by one at each reading.
+`metric_retention.json` places a cumulative counter sample outside retention
+and two inside it. Only the later interval can contribute a rate.
 
 ## 🔗 Traces
 

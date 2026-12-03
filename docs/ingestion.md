@@ -21,19 +21,17 @@ port `12000`.
 ```mermaid
 sequenceDiagram
     accTitle: Successful OTLP exports
-    accDescr: Accepted logs and spans commit locally before acknowledgement. Empty log and trace exports skip the write. Metrics acknowledge receipt and discard their records. Snapshot publication runs independently.
+    accDescr: Accepted logs, metrics and spans commit locally before acknowledgement. Empty exports skip the write. Snapshot publication runs independently.
     participant C as OTLP client
     participant E as Einblick
     participant D as DuckDB
     C->>E: Export over gRPC
-    alt Logs or traces with accepted records
+    alt Export contains accepted records
         E->>D: Write records and context<br/>in one transaction
         D-->>E: Commit succeeded
         E-->>C: Success after local commit
-    else Empty log or trace export
+    else Empty export
         E-->>C: Success without a write
-    else Metrics
-        E-->>C: Receipt only
     end
 ```
 
@@ -42,9 +40,6 @@ Use [recent-log queries](queries.md) to read acknowledged logs. Look for
 Use the gRPC response's request ID to find the corresponding diagnostic. These
 diagnostics omit the incoming log payload. The request writes directly to local
 storage and succeeds independently of background snapshot publication.
-
-Metric exports acknowledge receipt and discard their payloads without printing
-them. Metric persistence is planned.
 
 ## 📝 Log support and delivery
 
@@ -92,6 +87,34 @@ Rejection messages identify which problems occurred in the export, including
 invalid IDs, invalid timestamps and conflicts with a retained span.
 Use `component=traces` diagnostics for stored, replayed and rejected counts.
 
+## 📊 Metric support and delivery
+
+Einblick stores numeric gauges and sums and explicit histograms. Sums and
+histograms support cumulative and delta temporality. Typed Protobuf JSON
+preserves integer and floating-point values, flags, attributes, histogram
+bounds and bucket counts, optional histogram sum, minimum and maximum, and
+exemplars with their correlation IDs. The stored resource, scope and metric
+headers preserve the pinned OTLP context. OTLP allows a histogram to omit both
+bucket counts and bounds. For a recorded histogram with zero observations,
+the sum must be zero or absent. Einblick rejects points in exponential histograms
+and summaries. Point-free containers do not create rows.
+
+The collection timestamp must be nonzero and determines event-time retention.
+Einblick accepts past and future points. It keeps the original start and server
+receipt times separately. An absent sum or histogram start is allowed and a
+supplied start must be at or before collection. A point flagged as having no
+recorded value preserves that marker. [OpenTelemetry metrics data model](https://opentelemetry.io/docs/specs/otel/metrics/data-model/)
+
+A metric stream includes the resource and scope schema URLs, resource attributes,
+scope name, version and attributes, the metric name, unit, kind, temporality and monotonicity, and
+typed point attributes. Attribute order does not change the stream. Gauge
+points are identified by collection time. Sums and histograms use their start
+and collection times. A retained point replay keeps the original row and
+headers, including after restart or restore. A changed point with the same
+identity is rejected. After expiration, a replay can be stored again. Distinct
+intervals, including overlaps, are preserved. Use `component=metrics`
+diagnostics to see stored, replayed and rejected point counts.
+
 ## 📨 Responses
 
 | Request | Response |
@@ -106,7 +129,11 @@ Use `component=traces` diagnostics for stored, replayed and rejected counts.
 | Trace export with both accepted and rejected spans | Partial success with the rejected-span count after accepted spans commit. |
 | Trace export with every span rejected | `INVALID_ARGUMENT`; invalid primary IDs, missing timestamps, end before start, or changed copies of retained spans. |
 | Trace database or commit failure | `UNAVAILABLE`; retryable. Cancellation and deadline responses follow the log behavior. |
-| Valid metric export, including an empty request | Empty receipt-only response without partial success. |
+| Valid metric export or identical replay | Empty response after local persistence is confirmed. |
+| Valid empty metric request | Empty response without a database write. |
+| Metric export with accepted and rejected data points | Partial success with the rejected-point count after accepted points commit. |
+| Metric export with every data point rejected | `INVALID_ARGUMENT` with the cause. |
+| Metric database or commit failure | `UNAVAILABLE`. Cancellation and deadline responses follow the log behavior. |
 | Message larger than the configured wire or decompressed limit | `RESOURCE_EXHAUSTED`; split or reduce the request. |
 | Malformed protobuf | `INTERNAL` from the shared gRPC decoder. |
 
@@ -120,14 +147,11 @@ preserve existing records. [OTLP retry guidance](https://opentelemetry.io/docs/s
 From the repository root, run:
 
 ```sh
-make features tags=@receipt
-make features tags=@storage
+make features-storage
+make features feature=features/metrics/transport/grpc
 ```
 
-The harness starts and stops the server. Use `@receipt` for metrics and
-`@storage` for logs and traces, including typed values, exact times, retries
-and restarts.
+The harness starts and stops the server. Storage features cover typed values,
+exact times, retries and restarts for all three signals.
 Inspect `test/reports/server.log` for log diagnostics.
-To select one signal, use its feature directory,
-for example `make features feature=features/metrics/transport/grpc`.
 See [development](development.md) for fixture details and the test harness.

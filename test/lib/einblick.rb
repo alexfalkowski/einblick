@@ -37,6 +37,12 @@ end
 
 require 'einblick/otlp'
 require 'einblick/otlp/world'
+require 'einblick/metrics/world'
+require 'einblick/metrics/queries'
+require 'einblick/metrics/query_cases'
+require 'einblick/metrics/calculations'
+require 'einblick/metrics/exports'
+require 'einblick/metrics/restore'
 require 'einblick/traces/world'
 require 'einblick/traces/restore'
 require 'einblick/traces/queries'

@@ -1,6 +1,84 @@
-# 🔎 Log and trace queries
+# 🔎 Telemetry queries
 
 [← Back to README](../README.md)
+
+## 📊 Query metric series through the API
+
+Use `einblick.v1.Service/ListMetrics` to discover instruments with retained
+points. Both metric methods are available over gRPC and HTTP RPC. Supply an
+exact `service` or `service_instance_id` to limit discovery. An omitted filter
+includes all values, including services absent from the browser's dropdowns.
+
+```sh
+curl --fail http://localhost:11000/einblick.v1.Service/ListMetrics \
+  -H 'Content-Type: application/pbjson' -H 'Accept: application/pbjson' \
+  --data '{"service":"standort","pageSize":20}'
+```
+
+Copy a descriptor from `metrics` into the `metric` field of
+`einblick.v1.Service/QueryMetrics`. It identifies the exact OTLP service,
+instrumentation scope name and version, metric name, unit, kind, temporality,
+and monotonicity. Use the retained timestamps for the service you selected.
+This example queries a custom gauge named `queue.depth`.
+
+```sh
+curl --fail http://localhost:11000/einblick.v1.Service/QueryMetrics \
+  -H 'Content-Type: application/pbjson' -H 'Accept: application/pbjson' \
+  --data '{
+    "metric": {
+      "service": "standort",
+      "scopeName": "example.jobs",
+      "scopeVersion": "1.0",
+      "name": "queue.depth",
+      "unit": "{job}",
+      "kind": "METRIC_KIND_GAUGE"
+    },
+    "startTime": "2026-12-03T05:00:00Z",
+    "endTime": "2026-12-03T05:15:00Z",
+    "calculation": "METRIC_CALCULATION_LAST_VALUE"
+  }'
+```
+
+| Calculation | Supported instruments | Result |
+| --- | --- | --- |
+| `METRIC_CALCULATION_LAST_VALUE` | Gauges and sums | Latest observation in each bucket, in the instrument's unit. An OTLP integer uses exact `int_value`. |
+| `METRIC_CALCULATION_RATE` | Monotonic sums and histograms | Sum increase per second, or histogram observations per second in `1/s`. |
+| `METRIC_CALCULATION_PERCENTILES` | Explicit histograms | p50, p95 and p99 in the instrument's unit. |
+
+The response normally contains one `time_series` per resource, scope and set
+of point attributes. The original OTLP headers and typed point attributes
+let clients label and compare series. Use `service_instance_id` to select
+one instance, or `METRIC_GROUPING_COMBINED` to combine matching series.
+Combining adds calculated rates or latest values, and merges compatible
+histogram buckets before calculating percentiles. Combined numeric values
+are doubles. For latency spread, callers can divide p99 by p50 when both
+are available and p50 is positive.
+
+Both operations return a `next_page_token` when more results remain. Keep
+the same request filters and calculations on later pages. You can change
+`page_size`. Zero selects the configured maximum, and larger sizes are capped.
+Each series has up to 60 chronological UTC-aligned buckets. Queries assign an
+interval to the bucket containing its collection time and can use a retained
+predecessor before the requested start. Percentile interpolation uses finite
+buckets and omits estimates in open-ended buckets. Incompatible histogram
+layouts make the combined distribution unavailable.
+
+`COVERAGE_OBSERVED` includes recorded zero values. `COVERAGE_NO_DATA` identifies
+gaps, and `COVERAGE_STALE` identifies explicit OTLP no-recorded-value markers.
+`COVERAGE_PARTIAL` identifies usable values with known omissions. For example,
+if two delta intervals in a bucket have a gap between them, its rate uses
+the observed time and its percentiles use the recorded histogram counts.
+The same rule applies when a cumulative stream resets after a gap. In a
+combined bucket, missing contributions from a selected series make a usable
+result partial. A delta histogram can supply percentiles without a start
+timestamp. Its rate requires a known duration. A reported zero count adds
+no observations to a combined distribution.
+`COVERAGE_UNAVAILABLE` identifies observations without a usable result.
+Invalid instrument or calculation combinations return HTTP 400 or gRPC
+`InvalidArgument`. An overlapping range reports `effective_start_time`.
+A wholly expired range returns HTTP 410 or gRPC `OutOfRange`. Metric reads
+share the local query admission and deadline with logs and traces.
+[Query limits](configuration.md#-local-telemetry-queries)
 
 ## 🖥️ Investigate logs in the browser
 

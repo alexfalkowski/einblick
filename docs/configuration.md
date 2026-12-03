@@ -148,8 +148,8 @@ Exported spans commit before acknowledgement. The listener can close before
 the last span batch is delivered during shutdown.
 
 Expose Einblick's metrics through Prometheus or send them to a separate OTLP
-destination. Einblick's metrics receiver currently acknowledges and discards
-incoming metrics.
+destination. The OTLP metrics receiver acknowledges supported points after
+they commit to DuckDB.
 
 See [telemetry ingestion](ingestion.md) for delivery semantics and request failures.
 

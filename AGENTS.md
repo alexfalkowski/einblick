@@ -46,6 +46,9 @@ an exported error contract; otherwise create it at the failure site.
 Extract small helpers for genuinely shared behavior. Do not add abstractions
 for hypothetical future requirements.
 
+Give each field its own comment directly above the declaration when writing
+protobuf messages or Go structs.
+
 When a function declaration or call needs to wrap, review its responsibilities
 and inputs. Derive values where they are used and group inputs when they form
 an existing domain value. Prefer named operations or domain values when a

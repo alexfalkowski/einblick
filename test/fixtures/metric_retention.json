@@ -1,0 +1,31 @@
+{
+  "resourceMetrics": [
+    {
+      "resource": {
+        "attributes": [
+          {"key": "service.name", "value": {"stringValue": "fixture-service"}}
+        ]
+      },
+      "scopeMetrics": [
+        {
+          "scope": {"name": "go.opentelemetry.io/contrib/instrumentation/runtime"},
+          "metrics": [
+            {
+              "name": "go.memory.allocations",
+              "unit": "{allocation}",
+              "sum": {
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+                "isMonotonic": true,
+                "dataPoints": [
+                  {"startTimeUnixNano": "1795086000000000000", "timeUnixNano": "1795086090000000000", "asInt": "100"},
+                  {"startTimeUnixNano": "1795086000000000000", "timeUnixNano": "1795086150000000000", "asInt": "410"},
+                  {"startTimeUnixNano": "1795086000000000000", "timeUnixNano": "1795086270000000000", "asInt": "650"}
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
