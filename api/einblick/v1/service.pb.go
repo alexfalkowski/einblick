@@ -9,6 +9,7 @@ package v1
 import (
 	v13 "go.opentelemetry.io/proto/otlp/common/v1"
 	v1 "go.opentelemetry.io/proto/otlp/logs/v1"
+	v14 "go.opentelemetry.io/proto/otlp/metrics/v1"
 	v12 "go.opentelemetry.io/proto/otlp/resource/v1"
 	v11 "go.opentelemetry.io/proto/otlp/trace/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -26,6 +27,173 @@ const (
 	// Verify that runtime/protoimpl is sufficiently up-to-date.
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
+
+// MetricKind identifies the OTLP data type of an instrument.
+type MetricKind int32
+
+const (
+	// No metric type was selected.
+	MetricKind_METRIC_KIND_UNSPECIFIED MetricKind = 0
+	// The instrument reports sampled numbers.
+	MetricKind_METRIC_KIND_GAUGE MetricKind = 1
+	// The instrument reports aggregated numbers.
+	MetricKind_METRIC_KIND_SUM MetricKind = 2
+	// The instrument reports distributions with explicit bounds.
+	MetricKind_METRIC_KIND_HISTOGRAM MetricKind = 3
+)
+
+// Enum value maps for MetricKind.
+var (
+	MetricKind_name = map[int32]string{
+		0: "METRIC_KIND_UNSPECIFIED",
+		1: "METRIC_KIND_GAUGE",
+		2: "METRIC_KIND_SUM",
+		3: "METRIC_KIND_HISTOGRAM",
+	}
+	MetricKind_value = map[string]int32{
+		"METRIC_KIND_UNSPECIFIED": 0,
+		"METRIC_KIND_GAUGE":       1,
+		"METRIC_KIND_SUM":         2,
+		"METRIC_KIND_HISTOGRAM":   3,
+	}
+)
+
+func (x MetricKind) Enum() *MetricKind {
+	p := new(MetricKind)
+	*p = x
+	return p
+}
+
+func (x MetricKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (MetricKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_einblick_v1_service_proto_enumTypes[0].Descriptor()
+}
+
+func (MetricKind) Type() protoreflect.EnumType {
+	return &file_einblick_v1_service_proto_enumTypes[0]
+}
+
+func (x MetricKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use MetricKind.Descriptor instead.
+func (MetricKind) EnumDescriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{0}
+}
+
+// MetricCalculation selects the calculation applied to each time bucket.
+type MetricCalculation int32
+
+const (
+	// No calculation was selected.
+	MetricCalculation_METRIC_CALCULATION_UNSPECIFIED MetricCalculation = 0
+	// Select the latest numeric observation for a gauge or sum.
+	MetricCalculation_METRIC_CALCULATION_LAST_VALUE MetricCalculation = 1
+	// Calculate the per-second sum increase or histogram observation count.
+	MetricCalculation_METRIC_CALCULATION_RATE MetricCalculation = 2
+	// Calculate p50, p95 and p99 from explicit histogram buckets.
+	MetricCalculation_METRIC_CALCULATION_PERCENTILES MetricCalculation = 3
+)
+
+// Enum value maps for MetricCalculation.
+var (
+	MetricCalculation_name = map[int32]string{
+		0: "METRIC_CALCULATION_UNSPECIFIED",
+		1: "METRIC_CALCULATION_LAST_VALUE",
+		2: "METRIC_CALCULATION_RATE",
+		3: "METRIC_CALCULATION_PERCENTILES",
+	}
+	MetricCalculation_value = map[string]int32{
+		"METRIC_CALCULATION_UNSPECIFIED": 0,
+		"METRIC_CALCULATION_LAST_VALUE":  1,
+		"METRIC_CALCULATION_RATE":        2,
+		"METRIC_CALCULATION_PERCENTILES": 3,
+	}
+)
+
+func (x MetricCalculation) Enum() *MetricCalculation {
+	p := new(MetricCalculation)
+	*p = x
+	return p
+}
+
+func (x MetricCalculation) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (MetricCalculation) Descriptor() protoreflect.EnumDescriptor {
+	return file_einblick_v1_service_proto_enumTypes[1].Descriptor()
+}
+
+func (MetricCalculation) Type() protoreflect.EnumType {
+	return &file_einblick_v1_service_proto_enumTypes[1]
+}
+
+func (x MetricCalculation) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use MetricCalculation.Descriptor instead.
+func (MetricCalculation) EnumDescriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{1}
+}
+
+// MetricGrouping controls how the matching metric time series are returned.
+type MetricGrouping int32
+
+const (
+	// Use METRIC_GROUPING_PER_SERIES.
+	MetricGrouping_METRIC_GROUPING_UNSPECIFIED MetricGrouping = 0
+	// Return one result per resource, scope and set of point attributes.
+	MetricGrouping_METRIC_GROUPING_PER_SERIES MetricGrouping = 1
+	// Return one result with summed latest values, summed rates or merged compatible histogram buckets.
+	MetricGrouping_METRIC_GROUPING_COMBINED MetricGrouping = 2
+)
+
+// Enum value maps for MetricGrouping.
+var (
+	MetricGrouping_name = map[int32]string{
+		0: "METRIC_GROUPING_UNSPECIFIED",
+		1: "METRIC_GROUPING_PER_SERIES",
+		2: "METRIC_GROUPING_COMBINED",
+	}
+	MetricGrouping_value = map[string]int32{
+		"METRIC_GROUPING_UNSPECIFIED": 0,
+		"METRIC_GROUPING_PER_SERIES":  1,
+		"METRIC_GROUPING_COMBINED":    2,
+	}
+)
+
+func (x MetricGrouping) Enum() *MetricGrouping {
+	p := new(MetricGrouping)
+	*p = x
+	return p
+}
+
+func (x MetricGrouping) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (MetricGrouping) Descriptor() protoreflect.EnumDescriptor {
+	return file_einblick_v1_service_proto_enumTypes[2].Descriptor()
+}
+
+func (MetricGrouping) Type() protoreflect.EnumType {
+	return &file_einblick_v1_service_proto_enumTypes[2]
+}
+
+func (x MetricGrouping) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use MetricGrouping.Descriptor instead.
+func (MetricGrouping) EnumDescriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{2}
+}
 
 // ParentState describes the parent relationship at lookup time.
 type TraceSpan_ParentState int32
@@ -68,11 +236,11 @@ func (x TraceSpan_ParentState) String() string {
 }
 
 func (TraceSpan_ParentState) Descriptor() protoreflect.EnumDescriptor {
-	return file_einblick_v1_service_proto_enumTypes[0].Descriptor()
+	return file_einblick_v1_service_proto_enumTypes[3].Descriptor()
 }
 
 func (TraceSpan_ParentState) Type() protoreflect.EnumType {
-	return &file_einblick_v1_service_proto_enumTypes[0]
+	return &file_einblick_v1_service_proto_enumTypes[3]
 }
 
 func (x TraceSpan_ParentState) Number() protoreflect.EnumNumber {
@@ -82,6 +250,71 @@ func (x TraceSpan_ParentState) Number() protoreflect.EnumNumber {
 // Deprecated: Use TraceSpan_ParentState.Descriptor instead.
 func (TraceSpan_ParentState) EnumDescriptor() ([]byte, []int) {
 	return file_einblick_v1_service_proto_rawDescGZIP(), []int{9, 0}
+}
+
+// Coverage describes whether observations produced a usable value.
+type MetricBucket_Coverage int32
+
+const (
+	// No coverage state was supplied.
+	MetricBucket_COVERAGE_UNSPECIFIED MetricBucket_Coverage = 0
+	// The bucket has no recorded observations.
+	MetricBucket_COVERAGE_NO_DATA MetricBucket_Coverage = 1
+	// The bucket has a usable value with no known omissions.
+	MetricBucket_COVERAGE_OBSERVED MetricBucket_Coverage = 2
+	// The bucket has a usable value with known omissions.
+	MetricBucket_COVERAGE_PARTIAL MetricBucket_Coverage = 3
+	// The bucket has observations but no usable value.
+	MetricBucket_COVERAGE_UNAVAILABLE MetricBucket_Coverage = 4
+	// The bucket only has explicit no-recorded-value markers.
+	MetricBucket_COVERAGE_STALE MetricBucket_Coverage = 5
+)
+
+// Enum value maps for MetricBucket_Coverage.
+var (
+	MetricBucket_Coverage_name = map[int32]string{
+		0: "COVERAGE_UNSPECIFIED",
+		1: "COVERAGE_NO_DATA",
+		2: "COVERAGE_OBSERVED",
+		3: "COVERAGE_PARTIAL",
+		4: "COVERAGE_UNAVAILABLE",
+		5: "COVERAGE_STALE",
+	}
+	MetricBucket_Coverage_value = map[string]int32{
+		"COVERAGE_UNSPECIFIED": 0,
+		"COVERAGE_NO_DATA":     1,
+		"COVERAGE_OBSERVED":    2,
+		"COVERAGE_PARTIAL":     3,
+		"COVERAGE_UNAVAILABLE": 4,
+		"COVERAGE_STALE":       5,
+	}
+)
+
+func (x MetricBucket_Coverage) Enum() *MetricBucket_Coverage {
+	p := new(MetricBucket_Coverage)
+	*p = x
+	return p
+}
+
+func (x MetricBucket_Coverage) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (MetricBucket_Coverage) Descriptor() protoreflect.EnumDescriptor {
+	return file_einblick_v1_service_proto_enumTypes[4].Descriptor()
+}
+
+func (MetricBucket_Coverage) Type() protoreflect.EnumType {
+	return &file_einblick_v1_service_proto_enumTypes[4]
+}
+
+func (x MetricBucket_Coverage) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use MetricBucket_Coverage.Descriptor instead.
+func (MetricBucket_Coverage) EnumDescriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{16, 0}
 }
 
 // ListLogsRequest selects a bounded page of committed logs.
@@ -94,20 +327,20 @@ type ListLogsRequest struct {
 	// The interval must fit the configured maximum range and unsigned OTLP times.
 	EndTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=end_time,json=endTime,proto3" json:"end_time,omitempty"`
 	// service exactly matches resource service.name; empty selects all services.
-	Service string `protobuf:"bytes,4,opt,name=service,proto3" json:"service,omitempty"`
+	Service string `protobuf:"bytes,3,opt,name=service,proto3" json:"service,omitempty"`
 	// severity exactly matches an OTLP suffix such as INFO, ERROR or UNSPECIFIED.
 	// Empty selects all severities.
-	Severity string `protobuf:"bytes,5,opt,name=severity,proto3" json:"severity,omitempty"`
+	Severity string `protobuf:"bytes,4,opt,name=severity,proto3" json:"severity,omitempty"`
 	// text is a case-sensitive literal substring of string bodies only.
 	// Empty selects all bodies; attributes and non-string bodies are not searched.
-	Text string `protobuf:"bytes,6,opt,name=text,proto3" json:"text,omitempty"`
+	Text string `protobuf:"bytes,5,opt,name=text,proto3" json:"text,omitempty"`
 	// trace_id is a 32-character hexadecimal trace ID; empty selects all records.
-	TraceId string `protobuf:"bytes,7,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
+	TraceId string `protobuf:"bytes,6,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
 	// page_size is positive and no greater than the configured result limit.
 	// Zero uses that limit; negative values are invalid.
-	PageSize int32 `protobuf:"varint,8,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageSize int32 `protobuf:"varint,7,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	// page_token continues a previous page with identical filters and page size.
-	PageToken     string `protobuf:"bytes,9,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	PageToken     string `protobuf:"bytes,8,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -376,11 +609,11 @@ type ListTracesRequest struct {
 	Service string `protobuf:"bytes,3,opt,name=service,proto3" json:"service,omitempty"`
 	// operation exactly matches the span name when supplied.
 	Operation string `protobuf:"bytes,4,opt,name=operation,proto3" json:"operation,omitempty"`
+	// status selects an exact OTLP span status, including UNSET. Omit it to match all statuses.
+	Status *v11.Status_StatusCode `protobuf:"varint,5,opt,name=status,proto3,enum=opentelemetry.proto.trace.v1.Status_StatusCode,oneof" json:"status,omitempty"`
 	// min_duration selects spans lasting at least this long. It must fit in an
 	// unsigned 64-bit nanosecond count. Omit it to include spans of any duration.
-	MinDuration *durationpb.Duration `protobuf:"bytes,5,opt,name=min_duration,json=minDuration,proto3" json:"min_duration,omitempty"`
-	// status selects an exact OTLP span status, including UNSET. Omit it to match all statuses.
-	Status *v11.Status_StatusCode `protobuf:"varint,6,opt,name=status,proto3,enum=opentelemetry.proto.trace.v1.Status_StatusCode,oneof" json:"status,omitempty"`
+	MinDuration *durationpb.Duration `protobuf:"bytes,6,opt,name=min_duration,json=minDuration,proto3" json:"min_duration,omitempty"`
 	// page_size defaults to the configured maximum and cannot exceed it.
 	PageSize int32 `protobuf:"varint,7,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	// page_token continues a search with the same interval, filters and page size.
@@ -447,18 +680,18 @@ func (x *ListTracesRequest) GetOperation() string {
 	return ""
 }
 
-func (x *ListTracesRequest) GetMinDuration() *durationpb.Duration {
-	if x != nil {
-		return x.MinDuration
-	}
-	return nil
-}
-
 func (x *ListTracesRequest) GetStatus() v11.Status_StatusCode {
 	if x != nil && x.Status != nil {
 		return *x.Status
 	}
 	return v11.Status_StatusCode(0)
+}
+
+func (x *ListTracesRequest) GetMinDuration() *durationpb.Duration {
+	if x != nil {
+		return x.MinDuration
+	}
+	return nil
 }
 
 func (x *ListTracesRequest) GetPageSize() int32 {
@@ -482,10 +715,10 @@ type TraceSummary struct {
 	TraceId string `protobuf:"bytes,1,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
 	// service is the service.name of the resource that produced the matching span.
 	Service string `protobuf:"bytes,2,opt,name=service,proto3" json:"service,omitempty"`
-	// operation is the name of the matching span.
-	Operation string `protobuf:"bytes,3,opt,name=operation,proto3" json:"operation,omitempty"`
 	// scope is the name of the instrumentation scope that produced the matching span.
-	Scope string `protobuf:"bytes,4,opt,name=scope,proto3" json:"scope,omitempty"`
+	Scope string `protobuf:"bytes,3,opt,name=scope,proto3" json:"scope,omitempty"`
+	// operation is the name of the matching span.
+	Operation string `protobuf:"bytes,4,opt,name=operation,proto3" json:"operation,omitempty"`
 	// status is the OTLP status code of the matching span.
 	Status v11.Status_StatusCode `protobuf:"varint,5,opt,name=status,proto3,enum=opentelemetry.proto.trace.v1.Status_StatusCode" json:"status,omitempty"`
 	// start_time is the start of the matching span.
@@ -540,16 +773,16 @@ func (x *TraceSummary) GetService() string {
 	return ""
 }
 
-func (x *TraceSummary) GetOperation() string {
+func (x *TraceSummary) GetScope() string {
 	if x != nil {
-		return x.Operation
+		return x.Scope
 	}
 	return ""
 }
 
-func (x *TraceSummary) GetScope() string {
+func (x *TraceSummary) GetOperation() string {
 	if x != nil {
-		return x.Scope
+		return x.Operation
 	}
 	return ""
 }
@@ -933,22 +1166,734 @@ func (x *GetTraceResponse) GetResources() []*TraceResource {
 	return nil
 }
 
+// Metric identifies an observed OTLP instrument for a service. Its fields
+// together distinguish instruments with overlapping names.
+type Metric struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// service is the exact resource service.name, including empty for unnamed resources.
+	Service string `protobuf:"bytes,1,opt,name=service,proto3" json:"service,omitempty"`
+	// scope_name is the exact instrumentation scope name.
+	ScopeName string `protobuf:"bytes,2,opt,name=scope_name,json=scopeName,proto3" json:"scope_name,omitempty"`
+	// scope_version is the exact instrumentation scope version.
+	ScopeVersion string `protobuf:"bytes,3,opt,name=scope_version,json=scopeVersion,proto3" json:"scope_version,omitempty"`
+	// name is the original OTLP metric name.
+	Name string `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	// unit is the original OTLP unit, which may be empty.
+	Unit string `protobuf:"bytes,5,opt,name=unit,proto3" json:"unit,omitempty"`
+	// kind identifies the point type.
+	Kind MetricKind `protobuf:"varint,6,opt,name=kind,proto3,enum=einblick.v1.MetricKind" json:"kind,omitempty"`
+	// aggregation_temporality is set for sums and histograms.
+	AggregationTemporality v14.AggregationTemporality `protobuf:"varint,7,opt,name=aggregation_temporality,json=aggregationTemporality,proto3,enum=opentelemetry.proto.metrics.v1.AggregationTemporality" json:"aggregation_temporality,omitempty"`
+	// is_monotonic is the producer's monotonicity flag for a sum.
+	IsMonotonic   bool `protobuf:"varint,8,opt,name=is_monotonic,json=isMonotonic,proto3" json:"is_monotonic,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Metric) Reset() {
+	*x = Metric{}
+	mi := &file_einblick_v1_service_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Metric) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Metric) ProtoMessage() {}
+
+func (x *Metric) ProtoReflect() protoreflect.Message {
+	mi := &file_einblick_v1_service_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Metric.ProtoReflect.Descriptor instead.
+func (*Metric) Descriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *Metric) GetService() string {
+	if x != nil {
+		return x.Service
+	}
+	return ""
+}
+
+func (x *Metric) GetScopeName() string {
+	if x != nil {
+		return x.ScopeName
+	}
+	return ""
+}
+
+func (x *Metric) GetScopeVersion() string {
+	if x != nil {
+		return x.ScopeVersion
+	}
+	return ""
+}
+
+func (x *Metric) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Metric) GetUnit() string {
+	if x != nil {
+		return x.Unit
+	}
+	return ""
+}
+
+func (x *Metric) GetKind() MetricKind {
+	if x != nil {
+		return x.Kind
+	}
+	return MetricKind_METRIC_KIND_UNSPECIFIED
+}
+
+func (x *Metric) GetAggregationTemporality() v14.AggregationTemporality {
+	if x != nil {
+		return x.AggregationTemporality
+	}
+	return v14.AggregationTemporality(0)
+}
+
+func (x *Metric) GetIsMonotonic() bool {
+	if x != nil {
+		return x.IsMonotonic
+	}
+	return false
+}
+
+// ListMetricsRequest selects instruments observed in the retained database.
+type ListMetricsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Optional. Exact OTLP service.name. Omit to include any service.
+	Service *string `protobuf:"bytes,1,opt,name=service,proto3,oneof" json:"service,omitempty"`
+	// Optional. Exact OTLP service.instance.id. Omit to include any instance.
+	ServiceInstanceId *string `protobuf:"bytes,2,opt,name=service_instance_id,json=serviceInstanceId,proto3,oneof" json:"service_instance_id,omitempty"`
+	// Optional. Maximum number of metrics to return. Zero uses the configured
+	// maximum. Larger requests are capped. Negative values are invalid.
+	PageSize int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// Optional. A token from the preceding response with the same filters.
+	PageToken     string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMetricsRequest) Reset() {
+	*x = ListMetricsRequest{}
+	mi := &file_einblick_v1_service_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMetricsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMetricsRequest) ProtoMessage() {}
+
+func (x *ListMetricsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_einblick_v1_service_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMetricsRequest.ProtoReflect.Descriptor instead.
+func (*ListMetricsRequest) Descriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ListMetricsRequest) GetService() string {
+	if x != nil && x.Service != nil {
+		return *x.Service
+	}
+	return ""
+}
+
+func (x *ListMetricsRequest) GetServiceInstanceId() string {
+	if x != nil && x.ServiceInstanceId != nil {
+		return *x.ServiceInstanceId
+	}
+	return ""
+}
+
+func (x *ListMetricsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListMetricsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+// ListMetricsResponse contains one page of observed instruments.
+type ListMetricsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// meta contains infrastructure metadata such as request_id and user_agent.
+	Meta map[string]string `protobuf:"bytes,1,rep,name=meta,proto3" json:"meta,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// metrics contains the instruments observed in the local retention window.
+	Metrics []*Metric `protobuf:"bytes,2,rep,name=metrics,proto3" json:"metrics,omitempty"`
+	// next_page_token is empty when the listing is exhausted.
+	NextPageToken string `protobuf:"bytes,3,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMetricsResponse) Reset() {
+	*x = ListMetricsResponse{}
+	mi := &file_einblick_v1_service_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMetricsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMetricsResponse) ProtoMessage() {}
+
+func (x *ListMetricsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_einblick_v1_service_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMetricsResponse.ProtoReflect.Descriptor instead.
+func (*ListMetricsResponse) Descriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ListMetricsResponse) GetMeta() map[string]string {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+func (x *ListMetricsResponse) GetMetrics() []*Metric {
+	if x != nil {
+		return x.Metrics
+	}
+	return nil
+}
+
+func (x *ListMetricsResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+// QueryMetricsRequest reads a metric returned by ListMetrics over a bounded time range.
+type QueryMetricsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Required. Inclusive collection-time lower bound.
+	StartTime *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`
+	// Required. Exclusive collection-time upper bound.
+	EndTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=end_time,json=endTime,proto3" json:"end_time,omitempty"`
+	// Required. Exact instrument to query.
+	Metric *Metric `protobuf:"bytes,3,opt,name=metric,proto3" json:"metric,omitempty"`
+	// Optional. Exact OTLP service.instance.id. Omit to include any instance.
+	ServiceInstanceId *string `protobuf:"bytes,4,opt,name=service_instance_id,json=serviceInstanceId,proto3,oneof" json:"service_instance_id,omitempty"`
+	// Required. Calculation compatible with the selected instrument.
+	Calculation MetricCalculation `protobuf:"varint,5,opt,name=calculation,proto3,enum=einblick.v1.MetricCalculation" json:"calculation,omitempty"`
+	// Optional. Defaults to per-series results.
+	Grouping MetricGrouping `protobuf:"varint,6,opt,name=grouping,proto3,enum=einblick.v1.MetricGrouping" json:"grouping,omitempty"`
+	// Optional. Maximum number of series to return. Zero uses the configured
+	// maximum. Larger requests are capped. Negative values are invalid.
+	PageSize int32 `protobuf:"varint,7,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// Optional. A token from the preceding response with the same query
+	// parameters. A subsequent request may change the page size.
+	PageToken     string `protobuf:"bytes,8,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *QueryMetricsRequest) Reset() {
+	*x = QueryMetricsRequest{}
+	mi := &file_einblick_v1_service_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *QueryMetricsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*QueryMetricsRequest) ProtoMessage() {}
+
+func (x *QueryMetricsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_einblick_v1_service_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use QueryMetricsRequest.ProtoReflect.Descriptor instead.
+func (*QueryMetricsRequest) Descriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *QueryMetricsRequest) GetStartTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.StartTime
+	}
+	return nil
+}
+
+func (x *QueryMetricsRequest) GetEndTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EndTime
+	}
+	return nil
+}
+
+func (x *QueryMetricsRequest) GetMetric() *Metric {
+	if x != nil {
+		return x.Metric
+	}
+	return nil
+}
+
+func (x *QueryMetricsRequest) GetServiceInstanceId() string {
+	if x != nil && x.ServiceInstanceId != nil {
+		return *x.ServiceInstanceId
+	}
+	return ""
+}
+
+func (x *QueryMetricsRequest) GetCalculation() MetricCalculation {
+	if x != nil {
+		return x.Calculation
+	}
+	return MetricCalculation_METRIC_CALCULATION_UNSPECIFIED
+}
+
+func (x *QueryMetricsRequest) GetGrouping() MetricGrouping {
+	if x != nil {
+		return x.Grouping
+	}
+	return MetricGrouping_METRIC_GROUPING_UNSPECIFIED
+}
+
+func (x *QueryMetricsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *QueryMetricsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+// MetricPercentiles contains estimates from compatible explicit histogram buckets.
+type MetricPercentiles struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// p50 is the estimated median in the response unit, when available.
+	P50 *float64 `protobuf:"fixed64,1,opt,name=p50,proto3,oneof" json:"p50,omitempty"`
+	// p95 is the estimated 95th percentile in the response unit, when available.
+	P95 *float64 `protobuf:"fixed64,2,opt,name=p95,proto3,oneof" json:"p95,omitempty"`
+	// p99 is the estimated 99th percentile in the response unit, when available.
+	P99           *float64 `protobuf:"fixed64,3,opt,name=p99,proto3,oneof" json:"p99,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MetricPercentiles) Reset() {
+	*x = MetricPercentiles{}
+	mi := &file_einblick_v1_service_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MetricPercentiles) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MetricPercentiles) ProtoMessage() {}
+
+func (x *MetricPercentiles) ProtoReflect() protoreflect.Message {
+	mi := &file_einblick_v1_service_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MetricPercentiles.ProtoReflect.Descriptor instead.
+func (*MetricPercentiles) Descriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *MetricPercentiles) GetP50() float64 {
+	if x != nil && x.P50 != nil {
+		return *x.P50
+	}
+	return 0
+}
+
+func (x *MetricPercentiles) GetP95() float64 {
+	if x != nil && x.P95 != nil {
+		return *x.P95
+	}
+	return 0
+}
+
+func (x *MetricPercentiles) GetP99() float64 {
+	if x != nil && x.P99 != nil {
+		return *x.P99
+	}
+	return 0
+}
+
+// MetricBucket represents one UTC-aligned time bucket clipped to the effective range.
+type MetricBucket struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// start_time is inclusive.
+	StartTime *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`
+	// end_time is exclusive.
+	EndTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=end_time,json=endTime,proto3" json:"end_time,omitempty"`
+	// measurement holds the result when available. A recorded zero is present.
+	//
+	// Types that are valid to be assigned to Measurement:
+	//
+	//	*MetricBucket_IntValue
+	//	*MetricBucket_DoubleValue
+	//	*MetricBucket_Percentiles
+	Measurement isMetricBucket_Measurement `protobuf_oneof:"measurement"`
+	// coverage describes the available observations and calculation.
+	Coverage      MetricBucket_Coverage `protobuf:"varint,6,opt,name=coverage,proto3,enum=einblick.v1.MetricBucket_Coverage" json:"coverage,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MetricBucket) Reset() {
+	*x = MetricBucket{}
+	mi := &file_einblick_v1_service_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MetricBucket) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MetricBucket) ProtoMessage() {}
+
+func (x *MetricBucket) ProtoReflect() protoreflect.Message {
+	mi := &file_einblick_v1_service_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MetricBucket.ProtoReflect.Descriptor instead.
+func (*MetricBucket) Descriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *MetricBucket) GetStartTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.StartTime
+	}
+	return nil
+}
+
+func (x *MetricBucket) GetEndTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EndTime
+	}
+	return nil
+}
+
+func (x *MetricBucket) GetMeasurement() isMetricBucket_Measurement {
+	if x != nil {
+		return x.Measurement
+	}
+	return nil
+}
+
+func (x *MetricBucket) GetIntValue() int64 {
+	if x != nil {
+		if x, ok := x.Measurement.(*MetricBucket_IntValue); ok {
+			return x.IntValue
+		}
+	}
+	return 0
+}
+
+func (x *MetricBucket) GetDoubleValue() float64 {
+	if x != nil {
+		if x, ok := x.Measurement.(*MetricBucket_DoubleValue); ok {
+			return x.DoubleValue
+		}
+	}
+	return 0
+}
+
+func (x *MetricBucket) GetPercentiles() *MetricPercentiles {
+	if x != nil {
+		if x, ok := x.Measurement.(*MetricBucket_Percentiles); ok {
+			return x.Percentiles
+		}
+	}
+	return nil
+}
+
+func (x *MetricBucket) GetCoverage() MetricBucket_Coverage {
+	if x != nil {
+		return x.Coverage
+	}
+	return MetricBucket_COVERAGE_UNSPECIFIED
+}
+
+type isMetricBucket_Measurement interface {
+	isMetricBucket_Measurement()
+}
+
+type MetricBucket_IntValue struct {
+	// int_value preserves the exact value of a single OTLP integer observation.
+	IntValue int64 `protobuf:"varint,3,opt,name=int_value,json=intValue,proto3,oneof"`
+}
+
+type MetricBucket_DoubleValue struct {
+	// double_value contains a double observation, rate or combined number.
+	DoubleValue float64 `protobuf:"fixed64,4,opt,name=double_value,json=doubleValue,proto3,oneof"`
+}
+
+type MetricBucket_Percentiles struct {
+	// percentiles contains estimates from the histogram distribution.
+	Percentiles *MetricPercentiles `protobuf:"bytes,5,opt,name=percentiles,proto3,oneof"`
+}
+
+func (*MetricBucket_IntValue) isMetricBucket_Measurement() {}
+
+func (*MetricBucket_DoubleValue) isMetricBucket_Measurement() {}
+
+func (*MetricBucket_Percentiles) isMetricBucket_Measurement() {}
+
+// MetricTimeSeries contains buckets and the original OTLP series context.
+type MetricTimeSeries struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// resource is the ResourceMetrics header without its scope_metrics collection.
+	// Combined results omit it.
+	Resource *v14.ResourceMetrics `protobuf:"bytes,1,opt,name=resource,proto3" json:"resource,omitempty"`
+	// scope is the ScopeMetrics header without its metrics collection.
+	// Combined results omit it.
+	Scope *v14.ScopeMetrics `protobuf:"bytes,2,opt,name=scope,proto3" json:"scope,omitempty"`
+	// attributes are the typed point attributes identifying this series.
+	// Combined results omit them.
+	Attributes []*v13.KeyValue `protobuf:"bytes,3,rep,name=attributes,proto3" json:"attributes,omitempty"`
+	// buckets are in chronological order and include gaps.
+	Buckets       []*MetricBucket `protobuf:"bytes,4,rep,name=buckets,proto3" json:"buckets,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MetricTimeSeries) Reset() {
+	*x = MetricTimeSeries{}
+	mi := &file_einblick_v1_service_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MetricTimeSeries) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MetricTimeSeries) ProtoMessage() {}
+
+func (x *MetricTimeSeries) ProtoReflect() protoreflect.Message {
+	mi := &file_einblick_v1_service_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MetricTimeSeries.ProtoReflect.Descriptor instead.
+func (*MetricTimeSeries) Descriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *MetricTimeSeries) GetResource() *v14.ResourceMetrics {
+	if x != nil {
+		return x.Resource
+	}
+	return nil
+}
+
+func (x *MetricTimeSeries) GetScope() *v14.ScopeMetrics {
+	if x != nil {
+		return x.Scope
+	}
+	return nil
+}
+
+func (x *MetricTimeSeries) GetAttributes() []*v13.KeyValue {
+	if x != nil {
+		return x.Attributes
+	}
+	return nil
+}
+
+func (x *MetricTimeSeries) GetBuckets() []*MetricBucket {
+	if x != nil {
+		return x.Buckets
+	}
+	return nil
+}
+
+// QueryMetricsResponse contains a bounded page of series results.
+type QueryMetricsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// meta contains infrastructure metadata such as request_id and user_agent.
+	Meta map[string]string `protobuf:"bytes,1,rep,name=meta,proto3" json:"meta,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// time_series contains the selected series or one combined result.
+	TimeSeries []*MetricTimeSeries `protobuf:"bytes,2,rep,name=time_series,json=timeSeries,proto3" json:"time_series,omitempty"`
+	// unit describes the returned values. Histogram observation rates use 1/s.
+	Unit string `protobuf:"bytes,3,opt,name=unit,proto3" json:"unit,omitempty"`
+	// effective_start_time is present when local retention trims the interval.
+	EffectiveStartTime *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=effective_start_time,json=effectiveStartTime,proto3" json:"effective_start_time,omitempty"`
+	// next_page_token is empty when the query is exhausted.
+	NextPageToken string `protobuf:"bytes,5,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *QueryMetricsResponse) Reset() {
+	*x = QueryMetricsResponse{}
+	mi := &file_einblick_v1_service_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *QueryMetricsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*QueryMetricsResponse) ProtoMessage() {}
+
+func (x *QueryMetricsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_einblick_v1_service_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use QueryMetricsResponse.ProtoReflect.Descriptor instead.
+func (*QueryMetricsResponse) Descriptor() ([]byte, []int) {
+	return file_einblick_v1_service_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *QueryMetricsResponse) GetMeta() map[string]string {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+func (x *QueryMetricsResponse) GetTimeSeries() []*MetricTimeSeries {
+	if x != nil {
+		return x.TimeSeries
+	}
+	return nil
+}
+
+func (x *QueryMetricsResponse) GetUnit() string {
+	if x != nil {
+		return x.Unit
+	}
+	return ""
+}
+
+func (x *QueryMetricsResponse) GetEffectiveStartTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EffectiveStartTime
+	}
+	return nil
+}
+
+func (x *QueryMetricsResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
 var File_einblick_v1_service_proto protoreflect.FileDescriptor
 
 const file_einblick_v1_service_proto_rawDesc = "" +
 	"\n" +
-	"\x19einblick/v1/service.proto\x12\veinblick.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a*opentelemetry/proto/common/v1/common.proto\x1a&opentelemetry/proto/logs/v1/logs.proto\x1a.opentelemetry/proto/resource/v1/resource.proto\x1a(opentelemetry/proto/trace/v1/trace.proto\"\xa4\x02\n" +
+	"\x19einblick/v1/service.proto\x12\veinblick.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a*opentelemetry/proto/common/v1/common.proto\x1a&opentelemetry/proto/logs/v1/logs.proto\x1a,opentelemetry/proto/metrics/v1/metrics.proto\x1a.opentelemetry/proto/resource/v1/resource.proto\x1a(opentelemetry/proto/trace/v1/trace.proto\"\xa4\x02\n" +
 	"\x0fListLogsRequest\x129\n" +
 	"\n" +
 	"start_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tstartTime\x125\n" +
 	"\bend_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\aendTime\x12\x18\n" +
-	"\aservice\x18\x04 \x01(\tR\aservice\x12\x1a\n" +
-	"\bseverity\x18\x05 \x01(\tR\bseverity\x12\x12\n" +
-	"\x04text\x18\x06 \x01(\tR\x04text\x12\x19\n" +
-	"\btrace_id\x18\a \x01(\tR\atraceId\x12\x1b\n" +
-	"\tpage_size\x18\b \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\aservice\x18\x03 \x01(\tR\aservice\x12\x1a\n" +
+	"\bseverity\x18\x04 \x01(\tR\bseverity\x12\x12\n" +
+	"\x04text\x18\x05 \x01(\tR\x04text\x12\x19\n" +
+	"\btrace_id\x18\x06 \x01(\tR\atraceId\x12\x1b\n" +
+	"\tpage_size\x18\a \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
-	"page_token\x18\t \x01(\tR\tpageToken\"\xd4\x02\n" +
+	"page_token\x18\b \x01(\tR\tpageToken\"\xd4\x02\n" +
 	"\x03Log\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x129\n" +
 	"\n" +
@@ -970,18 +1915,18 @@ const file_einblick_v1_service_proto_rawDesc = "" +
 	"start_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tstartTime\x125\n" +
 	"\bend_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\aendTime\x12\x18\n" +
 	"\aservice\x18\x03 \x01(\tR\aservice\x12\x1c\n" +
-	"\toperation\x18\x04 \x01(\tR\toperation\x12<\n" +
-	"\fmin_duration\x18\x05 \x01(\v2\x19.google.protobuf.DurationR\vminDuration\x12L\n" +
-	"\x06status\x18\x06 \x01(\x0e2/.opentelemetry.proto.trace.v1.Status.StatusCodeH\x00R\x06status\x88\x01\x01\x12\x1b\n" +
+	"\toperation\x18\x04 \x01(\tR\toperation\x12L\n" +
+	"\x06status\x18\x05 \x01(\x0e2/.opentelemetry.proto.trace.v1.Status.StatusCodeH\x00R\x06status\x88\x01\x01\x12<\n" +
+	"\fmin_duration\x18\x06 \x01(\v2\x19.google.protobuf.DurationR\vminDuration\x12\x1b\n" +
 	"\tpage_size\x18\a \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
 	"page_token\x18\b \x01(\tR\tpageTokenB\t\n" +
 	"\a_status\"\xb2\x02\n" +
 	"\fTraceSummary\x12\x19\n" +
 	"\btrace_id\x18\x01 \x01(\tR\atraceId\x12\x18\n" +
-	"\aservice\x18\x02 \x01(\tR\aservice\x12\x1c\n" +
-	"\toperation\x18\x03 \x01(\tR\toperation\x12\x14\n" +
-	"\x05scope\x18\x04 \x01(\tR\x05scope\x12G\n" +
+	"\aservice\x18\x02 \x01(\tR\aservice\x12\x14\n" +
+	"\x05scope\x18\x03 \x01(\tR\x05scope\x12\x1c\n" +
+	"\toperation\x18\x04 \x01(\tR\toperation\x12G\n" +
 	"\x06status\x18\x05 \x01(\x0e2/.opentelemetry.proto.trace.v1.Status.StatusCodeR\x06status\x129\n" +
 	"\n" +
 	"start_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tstartTime\x125\n" +
@@ -1020,12 +1965,107 @@ const file_einblick_v1_service_proto_rawDesc = "" +
 	"\tresources\x18\x02 \x03(\v2\x1a.einblick.v1.TraceResourceR\tresources\x1a7\n" +
 	"\tMetaEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x012\xf0\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xcf\x02\n" +
+	"\x06Metric\x12\x18\n" +
+	"\aservice\x18\x01 \x01(\tR\aservice\x12\x1d\n" +
+	"\n" +
+	"scope_name\x18\x02 \x01(\tR\tscopeName\x12#\n" +
+	"\rscope_version\x18\x03 \x01(\tR\fscopeVersion\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12\x12\n" +
+	"\x04unit\x18\x05 \x01(\tR\x04unit\x12+\n" +
+	"\x04kind\x18\x06 \x01(\x0e2\x17.einblick.v1.MetricKindR\x04kind\x12o\n" +
+	"\x17aggregation_temporality\x18\a \x01(\x0e26.opentelemetry.proto.metrics.v1.AggregationTemporalityR\x16aggregationTemporality\x12!\n" +
+	"\fis_monotonic\x18\b \x01(\bR\visMonotonic\"\xc8\x01\n" +
+	"\x12ListMetricsRequest\x12\x1d\n" +
+	"\aservice\x18\x01 \x01(\tH\x00R\aservice\x88\x01\x01\x123\n" +
+	"\x13service_instance_id\x18\x02 \x01(\tH\x01R\x11serviceInstanceId\x88\x01\x01\x12\x1b\n" +
+	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x04 \x01(\tR\tpageTokenB\n" +
+	"\n" +
+	"\b_serviceB\x16\n" +
+	"\x14_service_instance_id\"\xe5\x01\n" +
+	"\x13ListMetricsResponse\x12>\n" +
+	"\x04meta\x18\x01 \x03(\v2*.einblick.v1.ListMetricsResponse.MetaEntryR\x04meta\x12-\n" +
+	"\ametrics\x18\x02 \x03(\v2\x13.einblick.v1.MetricR\ametrics\x12&\n" +
+	"\x0fnext_page_token\x18\x03 \x01(\tR\rnextPageToken\x1a7\n" +
+	"\tMetaEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xb8\x03\n" +
+	"\x13QueryMetricsRequest\x129\n" +
+	"\n" +
+	"start_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tstartTime\x125\n" +
+	"\bend_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\aendTime\x12+\n" +
+	"\x06metric\x18\x03 \x01(\v2\x13.einblick.v1.MetricR\x06metric\x123\n" +
+	"\x13service_instance_id\x18\x04 \x01(\tH\x00R\x11serviceInstanceId\x88\x01\x01\x12@\n" +
+	"\vcalculation\x18\x05 \x01(\x0e2\x1e.einblick.v1.MetricCalculationR\vcalculation\x127\n" +
+	"\bgrouping\x18\x06 \x01(\x0e2\x1b.einblick.v1.MetricGroupingR\bgrouping\x12\x1b\n" +
+	"\tpage_size\x18\a \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\b \x01(\tR\tpageTokenB\x16\n" +
+	"\x14_service_instance_id\"p\n" +
+	"\x11MetricPercentiles\x12\x15\n" +
+	"\x03p50\x18\x01 \x01(\x01H\x00R\x03p50\x88\x01\x01\x12\x15\n" +
+	"\x03p95\x18\x02 \x01(\x01H\x01R\x03p95\x88\x01\x01\x12\x15\n" +
+	"\x03p99\x18\x03 \x01(\x01H\x02R\x03p99\x88\x01\x01B\x06\n" +
+	"\x04_p50B\x06\n" +
+	"\x04_p95B\x06\n" +
+	"\x04_p99\"\xef\x03\n" +
+	"\fMetricBucket\x129\n" +
+	"\n" +
+	"start_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tstartTime\x125\n" +
+	"\bend_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\aendTime\x12\x1d\n" +
+	"\tint_value\x18\x03 \x01(\x03H\x00R\bintValue\x12#\n" +
+	"\fdouble_value\x18\x04 \x01(\x01H\x00R\vdoubleValue\x12B\n" +
+	"\vpercentiles\x18\x05 \x01(\v2\x1e.einblick.v1.MetricPercentilesH\x00R\vpercentiles\x12>\n" +
+	"\bcoverage\x18\x06 \x01(\x0e2\".einblick.v1.MetricBucket.CoverageR\bcoverage\"\x95\x01\n" +
+	"\bCoverage\x12\x18\n" +
+	"\x14COVERAGE_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10COVERAGE_NO_DATA\x10\x01\x12\x15\n" +
+	"\x11COVERAGE_OBSERVED\x10\x02\x12\x14\n" +
+	"\x10COVERAGE_PARTIAL\x10\x03\x12\x18\n" +
+	"\x14COVERAGE_UNAVAILABLE\x10\x04\x12\x12\n" +
+	"\x0eCOVERAGE_STALE\x10\x05B\r\n" +
+	"\vmeasurement\"\xa1\x02\n" +
+	"\x10MetricTimeSeries\x12K\n" +
+	"\bresource\x18\x01 \x01(\v2/.opentelemetry.proto.metrics.v1.ResourceMetricsR\bresource\x12B\n" +
+	"\x05scope\x18\x02 \x01(\v2,.opentelemetry.proto.metrics.v1.ScopeMetricsR\x05scope\x12G\n" +
+	"\n" +
+	"attributes\x18\x03 \x03(\v2'.opentelemetry.proto.common.v1.KeyValueR\n" +
+	"attributes\x123\n" +
+	"\abuckets\x18\x04 \x03(\v2\x19.einblick.v1.MetricBucketR\abuckets\"\xda\x02\n" +
+	"\x14QueryMetricsResponse\x12?\n" +
+	"\x04meta\x18\x01 \x03(\v2+.einblick.v1.QueryMetricsResponse.MetaEntryR\x04meta\x12>\n" +
+	"\vtime_series\x18\x02 \x03(\v2\x1d.einblick.v1.MetricTimeSeriesR\n" +
+	"timeSeries\x12\x12\n" +
+	"\x04unit\x18\x03 \x01(\tR\x04unit\x12L\n" +
+	"\x14effective_start_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x12effectiveStartTime\x12&\n" +
+	"\x0fnext_page_token\x18\x05 \x01(\tR\rnextPageToken\x1a7\n" +
+	"\tMetaEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*p\n" +
+	"\n" +
+	"MetricKind\x12\x1b\n" +
+	"\x17METRIC_KIND_UNSPECIFIED\x10\x00\x12\x15\n" +
+	"\x11METRIC_KIND_GAUGE\x10\x01\x12\x13\n" +
+	"\x0fMETRIC_KIND_SUM\x10\x02\x12\x19\n" +
+	"\x15METRIC_KIND_HISTOGRAM\x10\x03*\x9b\x01\n" +
+	"\x11MetricCalculation\x12\"\n" +
+	"\x1eMETRIC_CALCULATION_UNSPECIFIED\x10\x00\x12!\n" +
+	"\x1dMETRIC_CALCULATION_LAST_VALUE\x10\x01\x12\x1b\n" +
+	"\x17METRIC_CALCULATION_RATE\x10\x02\x12\"\n" +
+	"\x1eMETRIC_CALCULATION_PERCENTILES\x10\x03*o\n" +
+	"\x0eMetricGrouping\x12\x1f\n" +
+	"\x1bMETRIC_GROUPING_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aMETRIC_GROUPING_PER_SERIES\x10\x01\x12\x1c\n" +
+	"\x18METRIC_GROUPING_COMBINED\x10\x022\x9b\x03\n" +
 	"\aService\x12I\n" +
 	"\bListLogs\x12\x1c.einblick.v1.ListLogsRequest\x1a\x1d.einblick.v1.ListLogsResponse\"\x00\x12O\n" +
 	"\n" +
 	"ListTraces\x12\x1e.einblick.v1.ListTracesRequest\x1a\x1f.einblick.v1.ListTracesResponse\"\x00\x12I\n" +
-	"\bGetTrace\x12\x1c.einblick.v1.GetTraceRequest\x1a\x1d.einblick.v1.GetTraceResponse\"\x00BEZ4github.com/alexfalkowski/einblick/v2/api/einblick/v1\xea\x02\fEinblick::V1b\x06proto3"
+	"\bGetTrace\x12\x1c.einblick.v1.GetTraceRequest\x1a\x1d.einblick.v1.GetTraceResponse\"\x00\x12R\n" +
+	"\vListMetrics\x12\x1f.einblick.v1.ListMetricsRequest\x1a .einblick.v1.ListMetricsResponse\"\x00\x12U\n" +
+	"\fQueryMetrics\x12 .einblick.v1.QueryMetricsRequest\x1a!.einblick.v1.QueryMetricsResponse\"\x00BEZ4github.com/alexfalkowski/einblick/v2/api/einblick/v1\xea\x02\fEinblick::V1b\x06proto3"
 
 var (
 	file_einblick_v1_service_proto_rawDescOnce sync.Once
@@ -1039,74 +2079,116 @@ func file_einblick_v1_service_proto_rawDescGZIP() []byte {
 	return file_einblick_v1_service_proto_rawDescData
 }
 
-var file_einblick_v1_service_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_einblick_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_einblick_v1_service_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_einblick_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_einblick_v1_service_proto_goTypes = []any{
-	(TraceSpan_ParentState)(0),       // 0: einblick.v1.TraceSpan.ParentState
-	(*ListLogsRequest)(nil),          // 1: einblick.v1.ListLogsRequest
-	(*Log)(nil),                      // 2: einblick.v1.Log
-	(*ListLogsResponse)(nil),         // 3: einblick.v1.ListLogsResponse
-	(*ListTracesRequest)(nil),        // 4: einblick.v1.ListTracesRequest
-	(*TraceSummary)(nil),             // 5: einblick.v1.TraceSummary
-	(*ListTracesResponse)(nil),       // 6: einblick.v1.ListTracesResponse
-	(*GetTraceRequest)(nil),          // 7: einblick.v1.GetTraceRequest
-	(*TraceResource)(nil),            // 8: einblick.v1.TraceResource
-	(*TraceScope)(nil),               // 9: einblick.v1.TraceScope
-	(*TraceSpan)(nil),                // 10: einblick.v1.TraceSpan
-	(*GetTraceResponse)(nil),         // 11: einblick.v1.GetTraceResponse
-	nil,                              // 12: einblick.v1.ListLogsResponse.MetaEntry
-	nil,                              // 13: einblick.v1.ListTracesResponse.MetaEntry
-	nil,                              // 14: einblick.v1.GetTraceResponse.MetaEntry
-	(*timestamppb.Timestamp)(nil),    // 15: google.protobuf.Timestamp
-	(*v1.ResourceLogs)(nil),          // 16: opentelemetry.proto.logs.v1.ResourceLogs
-	(*v1.ScopeLogs)(nil),             // 17: opentelemetry.proto.logs.v1.ScopeLogs
-	(*v1.LogRecord)(nil),             // 18: opentelemetry.proto.logs.v1.LogRecord
-	(*durationpb.Duration)(nil),      // 19: google.protobuf.Duration
-	(v11.Status_StatusCode)(0),       // 20: opentelemetry.proto.trace.v1.Status.StatusCode
-	(*v12.Resource)(nil),             // 21: opentelemetry.proto.resource.v1.Resource
-	(*v13.InstrumentationScope)(nil), // 22: opentelemetry.proto.common.v1.InstrumentationScope
-	(*v11.Span)(nil),                 // 23: opentelemetry.proto.trace.v1.Span
+	(MetricKind)(0),                  // 0: einblick.v1.MetricKind
+	(MetricCalculation)(0),           // 1: einblick.v1.MetricCalculation
+	(MetricGrouping)(0),              // 2: einblick.v1.MetricGrouping
+	(TraceSpan_ParentState)(0),       // 3: einblick.v1.TraceSpan.ParentState
+	(MetricBucket_Coverage)(0),       // 4: einblick.v1.MetricBucket.Coverage
+	(*ListLogsRequest)(nil),          // 5: einblick.v1.ListLogsRequest
+	(*Log)(nil),                      // 6: einblick.v1.Log
+	(*ListLogsResponse)(nil),         // 7: einblick.v1.ListLogsResponse
+	(*ListTracesRequest)(nil),        // 8: einblick.v1.ListTracesRequest
+	(*TraceSummary)(nil),             // 9: einblick.v1.TraceSummary
+	(*ListTracesResponse)(nil),       // 10: einblick.v1.ListTracesResponse
+	(*GetTraceRequest)(nil),          // 11: einblick.v1.GetTraceRequest
+	(*TraceResource)(nil),            // 12: einblick.v1.TraceResource
+	(*TraceScope)(nil),               // 13: einblick.v1.TraceScope
+	(*TraceSpan)(nil),                // 14: einblick.v1.TraceSpan
+	(*GetTraceResponse)(nil),         // 15: einblick.v1.GetTraceResponse
+	(*Metric)(nil),                   // 16: einblick.v1.Metric
+	(*ListMetricsRequest)(nil),       // 17: einblick.v1.ListMetricsRequest
+	(*ListMetricsResponse)(nil),      // 18: einblick.v1.ListMetricsResponse
+	(*QueryMetricsRequest)(nil),      // 19: einblick.v1.QueryMetricsRequest
+	(*MetricPercentiles)(nil),        // 20: einblick.v1.MetricPercentiles
+	(*MetricBucket)(nil),             // 21: einblick.v1.MetricBucket
+	(*MetricTimeSeries)(nil),         // 22: einblick.v1.MetricTimeSeries
+	(*QueryMetricsResponse)(nil),     // 23: einblick.v1.QueryMetricsResponse
+	nil,                              // 24: einblick.v1.ListLogsResponse.MetaEntry
+	nil,                              // 25: einblick.v1.ListTracesResponse.MetaEntry
+	nil,                              // 26: einblick.v1.GetTraceResponse.MetaEntry
+	nil,                              // 27: einblick.v1.ListMetricsResponse.MetaEntry
+	nil,                              // 28: einblick.v1.QueryMetricsResponse.MetaEntry
+	(*timestamppb.Timestamp)(nil),    // 29: google.protobuf.Timestamp
+	(*v1.ResourceLogs)(nil),          // 30: opentelemetry.proto.logs.v1.ResourceLogs
+	(*v1.ScopeLogs)(nil),             // 31: opentelemetry.proto.logs.v1.ScopeLogs
+	(*v1.LogRecord)(nil),             // 32: opentelemetry.proto.logs.v1.LogRecord
+	(v11.Status_StatusCode)(0),       // 33: opentelemetry.proto.trace.v1.Status.StatusCode
+	(*durationpb.Duration)(nil),      // 34: google.protobuf.Duration
+	(*v12.Resource)(nil),             // 35: opentelemetry.proto.resource.v1.Resource
+	(*v13.InstrumentationScope)(nil), // 36: opentelemetry.proto.common.v1.InstrumentationScope
+	(*v11.Span)(nil),                 // 37: opentelemetry.proto.trace.v1.Span
+	(v14.AggregationTemporality)(0),  // 38: opentelemetry.proto.metrics.v1.AggregationTemporality
+	(*v14.ResourceMetrics)(nil),      // 39: opentelemetry.proto.metrics.v1.ResourceMetrics
+	(*v14.ScopeMetrics)(nil),         // 40: opentelemetry.proto.metrics.v1.ScopeMetrics
+	(*v13.KeyValue)(nil),             // 41: opentelemetry.proto.common.v1.KeyValue
 }
 var file_einblick_v1_service_proto_depIdxs = []int32{
-	15, // 0: einblick.v1.ListLogsRequest.start_time:type_name -> google.protobuf.Timestamp
-	15, // 1: einblick.v1.ListLogsRequest.end_time:type_name -> google.protobuf.Timestamp
-	15, // 2: einblick.v1.Log.event_time:type_name -> google.protobuf.Timestamp
-	15, // 3: einblick.v1.Log.receive_time:type_name -> google.protobuf.Timestamp
-	16, // 4: einblick.v1.Log.resource:type_name -> opentelemetry.proto.logs.v1.ResourceLogs
-	17, // 5: einblick.v1.Log.scope:type_name -> opentelemetry.proto.logs.v1.ScopeLogs
-	18, // 6: einblick.v1.Log.record:type_name -> opentelemetry.proto.logs.v1.LogRecord
-	12, // 7: einblick.v1.ListLogsResponse.meta:type_name -> einblick.v1.ListLogsResponse.MetaEntry
-	2,  // 8: einblick.v1.ListLogsResponse.logs:type_name -> einblick.v1.Log
-	15, // 9: einblick.v1.ListLogsResponse.effective_start_time:type_name -> google.protobuf.Timestamp
-	15, // 10: einblick.v1.ListTracesRequest.start_time:type_name -> google.protobuf.Timestamp
-	15, // 11: einblick.v1.ListTracesRequest.end_time:type_name -> google.protobuf.Timestamp
-	19, // 12: einblick.v1.ListTracesRequest.min_duration:type_name -> google.protobuf.Duration
-	20, // 13: einblick.v1.ListTracesRequest.status:type_name -> opentelemetry.proto.trace.v1.Status.StatusCode
-	20, // 14: einblick.v1.TraceSummary.status:type_name -> opentelemetry.proto.trace.v1.Status.StatusCode
-	15, // 15: einblick.v1.TraceSummary.start_time:type_name -> google.protobuf.Timestamp
-	19, // 16: einblick.v1.TraceSummary.duration:type_name -> google.protobuf.Duration
-	13, // 17: einblick.v1.ListTracesResponse.meta:type_name -> einblick.v1.ListTracesResponse.MetaEntry
-	5,  // 18: einblick.v1.ListTracesResponse.traces:type_name -> einblick.v1.TraceSummary
-	15, // 19: einblick.v1.ListTracesResponse.effective_start_time:type_name -> google.protobuf.Timestamp
-	21, // 20: einblick.v1.TraceResource.resource:type_name -> opentelemetry.proto.resource.v1.Resource
-	9,  // 21: einblick.v1.TraceResource.scopes:type_name -> einblick.v1.TraceScope
-	22, // 22: einblick.v1.TraceScope.scope:type_name -> opentelemetry.proto.common.v1.InstrumentationScope
-	10, // 23: einblick.v1.TraceScope.spans:type_name -> einblick.v1.TraceSpan
-	23, // 24: einblick.v1.TraceSpan.record:type_name -> opentelemetry.proto.trace.v1.Span
-	0,  // 25: einblick.v1.TraceSpan.parent_state:type_name -> einblick.v1.TraceSpan.ParentState
-	14, // 26: einblick.v1.GetTraceResponse.meta:type_name -> einblick.v1.GetTraceResponse.MetaEntry
-	8,  // 27: einblick.v1.GetTraceResponse.resources:type_name -> einblick.v1.TraceResource
-	1,  // 28: einblick.v1.Service.ListLogs:input_type -> einblick.v1.ListLogsRequest
-	4,  // 29: einblick.v1.Service.ListTraces:input_type -> einblick.v1.ListTracesRequest
-	7,  // 30: einblick.v1.Service.GetTrace:input_type -> einblick.v1.GetTraceRequest
-	3,  // 31: einblick.v1.Service.ListLogs:output_type -> einblick.v1.ListLogsResponse
-	6,  // 32: einblick.v1.Service.ListTraces:output_type -> einblick.v1.ListTracesResponse
-	11, // 33: einblick.v1.Service.GetTrace:output_type -> einblick.v1.GetTraceResponse
-	31, // [31:34] is the sub-list for method output_type
-	28, // [28:31] is the sub-list for method input_type
-	28, // [28:28] is the sub-list for extension type_name
-	28, // [28:28] is the sub-list for extension extendee
-	0,  // [0:28] is the sub-list for field type_name
+	29, // 0: einblick.v1.ListLogsRequest.start_time:type_name -> google.protobuf.Timestamp
+	29, // 1: einblick.v1.ListLogsRequest.end_time:type_name -> google.protobuf.Timestamp
+	29, // 2: einblick.v1.Log.event_time:type_name -> google.protobuf.Timestamp
+	29, // 3: einblick.v1.Log.receive_time:type_name -> google.protobuf.Timestamp
+	30, // 4: einblick.v1.Log.resource:type_name -> opentelemetry.proto.logs.v1.ResourceLogs
+	31, // 5: einblick.v1.Log.scope:type_name -> opentelemetry.proto.logs.v1.ScopeLogs
+	32, // 6: einblick.v1.Log.record:type_name -> opentelemetry.proto.logs.v1.LogRecord
+	24, // 7: einblick.v1.ListLogsResponse.meta:type_name -> einblick.v1.ListLogsResponse.MetaEntry
+	6,  // 8: einblick.v1.ListLogsResponse.logs:type_name -> einblick.v1.Log
+	29, // 9: einblick.v1.ListLogsResponse.effective_start_time:type_name -> google.protobuf.Timestamp
+	29, // 10: einblick.v1.ListTracesRequest.start_time:type_name -> google.protobuf.Timestamp
+	29, // 11: einblick.v1.ListTracesRequest.end_time:type_name -> google.protobuf.Timestamp
+	33, // 12: einblick.v1.ListTracesRequest.status:type_name -> opentelemetry.proto.trace.v1.Status.StatusCode
+	34, // 13: einblick.v1.ListTracesRequest.min_duration:type_name -> google.protobuf.Duration
+	33, // 14: einblick.v1.TraceSummary.status:type_name -> opentelemetry.proto.trace.v1.Status.StatusCode
+	29, // 15: einblick.v1.TraceSummary.start_time:type_name -> google.protobuf.Timestamp
+	34, // 16: einblick.v1.TraceSummary.duration:type_name -> google.protobuf.Duration
+	25, // 17: einblick.v1.ListTracesResponse.meta:type_name -> einblick.v1.ListTracesResponse.MetaEntry
+	9,  // 18: einblick.v1.ListTracesResponse.traces:type_name -> einblick.v1.TraceSummary
+	29, // 19: einblick.v1.ListTracesResponse.effective_start_time:type_name -> google.protobuf.Timestamp
+	35, // 20: einblick.v1.TraceResource.resource:type_name -> opentelemetry.proto.resource.v1.Resource
+	13, // 21: einblick.v1.TraceResource.scopes:type_name -> einblick.v1.TraceScope
+	36, // 22: einblick.v1.TraceScope.scope:type_name -> opentelemetry.proto.common.v1.InstrumentationScope
+	14, // 23: einblick.v1.TraceScope.spans:type_name -> einblick.v1.TraceSpan
+	37, // 24: einblick.v1.TraceSpan.record:type_name -> opentelemetry.proto.trace.v1.Span
+	3,  // 25: einblick.v1.TraceSpan.parent_state:type_name -> einblick.v1.TraceSpan.ParentState
+	26, // 26: einblick.v1.GetTraceResponse.meta:type_name -> einblick.v1.GetTraceResponse.MetaEntry
+	12, // 27: einblick.v1.GetTraceResponse.resources:type_name -> einblick.v1.TraceResource
+	0,  // 28: einblick.v1.Metric.kind:type_name -> einblick.v1.MetricKind
+	38, // 29: einblick.v1.Metric.aggregation_temporality:type_name -> opentelemetry.proto.metrics.v1.AggregationTemporality
+	27, // 30: einblick.v1.ListMetricsResponse.meta:type_name -> einblick.v1.ListMetricsResponse.MetaEntry
+	16, // 31: einblick.v1.ListMetricsResponse.metrics:type_name -> einblick.v1.Metric
+	29, // 32: einblick.v1.QueryMetricsRequest.start_time:type_name -> google.protobuf.Timestamp
+	29, // 33: einblick.v1.QueryMetricsRequest.end_time:type_name -> google.protobuf.Timestamp
+	16, // 34: einblick.v1.QueryMetricsRequest.metric:type_name -> einblick.v1.Metric
+	1,  // 35: einblick.v1.QueryMetricsRequest.calculation:type_name -> einblick.v1.MetricCalculation
+	2,  // 36: einblick.v1.QueryMetricsRequest.grouping:type_name -> einblick.v1.MetricGrouping
+	29, // 37: einblick.v1.MetricBucket.start_time:type_name -> google.protobuf.Timestamp
+	29, // 38: einblick.v1.MetricBucket.end_time:type_name -> google.protobuf.Timestamp
+	20, // 39: einblick.v1.MetricBucket.percentiles:type_name -> einblick.v1.MetricPercentiles
+	4,  // 40: einblick.v1.MetricBucket.coverage:type_name -> einblick.v1.MetricBucket.Coverage
+	39, // 41: einblick.v1.MetricTimeSeries.resource:type_name -> opentelemetry.proto.metrics.v1.ResourceMetrics
+	40, // 42: einblick.v1.MetricTimeSeries.scope:type_name -> opentelemetry.proto.metrics.v1.ScopeMetrics
+	41, // 43: einblick.v1.MetricTimeSeries.attributes:type_name -> opentelemetry.proto.common.v1.KeyValue
+	21, // 44: einblick.v1.MetricTimeSeries.buckets:type_name -> einblick.v1.MetricBucket
+	28, // 45: einblick.v1.QueryMetricsResponse.meta:type_name -> einblick.v1.QueryMetricsResponse.MetaEntry
+	22, // 46: einblick.v1.QueryMetricsResponse.time_series:type_name -> einblick.v1.MetricTimeSeries
+	29, // 47: einblick.v1.QueryMetricsResponse.effective_start_time:type_name -> google.protobuf.Timestamp
+	5,  // 48: einblick.v1.Service.ListLogs:input_type -> einblick.v1.ListLogsRequest
+	8,  // 49: einblick.v1.Service.ListTraces:input_type -> einblick.v1.ListTracesRequest
+	11, // 50: einblick.v1.Service.GetTrace:input_type -> einblick.v1.GetTraceRequest
+	17, // 51: einblick.v1.Service.ListMetrics:input_type -> einblick.v1.ListMetricsRequest
+	19, // 52: einblick.v1.Service.QueryMetrics:input_type -> einblick.v1.QueryMetricsRequest
+	7,  // 53: einblick.v1.Service.ListLogs:output_type -> einblick.v1.ListLogsResponse
+	10, // 54: einblick.v1.Service.ListTraces:output_type -> einblick.v1.ListTracesResponse
+	15, // 55: einblick.v1.Service.GetTrace:output_type -> einblick.v1.GetTraceResponse
+	18, // 56: einblick.v1.Service.ListMetrics:output_type -> einblick.v1.ListMetricsResponse
+	23, // 57: einblick.v1.Service.QueryMetrics:output_type -> einblick.v1.QueryMetricsResponse
+	53, // [53:58] is the sub-list for method output_type
+	48, // [48:53] is the sub-list for method input_type
+	48, // [48:48] is the sub-list for extension type_name
+	48, // [48:48] is the sub-list for extension extendee
+	0,  // [0:48] is the sub-list for field type_name
 }
 
 func init() { file_einblick_v1_service_proto_init() }
@@ -1115,13 +2197,21 @@ func file_einblick_v1_service_proto_init() {
 		return
 	}
 	file_einblick_v1_service_proto_msgTypes[3].OneofWrappers = []any{}
+	file_einblick_v1_service_proto_msgTypes[12].OneofWrappers = []any{}
+	file_einblick_v1_service_proto_msgTypes[14].OneofWrappers = []any{}
+	file_einblick_v1_service_proto_msgTypes[15].OneofWrappers = []any{}
+	file_einblick_v1_service_proto_msgTypes[16].OneofWrappers = []any{
+		(*MetricBucket_IntValue)(nil),
+		(*MetricBucket_DoubleValue)(nil),
+		(*MetricBucket_Percentiles)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_einblick_v1_service_proto_rawDesc), len(file_einblick_v1_service_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   14,
+			NumEnums:      5,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

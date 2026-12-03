@@ -1,11 +1,13 @@
-@receipt
-Feature: Development metric receipt
-  Local clients receive a receipt response. The server discards the metrics payload.
+@storage
+Feature: Durable metric ingestion
+  Clients receive acknowledgement after their accepted metric points commit.
 
   Scenario Outline: Acknowledge representative metrics without logging their payload
     Given a representative local metric export
     When the client exports metrics using "<compression>" compression
+    And the service restarts and reopens the metric storage
     Then the metric export should succeed without partial success
+    And the complete supported metric points should be stored once
     And the server should not print telemetry for this export
 
     Examples:
@@ -25,3 +27,52 @@ Feature: Development metric receipt
     And a valid empty export follows
     Then the first export should fail with status "INTERNAL"
     And the metric export should succeed without partial success
+
+  Scenario: Retain a double gauge, exact unsigned values and a delta sum
+    Given a metric export with unsigned times and counts and a delta sum
+    When the client exports metrics using "gzip" compression
+    And the operator checks the stored metric points
+    Then the metric export should succeed without partial success
+    And the complete supported metric points should be stored once
+
+  Scenario: Report rejections after supported points commit
+    Given an export with valid, invalid and unsupported metric points
+    When the client exports metrics using "gzip" compression
+    And the operator checks the stored metric points
+    Then the response should reject three metric points and explain the causes
+    And the complete supported metric points should be stored once
+
+  Scenario: Reject an export without valid collection times
+    Given an export with missing metric collection times
+    When the client exports metrics using "none" compression
+    And the operator checks the stored metric points
+    Then the metric export should fail with "INVALID_ARGUMENT"
+    And none of the exported metric points should be on disk
+
+  Scenario: Correct an empty histogram after a partial rejection
+    Given a stale histogram marker and a zero-count histogram with a nonzero sum
+    When the client exports metrics using "gzip" compression
+    And the client corrects the sum and retries only the zero-count histogram
+    And the operator checks the stored metric points
+    Then the first export should reject one metric point
+    And the metric export should succeed without partial success
+    And the complete supported metric points should be stored once
+
+  Scenario: Replay a gauge and retain the original sum and histogram
+    Given acknowledged metric points
+    When the client replays a gauge and sends changed copies of the sum and histogram
+    Then only the two changed metric points should be rejected
+    And the complete supported metric points should be stored once
+
+  Scenario: Retry an export after a local write failure
+    Given a representative local metric export
+    When the client exports metrics while local storage cannot commit and retries after repair
+    Then the failed metric commit should be retryable without leaving partial data
+    And the metric export should succeed without partial success
+    And the complete supported metric points should be stored once
+
+  Scenario: Replaying readings under two scope schemas preserves each original point
+    Given two identical readings from different instrumentation scope schemas
+    When the client exports and replays both readings
+    Then both exports should be acknowledged
+    And the complete supported metric points should be stored once

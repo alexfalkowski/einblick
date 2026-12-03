@@ -1,4 +1,4 @@
-WITH log_schema(table_name, column_name, data_type) AS (VALUES
+WITH schema_version(version) AS (VALUES (?::BIGINT)), log_schema(table_name, column_name, data_type) AS (VALUES
     ('goose_db_version', 'id', 'BIGINT'),
     ('goose_db_version', 'version', 'BIGINT'),
     ('goose_db_version', 'applied_at', 'TIMESTAMP'),
@@ -37,6 +37,31 @@ WITH log_schema(table_name, column_name, data_type) AS (VALUES
     ('spans', 'duration_ns', 'UBIGINT'),
     ('spans', 'received_timestamp_ns', 'UBIGINT'),
     ('spans', 'content', 'JSON')
+), metric_schema(table_name, column_name, data_type) AS (VALUES
+    ('metric_resources', 'id', 'BIGINT'),
+    ('metric_resources', 'service_name', 'VARCHAR'),
+    ('metric_resources', 'service_instance_id', 'VARCHAR'),
+    ('metric_resources', 'content', 'JSON'),
+    ('metric_scopes', 'id', 'BIGINT'),
+    ('metric_scopes', 'resource_id', 'BIGINT'),
+    ('metric_scopes', 'scope_name', 'VARCHAR'),
+    ('metric_scopes', 'scope_version', 'VARCHAR'),
+    ('metric_scopes', 'content', 'JSON'),
+    ('metric_descriptors', 'id', 'BIGINT'),
+    ('metric_descriptors', 'scope_id', 'BIGINT'),
+    ('metric_descriptors', 'metric_name', 'VARCHAR'),
+    ('metric_descriptors', 'metric_unit', 'VARCHAR'),
+    ('metric_descriptors', 'metric_kind', 'VARCHAR'),
+    ('metric_descriptors', 'aggregation_temporality', 'INTEGER'),
+    ('metric_descriptors', 'is_monotonic', 'BOOLEAN'),
+    ('metric_descriptors', 'content', 'JSON'),
+    ('metric_points', 'id', 'BIGINT'),
+    ('metric_points', 'stream_identity', 'BLOB'),
+    ('metric_points', 'descriptor_id', 'BIGINT'),
+    ('metric_points', 'start_timestamp_ns', 'UBIGINT'),
+    ('metric_points', 'event_timestamp_ns', 'UBIGINT'),
+    ('metric_points', 'received_timestamp_ns', 'UBIGINT'),
+    ('metric_points', 'content', 'JSON')
 ), present AS (
     SELECT c.table_name, c.column_name, c.data_type
     FROM system.information_schema.columns c
@@ -46,7 +71,9 @@ WITH log_schema(table_name, column_name, data_type) AS (VALUES
         AND t.table_type = 'BASE TABLE'
 )
 SELECT NOT EXISTS (
-    (SELECT * FROM log_schema UNION ALL SELECT * FROM trace_schema WHERE ? >= 2)
+    (SELECT * FROM log_schema
+     UNION ALL SELECT * FROM trace_schema WHERE (SELECT version FROM schema_version) >= 2
+     UNION ALL SELECT * FROM metric_schema WHERE (SELECT version FROM schema_version) >= 3)
     EXCEPT
     SELECT * FROM present
 );

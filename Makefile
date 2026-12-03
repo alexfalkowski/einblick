@@ -13,7 +13,7 @@ include bin/build/make/codex.mak
 
 override export partition := $(value partition)
 
-# Run durable log storage and schema migration features.
+# Run durable telemetry storage and schema migration features.
 features-storage:
 	@$(MAKE) features tags="@storage"
 
@@ -45,7 +45,7 @@ features-queries:
 features-site:
 	@$(MAKE) features tags="@site"
 
-# Run health, telemetry receipt, and other features outside the four tagged groups.
+# Run health and other features outside the four tagged groups.
 features-service:
 	@$(MAKE) features tags="not (@storage or @backup or @queries or @site)"
 

@@ -29,12 +29,14 @@ A locked database file fails startup; the previous process must close it before
 a replacement can open it for writing.
 
 On restart, Einblick recovers DuckDB and applies pending migrations before
-accepting traffic. Keep the volume to recover acknowledged logs and spans.
+accepting traffic. Keep the volume to recover acknowledged logs, metric points
+and spans.
 
 Disk write failures return retryable `UNAVAILABLE`. Restore writable capacity
 and allow clients to retry. Repeated log exports can produce duplicate records.
-Look for `component=logs` and `component=traces` diagnostics to distinguish
-successful exports from storage failures. [Span replay rules](ingestion.md#-trace-support-and-delivery)
+Look for `component=logs`, `component=metrics` and `component=traces`
+diagnostics to distinguish successful exports from storage failures.
+[Signal delivery rules](ingestion.md)
 
 Recent-log reads use the same recovered database; see
 [query scope, pagination and failures](queries.md). A query failure does not
@@ -43,15 +45,16 @@ mean that previously acknowledged logs were discarded.
 Pending schema migrations run automatically at startup. A failed migration
 rolls back its own changes; earlier successful migrations remain applied.
 Repair the reported cause and restart to retry. Do not manually advance recorded
-versions to bypass an error. The trace migration runs on startup for log-only
-databases, including those restored from a verified snapshot. During development,
-a snapshot that reports the log-only schema but already contains objects needed
-by the trace migration can be installed and then fail startup. Restarts retry
-migration on that local file. Updating the R2 copy alone will not retry restore.
+versions to bypass an error. Startup adds any missing signal schemas, including
+after restoring an older verified snapshot. If a development snapshot reports an
+older schema but already contains objects needed by a pending migration, restore
+can install the file and startup can fail on the conflict. Restarts retry the
+migration on that local file. To retry restore from a corrected snapshot, use an
+empty replacement volume.
 
 An older binary refuses a database with a newer schema. There is no automatic
 schema downgrade, so use a binary that supports the stored schema. Deleting the
-database to bypass this check loses the retained logs and spans.
+database to bypass this check loses the retained telemetry.
 
 ## 💾 DuckDB snapshot publication
 
@@ -103,8 +106,8 @@ capture stays local until a later verified snapshot covers it. If only the
 remote copy survives, the worker can confirm the backup and defer expiration to
 a later capture. An unreadable staged copy reports `log expiration skipped` and the
 worker clears the stage after confirming the remote copy. When local expiration
-fails, look for `log expiration failed` or `span expiration failed` to identify
-the affected signal and the storage error. The next scheduled snapshot
+fails, look for `log expiration failed`, `metric point expiration failed` or
+`span expiration failed` to identify the affected signal. The next scheduled snapshot
 can cover the rows still on disk. An R2 outage can grow the database and
 staging requirement while retained queries and ingestion use the live file.
 Watch the last verified capture age and free space on both volumes.
@@ -135,7 +138,7 @@ snapshot beside the live path, verifies its SHA-256 and R2 ETag, checks the
 required DuckDB tables, columns and migration history read-only, then installs
 the file atomically. The service applies pending migrations and becomes ready after
 recovery. `DuckDB snapshot restored` records the recovered capture time.
-If the original volume is lost, logs committed after that capture may be
+If the original volume is lost, telemetry committed after that capture may be
 unrecoverable.
 
 `DuckDB restore failed` in the startup output identifies failures such as R2
@@ -147,6 +150,45 @@ If a WAL remains beside a missing database, preserve it for investigation and
 restore on a fresh volume. An interrupted download is cleared on the next
 startup. Keep `<database>.restore` and `<database>.restore.lock` reserved for
 Einblick while it uses the data volume.
+
+## 📏 Combined workload sizing
+
+A local Linux ARM64 Docker run used the release binary from `make build`,
+500 mCPU, a 512 MiB container limit, one Go processor, and DuckDB at 256 MiB
+with one thread. The query deadline was five seconds and the S3 client
+timeout was 30 seconds. The bucket was disposable Floci with signatures
+enabled.
+
+The run loaded 240,000 synthetic 1 KiB log bodies at 2.88-second event-time
+spacing, 60,000 spans at 11.52-second spacing, and four metric series sampled
+every 30 seconds for 92,160 points. Eight days of event times filled the
+seven-day window and supplied one day for expiration. An initial object-store
+configuration error left local ingestion available. The successful publication
+run reused that volume and sent 1,300 logs, 260 spans, and 104 points in 286
+acknowledged batches over about 56 seconds. Export p95 latencies were 0.39 s,
+0.40 s, and 0.29 s respectively.
+
+| Operation during ingestion and snapshot work | Observed result |
+| --- | --- |
+| First log page, 30 records | 0.03–0.40 s |
+| Negative full-window text search | 3.41–3.50 s for two completed searches, with one HTTP 504 at 5.10 s |
+| Log activity | 0.10–0.22 s |
+| First trace page, 30 summaries | 1.28–1.50 s |
+| Metric discovery, rate, and histogram percentiles | 0.11–0.41 s, 0.61–2.19 s, and 2.41–3.29 s respectively |
+
+The live volume peaked at 390 MiB, with sampled peaks of 353 MiB for DuckDB,
+2.31 MiB for WAL, and 36.22 MiB for spill. Cgroup memory reached the 512 MiB
+limit with zero OOM events. A 9.86-second object-store pause left 94.76 MiB
+in staging while all three signals continued to commit. The full staged
+snapshot reached 262.26 MiB. Publication and expiration completed 34.51
+seconds after capture, reclaiming 30,183 logs, 7,546 spans, and 11,592 points. The
+log-only run with the same CPU and memory settings produced a 163 MiB snapshot.
+
+An empty replacement volume used 262.26 MiB for the download and restored
+to readiness in 0.90 s. It recovered 241,300 logs, 60,260 spans, and 92,264
+metric points from the capture. All seven query probes succeeded after
+restore, including the negative text search in 0.33 s. Use these measurements
+to size a full staging copy and restore download for a comparable workload.
 
 ## ⬆️ Upgrade to v2
 

@@ -7,6 +7,7 @@ require 'nonnative'
 require 'einblick'
 
 World(Einblick::OTLP::World)
+World(Einblick::Metrics::World)
 World(Einblick::Traces::World)
 World(Einblick::Startup::World)
 World(Einblick::Logs::World)

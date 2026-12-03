@@ -5,13 +5,14 @@ module Einblick
     # Exercises restore errors and linked database paths on a replacement volume.
     module World
       SNAPSHOT_SCHEMA_CHANGES = {
-        'the snapshot uses a newer schema' => 'UPDATE goose_db_version SET version = 3 WHERE version = 2',
+        'the snapshot uses a newer schema' => 'UPDATE goose_db_version SET version = 4 WHERE version = 3',
         'the snapshot omits a prior migration' => 'DELETE FROM goose_db_version WHERE version = 1',
         'the snapshot is missing a log column' => 'ALTER TABLE logs DROP COLUMN content',
         'the snapshot lacks a trace column' => 'ALTER TABLE trace_scopes DROP COLUMN scope_name',
+        'the snapshot lacks a metric column' => 'ALTER TABLE metric_points DROP COLUMN content',
         'the migration history is a view' => <<~SQL,
           ALTER TABLE goose_db_version RENAME TO old_history;
-          CREATE VIEW goose_db_version AS SELECT id, 3::BIGINT AS version, applied_at FROM old_history
+          CREATE VIEW goose_db_version AS SELECT id, 4::BIGINT AS version, applied_at FROM old_history
         SQL
         'the snapshot contains a log view' => 'ALTER TABLE logs RENAME TO old_logs; CREATE VIEW logs AS FROM old_logs'
       }.freeze

@@ -6,6 +6,7 @@ import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 import "opentelemetry/proto/common/v1/common.proto";
 import "opentelemetry/proto/logs/v1/logs.proto";
+import "opentelemetry/proto/metrics/v1/metrics.proto";
 import "opentelemetry/proto/resource/v1/resource.proto";
 import "opentelemetry/proto/trace/v1/trace.proto";
 
@@ -23,25 +24,25 @@ message ListLogsRequest {
   google.protobuf.Timestamp end_time = 2;
 
   // service exactly matches resource service.name; empty selects all services.
-  string service = 4;
+  string service = 3;
 
   // severity exactly matches an OTLP suffix such as INFO, ERROR or UNSPECIFIED.
   // Empty selects all severities.
-  string severity = 5;
+  string severity = 4;
 
   // text is a case-sensitive literal substring of string bodies only.
   // Empty selects all bodies; attributes and non-string bodies are not searched.
-  string text = 6;
+  string text = 5;
 
   // trace_id is a 32-character hexadecimal trace ID; empty selects all records.
-  string trace_id = 7;
+  string trace_id = 6;
 
   // page_size is positive and no greater than the configured result limit.
   // Zero uses that limit; negative values are invalid.
-  int32 page_size = 8;
+  int32 page_size = 7;
 
   // page_token continues a previous page with identical filters and page size.
-  string page_token = 9;
+  string page_token = 8;
 }
 
 // Log contains a committed record with its complete typed OTLP context.
@@ -97,12 +98,12 @@ message ListTracesRequest {
   // operation exactly matches the span name when supplied.
   string operation = 4;
 
+  // status selects an exact OTLP span status, including UNSET. Omit it to match all statuses.
+  optional opentelemetry.proto.trace.v1.Status.StatusCode status = 5;
+
   // min_duration selects spans lasting at least this long. It must fit in an
   // unsigned 64-bit nanosecond count. Omit it to include spans of any duration.
-  google.protobuf.Duration min_duration = 5;
-
-  // status selects an exact OTLP span status, including UNSET. Omit it to match all statuses.
-  optional opentelemetry.proto.trace.v1.Status.StatusCode status = 6;
+  google.protobuf.Duration min_duration = 6;
 
   // page_size defaults to the configured maximum and cannot exceed it.
   int32 page_size = 7;
@@ -119,11 +120,11 @@ message TraceSummary {
   // service is the service.name of the resource that produced the matching span.
   string service = 2;
 
-  // operation is the name of the matching span.
-  string operation = 3;
-
   // scope is the name of the instrumentation scope that produced the matching span.
-  string scope = 4;
+  string scope = 3;
+
+  // operation is the name of the matching span.
+  string operation = 4;
 
   // status is the OTLP status code of the matching span.
   opentelemetry.proto.trace.v1.Status.StatusCode status = 5;
@@ -214,6 +215,226 @@ message GetTraceResponse {
   repeated TraceResource resources = 2;
 }
 
+// MetricKind identifies the OTLP data type of an instrument.
+enum MetricKind {
+  // No metric type was selected.
+  METRIC_KIND_UNSPECIFIED = 0;
+
+  // The instrument reports sampled numbers.
+  METRIC_KIND_GAUGE = 1;
+
+  // The instrument reports aggregated numbers.
+  METRIC_KIND_SUM = 2;
+
+  // The instrument reports distributions with explicit bounds.
+  METRIC_KIND_HISTOGRAM = 3;
+}
+
+// Metric identifies an observed OTLP instrument for a service. Its fields
+// together distinguish instruments with overlapping names.
+message Metric {
+  // service is the exact resource service.name, including empty for unnamed resources.
+  string service = 1;
+
+  // scope_name is the exact instrumentation scope name.
+  string scope_name = 2;
+
+  // scope_version is the exact instrumentation scope version.
+  string scope_version = 3;
+
+  // name is the original OTLP metric name.
+  string name = 4;
+
+  // unit is the original OTLP unit, which may be empty.
+  string unit = 5;
+
+  // kind identifies the point type.
+  MetricKind kind = 6;
+
+  // aggregation_temporality is set for sums and histograms.
+  opentelemetry.proto.metrics.v1.AggregationTemporality aggregation_temporality = 7;
+
+  // is_monotonic is the producer's monotonicity flag for a sum.
+  bool is_monotonic = 8;
+}
+
+// ListMetricsRequest selects instruments observed in the retained database.
+message ListMetricsRequest {
+  // Optional. Exact OTLP service.name. Omit to include any service.
+  optional string service = 1;
+
+  // Optional. Exact OTLP service.instance.id. Omit to include any instance.
+  optional string service_instance_id = 2;
+
+  // Optional. Maximum number of metrics to return. Zero uses the configured
+  // maximum. Larger requests are capped. Negative values are invalid.
+  int32 page_size = 3;
+
+  // Optional. A token from the preceding response with the same filters.
+  string page_token = 4;
+}
+
+// ListMetricsResponse contains one page of observed instruments.
+message ListMetricsResponse {
+  // meta contains infrastructure metadata such as request_id and user_agent.
+  map<string, string> meta = 1;
+
+  // metrics contains the instruments observed in the local retention window.
+  repeated Metric metrics = 2;
+
+  // next_page_token is empty when the listing is exhausted.
+  string next_page_token = 3;
+}
+
+// MetricCalculation selects the calculation applied to each time bucket.
+enum MetricCalculation {
+  // No calculation was selected.
+  METRIC_CALCULATION_UNSPECIFIED = 0;
+
+  // Select the latest numeric observation for a gauge or sum.
+  METRIC_CALCULATION_LAST_VALUE = 1;
+
+  // Calculate the per-second sum increase or histogram observation count.
+  METRIC_CALCULATION_RATE = 2;
+
+  // Calculate p50, p95 and p99 from explicit histogram buckets.
+  METRIC_CALCULATION_PERCENTILES = 3;
+}
+
+// MetricGrouping controls how the matching metric time series are returned.
+enum MetricGrouping {
+  // Use METRIC_GROUPING_PER_SERIES.
+  METRIC_GROUPING_UNSPECIFIED = 0;
+
+  // Return one result per resource, scope and set of point attributes.
+  METRIC_GROUPING_PER_SERIES = 1;
+
+  // Return one result with summed latest values, summed rates or merged compatible histogram buckets.
+  METRIC_GROUPING_COMBINED = 2;
+}
+
+// QueryMetricsRequest reads a metric returned by ListMetrics over a bounded time range.
+message QueryMetricsRequest {
+  // Required. Inclusive collection-time lower bound.
+  google.protobuf.Timestamp start_time = 1;
+
+  // Required. Exclusive collection-time upper bound.
+  google.protobuf.Timestamp end_time = 2;
+
+  // Required. Exact instrument to query.
+  Metric metric = 3;
+
+  // Optional. Exact OTLP service.instance.id. Omit to include any instance.
+  optional string service_instance_id = 4;
+
+  // Required. Calculation compatible with the selected instrument.
+  MetricCalculation calculation = 5;
+
+  // Optional. Defaults to per-series results.
+  MetricGrouping grouping = 6;
+
+  // Optional. Maximum number of series to return. Zero uses the configured
+  // maximum. Larger requests are capped. Negative values are invalid.
+  int32 page_size = 7;
+
+  // Optional. A token from the preceding response with the same query
+  // parameters. A subsequent request may change the page size.
+  string page_token = 8;
+}
+
+// MetricPercentiles contains estimates from compatible explicit histogram buckets.
+message MetricPercentiles {
+  // p50 is the estimated median in the response unit, when available.
+  optional double p50 = 1;
+
+  // p95 is the estimated 95th percentile in the response unit, when available.
+  optional double p95 = 2;
+
+  // p99 is the estimated 99th percentile in the response unit, when available.
+  optional double p99 = 3;
+}
+
+// MetricBucket represents one UTC-aligned time bucket clipped to the effective range.
+message MetricBucket {
+  // Coverage describes whether observations produced a usable value.
+  enum Coverage {
+    // No coverage state was supplied.
+    COVERAGE_UNSPECIFIED = 0;
+
+    // The bucket has no recorded observations.
+    COVERAGE_NO_DATA = 1;
+
+    // The bucket has a usable value with no known omissions.
+    COVERAGE_OBSERVED = 2;
+
+    // The bucket has a usable value with known omissions.
+    COVERAGE_PARTIAL = 3;
+
+    // The bucket has observations but no usable value.
+    COVERAGE_UNAVAILABLE = 4;
+
+    // The bucket only has explicit no-recorded-value markers.
+    COVERAGE_STALE = 5;
+  }
+
+  // start_time is inclusive.
+  google.protobuf.Timestamp start_time = 1;
+
+  // end_time is exclusive.
+  google.protobuf.Timestamp end_time = 2;
+
+  // measurement holds the result when available. A recorded zero is present.
+  oneof measurement {
+    // int_value preserves the exact value of a single OTLP integer observation.
+    int64 int_value = 3;
+
+    // double_value contains a double observation, rate or combined number.
+    double double_value = 4;
+
+    // percentiles contains estimates from the histogram distribution.
+    MetricPercentiles percentiles = 5;
+  }
+
+  // coverage describes the available observations and calculation.
+  Coverage coverage = 6;
+}
+
+// MetricTimeSeries contains buckets and the original OTLP series context.
+message MetricTimeSeries {
+  // resource is the ResourceMetrics header without its scope_metrics collection.
+  // Combined results omit it.
+  opentelemetry.proto.metrics.v1.ResourceMetrics resource = 1;
+
+  // scope is the ScopeMetrics header without its metrics collection.
+  // Combined results omit it.
+  opentelemetry.proto.metrics.v1.ScopeMetrics scope = 2;
+
+  // attributes are the typed point attributes identifying this series.
+  // Combined results omit them.
+  repeated opentelemetry.proto.common.v1.KeyValue attributes = 3;
+
+  // buckets are in chronological order and include gaps.
+  repeated MetricBucket buckets = 4;
+}
+
+// QueryMetricsResponse contains a bounded page of series results.
+message QueryMetricsResponse {
+  // meta contains infrastructure metadata such as request_id and user_agent.
+  map<string, string> meta = 1;
+
+  // time_series contains the selected series or one combined result.
+  repeated MetricTimeSeries time_series = 2;
+
+  // unit describes the returned values. Histogram observation rates use 1/s.
+  string unit = 3;
+
+  // effective_start_time is present when local retention trims the interval.
+  google.protobuf.Timestamp effective_start_time = 4;
+
+  // next_page_token is empty when the query is exhausted.
+  string next_page_token = 5;
+}
+
 // Service provides fixed telemetry query operations.
 service Service {
   // ListLogs reads acknowledged logs from the local database within explicit
@@ -230,4 +451,13 @@ service Service {
 
   // GetTrace reads retained spans across services by trace ID.
   rpc GetTrace(GetTraceRequest) returns (GetTraceResponse) {}
+
+  // ListMetrics discovers instruments with retained points. The operation
+  // reflects observed telemetry across configured and unconfigured services.
+  rpc ListMetrics(ListMetricsRequest) returns (ListMetricsResponse) {}
+
+  // QueryMetrics calculates time buckets for an observed instrument using the
+  // same retention and failure semantics as ListLogs. InvalidArgument also
+  // identifies calculations the instrument cannot support.
+  rpc QueryMetrics(QueryMetricsRequest) returns (QueryMetricsResponse) {}
 }

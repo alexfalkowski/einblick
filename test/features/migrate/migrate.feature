@@ -17,5 +17,5 @@ Feature: Versioned local schema migrations
     Then startup should fail without committing the migration's schema changes
     And migration history should record schema version 0 at the failure
     And the conflicting schema and unrelated data should remain intact
-    And migration history should record schema version 2
+    And migration history should record schema version 3
     And the server should accept and persist a new log export

@@ -1,0 +1,20 @@
+{
+  "resourceMetrics": [{
+    "resource": {"attributes": [{"key":"service.name","value":{"stringValue":"fixture-service"}}]},
+    "scopeMetrics": [{
+      "scope": {"name":"example.jobs"},
+      "metrics": [{
+        "name": "mixed.allocations",
+        "sum": {
+          "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+          "isMonotonic": true,
+          "dataPoints": [
+            {"startTimeUnixNano":"1795086000000000000","timeUnixNano":"1795086010000000000","asDouble":9007199254740992},
+            {"startTimeUnixNano":"1795086000000000000","timeUnixNano":"1795086012000000000","asInt":"9007199254740993"},
+            {"startTimeUnixNano":"1795086000000000000","timeUnixNano":"1795086013000000000","asDouble":9007199254740994}
+          ]
+        }
+      }]
+    }]
+  }]
+}

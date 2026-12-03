@@ -19,9 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Service_ListLogs_FullMethodName   = "/einblick.v1.Service/ListLogs"
-	Service_ListTraces_FullMethodName = "/einblick.v1.Service/ListTraces"
-	Service_GetTrace_FullMethodName   = "/einblick.v1.Service/GetTrace"
+	Service_ListLogs_FullMethodName     = "/einblick.v1.Service/ListLogs"
+	Service_ListTraces_FullMethodName   = "/einblick.v1.Service/ListTraces"
+	Service_GetTrace_FullMethodName     = "/einblick.v1.Service/GetTrace"
+	Service_ListMetrics_FullMethodName  = "/einblick.v1.Service/ListMetrics"
+	Service_QueryMetrics_FullMethodName = "/einblick.v1.Service/QueryMetrics"
 )
 
 // ServiceClient is the client API for Service service.
@@ -42,6 +44,13 @@ type ServiceClient interface {
 	ListTraces(ctx context.Context, in *ListTracesRequest, opts ...grpc.CallOption) (*ListTracesResponse, error)
 	// GetTrace reads retained spans across services by trace ID.
 	GetTrace(ctx context.Context, in *GetTraceRequest, opts ...grpc.CallOption) (*GetTraceResponse, error)
+	// ListMetrics discovers instruments with retained points. The operation
+	// reflects observed telemetry across configured and unconfigured services.
+	ListMetrics(ctx context.Context, in *ListMetricsRequest, opts ...grpc.CallOption) (*ListMetricsResponse, error)
+	// QueryMetrics calculates time buckets for an observed instrument using the
+	// same retention and failure semantics as ListLogs. InvalidArgument also
+	// identifies calculations the instrument cannot support.
+	QueryMetrics(ctx context.Context, in *QueryMetricsRequest, opts ...grpc.CallOption) (*QueryMetricsResponse, error)
 }
 
 type serviceClient struct {
@@ -82,6 +91,26 @@ func (c *serviceClient) GetTrace(ctx context.Context, in *GetTraceRequest, opts 
 	return out, nil
 }
 
+func (c *serviceClient) ListMetrics(ctx context.Context, in *ListMetricsRequest, opts ...grpc.CallOption) (*ListMetricsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListMetricsResponse)
+	err := c.cc.Invoke(ctx, Service_ListMetrics_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *serviceClient) QueryMetrics(ctx context.Context, in *QueryMetricsRequest, opts ...grpc.CallOption) (*QueryMetricsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(QueryMetricsResponse)
+	err := c.cc.Invoke(ctx, Service_QueryMetrics_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ServiceServer is the server API for Service service.
 // All implementations must embed UnimplementedServiceServer
 // for forward compatibility.
@@ -100,6 +129,13 @@ type ServiceServer interface {
 	ListTraces(context.Context, *ListTracesRequest) (*ListTracesResponse, error)
 	// GetTrace reads retained spans across services by trace ID.
 	GetTrace(context.Context, *GetTraceRequest) (*GetTraceResponse, error)
+	// ListMetrics discovers instruments with retained points. The operation
+	// reflects observed telemetry across configured and unconfigured services.
+	ListMetrics(context.Context, *ListMetricsRequest) (*ListMetricsResponse, error)
+	// QueryMetrics calculates time buckets for an observed instrument using the
+	// same retention and failure semantics as ListLogs. InvalidArgument also
+	// identifies calculations the instrument cannot support.
+	QueryMetrics(context.Context, *QueryMetricsRequest) (*QueryMetricsResponse, error)
 	mustEmbedUnimplementedServiceServer()
 }
 
@@ -118,6 +154,12 @@ func (UnimplementedServiceServer) ListTraces(context.Context, *ListTracesRequest
 }
 func (UnimplementedServiceServer) GetTrace(context.Context, *GetTraceRequest) (*GetTraceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTrace not implemented")
+}
+func (UnimplementedServiceServer) ListMetrics(context.Context, *ListMetricsRequest) (*ListMetricsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListMetrics not implemented")
+}
+func (UnimplementedServiceServer) QueryMetrics(context.Context, *QueryMetricsRequest) (*QueryMetricsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method QueryMetrics not implemented")
 }
 func (UnimplementedServiceServer) mustEmbedUnimplementedServiceServer() {}
 func (UnimplementedServiceServer) testEmbeddedByValue()                 {}
@@ -194,6 +236,42 @@ func _Service_GetTrace_Handler(srv interface{}, ctx context.Context, dec func(in
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Service_ListMetrics_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMetricsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ServiceServer).ListMetrics(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Service_ListMetrics_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ServiceServer).ListMetrics(ctx, req.(*ListMetricsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Service_QueryMetrics_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryMetricsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ServiceServer).QueryMetrics(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Service_QueryMetrics_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ServiceServer).QueryMetrics(ctx, req.(*QueryMetricsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Service_ServiceDesc is the grpc.ServiceDesc for Service service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -212,6 +290,14 @@ var Service_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTrace",
 			Handler:    _Service_GetTrace_Handler,
+		},
+		{
+			MethodName: "ListMetrics",
+			Handler:    _Service_ListMetrics_Handler,
+		},
+		{
+			MethodName: "QueryMetrics",
+			Handler:    _Service_QueryMetrics_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

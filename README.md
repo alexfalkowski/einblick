@@ -7,8 +7,8 @@
 # 🔭 Einblick
 
 Einblick is an OpenTelemetry service for applications built on go-service.
-It receives logs, metrics and traces over gRPC. Logs and traces commit to local
-DuckDB before acknowledgement. Metrics receive receipt-only responses.
+It receives logs, metrics and traces over gRPC and commits accepted telemetry
+to local DuckDB before acknowledgement.
 
 ## 🚀 Quickstart
 
@@ -40,9 +40,8 @@ disposable. Use a persistent mount to retain accepted telemetry.
 ```mermaid
 flowchart LR
     accTitle: Telemetry in Einblick today
-    accDescr: Einblick acknowledges logs and traces after a DuckDB commit. The browser and API query logs and traces. Einblick optionally backs up DuckDB to R2 and restores a missing database at startup. Metrics receive receipt-only responses.
-    OTLP["OTLP/gRPC exports"] -->|Logs and traces commit before acknowledgement| DB[(DuckDB)]
-    OTLP -->|Metrics| Receipt[Receipt only]
+    accDescr: Einblick acknowledges accepted telemetry after a DuckDB commit. The browser and API query logs and traces. Einblick optionally backs up DuckDB to R2 and restores a missing database at startup.
+    OTLP["OTLP/gRPC exports"] -->|Commit before acknowledgement| DB[(DuckDB)]
     DB -->|Optional daily backups| R2[(Cloudflare R2)]
     R2 -->|Restore missing database at startup| DB
     Queries[Logs and Traces pages and query API] -->|Query logs and traces| DB
@@ -51,7 +50,7 @@ flowchart LR
 See [telemetry ingestion](docs/ingestion.md) for OTLP/gRPC methods, gzip,
 responses and local examples. See [daily backups](docs/configuration.md#-daily-duckdb-backups) to configure R2 snapshots.
 
-## 🔎 Log and trace queries
+## 🔎 Telemetry queries
 
 Open `http://localhost:11000/logs` to investigate acknowledged logs with
 service, severity, string-body text and trace-ID filters. The Logs page
@@ -59,7 +58,8 @@ uses your browser language preferences and displays expandable typed log
 details. Displayed times and the Custom range picker use your browser's time
 zone. Open `http://localhost:11000/traces` to search by service, operation,
 span duration and status, or open a trace ID across services. Both views read a
-rolling seven-day window from local DuckDB. See [log and trace queries](docs/queries.md).
+rolling seven-day window from local DuckDB. Discover and query the metrics
+emitted by your services through gRPC or HTTP RPC. [Telemetry queries](docs/queries.md)
 
 ## ⚙️ Configuration
 
@@ -81,6 +81,6 @@ history is available in [GitHub releases](https://github.com/alexfalkowski/einbl
 
 ## 🧭 Roadmap
 
-Metric persistence, queries and views are planned.
+Metric views are planned.
 See the [product requirements](docs/requirements.md) and
 [implementation plan](docs/review-and-plan.md).

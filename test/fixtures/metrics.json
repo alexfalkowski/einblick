@@ -45,13 +45,12 @@
       "scopeMetrics": [
         {
           "scope": {
-            "name": "go.opentelemetry.io/contrib/instrumentation/runtime",
-            "version": "0.72.0"
+            "name": "synthetic.metrics"
           },
           "metrics": [
             {
-              "name": "go.goroutine.count",
-              "unit": "{goroutine}",
+              "name": "synthetic.queue.depth",
+              "unit": "{item}",
               "gauge": {
                 "dataPoints": [
                   {
@@ -101,7 +100,15 @@
                   }
                 ]
               }
-            },
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "go.opentelemetry.io/contrib/instrumentation/runtime",
+            "version": "0.72.0"
+          },
+          "metrics": [
             {
               "name": "go.memory.allocations",
               "unit": "{allocation}",
@@ -113,6 +120,20 @@
                     "startTimeUnixNano": "1795086244123456789",
                     "timeUnixNano": "1795086245123456789",
                     "asInt": "9007199254740993"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "go.goroutine.count",
+              "unit": "{goroutine}",
+              "sum": {
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+                "dataPoints": [
+                  {
+                    "startTimeUnixNano": "1795086244123456789",
+                    "timeUnixNano": "1795086245123456789",
+                    "asInt": "12"
                   }
                 ]
               }

@@ -28,6 +28,13 @@ module Einblick
         rpc :ListTraces, ::Einblick::V1::ListTracesRequest, ::Einblick::V1::ListTracesResponse
         # GetTrace reads retained spans across services by trace ID.
         rpc :GetTrace, ::Einblick::V1::GetTraceRequest, ::Einblick::V1::GetTraceResponse
+        # ListMetrics discovers instruments with retained points. The operation
+        # reflects observed telemetry across configured and unconfigured services.
+        rpc :ListMetrics, ::Einblick::V1::ListMetricsRequest, ::Einblick::V1::ListMetricsResponse
+        # QueryMetrics calculates time buckets for an observed instrument using the
+        # same retention and failure semantics as ListLogs. InvalidArgument also
+        # identifies calculations the instrument cannot support.
+        rpc :QueryMetrics, ::Einblick::V1::QueryMetricsRequest, ::Einblick::V1::QueryMetricsResponse
       end
 
       Stub = Service.rpc_stub_class

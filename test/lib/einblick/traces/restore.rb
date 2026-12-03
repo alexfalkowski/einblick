@@ -5,11 +5,16 @@ module Einblick
     # Recovers trace and log-only snapshots through the existing Floci harness.
     module World
       LOG_ONLY_SCHEMA = <<~SQL
+        DROP TABLE metric_points;
+        DROP TABLE metric_descriptors;
+        DROP TABLE metric_scopes;
+        DROP TABLE metric_resources;
+        DROP SEQUENCE metric_row_id;
         DROP TABLE spans;
         DROP TABLE trace_scopes;
         DROP TABLE trace_resources;
         DROP SEQUENCE trace_row_id;
-        DELETE FROM goose_db_version WHERE version = 2;
+        DELETE FROM goose_db_version WHERE version > 1;
       SQL
 
       def prepare_trace_snapshot

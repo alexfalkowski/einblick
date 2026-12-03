@@ -15,4 +15,4 @@ the owner asks or new evidence changes the documented impact.
 - [Log queries](accepted-design/log-queries.md) covers the repository admission
   boundary and the deferred response resource policy.
 - [Telemetry](accepted-design/telemetry.md) covers application log delivery and
-  receipt-only signal handling.
+  telemetry handling.

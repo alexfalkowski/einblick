@@ -1,0 +1,497 @@
+{
+  "resourceMetrics": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "fixture-service"
+            }
+          },
+          {
+            "key": "service.instance.id",
+            "value": {
+              "stringValue": "worker-a"
+            }
+          }
+        ]
+      },
+      "scopeMetrics": [
+        {
+          "scope": {
+            "name": "example.jobs",
+            "version": "1.0"
+          },
+          "metrics": [
+            {
+              "name": "queue.depth",
+              "unit": "{job}",
+              "gauge": {
+                "dataPoints": [
+                  {
+                    "timeUnixNano": "1795086245000000000",
+                    "asInt": "12",
+                    "attributes": [
+                      {
+                        "key": "queue",
+                        "value": {
+                          "stringValue": "imports"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "timeUnixNano": "1795086246000000000",
+                    "asInt": "0",
+                    "attributes": [
+                      {
+                        "key": "queue",
+                        "value": {
+                          "stringValue": "imports"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "timeUnixNano": "1795086247000000000",
+                    "asInt": "3",
+                    "attributes": [
+                      {
+                        "key": "queue",
+                        "value": {
+                          "stringValue": "imports"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "timeUnixNano": "1795086249000000000",
+                    "asDouble": "Infinity",
+                    "attributes": [
+                      {
+                        "key": "queue",
+                        "value": {
+                          "stringValue": "imports"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "timeUnixNano": "1795086250000000000",
+                    "asInt": "9007199254740993",
+                    "attributes": [
+                      {
+                        "key": "queue",
+                        "value": {
+                          "stringValue": "imports"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "go.opentelemetry.io/contrib/instrumentation/runtime"
+          },
+          "metrics": [
+            {
+              "name": "go.memory.allocations",
+              "unit": "{allocation}",
+              "sum": {
+                "dataPoints": [
+                  {
+                    "timeUnixNano": "1795086245000000000",
+                    "asInt": "9007199254740993",
+                    "startTimeUnixNano": "1795086241000000000"
+                  },
+                  {
+                    "timeUnixNano": "1795086247000000000",
+                    "asInt": "9007199254740997",
+                    "startTimeUnixNano": "1795086241000000000"
+                  },
+                  {
+                    "timeUnixNano": "1795086248000000000",
+                    "asInt": "9007199254740997",
+                    "startTimeUnixNano": "1795086241000000000"
+                  },
+                  {
+                    "timeUnixNano": "1795086249000000000",
+                    "asInt": "9007199254741001",
+                    "startTimeUnixNano": "1795086241000000000"
+                  },
+                  {
+                    "timeUnixNano": "1795086249000000000",
+                    "asInt": "5",
+                    "startTimeUnixNano": "1795086246000000000"
+                  },
+                  {
+                    "timeUnixNano": "1795086250000000000",
+                    "asInt": "8",
+                    "startTimeUnixNano": "1795086249000000000"
+                  }
+                ],
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+                "isMonotonic": true
+              }
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+          },
+          "metrics": [
+            {
+              "name": "http.server.request.duration",
+              "unit": "s",
+              "histogram": {
+                "dataPoints": [
+                  {
+                    "startTimeUnixNano": "1795086245000000000",
+                    "timeUnixNano": "1795086247000000000",
+                    "count": "4",
+                    "bucketCounts": [
+                      "0",
+                      "3",
+                      "1",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      0.1,
+                      0.2
+                    ],
+                    "attributes": [
+                      {
+                        "key": "http.response.status_code",
+                        "value": {
+                          "intValue": "200"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "startTimeUnixNano": "1795086247000000000",
+                    "timeUnixNano": "1795086249000000000",
+                    "count": "4",
+                    "bucketCounts": [
+                      "0",
+                      "3",
+                      "1",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      0.1,
+                      0.2
+                    ],
+                    "attributes": [
+                      {
+                        "key": "http.response.status_code",
+                        "value": {
+                          "intValue": "200"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA"
+              }
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+          },
+          "metrics": [
+            {
+              "name": "rpc.server.call.duration",
+              "unit": "s",
+              "histogram": {
+                "dataPoints": [
+                  {
+                    "startTimeUnixNano": "1795086241000000000",
+                    "timeUnixNano": "1795086245000000000",
+                    "count": "12",
+                    "bucketCounts": [
+                      "0",
+                      "0",
+                      "12",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      0.1,
+                      0.2
+                    ],
+                    "attributes": [
+                      {
+                        "key": "rpc.response.status_code",
+                        "value": {
+                          "stringValue": "OK"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "startTimeUnixNano": "1795086241000000000",
+                    "timeUnixNano": "1795086247000000000",
+                    "count": "16",
+                    "bucketCounts": [
+                      "0",
+                      "3",
+                      "13",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      0.1,
+                      0.2
+                    ],
+                    "attributes": [
+                      {
+                        "key": "rpc.response.status_code",
+                        "value": {
+                          "stringValue": "OK"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "fixture-service"
+            }
+          },
+          {
+            "key": "service.instance.id",
+            "value": {
+              "stringValue": "worker-b"
+            }
+          }
+        ]
+      },
+      "scopeMetrics": [
+        {
+          "scope": {
+            "name": "example.jobs",
+            "version": "1.0"
+          },
+          "metrics": [
+            {
+              "name": "queue.depth",
+              "unit": "{job}",
+              "gauge": {
+                "dataPoints": [
+                  {
+                    "timeUnixNano": "1795086246000000000",
+                    "asInt": "8",
+                    "attributes": [
+                      {
+                        "key": "queue",
+                        "value": {
+                          "stringValue": "imports"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "timeUnixNano": "1795086247000000000",
+                    "flags": 1,
+                    "attributes": [
+                      {
+                        "key": "queue",
+                        "value": {
+                          "stringValue": "imports"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "timeUnixNano": "1795086250000000000",
+                    "asInt": "0",
+                    "attributes": [
+                      {
+                        "key": "queue",
+                        "value": {
+                          "stringValue": "imports"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "go.opentelemetry.io/contrib/instrumentation/runtime"
+          },
+          "metrics": [
+            {
+              "name": "go.memory.allocations",
+              "unit": "{allocation}",
+              "sum": {
+                "dataPoints": [
+                  {
+                    "timeUnixNano": "1795086247000000000",
+                    "asInt": "6",
+                    "startTimeUnixNano": "1795086245000000000"
+                  }
+                ],
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA",
+                "isMonotonic": true
+              }
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+          },
+          "metrics": [
+            {
+              "name": "http.server.request.duration",
+              "unit": "s",
+              "histogram": {
+                "dataPoints": [
+                  {
+                    "startTimeUnixNano": "1795086245000000000",
+                    "timeUnixNano": "1795086247000000000",
+                    "count": "4",
+                    "bucketCounts": [
+                      "0",
+                      "1",
+                      "3",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      0.1,
+                      0.2
+                    ],
+                    "attributes": [
+                      {
+                        "key": "http.response.status_code",
+                        "value": {
+                          "intValue": "500"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "startTimeUnixNano": "1795086247000000000",
+                    "timeUnixNano": "1795086249000000000",
+                    "count": "4",
+                    "bucketCounts": [
+                      "0",
+                      "1",
+                      "3",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      0.15,
+                      0.2
+                    ],
+                    "attributes": [
+                      {
+                        "key": "http.response.status_code",
+                        "value": {
+                          "intValue": "500"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA"
+              }
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+          },
+          "metrics": [
+            {
+              "name": "rpc.server.call.duration",
+              "unit": "s",
+              "histogram": {
+                "dataPoints": [
+                  {
+                    "startTimeUnixNano": "1795086241000000000",
+                    "timeUnixNano": "1795086245000000000",
+                    "count": "12",
+                    "bucketCounts": [
+                      "0",
+                      "0",
+                      "12",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      0.1,
+                      0.2
+                    ],
+                    "attributes": [
+                      {
+                        "key": "rpc.response.status_code",
+                        "value": {
+                          "stringValue": "UNAVAILABLE"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "startTimeUnixNano": "1795086241000000000",
+                    "timeUnixNano": "1795086247000000000",
+                    "count": "16",
+                    "bucketCounts": [
+                      "0",
+                      "1",
+                      "15",
+                      "0"
+                    ],
+                    "explicitBounds": [
+                      0,
+                      0.1,
+                      0.2
+                    ],
+                    "attributes": [
+                      {
+                        "key": "rpc.response.status_code",
+                        "value": {
+                          "stringValue": "UNAVAILABLE"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
