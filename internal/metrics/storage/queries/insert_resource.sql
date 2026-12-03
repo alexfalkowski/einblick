@@ -1,2 +1,7 @@
-INSERT INTO metric_resources (service_name, service_instance_id, content)
-VALUES (?, ?, ?) RETURNING id;
+INSERT INTO metric_resources BY NAME
+SELECT unnest($1::STRUCT(
+    id BIGINT,
+    service_name VARCHAR,
+    service_instance_id VARCHAR,
+    content VARCHAR
+)[], recursive := true);
