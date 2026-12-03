@@ -64,3 +64,17 @@ Feature: Durable trace ingestion
     And the operator checks the stored trace
     Then only the spans with changed headers should be rejected
     And the complete trace should be stored once
+
+  Scenario: The first valid copy of a new span wins within an export
+    Given a representative local trace export
+    When one export contains an invalid copy, the valid span, an identical copy, and copies with changed span, resource or scope data
+    And the operator checks the stored trace
+    Then only the invalid and conflicting copies should be rejected
+    And the complete trace should be stored once
+
+  Scenario: Compare shared headers across new spans in one export
+    Given new spans that share their resource and scope
+    When the client sends them and their copies with mixed headers in one export
+    And the operator checks the stored trace
+    Then only the spans with changed headers should be rejected
+    And the complete trace should be stored once

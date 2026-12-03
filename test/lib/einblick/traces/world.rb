@@ -33,35 +33,6 @@ module Einblick
         end
       end
 
-      def export_trace_replays
-        parent, child = @request.resource_spans.to_a
-        @trace_replays = Array.new(2) { export_trace_resources(child) }
-        changed = Google::Protobuf.deep_copy(child)
-        changed.scope_spans.first.spans.first.end_time_unix_nano += 1
-        @response = export_trace_resources(changed, parent)
-      end
-
-      def prepare_shared_trace_headers
-        request = representative_export('traces')
-        request.resource_spans.each do |resource|
-          spans = resource.scope_spans.first.spans
-          other = Google::Protobuf.deep_copy(spans.first)
-          other.span_id = SecureRandom.random_bytes(8)
-          spans << other
-        end
-        prepare_export('traces', request)
-        @response = export_telemetry('traces', @payload)
-        @trace_acknowledged_ns = Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond)
-      end
-
-      def replay_mixed_trace_headers
-        mixed, changed_scope = Google::Protobuf.deep_copy(@request).resource_spans.to_a
-        scope = changed_scope.scope_spans.first
-        mixed.scope_spans.first.spans.concat(scope.spans.to_a)
-        scope.schema_url = 'urn:test:changed-scope'
-        @response = export_trace_resources(mixed, changed_scope, @request.resource_spans.last)
-      end
-
       def prepare_invalid_trace
         request = representative_export('traces')
         parent, child = trace_spans(request)
