@@ -85,7 +85,7 @@ func (r *repository) List(ctx context.Context, search Search) (*Page, error) {
 
 	var page *Page
 	err = r.admission.Run(ctx, search.EndTime, func(ctx context.Context, cutoff time.Time) error {
-		page, err = r.list(ctx, r.db, search, cursor, cutoff)
+		page, err = r.list(ctx, search, cursor, cutoff, nil)
 		return err
 	})
 	if err != nil {
@@ -98,6 +98,7 @@ func (r *repository) searchCursor(search *Search) (*query.Cursor, error) {
 	if err := r.prepareSearch(search); err != nil {
 		return nil, err
 	}
+
 	token := search.PageToken
 	search.PageToken = strings.Empty
 	return query.NewCursor(*search, token, search.EndTime)
@@ -112,15 +113,26 @@ func (r *repository) prepareSearch(search *Search) error {
 	return r.preparePage(&search.PageQuery)
 }
 
-type traceQueryer interface {
-	QueryContext(ctx context.Context, statement string, args ...any) (*sql.Rows, error)
+func (s Search) effectiveStart(cutoff time.Time) time.Time {
+	if cutoff.After(s.StartTime) {
+		return cutoff
+	}
+	return s.StartTime
 }
 
-func (r *repository) list(
-	ctx context.Context, db traceQueryer, search Search, cursor *query.Cursor, cutoff time.Time,
-) (*Page, error) {
-	statement, args := r.traceStatement("queries/list_traces.sql", search, cutoff, cursor.TimestampNS, cursor.ID, search.PageSize+1)
-	rows, err := db.QueryContext(ctx, statement, args...)
+func (r *repository) list(ctx context.Context, search Search, cursor *query.Cursor, cutoff time.Time, dst *query.Activity) (*Page, error) {
+	statement, args := r.traceStatement("queries/trace_page.sql", search, cutoff, cursor.TimestampNS, cursor.ID, search.PageSize+1)
+
+	var path string
+	if dst == nil {
+		path = "queries/list_traces.sql"
+	} else {
+		path = "queries/list_traces_with_activity.sql"
+		args = append(args, dst.Arguments()...)
+	}
+
+	statement += r.statements.MustLookup(path)
+	rows, err := r.db.QueryContext(ctx, statement, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -129,18 +141,28 @@ func (r *repository) list(
 	page := &Page{RetentionStart: cutoff}
 	var lastID int64
 	for rows.Next() {
+		var row Summary
+		var id, count int64
+		var timestamp uint64
+		var status string
+		var bucket sql.Null[int]
+		if err := rows.Scan(
+			&id, &row.TraceID, &row.Service, &row.Operation, &row.Scope, &status,
+			&timestamp, &row.DurationNS, &bucket, &count,
+		); err != nil {
+			return nil, err
+		}
+		if bucket.Valid {
+			dst.Buckets[bucket.V].Count = count
+			continue
+		}
 		if len(page.Rows) == search.PageSize {
 			last := page.Rows[len(page.Rows)-1]
 			page.NextPageToken, err = cursor.Token(last.StartTime, lastID)
 			break
 		}
 
-		var row Summary
-		var timestamp uint64
-		var status string
-		if err := rows.Scan(&lastID, &row.TraceID, &row.Service, &row.Operation, &row.Scope, &status, &timestamp, &row.DurationNS); err != nil {
-			return nil, err
-		}
+		lastID = id
 		row.StartTime = query.Timestamp(timestamp)
 		code, known := trace.Status_StatusCode_value[status]
 		if !known {
@@ -149,6 +171,7 @@ func (r *repository) list(
 			if err != nil {
 				return nil, err
 			}
+
 			code = int32(value)
 		}
 		row.Status = trace.Status_StatusCode(code)
@@ -163,10 +186,7 @@ func (r *repository) list(
 func (r *repository) traceStatement(path string, search Search, cutoff time.Time, extra ...any) (string, []any) {
 	matches := r.statements.MustLookup("queries/trace_matches.sql")
 	statement := r.statements.MustLookup(path)
-	start := search.StartTime
-	if cutoff.After(start) {
-		start = cutoff
-	}
+	start := search.effectiveStart(cutoff)
 	filters := []any{
 		query.UnixNanoseconds(start).String(), query.UnixNanoseconds(search.EndTime.Add(-time.Nanosecond.Duration())).String(),
 		search.Service, search.Operation, strconv.FormatUint(search.MinDurationNS, 10), search.Status, string(search.SpanSelection),

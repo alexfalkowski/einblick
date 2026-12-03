@@ -23,6 +23,13 @@ module Einblick
         publish_query_trace(error)
       end
 
+      def acknowledge_root_in_next_bucket
+        request = representative_export('traces', marker: @operation)
+        root, child = trace_spans(request)
+        shift_span_times(root, child.start_time_unix_nano - root.start_time_unix_nano)
+        publish_query_trace(request)
+      end
+
       def prepare_trace_fixture(request)
         trace_id = SecureRandom.random_bytes(16)
         midnight = Time.now.to_i.div(86_400) * 86_400

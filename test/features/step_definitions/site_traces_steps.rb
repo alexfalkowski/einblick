@@ -12,6 +12,10 @@ Given('an acknowledged child span matches that operation without its root') do
   acknowledge_child_without_root
 end
 
+Given('a third matching root starts in the next activity bucket') do
+  acknowledge_root_in_next_bucket
+end
+
 Given('two traces for the same operation have UNSET and ERROR roots') do
   acknowledge_roots_with_different_statuses
 end
@@ -139,10 +143,14 @@ Then('I should see how sampling affects the results and activity') do
   expect(@trace_activity_page).to show_trace_sampling_notice
 end
 
-Then('Trace activity should count only the two matching roots') do
+Then('Trace activity should count two matching roots in the first bucket and one in the next') do
   expect(@trace_activity_fragment.headers[:einblick_view]).to eq('traces-activity')
-  expect(@trace_activity_fragment).to count_distinct_trace_activity(2)
-  expect(@trace_activity_partial).to count_distinct_trace_activity(2)
+  expect(@trace_activity_fragment).to count_distinct_trace_activity(3).and show_activity_counts([2, 1], @trace_activity_page)
+  expect(@trace_activity_partial).to count_distinct_trace_activity(3)
+end
+
+Then('refreshing should show the same trace page and activity buckets') do
+  expect(@trace_activity_partial).to show_same_trace_page_and_activity(@trace_activity_page, @trace_activity_fragment)
 end
 
 Then('both views should keep the rolling range and its exact applied bounds') do

@@ -194,6 +194,18 @@ RSpec::Matchers.define :count_distinct_trace_activity do |count|
   end
 end
 
+RSpec::Matchers.define :show_same_trace_page_and_activity do |page, activity|
+  match(notify_expectation_failures: true) do |response|
+    refresh = Nokogiri::HTML5(response.body)
+    first_page = Nokogiri::HTML5(page.body)
+    chart = Nokogiri::HTML5(activity.body)
+    trace_links = '#results .trace-row a.open-trace'
+    expect(refresh.css(trace_links).map { |link| link['href'] }).to eq(first_page.css(trace_links).map { |link| link['href'] })
+    expect(refresh.at_css('#results a.next')['href']).to eq(first_page.at_css('#results a.next')['href'])
+    expect(refresh.css('.activity-bar').map { |bar| bar['data-count'] }).to eq(chart.css('.activity-bar').map { |bar| bar['data-count'] })
+  end
+end
+
 RSpec::Matchers.define :show_rolling_trace_controls do |window|
   match do |response|
     document = Nokogiri::HTML5(response.body)
