@@ -105,11 +105,13 @@ Feature: Investigate a distributed trace in the browser
 
   Scenario: Compare root trace results with activity
     Given two acknowledged traces have multiple spans matching the operation
+    And a third matching root starts in the next activity bucket
     And an acknowledged child span matches that operation without its root
     When I search for the operation with one trace per page
     Then I should see one root span before activity loads
     And I should see how sampling affects the results and activity
-    And Trace activity should count only the two matching roots
+    And Trace activity should count two matching roots in the first bucket and one in the next
+    And refreshing should show the same trace page and activity buckets
 
   Scenario: Filter trace results and activity by an unset root span status
     Given two traces for the same operation have UNSET and ERROR roots

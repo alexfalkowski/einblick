@@ -18,7 +18,7 @@ func (r *repository) Activity(ctx context.Context, search Search) (*query.Activi
 	var buckets *query.Activity
 	err := r.admission.Run(ctx, search.EndTime, func(ctx context.Context, cutoff time.Time) error {
 		var err error
-		buckets, err = r.readActivity(ctx, r.db, search, cutoff)
+		buckets, err = r.readActivity(ctx, search, cutoff)
 		return err
 	})
 	if err != nil {
@@ -39,23 +39,10 @@ func (r *repository) ListWithActivity(ctx context.Context, search Search) (*Page
 	var page *Page
 	var activity *query.Activity
 	err = r.admission.Run(ctx, search.EndTime, func(ctx context.Context, cutoff time.Time) error {
-		tx, err := r.db.BeginTx(ctx, nil)
-		if err != nil {
-			return err
-		}
-		defer tx.Rollback()
-
-		page, err = r.list(ctx, tx, search, cursor, cutoff)
-		if err != nil {
-			return err
-		}
-
-		activity, err = r.readActivity(ctx, tx, search, cutoff)
-		if err != nil {
-			return err
-		}
-
-		return tx.Commit()
+		activity = query.NewActivity(search.effectiveStart(cutoff), search.EndTime)
+		var err error
+		page, err = r.list(ctx, search, cursor, cutoff, activity)
+		return err
 	})
 	if err != nil {
 		return nil, nil, err
@@ -63,16 +50,11 @@ func (r *repository) ListWithActivity(ctx context.Context, search Search) (*Page
 	return page, activity, nil
 }
 
-func (r *repository) readActivity(ctx context.Context, db traceQueryer, search Search, cutoff time.Time) (*query.Activity, error) {
-	start := search.StartTime
-	if cutoff.After(start) {
-		start = cutoff
-	}
-
-	activity := query.NewActivity(start, search.EndTime)
+func (r *repository) readActivity(ctx context.Context, search Search, cutoff time.Time) (*query.Activity, error) {
+	activity := query.NewActivity(search.effectiveStart(cutoff), search.EndTime)
 	statement, args := r.traceStatement("queries/trace_activity.sql", search, cutoff, activity.Arguments()...)
 
-	rows, err := db.QueryContext(ctx, statement, args...)
+	rows, err := r.db.QueryContext(ctx, statement, args...)
 	if err != nil {
 		return nil, err
 	}
