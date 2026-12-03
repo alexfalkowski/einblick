@@ -36,7 +36,9 @@ module Einblick
       end
 
       def with_starting_server(path)
-        Open3.popen2e('../einblick', 'server', '-config', "file:#{path}") do |input, output, process|
+        config = Nonnative.configuration.process_by_name('server')
+        environment = config.environment.to_h.transform_keys(&:to_s).transform_values(&:to_s)
+        Open3.popen2e(environment, '../einblick', 'server', '-config', "file:#{path}") do |input, output, process|
           input.close
           yield output, process
         ensure

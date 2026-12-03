@@ -7,13 +7,14 @@ module Einblick
       def prepare_acknowledged_log_export(event_time: nil)
         prepare_log_database
         initialize_log_database
-        request = representative_export('logs')
-        # Distinct timestamps keep these rows valid under the failure fixture's index.
-        request.resource_logs.first.scope_logs.first.log_records.each_with_index do |record, index|
-          record.time_unix_nano = (event_time || record.time_unix_nano) + index
-        end
-        prepare_export('logs', request)
-        @response = export_telemetry('logs', @payload)
+        export_representative_logs(event_time: event_time)
+        inspect_log_storage
+      end
+
+      def prepare_log_export_on_empty_database(event_time:)
+        path = Einblick.config.duckdb.path
+        with_stopped_server { FileUtils.rm_f([path, "#{path}.wal"]) }
+        export_representative_logs(event_time: event_time)
         inspect_log_storage
       end
 
@@ -45,6 +46,18 @@ module Einblick
         request.resource_logs.concat(bodies.resource_logs.to_a)
         with_log_database { |connection| @storage_snapshot_before = schema_data(connection) }
         prepare_export('logs', request)
+      end
+
+      private
+
+      def export_representative_logs(event_time:)
+        request = representative_export('logs')
+        # Distinct timestamps keep these rows valid under the failure fixture's index.
+        request.resource_logs.first.scope_logs.first.log_records.each_with_index do |record, index|
+          record.time_unix_nano = (event_time || record.time_unix_nano) + index
+        end
+        prepare_export('logs', request)
+        @response = export_telemetry('logs', @payload)
       end
     end
   end

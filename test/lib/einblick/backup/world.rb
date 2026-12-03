@@ -9,7 +9,7 @@ module Einblick
       RESET_PREFIX = 'snapshots/reset/'
 
       def prepare_snapshot(event_time: Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond))
-        prepare_acknowledged_log_export(event_time: event_time)
+        prepare_log_export_on_empty_database(event_time: event_time)
         FileUtils.rm_rf(BACKUP_WORKSPACE)
         FileUtils.mkdir_p(BACKUP_WORKSPACE)
       end
