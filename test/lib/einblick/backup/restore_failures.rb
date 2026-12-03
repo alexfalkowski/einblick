@@ -18,11 +18,7 @@ module Einblick
       }.freeze
 
       def restore_with_failure(failure)
-        with_floci do
-          publish_restore_fixture
-          configure_restore_failure(failure)
-          attempt_restore
-        end
+        with_floci { attempt_restore { configure_restore_failure(failure) } }
       end
 
       def start_with_dangling_database_link
@@ -49,7 +45,10 @@ module Einblick
       private
 
       def attempt_restore
-        with_stopped_server { attempt_server_start(@restore_config) }
+        with_stopped_server do
+          yield if block_given?
+          attempt_server_start(@restore_config)
+        end
         @live_file_after_failure = File.exist?(@restore_path)
         @staged_restore_files = Dir.glob("#{@restore_path}.restore")
       end
@@ -58,6 +57,15 @@ module Einblick
         case failure
         when 'R2 is unavailable' then @floci.reject_requests
         when 'the restore deadline expires' then expire_restore_deadline
+        else
+          log_database { |connection| connection.query('CHECKPOINT') }
+          @restore_key, = seed_backup(Time.now.utc)
+          configure_snapshot_failure(failure)
+        end
+      end
+
+      def configure_snapshot_failure(failure)
+        case failure
         when 'the download is damaged' then @floci.corrupt_verification
         when 'the marker disagrees with the database' then replace_restore_marker
         when 'the snapshot changes before download'

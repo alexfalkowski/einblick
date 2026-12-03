@@ -53,8 +53,7 @@ Feature: Recover a missing database at startup
     And the restored service serves the acknowledged logs
 
   Scenario Outline: Failed recovery keeps the service unready
-    Given the service has acknowledged a log export for backup
-    And the replacement data volume is empty
+    Given the replacement data volume is empty
     When the operator starts recovery and <failure>
     Then startup fails without installing a database and reports "<diagnostic>"
 
