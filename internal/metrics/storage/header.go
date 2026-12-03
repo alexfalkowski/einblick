@@ -1,8 +1,6 @@
 package storage
 
 import (
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/encoding/proto"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	common "go.opentelemetry.io/proto/otlp/common/v1"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
@@ -16,7 +14,7 @@ type resourceHeader struct {
 	// attributes are normalized for series identification.
 	attributes []map[string]any
 
-	// id is assigned when the first new point needs this header.
+	// id identifies the resource row for the new points in this export.
 	id int64
 }
 
@@ -31,7 +29,7 @@ type scopeHeader struct {
 	// attributes are normalized for series identification.
 	attributes []map[string]any
 
-	// id is assigned when the first new point needs this header.
+	// id identifies the scope row for the new points in this export.
 	id int64
 }
 
@@ -49,7 +47,7 @@ type metricHeader struct {
 	// identity caches the shared part of the series key across points.
 	identity []byte
 
-	// id identifies the descriptor after its first point is inserted.
+	// id identifies the descriptor row for the new points in this export.
 	id int64
 
 	// temporality is reported for sums and histograms.
@@ -75,45 +73,6 @@ func (m *metricHeader) descriptor() *metrics.Metric {
 		header.Data = &metrics.Metric_Histogram{Histogram: &metrics.Histogram{AggregationTemporality: m.temporality}}
 	}
 	return header
-}
-
-// storeHeaders assigns row IDs only when inserting the first new point in a group.
-func (b *exportTx) storeHeaders(ctx context.Context, metric *metricHeader) error {
-	if metric.id != 0 {
-		return nil
-	}
-	scope := metric.scope
-	resource := scope.resource
-	if resource.id == 0 {
-		group := resource.group
-		header := &metrics.ResourceMetrics{Resource: group.GetResource(), SchemaUrl: group.GetSchemaUrl()}
-		attrs := header.GetResource().GetAttributes()
-		err := b.insertHeader(ctx, "queries/insert_resource.sql", &resource.id, header,
-			stringAttribute(attrs, "service.name"), stringAttribute(attrs, "service.instance.id"))
-		if err != nil {
-			return err
-		}
-	}
-	if scope.id == 0 {
-		group := scope.group
-		header := &metrics.ScopeMetrics{Scope: group.GetScope(), SchemaUrl: group.GetSchemaUrl()}
-		err := b.insertHeader(ctx, "queries/insert_scope.sql", &scope.id, header,
-			resource.id, header.GetScope().GetName(), header.GetScope().GetVersion())
-		if err != nil {
-			return err
-		}
-	}
-	descriptor := metric.descriptor()
-	return b.insertHeader(ctx, "queries/insert_descriptor.sql", &metric.id, descriptor,
-		scope.id, descriptor.GetName(), descriptor.GetUnit(), metric.kind, int32(metric.temporality), metric.monotonic)
-}
-
-func (b *exportTx) insertHeader(ctx context.Context, statement string, id *int64, header proto.Message, args ...any) error {
-	content, err := encodeJSON(header)
-	if err != nil {
-		return err
-	}
-	return b.tx.QueryRowContext(ctx, b.repository.statements.MustLookup(statement), append(args, content)...).Scan(id)
 }
 
 func stringAttribute(attrs []*common.KeyValue, key string) string {

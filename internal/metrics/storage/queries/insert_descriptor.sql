@@ -1,2 +1,11 @@
-INSERT INTO metric_descriptors (scope_id, metric_name, metric_unit, metric_kind, aggregation_temporality, is_monotonic, content)
-VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id;
+INSERT INTO metric_descriptors BY NAME
+SELECT unnest($1::STRUCT(
+    id BIGINT,
+    scope_id BIGINT,
+    metric_name VARCHAR,
+    metric_unit VARCHAR,
+    metric_kind VARCHAR,
+    aggregation_temporality INTEGER,
+    is_monotonic BOOLEAN,
+    content VARCHAR
+)[], recursive := true);

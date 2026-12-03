@@ -137,7 +137,7 @@ func (b *exportTx) findRetained(ctx context.Context) ([]bool, error) {
 
 func (b *exportTx) storeNewPoints(ctx context.Context, retained []bool) error {
 	var keys pointKeys
-	var descriptors []int64
+	var headers []*metricHeader
 	var contents []string
 	for i, group := range b.groups {
 		if err := ctx.Err(); err != nil {
@@ -159,20 +159,20 @@ func (b *exportTx) storeNewPoints(ctx context.Context, retained []bool) error {
 		if err := b.compareCopies(ctx, content, group.points[1:]); err != nil {
 			return err
 		}
-		if err := b.storeHeaders(ctx, group.metric); err != nil {
-			return err
-		}
-
 		keys.append(group.identity)
-		descriptors = append(descriptors, group.metric.id)
+		headers = append(headers, group.metric)
 		contents = append(contents, content)
 	}
 	if len(contents) == 0 {
 		return nil
 	}
+	descriptors, err := b.storeHeaders(ctx, headers)
+	if err != nil {
+		return err
+	}
 
 	insert := b.repository.statements.MustLookup("queries/insert_points.sql")
-	_, err := b.tx.ExecContext(ctx, insert, keys.streams, keys.starts, keys.ends, descriptors, contents, b.receivedNS)
+	_, err = b.tx.ExecContext(ctx, insert, keys.streams, keys.starts, keys.ends, descriptors, contents, b.receivedNS)
 	if err != nil {
 		return err
 	}
