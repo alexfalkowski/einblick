@@ -8,6 +8,15 @@ module Einblick
         with_server_config(".config/#{profile}.yaml", &)
       end
 
+      def with_prometheus_metrics(&)
+        config = YAML.safe_load_file('.config/server.yaml')
+        config.fetch('telemetry')['metrics'] = { 'kind' => 'prometheus' }
+        Tempfile.create(['prometheus-metrics-', '.yaml'], 'reports') do |file|
+          File.write(file.path, YAML.dump(config))
+          with_server_config(file.path, &)
+        end
+      end
+
       def with_server_config(path)
         process = Nonnative.configuration.process_by_name('server')
         original = process.command

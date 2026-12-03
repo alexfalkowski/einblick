@@ -2,6 +2,12 @@
 Feature: Durable metric ingestion
   Clients receive acknowledgement after their accepted metric points commit.
 
+  Scenario: Einblick retains its own metrics without tracing their delivery
+    When Einblick collects a batch of its own metrics
+    And a client exports metrics with its active trace context
+    Then I can query Einblick's goroutine count
+    And trace search should show only the client metric export
+
   Scenario Outline: Acknowledge representative metrics without logging their payload
     Given a representative local metric export
     When the client exports metrics using "<compression>" compression

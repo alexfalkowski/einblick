@@ -1,2 +1,2 @@
-// Package grpc maps common OTLP export failures to client-visible gRPC statuses.
+// Package grpc handles OTLP request telemetry and maps export failures to gRPC statuses.
 package grpc

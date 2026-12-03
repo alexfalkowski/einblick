@@ -8,11 +8,12 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/database/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/health"
 	"github.com/alexfalkowski/einblick/v2/internal/logs"
-	"github.com/alexfalkowski/einblick/v2/internal/logs/transport/grpc"
+	logsgrpc "github.com/alexfalkowski/einblick/v2/internal/logs/transport/grpc"
 	"github.com/alexfalkowski/einblick/v2/internal/metrics"
 	"github.com/alexfalkowski/einblick/v2/internal/site"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/einblick/v2/internal/traces"
+	"github.com/alexfalkowski/einblick/v2/internal/transport/grpc"
 	"github.com/alexfalkowski/go-service/v3/module"
 	"github.com/alexfalkowski/go-signal/v2"
 )
@@ -27,9 +28,10 @@ var Module = signal.Module(
 	logs.Module,
 	backup.Module,
 	module.Server,
+	grpc.Module,
 	health.Module,
 	// Register the log receiver after the shared gRPC TLS setup.
-	grpc.Module,
+	logsgrpc.Module,
 	v1.Module,
 	site.Module,
 	metrics.Module,

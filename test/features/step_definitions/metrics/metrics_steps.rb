@@ -40,6 +40,14 @@ Given('acknowledged metric points outside retention') do
   prepare_expired_metric_points
 end
 
+When('Einblick collects a batch of its own metrics') do
+  collect_einblick_metrics
+end
+
+When('a client exports metrics with its active trace context') do
+  export_metrics_with_trace_context
+end
+
 When('the service restarts and reopens the metric storage') do
   reopen_metric_storage
 end
@@ -79,6 +87,15 @@ end
 
 Then('the complete supported metric points should be stored once') do
   expect(@stored_points).to have_stored_metric_points(@request, @export_started_ns, @metric_inspected_ns)
+end
+
+Then('I can query Einblick\'s goroutine count') do
+  expect(@goroutine_buckets).to include(have_attributes(int_value: be_positive))
+end
+
+Then('trace search should show only the client metric export') do
+  wait_for { recent_metric_export_trace_ids }.to include(@metric_export_trace_id)
+  expect(recent_metric_export_trace_ids).to contain_exactly(@metric_export_trace_id)
 end
 
 Then('only the two changed metric points should be rejected') do

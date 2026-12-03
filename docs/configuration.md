@@ -133,8 +133,9 @@ telemetry:
 
 If you set `SERVICE_NAME`, use `trace-origin: env:SERVICE_NAME` to match it.
 Set the header before enabling self-export so Einblick can store its own batches
-without generating another export span. A relay that sends those exports back
-to Einblick must forward this header.
+without generating another export span. The internal gRPC listener trusts callers
+to reserve `trace-origin` and `metrics-origin` for Einblick's own batches.
+A relay should forward the corresponding header only on those batches.
 
 The development configuration exports to `localhost:12000`. Open the Traces page
 and filter by service `einblick` to find sampled browser requests, query API
@@ -147,9 +148,30 @@ spans retain the `duckdb.migrate` operation and `github.com/pressly/goose/v3` sc
 Exported spans commit before acknowledgement. The listener can close before
 the last span batch is delivered during shutdown.
 
-Expose Einblick's metrics through Prometheus or send them to a separate OTLP
-destination. The OTLP metrics receiver acknowledges supported points after
-they commit to DuckDB.
+To retain Einblick's own metrics, point `telemetry.metrics` at the same gRPC
+listener and set `metrics-origin` to the service name.
+
+```yaml
+telemetry:
+  metrics:
+    kind: otlp
+    protocol: grpc
+    endpoint: localhost:9090
+    headers:
+      metrics-origin: einblick
+```
+
+If you set `SERVICE_NAME`, use `metrics-origin: env:SERVICE_NAME`. A relay that
+sends the metrics back to Einblick must forward this header. Einblick skips
+request telemetry for these marked exports, including instrumentation of
+their DuckDB writes. It acknowledges supported points after they commit.
+The listener can close before the final metrics batch is delivered during
+shutdown. The development configuration exports to port `12000` every second
+with a one-second timeout for each scheduled export. HTTP hostnames and ports
+can produce distinct histogram series that repeat in cumulative exports.
+Discover the stored instruments with `ListMetrics` filtered to
+`service: einblick`. Use `kind: prometheus` when you want a scrape endpoint.
+[Metric query API](queries.md#-query-metric-series-through-the-api)
 
 See [telemetry ingestion](ingestion.md) for delivery semantics and request failures.
 
