@@ -64,6 +64,26 @@ Feature: Durable metric ingestion
     Then only the two changed metric points should be rejected
     And the complete supported metric points should be stored once
 
+  Scenario: Keep the first reading when one export repeats it across resource groups
+    Given a metric export with identical and changed copies of a reading in separate resource groups
+    When the client exports metrics using "none" compression
+    And the operator checks the stored metric points
+    Then only the changed metric point should be rejected
+    And the complete supported metric points should be stored once
+    And the replayed groups should have no stored resource rows of their own
+
+  Scenario: Keep one original when two clients submit different readings concurrently
+    Given two clients with different readings for the same metric point
+    When both clients export their readings concurrently and then retry
+    Then only the first committed readings should remain and replay successfully
+
+  Scenario: Keep an acknowledged gauge when new readings arrive with copies of it
+    Given an acknowledged gauge reading
+    When the client exports new readings with identical and changed copies of the gauge
+    And the operator checks the stored metric points
+    Then only the two changed metric points should be rejected
+    And the complete supported metric points should be stored once
+
   Scenario: Retry an export after a local write failure
     Given a representative local metric export
     When the client exports metrics while local storage cannot commit and retries after repair

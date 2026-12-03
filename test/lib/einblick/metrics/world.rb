@@ -39,14 +39,20 @@ module Einblick
       def export_metrics_without_writable_disk
         with_log_database { |connection| connection.query('CHECKPOINT') }
         with_unwritable_log_directory { @failed_metric_response = export_telemetry('metrics', @payload) }
-        with_log_database { |connection| @points_after_failure = stored_metric_points(connection) }
+        with_log_database do |connection|
+          @points_after_failure = stored_metric_points(connection)
+          @resources_after_failure = metric_resource_count(connection)
+        end
         @response = export_telemetry('metrics', @payload)
         inspect_metric_storage
       end
 
       def inspect_metric_storage
         @metric_inspected_ns = @original_metric_acknowledged_ns || Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond)
-        with_log_database { |connection| @stored_points = stored_metric_points(connection) }
+        with_log_database do |connection|
+          @stored_points = stored_metric_points(connection)
+          @stored_metric_resources = metric_resource_count(connection)
+        end
       end
 
       def reopen_metric_storage
@@ -56,6 +62,12 @@ module Einblick
       end
 
       private
+
+      def metric_resource_count(connection)
+        connection.query(<<~SQL, @export_marker).to_a.first.first
+          SELECT count(*) FROM metric_resources WHERE json_contains(content, to_json(?::VARCHAR))
+        SQL
+      end
 
       def shift_metric_points(request, collection_time)
         points = metric_points(request)

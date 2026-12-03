@@ -67,6 +67,20 @@ identity is rejected, and the original stays in place. Commit accepted spans
 before sending partial success for a mixed export. An expired identity can be
 accepted again.
 
+## Metric ingestion
+
+Look up distinct point identities and insert new points in sets within one
+DuckDB transaction per export. Keep the existing schema and write the resource,
+scope and descriptor headers only for new points. Use request order to choose
+the first valid point for an absent identity. Compare later copies with that
+point or the already retained original. The bulk lookup returns only the
+positions of retained identities. Read one retained body at a time and compare
+all request copies for that identity before reading the next body. This costs
+one additional query per retained identity and bounds the stored content held
+by the driver and replay comparison. If a concurrent transaction wins the
+primary-key race, return the shared retryable write failure. The next export
+classifies its points against the committed data.
+
 ## Pre-release query API
 
 Until the query API goes live, refine the protobuf contract directly. Update

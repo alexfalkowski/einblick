@@ -4,12 +4,24 @@ Given('acknowledged metric points') do
   prepare_metric_replay
 end
 
+Given('an acknowledged gauge reading') do
+  prepare_acknowledged_gauge
+end
+
 Given('an export with valid, invalid and unsupported metric points') do
   prepare_mixed_metric_export
 end
 
 Given('an export with missing metric collection times') do
   prepare_invalid_metric_export
+end
+
+Given('a metric export with identical and changed copies of a reading in separate resource groups') do
+  prepare_duplicate_metric_groups
+end
+
+Given('two clients with different readings for the same metric point') do
+  prepare_competing_metric_exports
 end
 
 Given('a stale histogram marker and a zero-count histogram with a nonzero sum') do
@@ -49,6 +61,14 @@ When('the client exports metrics while local storage cannot commit and retries a
   export_metrics_without_writable_disk
 end
 
+When('both clients export their readings concurrently and then retry') do
+  export_competing_metrics
+end
+
+When('the client exports new readings with identical and changed copies of the gauge') do
+  export_readings_with_gauge_copies
+end
+
 When('the client replays the same export after snapshot restore') do
   restore_metric_points
 end
@@ -66,6 +86,22 @@ Then('only the two changed metric points should be rejected') do
   expect(@response).to be_a(Einblick::OTLP.response_type('metrics'))
   expect(@response.partial_success.rejected_data_points).to eq(2)
   expect(@response.partial_success.error_message).to include('differs from the retained point')
+end
+
+Then('only the changed metric point should be rejected') do
+  expect(@response).to have_attributes(
+    partial_success: have_attributes(rejected_data_points: 1, error_message: include('differs from the retained point'))
+  )
+end
+
+Then('the replayed groups should have no stored resource rows of their own') do
+  expect(@stored_metric_resources).to eq(@request.resource_metrics.size)
+end
+
+Then('only the first committed readings should remain and replay successfully') do
+  expect(@stored_points).to have_committed_metric_export(
+    @competing_requests, @competing_responses, @retried_responses, @export_started_ns, @metric_inspected_ns
+  )
 end
 
 Then('the response should reject three metric points and explain the causes') do
@@ -87,6 +123,7 @@ Then('the failed metric commit should be retryable without leaving partial data'
   expect(@failed_metric_response).to be_a(GRPC::BadStatus)
   expect(@failed_metric_response.code).to eq(GRPC::Core::StatusCodes::UNAVAILABLE)
   expect(@points_after_failure).to be_empty
+  expect(@resources_after_failure).to eq(0)
 end
 
 Then('the expired metric points should have been reclaimed before the retry') do

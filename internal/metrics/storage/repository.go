@@ -2,16 +2,13 @@ package storage
 
 import (
 	"embed"
-	"strconv"
 
 	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	duck "github.com/alexfalkowski/einblick/v2/internal/database/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
-	"github.com/alexfalkowski/go-service/v3/bytes"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/encoding/proto"
-	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/time"
 	collector "go.opentelemetry.io/proto/otlp/collector/metrics/v1"
 	common "go.opentelemetry.io/proto/otlp/common/v1"
@@ -47,24 +44,23 @@ type repository struct {
 }
 
 func (r *repository) Add(ctx context.Context, req *collector.ExportMetricsServiceRequest) (PointCounts, error) {
-	batch := exportTx{repository: r, receivedNS: time.Now().UnixNano()}
-	defer batch.rollback()
-
+	batch := exportTx{repository: r, indices: make(map[pointIdentity]int), receivedNS: time.Now().UnixNano()}
 	for _, resource := range req.GetResourceMetrics() {
 		if err := ctx.Err(); err != nil {
 			return PointCounts{}, err
 		}
-		if err := batch.writeResource(ctx, resource); err != nil {
+		if err := batch.collectResource(ctx, resource); err != nil {
 			return PointCounts{}, err
 		}
 	}
 	if err := ctx.Err(); err != nil {
 		return PointCounts{}, err
 	}
-	if batch.tx != nil {
-		if err := batch.tx.Commit(); err != nil {
-			return PointCounts{}, errors.Prefix("metrics: commit", err)
-		}
+	if len(batch.groups) == 0 {
+		return batch.counts, nil
+	}
+	if err := batch.store(ctx); err != nil {
+		return PointCounts{}, err
 	}
 	return batch.counts, nil
 }
@@ -74,8 +70,14 @@ type exportTx struct {
 	// repository supplies the live database and metric statements.
 	repository *repository
 
-	// tx is opened on the first valid write in the export.
+	// tx looks up replays and writes new points and their headers atomically.
 	tx *sql.Tx
+
+	// indices maps each identity to its position in groups.
+	indices map[pointIdentity]int
+
+	// groups follows the first occurrence of each valid identity in the export.
+	groups []pointGroup
 
 	// receivedNS is the server receipt timestamp shared by the export's points.
 	receivedNS int64
@@ -84,13 +86,7 @@ type exportTx struct {
 	counts PointCounts
 }
 
-func (b *exportTx) rollback() {
-	if b.tx != nil {
-		_ = b.tx.Rollback()
-	}
-}
-
-func (b *exportTx) writeResource(ctx context.Context, group *metrics.ResourceMetrics) error {
+func (b *exportTx) collectResource(ctx context.Context, group *metrics.ResourceMetrics) error {
 	resource := &resourceHeader{group: group}
 	for _, scopeGroup := range group.GetScopeMetrics() {
 		if err := ctx.Err(); err != nil {
@@ -101,7 +97,7 @@ func (b *exportTx) writeResource(ctx context.Context, group *metrics.ResourceMet
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			if err := b.writeMetric(ctx, scope, metric); err != nil {
+			if err := b.collectMetric(ctx, scope, metric); err != nil {
 				return err
 			}
 		}
@@ -109,7 +105,7 @@ func (b *exportTx) writeResource(ctx context.Context, group *metrics.ResourceMet
 	return nil
 }
 
-func (b *exportTx) writeMetric(ctx context.Context, scope *scopeHeader, metric *metrics.Metric) error {
+func (b *exportTx) collectMetric(ctx context.Context, scope *scopeHeader, metric *metrics.Metric) error {
 	header := metricHeader{scope: scope, metric: metric}
 	var numbers []*metrics.NumberDataPoint
 	var histograms []*metrics.HistogramDataPoint
@@ -142,12 +138,12 @@ func (b *exportTx) writeMetric(ctx context.Context, scope *scopeHeader, metric *
 	}
 
 	if len(numbers) > 0 {
-		return b.writeNumbers(ctx, &header, numbers)
+		return b.collectNumbers(ctx, &header, numbers)
 	}
-	return b.writeHistograms(ctx, &header, histograms)
+	return b.collectHistograms(ctx, &header, histograms)
 }
 
-func (b *exportTx) writeNumbers(ctx context.Context, metric *metricHeader, points []*metrics.NumberDataPoint) error {
+func (b *exportTx) collectNumbers(ctx context.Context, metric *metricHeader, points []*metrics.NumberDataPoint) error {
 	for _, point := range points {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -162,14 +158,14 @@ func (b *exportTx) writeNumbers(ctx context.Context, metric *metricHeader, point
 			continue
 		}
 
-		if err := b.writePoint(ctx, metric, start, point); err != nil {
+		if err := b.collectPoint(metric, start, point); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (b *exportTx) writeHistograms(ctx context.Context, metric *metricHeader, points []*metrics.HistogramDataPoint) error {
+func (b *exportTx) collectHistograms(ctx context.Context, metric *metricHeader, points []*metrics.HistogramDataPoint) error {
 	for _, point := range points {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -180,7 +176,7 @@ func (b *exportTx) writeHistograms(ctx context.Context, metric *metricHeader, po
 			continue
 		}
 
-		if err := b.writePoint(ctx, metric, start, point); err != nil {
+		if err := b.collectPoint(metric, start, point); err != nil {
 			return err
 		}
 	}
@@ -193,88 +189,4 @@ type metricPoint interface {
 	GetAttributes() []*common.KeyValue
 	GetExemplars() []*metrics.Exemplar
 	GetTimeUnixNano() uint64
-}
-
-func (b *exportTx) writePoint(ctx context.Context, metric *metricHeader, startNS uint64, point metricPoint) error {
-	point = proto.CloneOf(point)
-	attrs := point.GetAttributes()
-	normalizePointAttributes(attrs, point.GetExemplars())
-
-	key, err := metric.seriesKey(attrs)
-	if err != nil {
-		return err
-	}
-
-	if b.tx == nil {
-		tx, err := b.repository.db.BeginTx(ctx, nil)
-		if err != nil {
-			return err
-		}
-
-		b.tx = tx
-	}
-
-	// Decimal strings preserve the full unsigned OTLP range through database/sql.
-	start, end := strconv.FormatUint(startNS, 10), strconv.FormatUint(point.GetTimeUnixNano(), 10)
-
-	var retained string
-	find := b.repository.statements.MustLookup("queries/find_point.sql")
-	err = b.tx.QueryRowContext(ctx, find, key, start, end).Scan(&retained)
-	if errors.Is(err, sql.ErrNoRows) {
-		return b.insertPoint(ctx, metric, key, start, end, point)
-	}
-	if err != nil {
-		return err
-	}
-
-	same, err := sameStoredPoint(retained, point)
-	if err != nil {
-		return err
-	}
-
-	if same {
-		b.counts.Replayed++
-	} else {
-		b.counts.Conflicting++
-	}
-	return nil
-}
-
-func (b *exportTx) insertPoint(ctx context.Context, metric *metricHeader, key []byte, start, end string, point proto.Message) error {
-	content, err := encodeJSON(point)
-	if err != nil {
-		return err
-	}
-	insert := b.repository.statements.MustLookup("queries/insert_point.sql")
-	if err := b.storeHeaders(ctx, metric); err != nil {
-		return err
-	}
-	_, err = b.tx.ExecContext(ctx, insert, key, metric.id, start, end, b.receivedNS, content)
-	if err != nil {
-		return err
-	}
-	b.counts.Stored++
-	return nil
-}
-
-func sameStoredPoint(content string, point proto.Message) (bool, error) {
-	codec := proto.NewJSON()
-	retained := point.ProtoReflect().New().Interface()
-	if err := codec.Decode(bytes.NewBufferString(content), retained); err != nil {
-		return false, err
-	}
-	if proto.Equal(retained, point) {
-		return true, nil
-	}
-
-	// Ignore unknown wire fields, which are outside the stored ProtoJSON schema.
-	var encoded bytes.Buffer
-	if err := codec.Encode(&encoded, point); err != nil {
-		return false, err
-	}
-	known := point.ProtoReflect().New().Interface()
-	if err := codec.Decode(&encoded, known); err != nil {
-		return false, err
-	}
-	return proto.Equal(retained, known), nil
 }
