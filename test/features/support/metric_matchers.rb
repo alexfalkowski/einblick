@@ -51,6 +51,21 @@ RSpec::Matchers.define :have_stored_metric_points do |request, started, inspecte
   end
 end
 
+RSpec::Matchers.define :have_committed_metric_export do |requests, initial, retries, started, inspected|
+  match do |rows|
+    accepted = be_a(Einblick::OTLP.response_type('metrics')).and have_attributes(partial_success: nil)
+    conflict = have_attributes(partial_success: have_attributes(rejected_data_points: 1))
+    retryable = be_a(GRPC::BadStatus).and have_attributes(code: GRPC::Core::StatusCodes::UNAVAILABLE)
+
+    requests.each_index.any? do |winner|
+      loser = 1 - winner
+      values_match?([accepted, conflict.or(retryable)], [initial[winner], initial[loser]]) &&
+        values_match?([accepted, conflict], [retries[winner], retries[loser]]) &&
+        values_match?(have_stored_metric_points(requests[winner], started, inspected), rows)
+    end
+  end
+end
+
 RSpec::Matchers.define :have_metric_source do |instance, queue|
   match do |series|
     source = series.resource.resource.attributes.find { |attribute| attribute.key == 'service.instance.id' }
