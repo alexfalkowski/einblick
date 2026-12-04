@@ -4,8 +4,8 @@ module Einblick
   module Site
     # Opens the same full pages and submits the same partial queries as the Logs page.
     class HTTP < Nonnative::HTTPClient
-      def open(path, languages)
-        get(path, options(languages))
+      def open(path, languages, **request_options)
+        get(path, options(languages).merge(request_options))
       end
 
       def load_site_assets(page)
