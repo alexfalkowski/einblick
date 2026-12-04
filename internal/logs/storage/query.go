@@ -31,6 +31,12 @@ type Query struct {
 	// Service exactly matches the string resource attribute service.name; empty selects all.
 	Service string `json:"service"`
 
+	// Instance exactly matches the string resource attribute service.instance.id when supplied.
+	Instance string `json:"instance,omitempty"`
+
+	// Protocol selects request logs by their reported HTTP or gRPC system.
+	Protocol string `json:"protocol,omitempty"`
+
 	// Severity is an exact OTLP severity suffix, such as INFO or ERROR; empty selects all.
 	Severity string `json:"severity"`
 

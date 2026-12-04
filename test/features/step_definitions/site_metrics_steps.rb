@@ -12,6 +12,18 @@ When('I open Metrics for the configured services') do
   open_catalog_metrics
 end
 
+When('I open a {word} link for {string} with protocol {string}') do |view, service, protocol|
+  open_protocol_view(view.downcase, service, protocol)
+end
+
+Then('the dashboard should offer runtime context without a server panel') do
+  expect(@response).to show_metrics_protocols
+end
+
+Then('the investigation link should report an invalid request') do
+  expect(@response.code).to eq(400)
+end
+
 Then('each service should show the configured server panels and runtime context') do
   expect(@catalog_metrics.fetch('web')).to show_metrics_protocols('HTTP server')
   expect(@catalog_metrics.fetch('grpc-only')).to show_metrics_protocols('gRPC server')
@@ -43,7 +55,7 @@ Then('Metrics should show the rates for only the selected resource') do
   expect(@response).to show_resource_request_metrics
 end
 
-Then('each worker should have a current reading and their unusable allocation bucket should be marked unavailable') do
+Then('the runtime charts should show instance readings only when inspecting a bucket') do
   expect(@response).to show_allocation_coverage
 end
 
@@ -101,4 +113,35 @@ end
 
 Then('the selected interval and instance should carry through to its readings') do
   expect(@response).to show_selected_metric_bucket(@instance_metrics)
+end
+
+Given('a service reports correlated telemetry and requests from other sources') do
+  prepare_linked_requests
+end
+
+When('I investigate a gRPC chart bucket for the instance selected by the instance field') do
+  follow_metric_investigation(instance: 'worker-a')
+end
+
+When('I investigate a gRPC chart bucket for the instance selected by the service catalog') do
+  follow_metric_investigation(resource_instance: 'worker-a')
+end
+
+Then('the linked views should keep the service, protocol, instance and exact bucket') do
+  expect(@linked_bucket).to show_investigation_selection(@linked_selection.except('instance'))
+  [@bucket_logs, @bucket_traces, @bucket_waterfall, @bucket_related_logs, @bucket_metrics].each do |page|
+    expect(page).to show_investigation_selection(@linked_selection)
+  end
+  expect(@bucket_logs).to show_investigation_logs('selected gRPC request')
+  expect(@bucket_related_logs).to show_investigation_logs('selected gRPC request')
+  expect(@bucket_traces).to show_investigation_roots('worker-a grpc root')
+  expect(@bucket_metrics).to show_investigation_metrics('gRPC server')
+end
+
+Then('the waterfall should include the downstream span') do
+  expect(@bucket_waterfall).to show_trace_spans(@linked_spans)
+end
+
+Then("all protocols should include the instance's unclassified log") do
+  expect(@all_protocol_logs).to show_investigation_logs('selected gRPC request', 'unclassified worker log', 'HTTP request')
 end

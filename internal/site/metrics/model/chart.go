@@ -56,6 +56,7 @@ type Value struct {
 }
 
 func requestCharts(filters Filters, protocol string, buckets []storage.RequestBucket) []Chart {
+	filters.Protocol = protocol
 	traffic := Chart{Label: "metrics.traffic", Unit: "metrics.requests_per_second"}
 	status := Chart{Label: "metrics.non_success", Unit: "metrics.requests_per_second", Series: []string{"metrics.grpc_non_ok"}}
 	if protocol == "http" {
@@ -64,8 +65,8 @@ func requestCharts(filters Filters, protocol string, buckets []storage.RequestBu
 	spread := Chart{Label: "metrics.spread", Unit: "metrics.ratio"}
 
 	return []Chart{
-		latencyChart(filters, buckets, millisecondsPerSecond),
 		trafficChart(filters, traffic, buckets),
+		latencyChart(filters, buckets, millisecondsPerSecond),
 		buildChart(filters, status, len(buckets), statusMeasurements(protocol, buckets)),
 		buildChart(filters, spread, len(buckets), spreadMeasurements(buckets)),
 	}

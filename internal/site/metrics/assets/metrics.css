@@ -56,14 +56,23 @@
 
 .metrics-chart h3 {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: .5rem;
+  gap: .2rem .5rem;
   margin: 0;
   font-size: var(--text-body);
 }
 
-.metrics-chart h3 small { color: var(--muted); white-space: nowrap; }
+.metrics-unit {
+  display: inline-block;
+  color: var(--muted);
+  font-size: .82rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.metrics-unit::before { content: "·"; margin-inline: 0 .35rem; }
+.metrics-unit[aria-description] { cursor: help; }
 .metrics-chart figcaption { margin-bottom: .55rem; }
 
 .metrics-axis {
@@ -107,6 +116,7 @@
 }
 
 .metrics-value strong { flex: none; font-size: .95rem; font-weight: 700; }
+.metrics-reading-unit { font-size: .78rem; font-weight: 600; }
 .metrics-partial { --reading-color: var(--severity-warn); cursor: help; white-space: nowrap; }
 .metrics-reading time { justify-self: end; white-space: nowrap; }
 .metrics-hover time { min-height: 1lh; }
@@ -226,8 +236,27 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
 }
 
 .metrics-hover { visibility: hidden; }
-.metrics-reading.is-inspecting .metrics-current { visibility: hidden; }
-.metrics-reading.is-inspecting .metrics-hover { visibility: visible; }
+.metrics-chart.is-inspecting .metrics-current { visibility: hidden; }
+.metrics-chart.is-inspecting .metrics-hover { visibility: visible; }
+
+.metrics-runtime .metrics-hover {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: .35rem;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  padding: .5rem .65rem;
+  border: var(--border) solid var(--color-base-300);
+  border-radius: var(--radius-box);
+  background: var(--color-base-100);
+  box-shadow: 0 .3rem 1rem rgb(22 39 45 / .14);
+  pointer-events: none;
+}
+
+.metrics-runtime .metrics-hover .metrics-values { display: grid; }
+.metrics-runtime .metrics-plot:not(:hover, :focus-within) .metrics-hover { visibility: hidden; }
+.metrics-runtime .metrics-hover .metrics-value { justify-content: space-between; }
+.metrics-runtime .metrics-hover time { justify-self: start; }
 
 .metrics-empty-plot {
   display: grid;

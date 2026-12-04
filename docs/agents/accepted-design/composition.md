@@ -5,7 +5,7 @@ connection in `sql`, schema migrations in `migrate`, snapshot management in
 `backup`, and shared query helpers in `query`.
 
 Go callers in Einblick can construct the live DuckDB handle, migrator and
-repositories directly. The server modules use the same entry points. The log
+repositories directly. The server modules use the same entry points. The log, metric
 and trace repository constructors load their embedded SQL and compose the
 decorators from `logging.go` in their respective storage packages.
 The traces module composes the storage and gRPC modules. Trace storage
@@ -39,7 +39,7 @@ global OpenTelemetry provider. The decorator traces startup migrations and
 delegates snapshot validation to the underlying migrator. Direct callers use
 the same constructors.
 
-The backup module and direct callers use `NewRetention` to share log and span
+The backup module and direct callers use `NewRetention` to share telemetry
 expiration between the worker and publisher. Both use `Retention.Expire`.
 `NewWorker` takes a `*Retention` and an optional `*Publisher`. It owns
 scheduling and cancellation.

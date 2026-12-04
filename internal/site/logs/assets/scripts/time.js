@@ -47,7 +47,8 @@ function exactLocalTime(formatter, timeZone, timestamp) {
 }
 
 function updateQueryNavigation(results) {
-  const { logsUrl, tracesUrl } = results.dataset;
+  const { metricsUrl, logsUrl, tracesUrl } = results.dataset;
+  document.querySelector('.query-navigation [data-view="metrics"]').href = metricsUrl;
   document.querySelector('.query-navigation [data-view="logs"]').href = logsUrl;
   document.querySelector('.query-navigation [data-view="traces"]').href = tracesUrl;
 }

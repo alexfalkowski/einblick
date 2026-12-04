@@ -6,6 +6,20 @@ Feature: Open the Metrics page for a configured service
     Then each service should show the configured server panels and runtime context
     And the service picker should follow configuration order and select the first service by default
 
+  Scenario: Open a gRPC investigation for an HTTP-only service
+    When I open a Metrics link for "web" with protocol "grpc"
+    Then the dashboard should offer runtime context without a server panel
+
+  Scenario Outline: Reject an investigation link with an unsupported protocol
+    When I open a <view> link for "web" with protocol "smtp"
+    Then the investigation link should report an invalid request
+
+    Examples:
+      | view    |
+      | Metrics |
+      | Logs    |
+      | Traces  |
+
   Scenario: Read traffic and latency across instances
     Given an uncatalogued service reports runtime, request and custom metrics
     And it reports a measured zero followed by a stale goroutine sample
@@ -18,10 +32,10 @@ Feature: Open the Metrics page for a configured service
     When I open its Metrics page with catalog resource attribute service.instance.id set to "worker-a"
     Then Metrics should show the rates for only the selected resource
 
-  Scenario: Distinguish current allocations from a bucket without a usable rate
+  Scenario: Distinguish allocation readings from buckets without a usable rate
     Given an uncatalogued service reports runtime, request and custom metrics
     When I open its fixed-range Metrics page
-    Then each worker should have a current reading and their unusable allocation bucket should be marked unavailable
+    Then the runtime charts should show instance readings only when inspecting a bucket
 
   Scenario: Compare SQL and Redis operation latency, error rates and connection counts
     Given a service reports SQL and Redis client metrics
@@ -45,6 +59,18 @@ Feature: Open the Metrics page for a configured service
     Given an uncatalogued service reports runtime, request and custom metrics
     When I open an observed runtime bucket for instance "worker-a"
     Then the selected interval and instance should carry through to its readings
+
+  Scenario Outline: Investigate a gRPC chart bucket across signals
+    Given a service reports correlated telemetry and requests from other sources
+    When I investigate a gRPC chart bucket for the instance selected by the <source>
+    Then the linked views should keep the service, protocol, instance and exact bucket
+    And the waterfall should include the downstream span
+    And all protocols should include the instance's unclassified log
+
+    Examples:
+      | source          |
+      | instance field  |
+      | service catalog |
 
   Scenario: View the whole retention window
     Given an uncatalogued service reports runtime, request and custom metrics

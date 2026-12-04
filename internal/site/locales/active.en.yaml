@@ -1,5 +1,7 @@
 site.title: Logs · Einblick
 site.skip: Skip to logs
+site.protocol: Protocol
+site.all_protocols: All protocols
 logs.heading: Logs
 logs.service: Service
 logs.all_services: All services
@@ -169,7 +171,8 @@ metrics.operation_errors: "Errors"
 metrics.open_connections: "Open connections"
 metrics.operations_per_second: "ops/s"
 metrics.connection_count: "connections"
-metrics.spread: "Latency spread (queueing proxy)"
+metrics.spread: "Latency spread"
+metrics.spread_hint: "The p99 to p50 latency ratio is a queueing proxy."
 metrics.p50: "p50"
 metrics.p95: "p95"
 metrics.p99: "p99"
@@ -182,10 +185,11 @@ metrics.allocations: "Heap allocation rate"
 metrics.heap_goal: "GC heap goal"
 metrics.ms: "ms"
 metrics.mib: "MiB"
-metrics.ratio: "p99 / p50"
+metrics.ratio: "p99/p50"
 metrics.requests_per_second: "req/s"
-metrics.allocations_per_second: "allocations/s"
+metrics.allocations_per_second: "alloc/s"
 metrics.goroutine_unit: "count"
+metrics.goroutine_reading_unit: "goroutines"
 metrics.bucket_navigation: "Time buckets. Use the arrow keys to inspect a bucket and Enter to open its range. Drag to select several buckets."
 metrics.no_samples: "No samples"
 metrics.partial: "Partial coverage"
@@ -194,7 +198,7 @@ metrics.partial_hint: "Some data for this reading was missing or unusable in thi
 metrics.stale: "Stale sample"
 metrics.unavailable_value: "Value unavailable"
 metrics.unavailable: "Couldn’t load metrics"
-metrics.invalid_range: "Choose a valid time range within the configured limit"
+metrics.invalid_range: "Choose a supported protocol and a valid time range within the configured limit"
 metrics.unknown_service: "This service has no configured metrics dashboard"
 metrics.expired: "This range is outside local retention"
 metrics.cancelled: "Metrics query was cancelled"

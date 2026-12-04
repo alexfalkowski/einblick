@@ -16,6 +16,8 @@ type Filters struct {
 	timerange.Selection
 	// Service is the catalog entry selected by its exact ID.
 	Service string
+	// Protocol limits the incoming server panels when supplied.
+	Protocol string
 	// Instance filters by exact service.instance.id when supplied.
 	Instance string
 	// RecentWindow is the preset applied by the search button outside Custom mode.
@@ -29,7 +31,7 @@ type Filters struct {
 }
 
 // NewFilters presents the selected query in the browser time controls.
-func NewFilters(selection timerange.Selection, keepExactBounds bool, maxRange time.Duration, service, instance string) Filters {
+func NewFilters(selection timerange.Selection, keepExactBounds bool, maxRange time.Duration, service, protocol, instance string) Filters {
 	windows, selected := selection.Presets(maxRange)
 	var recent string
 	if !keepExactBounds {
@@ -37,7 +39,7 @@ func NewFilters(selection timerange.Selection, keepExactBounds bool, maxRange ti
 	}
 
 	return Filters{
-		Selection: selection, Service: service, Instance: instance,
+		Selection: selection, Service: service, Protocol: protocol, Instance: instance,
 		Windows: windows, SelectedWindow: selected, RecentWindow: recent, KeepExactBounds: keepExactBounds,
 	}
 }
@@ -45,9 +47,19 @@ func NewFilters(selection timerange.Selection, keepExactBounds bool, maxRange ti
 // Query builds the native profile selection from the chosen catalog entry.
 func (f Filters) Query(service *services.Service) storage.ServiceQuery {
 	return storage.ServiceQuery{
-		Service: service.ID, Instance: f.Instance, Transports: service.Transports, ResourceAttributes: service.ResourceAttributes,
+		Service: service.ID, Instance: f.Instance, Transports: f.transports(service), ResourceAttributes: service.ResourceAttributes,
 		StartTime: f.StartTime, EndTime: f.EndTime,
 	}
+}
+
+func (f Filters) transports(service *services.Service) []string {
+	if strings.IsEmpty(f.Protocol) {
+		return service.Transports
+	}
+	if slices.Contains(service.Transports, f.Protocol) {
+		return []string{f.Protocol}
+	}
+	return nil
 }
 
 // ReloadURL keeps rolling selections fresh and Custom ranges fixed.
@@ -72,6 +84,9 @@ func (f Filters) queryValues() url.Values {
 	if !strings.IsEmpty(f.Instance) {
 		values.Set("instance", f.Instance)
 	}
+	if !strings.IsEmpty(f.Protocol) {
+		values.Set("protocol", f.Protocol)
+	}
 	return values
 }
 
@@ -88,12 +103,19 @@ type Group struct {
 // NewResults builds the service picker and navigation before loading data.
 func NewResults(filters Filters, configured services.Config) *Results {
 	labels := make(map[string]string, len(configured))
+	instance := filters.Instance
 	for _, service := range configured {
 		if !strings.IsEmpty(service.DisplayName) {
 			labels[service.ID] = service.DisplayName
 		}
+		if service.ID == filters.Service && strings.IsEmpty(instance) {
+			instance = service.ResourceAttributes["service.instance.id"]
+		}
 	}
-	return &Results{Filters: filters, Services: configured.IDs(), ServiceLabels: labels, Navigation: filters.Navigation(filters.Service)}
+	return &Results{
+		Filters: filters, Services: configured.IDs(), ServiceLabels: labels,
+		Navigation: filters.Navigation(filters.Service, filters.Protocol, instance),
+	}
 }
 
 // Results contains the visible service navigation and metric chart groups.
@@ -124,13 +146,14 @@ type Results struct {
 func (r *Results) SetMetrics(service *services.Service, readings *storage.ServiceMetrics) {
 	r.RetentionStart, r.MoreInstances = readings.RetentionStart, readings.MoreInstances
 	r.HasSamples = len(readings.HTTP) > 0 || len(readings.GRPC) > 0 || len(readings.Runtime) > 0
-	if slices.Contains(service.Transports, "http") {
+	transports := r.Filters.transports(service)
+	if slices.Contains(transports, "http") {
 		charts := requestCharts(r.Filters, "http", readings.HTTP)
-		r.Groups = append(r.Groups, Group{Label: "metrics.http", Protocol: "metrics.http", Charts: charts})
+		r.Groups = append(r.Groups, Group{Label: "metrics.http", Protocol: "http", Charts: charts})
 	}
-	if slices.Contains(service.Transports, "grpc") {
+	if slices.Contains(transports, "grpc") {
 		charts := requestCharts(r.Filters, "grpc", readings.GRPC)
-		r.Groups = append(r.Groups, Group{Label: "metrics.grpc", Protocol: "metrics.grpc", Charts: charts})
+		r.Groups = append(r.Groups, Group{Label: "metrics.grpc", Protocol: "grpc", Charts: charts})
 	}
 	if charts := clientCharts(r.Filters, readings.SQL, millisecondsPerSecond); len(charts) > 0 {
 		r.Groups = append(r.Groups, Group{Label: "metrics.sql", Charts: charts})

@@ -56,6 +56,12 @@ type Filters struct {
 	// ServiceName is the exact selected service. Empty selects all services.
 	ServiceName string
 
+	// Instance is the exact selected service instance. Empty selects all instances.
+	Instance string
+
+	// Protocol is the selected request system. Empty selects all protocols.
+	Protocol string
+
 	// MessageText is the literal text to find within string log messages.
 	MessageText string
 

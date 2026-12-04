@@ -97,6 +97,14 @@ func (r *repository) logStatement(path string, filters Query, args ...any) (stri
 		filter = strings.Concat(filter, r.statements.MustLookup("queries/filter_service.sql"))
 		filterValues = append(filterValues, filters.Service)
 	}
+	if !strings.IsEmpty(filters.Instance) {
+		filter = strings.Concat(filter, r.statements.MustLookup("queries/filter_instance.sql"))
+		filterValues = append(filterValues, filters.Instance)
+	}
+	if !strings.IsEmpty(filters.Protocol) {
+		filter = strings.Concat(filter, r.statements.MustLookup("queries/filter_protocol.sql"))
+		filterValues = append(filterValues, filters.Protocol)
+	}
 
 	querySQL := strings.Concat("WITH filtered_logs AS (", filter, ") ", statement)
 	return querySQL, append(filterValues, args...)
@@ -162,6 +170,9 @@ func (r *repository) validateQuery(filters Query) error {
 	}
 
 	if filters.PageSize < 1 || filters.PageSize > r.config.MaxResults {
+		return query.ErrInvalidQuery
+	}
+	if !query.IsProtocolValid(filters.Protocol) {
 		return query.ErrInvalidQuery
 	}
 

@@ -3,7 +3,7 @@
     FROM matching_spans
     GROUP BY trace_id
 )
-SELECT (((start_timestamp_ns - $8::UBIGINT) + $9::UBIGINT) // $10::UBIGINT)::INTEGER AS bucket_index,
+SELECT (((start_timestamp_ns - $10::UBIGINT) + $11::UBIGINT) // $12::UBIGINT)::INTEGER AS bucket_index,
        count(*) AS traces
 FROM latest_starts
 GROUP BY bucket_index;

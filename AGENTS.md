@@ -162,10 +162,10 @@ Distinguish implemented behavior from planned features throughout the docs.
 
 ## Implementation workflow
 
-Use [docs/review-and-plan.md](docs/review-and-plan.md) as the feature queue and
-saved state, and [docs/requirements.md](docs/requirements.md) as the product
-contract. Keep agent instructions and process in this file; the plan contains
-feature work, dependencies, acceptance evidence and progress.
+Use [docs/requirements.md](docs/requirements.md) as the product contract.
+While a feature queue is active, `docs/review-and-plan.md` holds its saved
+state, dependencies, acceptance evidence and progress. Remove the plan when
+the queue and readiness gates are complete. Keep agent instructions here.
 
 Keep the plan focused on unfinished work, the next action, unresolved decisions
 and missing acceptance evidence. Do not duplicate changes, commit/PR history or

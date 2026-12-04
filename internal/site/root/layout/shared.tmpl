@@ -1,3 +1,19 @@
+{{define "investigation-controls"}}
+  <div class="signal-filter">
+    <label for="protocol">{{.Localizer.Text "site.protocol"}}</label>
+    <select id="protocol" class="select select-sm" name="protocol">
+      <option value="">{{.Localizer.Text "site.all_protocols"}}</option>
+      <option value="http"{{if eq .Protocol "http"}} selected{{end}}>HTTP</option>
+      <option value="grpc"{{if eq .Protocol "grpc"}} selected{{end}}>gRPC</option>
+    </select>
+  </div>
+  <div class="signal-filter">
+    <label for="instance">{{.Localizer.Text "metrics.instance_id"}}</label>
+    <input id="instance" class="input input-sm" type="search" name="instance" spellcheck="false"
+           placeholder="{{.Localizer.Text "metrics.instance_placeholder"}}" value="{{.Instance}}">
+  </div>
+{{end}}
+
 {{define "query-heading"}}
   <header class="workspace-header">
     <div class="workspace-title">

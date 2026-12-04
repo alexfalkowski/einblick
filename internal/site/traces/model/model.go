@@ -79,7 +79,8 @@ func ParseFilters(form url.Values, now time.Time, maxRange time.Duration) (Filte
 
 	windows, selected := selection.Presets(maxRange)
 	search := storage.Search{
-		SearchBounds: bounds, Service: form.Get("service"), Operation: form.Get("operation"),
+		SearchBounds: bounds, Service: form.Get("service"), Instance: form.Get("instance"), Protocol: form.Get("protocol"),
+		Operation:     form.Get("operation"),
 		MinDurationNS: uint64(duration), Status: form.Get("status"),
 		SpanSelection: storage.RootSpans,
 	}
@@ -132,7 +133,7 @@ func (f Filters) navigation() timerange.Navigation {
 	selection := timerange.Selection{
 		StartTime: f.StartTime, EndTime: f.EndTime, SearchWindow: f.RecentWindow,
 	}
-	return selection.Navigation(f.Service)
+	return selection.Navigation(f.Service, f.Protocol, f.Instance)
 }
 
 // ActivityURL preserves the exact bounds and filters used by the chart.
@@ -159,6 +160,11 @@ func (f Filters) relatedLogsURL() string {
 		"trace_id":   {f.TraceID},
 	}
 	maps.Copy(values, f.logFilters)
+	for key, value := range map[string]string{"service": f.Service, "instance": f.Instance, "protocol": f.Protocol} {
+		if !strings.IsEmpty(value) {
+			values.Set(key, value)
+		}
+	}
 	return "/logs?" + values.Encode()
 }
 
@@ -176,7 +182,7 @@ func (f Filters) values() url.Values {
 		values.Set("from", "logs")
 	}
 	optional := map[string]string{
-		"service": f.Service, "operation": f.Operation, "trace_id": f.TraceID,
+		"service": f.Service, "instance": f.Instance, "protocol": f.Protocol, "operation": f.Operation, "trace_id": f.TraceID,
 		"status": f.Status, "min_duration": f.minDuration,
 	}
 	for key, value := range optional {

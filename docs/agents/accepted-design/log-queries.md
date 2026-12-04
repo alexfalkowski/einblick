@@ -11,6 +11,9 @@ appearance preference. Set `color-scheme` so native controls match.
 
 ## Shared Logs and Traces navigation
 
+Redirect the home URL (`/`) to `/logs` with HTTP 302. The first visit uses the
+standard Logs defaults, including all services and the recent time window.
+
 Use the same top navigation and **Service** dropdown on Logs and Traces. Offer
 the [configured service names](telemetry.md) and **All services**. A selected
 name matches exactly. Keep the applied service, time preset and exact interval
@@ -149,7 +152,7 @@ querier for the migrator.
 
 ## Search admission
 
-Allow one active local search across log pages and activity queries. The
+Allow one active local query across all three signals, including log and trace activity. The
 request deadline includes admission waits and SQL execution. A synchronized
 refresh uses one admission and deadline for both reads.
 [Query configuration](../../configuration.md#-local-telemetry-queries)
