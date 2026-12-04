@@ -37,9 +37,13 @@ module Einblick
 
       def bookmark_trace_from_rolling_form
         page = site_client.open('/traces?window=1h', 'en')
-        response = site_client.submit_query_form(page, 'en', layout: 'full', submitter: 'Search', edits: { 'trace_id' => @trace_id })
-        @trace_bookmark = URI(response.request.url).request_uri
-        @trace_range = URI.decode_www_form(URI(response.request.url).query).to_h.slice('start_time', 'end_time')
+        edits = { 'trace_id' => @trace_id }
+        response = site_client.submit_query_form(page, 'en', layout: 'full', submitter: 'Search', edits: edits) do |form|
+          @trace_range = %w[start_time end_time].to_h do |name|
+            [name, form.at_css("input[name='#{name}']")['value']]
+          end
+        end
+        @trace_bookmark = Nokogiri::HTML5(response.body).at_css('.trace-inspector')['data-trace-url']
       end
 
       def reopen_trace_bookmark(minutes)
