@@ -16,15 +16,16 @@ client panels keep the selected service, instance and time range.
 | SQL and Redis | Operations per second first, followed by latency, errors per second, and open connections. These panels appear when matching client metrics are present. SQL counts instrumented driver operations. Redis counts commands and pipelines, treats a missing key as normal and sums idle and in-use connections across selected pools. |
 | Go runtime | Memory used and GC heap goal in MiB, goroutine count, and heap allocations per second. Each instance has one color across the four charts. Hover over or focus an instance in the shared legend to highlight its lines. Hover over a shortened legend label for the full ID. |
 
-Units appear beside titles and in numeric readings, such as `0 req/s` and
-`2.3×` for latency spread. Server and client headlines show the last
-bucket. Hover over a chart to inspect a bucket, including gaps. On a runtime
-chart, hover a line for that instance’s reading or focus a bucket to see all
-instances. Escape closes the runtime reading. A **Partial** pill marks a
+Hover over or focus a chart bucket to see its readings in a popup, including
+gaps. Units appear beside chart titles and in readings, such as `0 req/s`
+and `2.3×` for latency spread. On a runtime chart, hover a line for that
+instance’s reading or focus a bucket to see all instances. Press Escape to
+close the popup. A **Partial** pill marks a
 usable reading with incomplete coverage. On a runtime chart it also marks
 a bucket where one instance has a reading and another instance that reported
 the same instrument has no sample. A bucket with no sample remains a
-gap, and stale or unusable readings have their own labels.
+gap, and stale or unusable readings have their own labels. The current charts
+stay visible while **Search** runs.
 
 Drag a chart to search a narrower interval, or click a bucket for its exact
 bounds. Use the arrow keys and Enter to select a bucket with the keyboard.

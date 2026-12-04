@@ -28,10 +28,12 @@ focusing a bucket. Use the legend's series numbers in bucket labels and carry
 an exact instance filter in a shared GET form.
 Put the unit beside each chart title and after numeric readings. Show the
 latency spread as a multiplier and explain the queueing proxy on its ratio
-label. Server and client headlines show the final bucket, including when it
-has no samples. Keep coverage status visible for the final runtime bucket.
-Mark partial readings with a pill next to the chart title and give the pill a
-short tooltip. Use the same indicator when inspecting a bucket.
+label. Show numeric readings in a popup when hovering over or focusing a
+bucket on any Metrics chart. Keep final-bucket coverage visible. Mark partial
+readings with a pill next to the chart title and give the pill a short
+tooltip. Use the same indicator when inspecting a bucket. Keep the current
+charts visible during Search and update compatible plots in place when
+the results arrive.
 [Metrics template](../../../internal/site/metrics/view/metrics.tmpl)
 
 Einblick code uses [its internal logger package](../../../internal/telemetry/logger).

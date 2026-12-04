@@ -19,7 +19,7 @@
 }
 
 .metrics-chart {
-  --metrics-plot-height: 11.5rem;
+  --metrics-plot-height: 13.5rem;
   --metrics-primary-series: 0;
   --metrics-dashed-series: -1;
   --series-1: #266ade;
@@ -84,42 +84,33 @@
 }
 
 .metrics-values {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: .2rem .55rem;
-  min-width: 0;
-  min-height: 1.5rem;
+  display: grid;
+  gap: .2rem;
   font-size: .8rem;
 }
 
 .metrics-value {
   --reading-color: var(--series-1);
-  display: inline-flex;
+  display: flex;
+  justify-content: space-between;
   align-items: baseline;
-  gap: .25rem;
+  gap: .5rem;
   min-width: 0;
-  white-space: nowrap;
 }
 
-.metrics-value:nth-child(2) { --reading-color: var(--series-2); }
-.metrics-value:nth-child(3) { --reading-color: var(--series-3); }
-
 .metrics-value-label {
-  flex: none;
   padding-inline: .35rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--reading-color) 13%, var(--color-base-100));
   color: color-mix(in srgb, var(--reading-color) 65%, var(--color-base-content));
   font-size: .69rem;
   font-weight: 650;
+  overflow-wrap: anywhere;
 }
 
-.metrics-value strong { flex: none; font-size: .95rem; font-weight: 700; }
+.metrics-value strong { font-size: .95rem; font-weight: 700; }
 .metrics-reading-unit { font-size: .78rem; font-weight: 600; }
 .metrics-partial { --reading-color: var(--severity-warn); cursor: help; white-space: nowrap; }
-.metrics-reading time { justify-self: end; white-space: nowrap; }
-.metrics-hover time { min-height: 1lh; }
 .metrics-coverage { margin: .25rem 0; }
 
 .metrics-plot {
@@ -208,12 +199,12 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
   .metrics-runtime { --instance-lightness: 68%; }
 }
 
-.plot-ready .metrics-canvas {
+.metrics-canvas.plot-ready {
   width: 100%;
   height: var(--metrics-plot-height);
 }
 
-.plot-ready .metrics-buckets {
+.metrics-plot:has(.plot-ready) .metrics-buckets {
   position: absolute;
   inset: 0 .5rem 23px 39px;
   height: auto;
@@ -222,24 +213,12 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
   pointer-events: none;
 }
 
-.plot-ready .metrics-bucket span,
-.plot-ready + .metrics-axis { display: none; }
+.metrics-plot:has(.plot-ready) .metrics-bucket span,
+.metrics-plot:has(.plot-ready) + .metrics-axis { display: none; }
 
-.metrics-reading { display: grid; }
-.metrics-reading > * { grid-area: 1 / 1; min-width: 0; }
-
-.metrics-current, .metrics-hover {
+.metrics-hover:not([hidden]) {
   display: grid;
-  align-content: start;
   gap: .15rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.metrics-hover { visibility: hidden; }
-.metrics-chart.is-inspecting .metrics-current { visibility: hidden; }
-.metrics-chart.is-inspecting .metrics-hover { visibility: visible; }
-
-.metrics-runtime .metrics-hover {
   position: absolute;
   z-index: 1;
   inset-block-start: .35rem;
@@ -250,13 +229,9 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
   border-radius: var(--radius-box);
   background: var(--color-base-100);
   box-shadow: 0 .3rem 1rem rgb(22 39 45 / .14);
+  font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
-
-.metrics-runtime .metrics-hover .metrics-values { display: grid; }
-.metrics-runtime .metrics-plot:not(:hover, :focus-within) .metrics-hover { visibility: hidden; }
-.metrics-runtime .metrics-hover .metrics-value { justify-content: space-between; }
-.metrics-runtime .metrics-hover time { justify-self: start; }
 
 .metrics-empty-plot {
   display: grid;

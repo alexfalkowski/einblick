@@ -45,7 +45,9 @@ RSpec::Matchers.define :show_request_metrics do
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200), response.body
     %w[http grpc].each do |protocol|
-      expect(MetricsView.chart(response, protocol, 'latency')['aria-label']).to eq('Latency (ms)')
+      latency = MetricsView.chart(response, protocol, 'latency')
+      expect(latency['aria-label']).to eq('Latency (ms)')
+      expect(latency.css('figcaption .metrics-value')).to be_empty
       expect(MetricsView.bucket_labels(response, protocol, 'traffic')).to include(a_string_including('4 req/s'))
       expect(MetricsView.bucket_labels(response, protocol, 'latency'))
         .to include(a_string_including('p50 100 ms', 'p95 190 ms', 'p99 198 ms'))
@@ -69,7 +71,7 @@ RSpec::Matchers.define :show_allocation_coverage do
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
     runtime = Nokogiri::HTML5(response.body).at_css('.metrics-runtime')
-    expect(runtime.css('.metrics-chart .metrics-current .metrics-value')).to be_empty
+    expect(runtime.css('figcaption .metrics-value')).to be_empty
     allocations = runtime.at_css("[data-chart='metrics.allocations']")
     expect(allocations.at_css('figcaption .metrics-partial:not([hidden])').text).to eq('Partial')
     buckets = allocations.css('.metrics-bucket')
@@ -89,7 +91,8 @@ RSpec::Matchers.define :show_client_metric_readings do |expected|
     panel = panels.find { |section| section.at_css('h2').text == expected.fetch('client') }
     expect(panel).not_to be_nil
     charts = panel.css('figure').map do |chart|
-      values = chart.css('.metrics-current .metrics-value').map { |reading| reading.text.split.join(' ') }
+      expect(chart.css('figcaption .metrics-value')).to be_empty
+      values = chart.css('.metrics-bucket').last['title'].split(' · ').drop(1)
       [chart['aria-label'], values]
     end
     expected_charts = [
@@ -119,7 +122,7 @@ RSpec::Matchers.define :show_metrics_goroutine_coverage do
     chart = Nokogiri::HTML5(response.body).at_css("[data-chart='metrics.goroutines']")
     expect(chart.css('a.metrics-bucket').map { |bucket| bucket['title'] }).to include(a_string_including('#1 0 goroutines'))
     expect(chart.css('.metrics-bucket').map { |bucket| bucket['data-note'] }).to include('Stale sample')
-    expect(chart.at_css('.metrics-current .metrics-coverage').text).to eq('No samples')
+    expect(chart.at_css('figcaption .metrics-coverage').text).to eq('No samples')
     true
   end
 end
