@@ -18,14 +18,12 @@ module Einblick
 
     # Investigates logs using the browser routes and the existing acknowledged OTLP fixtures.
     module World
-      def open_logs
-        @response = site_client.open('/logs', 'en')
-      end
-
       def open_logs_with_assets
-        page = open_logs
-        @site_assets = site_client.load_site_assets(page)
-        @favicon = site_client.load_favicon(page)
+        @response = site_client.open('/logs', 'en', max_redirects: 0)
+        return unless @response.code == 200
+
+        @site_assets = site_client.load_site_assets(@response)
+        @favicon = site_client.load_favicon(@response)
       end
 
       def investigate_logs(layout, languages, overrides = {})
@@ -51,7 +49,7 @@ module Einblick
 
       def choose_configured_time_range(preset, minutes)
         with_server_profile("query_range_#{minutes}m") do
-          @preset_page = open_logs
+          @preset_page = site_client.open('/logs', 'en')
           choose_time_range(preset, page: @preset_page)
         end
       end

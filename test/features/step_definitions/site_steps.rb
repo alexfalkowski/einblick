@@ -165,7 +165,6 @@ When('my Spanish log query exhausts its budget') do
 end
 
 Then('I should see the recent log controls without a sign-in flow') do
-  expect(@response.history).to be_empty
   expect(@response).to show_log_view('full', 'en', 200)
 end
 
