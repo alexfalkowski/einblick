@@ -59,7 +59,9 @@ details. Displayed times and the Custom range picker use your browser's time
 zone. Open `http://localhost:11000/traces` to search by service, operation,
 span duration and status, or open a trace ID across services. Both views read a
 rolling seven-day window from local DuckDB. Discover and query the metrics
-emitted by your services through gRPC or HTTP RPC. [Telemetry queries](docs/queries.md)
+emitted by your services through gRPC or HTTP RPC. Open
+`http://localhost:11000/metrics` for the catalog's HTTP, gRPC and per-instance
+runtime charts. [Telemetry queries](docs/queries.md)
 
 ## ⚙️ Configuration
 
@@ -81,6 +83,6 @@ history is available in [GitHub releases](https://github.com/alexfalkowski/einbl
 
 ## 🧭 Roadmap
 
-Metric views are planned.
+Linked investigation across Metrics, Logs, and Traces is planned.
 See the [product requirements](docs/requirements.md) and
 [implementation plan](docs/review-and-plan.md).

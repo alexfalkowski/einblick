@@ -18,12 +18,12 @@ type ListQuery struct {
 	// PageToken continues the listing with the same filters.
 	PageToken string
 
-	// PageSize limits a page. Zero uses the configured maximum.
+	// PageSize limits the number of instruments returned. Zero uses the configured maximum.
 	PageSize int
 }
 
-// MetricPage is a bounded page of observed instruments.
-type MetricPage struct {
+// Instruments contains the distinct instruments matching a discovery query.
+type Instruments struct {
 	// NextPageToken is empty at exhaustion.
 	NextPageToken string
 
@@ -31,7 +31,7 @@ type MetricPage struct {
 	Metrics []Metric
 }
 
-func (r *repository) List(ctx context.Context, filters ListQuery) (*MetricPage, error) {
+func (r *repository) List(ctx context.Context, filters ListQuery) (*Instruments, error) {
 	if filters.PageSize < 0 {
 		return nil, query.ErrInvalidQuery
 	}
@@ -46,16 +46,16 @@ func (r *repository) List(ctx context.Context, filters ListQuery) (*MetricPage, 
 
 	filters.PageSize = size
 
-	var page *MetricPage
+	var instruments *Instruments
 	err = r.admission.RunRetained(ctx, func(ctx context.Context, cutoff time.Time) error {
 		var err error
-		page, err = r.listMetrics(ctx, filters, cutoff, cursor)
+		instruments, err = r.listMetrics(ctx, filters, cutoff, cursor)
 		return err
 	})
-	return page, err
+	return instruments, err
 }
 
-func (r *repository) listMetrics(ctx context.Context, filters ListQuery, cutoff time.Time, cursor metricCursor) (*MetricPage, error) {
+func (r *repository) listMetrics(ctx context.Context, filters ListQuery, cutoff time.Time, cursor metricCursor) (*Instruments, error) {
 	statement := r.statements.MustLookup("queries/list_metrics.sql")
 	rows, err := r.db.QueryContext(ctx, statement, query.UnixNanoseconds(cutoff).String(),
 		filters.Service, filters.ServiceInstanceID, cursor.after, filters.PageSize+1)
@@ -64,12 +64,12 @@ func (r *repository) listMetrics(ctx context.Context, filters ListQuery, cutoff 
 	}
 	defer rows.Close()
 
-	page := &MetricPage{}
+	instruments := &Instruments{}
 	var key string
 	for rows.Next() {
-		if len(page.Metrics) == filters.PageSize {
-			page.NextPageToken, err = cursor.token(key)
-			return page, err
+		if len(instruments.Metrics) == filters.PageSize {
+			instruments.NextPageToken, err = cursor.token(key)
+			return instruments, err
 		}
 
 		var metric Metric
@@ -79,8 +79,8 @@ func (r *repository) listMetrics(ctx context.Context, filters ListQuery, cutoff 
 			return nil, err
 		}
 
-		page.Metrics = append(page.Metrics, metric)
+		instruments.Metrics = append(instruments.Metrics, metric)
 	}
 
-	return page, rows.Err()
+	return instruments, rows.Err()
 }

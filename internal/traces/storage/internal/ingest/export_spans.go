@@ -1,4 +1,4 @@
-package storage
+package ingest
 
 import (
 	"encoding/hex"
@@ -6,9 +6,24 @@ import (
 
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
+	"github.com/alexfalkowski/go-service/v3/encoding/proto"
 	v1 "go.opentelemetry.io/proto/otlp/collector/trace/v1"
 	trace "go.opentelemetry.io/proto/otlp/trace/v1"
 )
+
+// headerRow holds resource or scope metadata. Its row ID is zero until inserted.
+type headerRow struct {
+	// message contains the incoming resource or scope and its schema URL.
+	message proto.Message
+	// normalized contains the fields representable in stored ProtoJSON.
+	normalized proto.Message
+	// storedMatches records matches (true) and conflicts (false) by retained header row ID.
+	storedMatches map[int64]bool
+	// requestMatches records matches (true) and conflicts (false) by original header pointer in this export.
+	requestMatches map[*headerRow]bool
+	// rowID identifies the stored header.
+	rowID int64
+}
 
 type exportSpan struct {
 	// resource carries the resource header for this occurrence.
@@ -34,10 +49,10 @@ type exportTx struct {
 	// receivedNS is the shared receipt timestamp for new rows.
 	receivedNS int64
 	// counts records each occurrence's outcome.
-	counts SpanCounts
+	counts Counts
 }
 
-func collectSpans(ctx context.Context, req *v1.ExportTraceServiceRequest, counts *SpanCounts) ([]spanGroup, error) {
+func collectSpans(ctx context.Context, req *v1.ExportTraceServiceRequest, counts *Counts) ([]spanGroup, error) {
 	indices := make(map[string]int)
 	var groups []spanGroup
 	for _, resource := range req.GetResourceSpans() {
@@ -49,11 +64,11 @@ func collectSpans(ctx context.Context, req *v1.ExportTraceServiceRequest, counts
 					return nil, err
 				}
 
-				if !validSpanIDs(span) {
+				if !areSpanIDsValid(span) {
 					counts.InvalidIDs++
 					continue
 				}
-				if !validSpanTimestamps(span) {
+				if !areSpanTimestampsValid(span) {
 					counts.InvalidTimestamps++
 					continue
 				}
@@ -73,13 +88,13 @@ func collectSpans(ctx context.Context, req *v1.ExportTraceServiceRequest, counts
 	return groups, nil
 }
 
-func (r *repository) findRetained(ctx context.Context, tx *sql.Tx, groups []spanGroup) error {
+func (w *Writer) findRetained(ctx context.Context, tx *sql.Tx, groups []spanGroup) error {
 	keys := make([]string, len(groups))
 	for i, group := range groups {
 		keys[i] = group.identity
 	}
 
-	find := r.statements.MustLookup("queries/find_spans.sql")
+	find := w.statements.MustLookup("queries/find_spans.sql")
 	rows, err := tx.QueryContext(ctx, find, keys)
 	if err != nil {
 		return err
@@ -97,7 +112,7 @@ func (r *repository) findRetained(ctx context.Context, tx *sql.Tx, groups []span
 	return rows.Err()
 }
 
-func (r *repository) storeSpans(ctx context.Context, batch *exportTx, groups []spanGroup) error {
+func (w *Writer) storeSpans(ctx context.Context, batch *exportTx, groups []spanGroup) error {
 	var identities, starts, ends, contents []string
 	var scopes []int64
 	for _, group := range groups {
@@ -106,20 +121,20 @@ func (r *repository) storeSpans(ctx context.Context, batch *exportTx, groups []s
 		}
 
 		if group.retained {
-			if err := r.compareRetained(ctx, batch, group); err != nil {
+			if err := w.compareRetained(ctx, batch, group); err != nil {
 				return err
 			}
 
 			continue
 		}
 
-		content, err := r.prepareSpanContent(ctx, batch, group)
+		content, err := w.prepareSpanContent(ctx, batch, group)
 		if err != nil {
 			return err
 		}
 		first := group.spans[0]
 
-		if err := r.storeHeaders(ctx, batch.tx, first); err != nil {
+		if err := w.storeHeaders(ctx, batch.tx, first); err != nil {
 			return err
 		}
 
@@ -134,7 +149,7 @@ func (r *repository) storeSpans(ctx context.Context, batch *exportTx, groups []s
 		return nil
 	}
 
-	insert := r.statements.MustLookup("queries/insert_spans.sql")
+	insert := w.statements.MustLookup("queries/insert_spans.sql")
 	_, err := batch.tx.ExecContext(ctx, insert, identities, scopes, starts, ends, contents, batch.receivedNS)
 	if err != nil {
 		return err
@@ -144,7 +159,7 @@ func (r *repository) storeSpans(ctx context.Context, batch *exportTx, groups []s
 	return nil
 }
 
-func (r *repository) prepareSpanContent(ctx context.Context, batch *exportTx, group spanGroup) (string, error) {
+func (w *Writer) prepareSpanContent(ctx context.Context, batch *exportTx, group spanGroup) (string, error) {
 	first := group.spans[0]
 	content, err := encodeJSON(first.span)
 	if err != nil || len(group.spans) == 1 {
@@ -152,13 +167,13 @@ func (r *repository) prepareSpanContent(ctx context.Context, batch *exportTx, gr
 	}
 
 	original := replaySpan{resource: first.resource, scope: first.scope, content: content}
-	err = r.compareCopies(ctx, batch, &original, group.spans[1:])
+	err = w.compareCopies(ctx, batch, &original, group.spans[1:])
 	return content, err
 }
 
-func (r *repository) storeHeaders(ctx context.Context, tx *sql.Tx, first exportSpan) error {
+func (w *Writer) storeHeaders(ctx context.Context, tx *sql.Tx, first exportSpan) error {
 	if first.resource.rowID == 0 {
-		id, err := r.insertHeader(ctx, tx, "queries/insert_resource.sql", first.resource.message)
+		id, err := w.insertHeader(ctx, tx, "queries/insert_resource.sql", first.resource.message)
 		if err != nil {
 			return err
 		}
@@ -166,7 +181,7 @@ func (r *repository) storeHeaders(ctx context.Context, tx *sql.Tx, first exportS
 		first.resource.rowID = id
 	}
 	if first.scope.rowID == 0 {
-		id, err := r.insertHeader(ctx, tx, "queries/insert_scope.sql", first.scope.message, first.resource.rowID)
+		id, err := w.insertHeader(ctx, tx, "queries/insert_scope.sql", first.scope.message, first.resource.rowID)
 		if err != nil {
 			return err
 		}

@@ -1,9 +1,9 @@
 package controller
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/config"
 	database "github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/services"
 	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
 	"github.com/alexfalkowski/einblick/v2/internal/site/logs/model"
 	"github.com/alexfalkowski/einblick/v2/internal/site/logs/query"
@@ -17,14 +17,14 @@ import (
 )
 
 // NewLogs creates the controller shared by the log routes.
-func NewLogs(repo storage.Repository, cfg *database.Config, services config.Services) *Logs {
-	return &Logs{repo: repo, services: services, maxRange: cfg.RecentRange()}
+func NewLogs(repo storage.Repository, cfg *database.Config, configured services.Config) *Logs {
+	return &Logs{repo: repo, services: configured.IDs(), maxRange: cfg.RecentRange()}
 }
 
 // Logs serves log results and activity using shared query dependencies.
 type Logs struct {
 	repo     storage.Repository
-	services config.Services
+	services []string
 	maxRange time.Duration
 }
 
@@ -63,20 +63,20 @@ func (l *Logs) Controller(view, errorView *mvc.View) mvc.Controller[model.Result
 func (l *Logs) readLogs(ctx context.Context, search query.Search) (*model.Results, error) {
 	filters := search.Query()
 	var (
-		page    *storage.Page
+		records *storage.LogRecords
 		buckets *database.Activity
 		err     error
 	)
 	if meta.Request(ctx).Method == http.MethodPut && strings.IsEmpty(filters.PageToken) {
-		page, buckets, err = l.repo.ListWithActivity(ctx, filters)
+		records, buckets, err = l.repo.ListWithActivity(ctx, filters)
 	} else {
-		page, err = l.repo.List(ctx, filters)
+		records, err = l.repo.List(ctx, filters)
 	}
 	if err != nil {
 		return nil, err
 	}
 
-	viewModel, err := model.NewLogs(ctx, search, page, l.maxRange)
+	viewModel, err := model.NewLogs(ctx, search, records, l.maxRange)
 	if err != nil {
 		return nil, err
 	}

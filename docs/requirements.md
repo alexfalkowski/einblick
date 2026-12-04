@@ -277,7 +277,7 @@ The exact SQL schema and typed-attribute representation are implementation desig
 ### 8.6 Embedded frontend
 
 - **WEB-001 — Existing MVC pattern.** Use go-service MVC, embedded Go templates/assets, and the web service's full-page/partial-view conventions.
-- **WEB-002 — Small frontend.** Use a lightweight browser stack with built-in charts. Load pinned htmx and the daisyUI component styles from jsDelivr with Subresource Integrity, following Web. Use the Einblick theme for shared controls, with light as the default and dark mode following the browser’s color scheme preference. Full-page queries work when the CDN is unavailable. uPlot is proposed for charts. Include the licenses for any third-party assets shipped with the service.
+- **WEB-002 — Small frontend.** Use a lightweight browser stack with built-in charts. Load pinned htmx and the daisyUI component styles from jsDelivr with Subresource Integrity, following Web. Load uPlot the same way on Metrics. Use the Einblick theme for shared controls, with light as the default and dark mode following the browser’s color scheme preference. Full-page queries work when the CDN is unavailable. Include the licenses for any third-party assets shipped with the service.
 - **WEB-003 — Connected investigation.** Provide navigation from a log's trace ID to the trace and from a trace to related logs. Preserve useful investigation context in shareable URLs and return navigation.
 - **WEB-004 — File-based credentials.** Reserved; site authentication is outside v1 under WEB-012.
 - **WEB-005 — Password verification.** Reserved; site authentication is outside v1 under WEB-012.
@@ -288,7 +288,7 @@ The exact SQL schema and typed-attribute representation are implementation desig
 - **WEB-010 — Safe rendering.** Render telemetry through escaping templates. Treat log bodies, attributes, errors, and span names as content, not trusted HTML.
 - **WEB-011 — Useful status.** Make incomplete query coverage, query cancellation, and ingestion or backup delays visible when they affect interpretation.
 - **WEB-012 — Auth deferred.** V1 must run its site without a login page, mounted UI credential file, or browser-session subsystem. Future site authentication is separate shared go-service work. This does not remove R2 credentials or decide internal ingestion TLS/authentication.
-- **WEB-013 — Ready-made service views.** Every configured service has Overview, Logs, and Traces views. Render the standard protocol panels automatically from its catalog entry. Users do not author SQL, panels, or dashboards to obtain the initial experience.
+- **WEB-013 — Ready-made service views.** Every configured service has Metrics, Logs, and Traces views. Render the standard protocol panels automatically from its catalog entry. Users do not author SQL, panels, or dashboards to obtain the initial experience.
 - **WEB-014 — Chart behavior.** Show units and aggregation scope, use a shared time axis, support hover values and selecting a narrower time range, and provide a route into matching logs/traces. Bound/downsample chart results on the server; never send all raw metric points merely to draw a small chart.
 - **WEB-015 — Log and trace details.** Show bounded, latest-first log results with recorded request durations. Open a selected log in a responsive details drawer with the complete message, available request status and duration, structured attributes and source details, exact timestamps, and correlation IDs. Let users find related logs in the same search window using the record's trace ID. At `/traces`, show the matching span's status and duration in the results. Open the waterfall over the current view and show the selected span's attributes, source, timing, IDs and events alongside related-log navigation. Load all retained spans when the drawer opens and show them on one time scale.
 - **WEB-016 — Interpretable states.** Distinguish no samples, zero values, query errors, incomplete coverage, and stale signals. Preserve visible selection context across navigation. Use responsive layouts, labelled controls, readable contrast, and keyboard-operable navigation; charts must have textual labels and current-value context.
@@ -296,7 +296,7 @@ The exact SQL schema and typed-attribute representation are implementation desig
 
 ### 8.7 Service catalog and standard UX
 
-The Logs and Traces service dropdowns use the top-level `services` list of exact OpenTelemetry service names. The planned metrics catalog builds on this list. Its `transports` list selects the incoming HTTP/gRPC server groups to display. A minimal example of the planned shape is:
+Metrics, Logs and Traces share the top-level `services` array. Each entry contains the exact OpenTelemetry service name in `id` and a `transports` list that selects the incoming HTTP/gRPC server groups on Metrics. For example:
 
 ```yaml
 services:
@@ -310,44 +310,47 @@ services:
     transports: [http]
 ```
 
-These transport entries illustrate the intended shape; confirm each deployed service's relevant server surfaces before committing production configuration. An optional display_name changes only the label. Optional resource_attributes can narrow a service to an existing environment/namespace resource attribute, with exact equality matching. The initial installation does not require these options. A selector uses service.name equal to id by default; resource_attributes must not silently override that identity. A future need for multiple differently named catalog entries selecting the same service is a separate schema decision.
+Check which server transports a service exposes before configuring it. Optional `display_name` sets the service label in Metrics. Optional `resource_attributes` narrows the dashboard by exact string equality. The selector always uses `service.name` equal to `id`. A future need for multiple differently named catalog entries selecting the same service is a separate schema decision.
 
 - **CAT-001 — Minimal declaration.** Require a unique nonempty id and explicit transports list containing http and/or grpc; an empty list is valid for a worker without monitored incoming request traffic. Missing configuration must not silently mean both protocols. Prefer the list over a special both enum.
 - **CAT-002 — Selection meaning.** Match native OTel service.name by default, with optional documented exact resource filters. Do not assume a Prometheus job label or the presence of service.namespace/Kubernetes attributes that clients do not emit.
 - **CAT-003 — Startup validation.** Reject duplicate IDs, duplicate or unknown transport entries, conflicting identity filters, and malformed selectors with actionable configuration errors. Use existing go-service config conventions rather than introducing a config engine.
-- **CAT-004 — Transport-driven overview.** Show HTTP and gRPC server groups only when configured. Each group contains latency p50/p95/p99, traffic, non-success requests, and latency spread. A worker with an empty transports list still has runtime context, Logs, and Traces. Missing samples display no data, not zero or an inferred healthy state.
-- **CAT-005 — Shared standard profile.** Ship one server-owned go-service metric profile; adding a service with the same instrumentation needs no custom queries. Verify current histogram names/units and status attributes during feasibility. Optional Redis/SQL groups can follow when their current instruments and useful queries are verified; they are not required for the initial service pane.
+- **CAT-004 — Transport-driven metrics.** Show HTTP and gRPC server groups only when configured. Each group contains latency p50/p95/p99, traffic, non-success requests, and latency spread. A worker with an empty transports list still has runtime context, Logs, and Traces. Missing samples display no data, not zero or an inferred healthy state.
+- **CAT-005 — Shared standard profile.** Ship one server-owned go-service metric profile; adding a service with the same instrumentation needs no custom queries. Show SQL and Redis client panels when matching telemetry is present in the selected range. Both show operation latency, operation and error rates, and open connections.
 - **CAT-006 — Presentation scope.** Catalog membership determines navigation and standard panel groups, not ingestion acceptance. Retain otherwise supported telemetry from unconfigured services; it remains queryable through supported service/time query operations. The catalog is not an authorization boundary.
 
 The initial desktop layout is:
 
 ```text
-Services       Service name            [Instance] [Time range] [Refresh]
-abgleich       Overview | Logs | Traces
-bezeichner
-standort       Request rate | Non-success % | HTTP p95 | gRPC p95
-web
-               HTTP server (if configured)
-               Latency | Traffic | Errors | Latency spread
+Metrics | Logs | Traces
+Metrics
+[Service] [Time range] [Instance ID] [Reset] [Search]
 
-               gRPC server (if configured)
-               Latency | Traffic | Errors | Latency spread
+HTTP server (if configured)
+Latency | Traffic | Non-success requests | Latency spread
 
-               Per-instance runtime context | Recent slow sampled traces
+gRPC server (if configured)
+Latency | Traffic | Non-success requests | Latency spread
+
+SQL and Redis (one panel per client with matching samples)
+Latency | Operations | Errors | Open connections
+
+Go runtime
+Go memory used | Goroutines | Heap allocation rate | GC heap goal
 ```
 
 | View or panel | Initial content and interpretation |
 | --- | --- |
-| Shared controls | Service and [time controls](#time-controls). Add instance and protocol filters where applicable. |
+| Shared controls | Service and [time controls](#time-controls). Metrics can search by exact instance ID. Add protocol filters where applicable. |
 | Latency | p50/p95/p99 over time from compatible request-duration histograms, displayed in milliseconds. Aggregate histograms across selected instances before quantile calculation. |
 | Traffic | Incoming requests per second, separate HTTP and gRPC groups. Do not sum client and server measurements for the same request. |
 | Errors | HTTP 4xx and 5xx identified explicitly; gRPC non-OK identified explicitly. Prefer separate HTTP 4xx/5xx series if useful. A combined summary is labelled non-success, since 4xx/non-OK do not all imply a service fault. |
 | Latency spread | p99/p50 ratio, following docker/grafana/services.json. Label it a queueing proxy; it is not measured queue depth, resource utilization, or a saturation guarantee. If p50 is zero/missing, show unavailable rather than infinity. |
-| Runtime context | Go memory, goroutines, and allocation rate per instance using available runtime instruments. Host metrics, if shown, must not be labelled container/process-only measurements. |
+| Runtime context | Go memory used, goroutines, heap allocation rate, and GC heap goal per instance using available runtime instruments. Host metrics, if shown, must not be labelled container/process-only measurements. |
 | Logs | Filter by exact service, literal message text, severity or trace ID. Highlight matching message text in the newest-first table and let users clear the text search while keeping the other filters. The severity choices match Debug, Info, Warn, Error and Fatal exactly, with an option for all severities. Keep result pagination stable. Later protocol filtering must use instrumentation fields. |
 | Traces | Service/operation/duration/status filters on root spans, sampled trace list, waterfall drawer with all retained spans, selected-span attributes/events, related logs. Missing correlation or unavailable spans is explicit. |
 
-Logs and Traces list configured service names alphabetically in the Service dropdown. **All services** is the default and includes unconfigured and unnamed telemetry. Switching between views preserves a selected configured service, including one with no matching records.
+Metrics, Logs and Traces list services in configuration order. Metrics initially selects the first configured service. In Logs and Traces, **All services** is the default and includes unconfigured and unnamed telemetry. Switching between views preserves a selected configured service, including one with no matching records.
 
 Service, protocol, and instance selectors are server-side query inputs. The protocol catalog controls which metric groups exist; it does not mean every log has a protocol attribute. Unclassified logs must remain visible in the all-protocol view. Do not invent an HTTP/gRPC assignment for unrelated worker logs.
 
@@ -359,9 +362,10 @@ a browser:
 - [Logs](../prototype/screenshots/logs.png): search/filter controls and bounded results.
 - [Trace details](../prototype/screenshots/trace-detail.png): span waterfall, selected-span details and related logs.
 
-Preserve the service sidebar, Overview/Logs/Traces structure, shared controls,
-compact chart/table layout and detail drawers. Iterate on this design in the
-working MVC version once real data is available. The frozen HTML opens directly
+Use a shared Service dropdown and workspace layout for Metrics, Logs, and
+Traces. Preserve the compact chart and table layouts and detail drawers.
+Iterate on this design in the working MVC version once real data is available.
+The frozen HTML opens directly
 without a server or build and embeds uPlot 1.6.32 and its license; agents can also
 inspect its source. Its telemetry and operational status are synthetic. Implement
 behavior from the requirements rather than copying mock data or interaction
@@ -371,17 +375,17 @@ The interaction draws inspiration from the existing golden-signal dashboard, Gra
 
 #### Time controls
 
-Use the same time controls on Logs, Traces, Overview and any future view with a
+Use the same time controls on Logs, Traces, Metrics and any future view with a
 time filter. Default to the last hour, capped by the view's query limit. Offer
 `15m`, `1h`, `24h`, `3d` and `7d` within that limit. For a limit under 15 minutes,
 offer Recent using the full configured duration.
 
 Keep the duration in the address bar as `window`, for example `window=15m`.
 Reload and Auto-refresh run a fresh query ending now, including after paging.
-Accept exact `start_time` and `end_time` on direct links to show a fixed
-interval on entry. A supplied `window` takes precedence. Direct links that
-supply only the absolute bounds use the default duration on subsequent
-reloads. Pagination and investigation actions can use the exact applied bounds.
+Accept exact `start_time` and `end_time` on direct links and preserve that
+interval on reload. A supplied `window` takes precedence. Pagination and
+investigation actions can use the exact applied bounds. Continued rolling
+searches carry the preset for the next search separately.
 
 On Logs, place **Custom** after the available presets and show the start and end
 fields below them. Display log times, chart labels and Custom inputs in the
@@ -563,7 +567,7 @@ V1 adds backup restore and rolling retention before applying the same local quer
 | P7 | Publish and restore DuckDB snapshots, serve and expire a rolling local log window, and optimize the queries behind synchronized Logs refresh. |
 | P8 | Add local trace ingestion, search, and the Traces view. Exercise trace queries across UTC midnight and after snapshot restore. |
 | P9 | Add local metric ingestion and queries. Verify the shared retained dataset and backup across logs, traces, and metrics. |
-| P10 | Complete catalog-driven Overview panels and linked investigation across the MVC views. |
+| P10 | Complete catalog-driven Metrics panels and linked investigation across the MVC views. |
 
 For traces, keep the two-service fixture where the parent spans midnight and
 the child starts the following day and arrives first. Verify source grouping across both services,

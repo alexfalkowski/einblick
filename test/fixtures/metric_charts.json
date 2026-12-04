@@ -285,6 +285,16 @@
             "value": {
               "stringValue": "worker-b"
             }
+          },
+          {
+            "key": "peer",
+            "value": {
+              "kvlistValue": {
+                "values": [
+                  {"key": "service.instance.id", "value": {"stringValue": "worker-a"}}
+                ]
+              }
+            }
           }
         ]
       },
@@ -355,6 +365,11 @@
                     "timeUnixNano": "1795086247000000000",
                     "asInt": "6",
                     "startTimeUnixNano": "1795086245000000000"
+                  },
+                  {
+                    "timeUnixNano": "1795086249000000000",
+                    "startTimeUnixNano": "1795086247000000000",
+                    "flags": 1
                   }
                 ],
                 "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA",

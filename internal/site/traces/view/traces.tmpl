@@ -5,54 +5,10 @@
   <div class="query-page">
     {{template "query-navigation" (dict "Page" "traces" "Localizer" .Localizer "Links" .Model.Navigation)}}
     <section class="workspace" aria-labelledby="traces-heading">
-      <header class="workspace-header">
-        <div class="workspace-title">
-          <h1 id="traces-heading">{{.Localizer.Text "traces.heading"}}</h1>
-          <span id="trace-sampling" class="trace-sampling" tabindex="0"
-                aria-description="{{.Localizer.Text "traces.sampling_hint"}}">{{.Localizer.Text "traces.sampling"}}</span>
-        </div>
-        {{template "refresh-control" .}}
-      </header>
-      <form id="trace-filters" method="get" action="/traces"
-            hx-put="/traces" hx-target="#results" hx-swap="outerHTML" hx-sync="#main:replace">
-        <div class="filters">
-          {{template "service-control" (dict "Localizer" .Localizer "Service" .Model.Filters.Service "Services" .Model.Services)}}
-          {{template "time-controls" (dict "Localizer" .Localizer "Filters" .Model.Filters
-              "RetentionStart" .Model.RetentionStart "ExpiredLabel" "traces.expired_range")}}
-          <div class="signal-filters">
-            <div class="signal-filter">
-              <label for="operation">{{.Localizer.Text "traces.operation"}}</label>
-              <input id="operation" class="input input-sm" name="operation" value="{{.Model.Filters.Operation}}">
-            </div>
-            <div class="signal-filter">
-              <label for="trace-status">{{.Localizer.Text "traces.status"}}</label>
-              <select id="trace-status" class="select select-sm" name="status">
-                <option value="">{{.Localizer.Text "traces.all_statuses"}}</option>
-                <option value="STATUS_CODE_UNSET"{{if eq .Model.Filters.Status "STATUS_CODE_UNSET"}} selected{{end}}>{{.Localizer.Text "traces.status_unset"}}</option>
-                <option value="STATUS_CODE_OK"{{if eq .Model.Filters.Status "STATUS_CODE_OK"}} selected{{end}}>{{.Localizer.Text "traces.status_ok"}}</option>
-                <option value="STATUS_CODE_ERROR"{{if eq .Model.Filters.Status "STATUS_CODE_ERROR"}} selected{{end}}>{{.Localizer.Text "traces.status_error"}}</option>
-              </select>
-            </div>
-            <div class="signal-filter">
-              <label for="trace-id">{{.Localizer.Text "logs.trace_id"}}</label>
-              <input id="trace-id" class="input input-sm" name="trace_id" spellcheck="false" value="{{.Model.Filters.TraceID}}">
-            </div>
-            <div class="signal-filter">
-              <label for="min-duration">{{.Localizer.Text "traces.min_duration"}}</label>
-              <input id="min-duration" class="input input-sm" name="min_duration" placeholder="250ms"
-                     value="{{.Model.Filters.MinDurationInput}}">
-            </div>
-          </div>
-          {{if .Model.Filters.PageSize}}
-            <input type="hidden" name="page_size" value="{{.Model.Filters.PageSize}}">
-          {{end}}
-          <div class="actions">
-            <a class="btn btn-outline btn-sm" href="/traces">{{.Localizer.Text "logs.reset"}}</a>
-            <button type="submit" class="btn btn-primary btn-sm" name="window" value="{{.Model.Filters.RecentWindow}}"
-                    data-search-submit>{{.Localizer.Text "logs.query"}}</button>
-          </div>
-        </div>
-      </form>
+      {{template "query-heading" (dict "Localizer" .Localizer "HeadingID" "traces-heading" "Heading" "traces.heading")}}
+      {{template "query-form" (dict "Localizer" .Localizer "Model" .Model "FormID" "trace-filters" "Path" "/traces"
+          "Sync" "#main:replace" "Swap" "outerHTML" "Service" .Model.Filters.Service "Services" .Model.Services
+          "Filters" .Model.Filters "RetentionStart" .Model.RetentionStart "ExpiredLabel" "traces.expired_range")}}
 
       <div class="query-status">
         <p id="query-progress" role="status" data-message="{{.Localizer.Text "logs.loading"}}"></p>
@@ -88,7 +44,7 @@
            {{if $canSearch}}data-activity-url="{{.Model.Filters.ActivityURL}}"{{end}}
            data-start-time="{{.Model.Filters.StartTime.Format $exact}}"
            data-end-time="{{.Model.Filters.EndTime.Format $exact}}"
-           data-retention-start="{{.Model.RetentionStart.Format $exact}}" data-custom="{{.Model.Filters.Custom}}"
+           data-retention-start="{{.Model.RetentionStart.Format $exact}}" data-keep-exact-bounds="{{.Model.Filters.KeepExactBounds}}"
            data-window="{{.Model.Filters.SelectedWindow}}" data-recent-window="{{.Model.Filters.RecentWindow}}">
     {{if .Model.Activity}}
       <template data-trace-activity>
@@ -317,4 +273,39 @@
       {{end}}
     </div>
   </section>
+{{end}}
+
+{{define "query-heading-detail"}}
+<span id="trace-sampling" class="trace-sampling" tabindex="0"
+      aria-description="{{.Localizer.Text "traces.sampling_hint"}}">{{.Localizer.Text "traces.sampling"}}</span>
+{{end}}
+
+{{define "query-fields"}}
+  <div class="signal-filters">
+      <div class="signal-filter">
+        <label for="operation">{{.Localizer.Text "traces.operation"}}</label>
+        <input id="operation" class="input input-sm" name="operation" value="{{.Model.Filters.Operation}}">
+      </div>
+      <div class="signal-filter">
+        <label for="trace-status">{{.Localizer.Text "traces.status"}}</label>
+        <select id="trace-status" class="select select-sm" name="status">
+          <option value="">{{.Localizer.Text "traces.all_statuses"}}</option>
+          <option value="STATUS_CODE_UNSET"{{if eq .Model.Filters.Status "STATUS_CODE_UNSET"}} selected{{end}}>{{.Localizer.Text "traces.status_unset"}}</option>
+          <option value="STATUS_CODE_OK"{{if eq .Model.Filters.Status "STATUS_CODE_OK"}} selected{{end}}>{{.Localizer.Text "traces.status_ok"}}</option>
+          <option value="STATUS_CODE_ERROR"{{if eq .Model.Filters.Status "STATUS_CODE_ERROR"}} selected{{end}}>{{.Localizer.Text "traces.status_error"}}</option>
+        </select>
+      </div>
+      <div class="signal-filter">
+        <label for="trace-id">{{.Localizer.Text "logs.trace_id"}}</label>
+        <input id="trace-id" class="input input-sm" name="trace_id" spellcheck="false" value="{{.Model.Filters.TraceID}}">
+      </div>
+      <div class="signal-filter">
+        <label for="min-duration">{{.Localizer.Text "traces.min_duration"}}</label>
+        <input id="min-duration" class="input input-sm" name="min_duration" placeholder="250ms"
+               value="{{.Model.Filters.MinDurationInput}}">
+      </div>
+    </div>
+    {{if .Model.Filters.PageSize}}
+      <input type="hidden" name="page_size" value="{{.Model.Filters.PageSize}}">
+    {{end}}
 {{end}}

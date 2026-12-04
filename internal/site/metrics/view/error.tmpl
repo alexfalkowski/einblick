@@ -1,0 +1,24 @@
+{{define "title"}}{{.Localizer.Text "metrics.heading"}} · Einblick{{end}}
+{{define "skip"}}{{.Localizer.Text "metrics.skip"}}{{end}}
+{{define "content"}}
+  <div class="query-page">
+    {{template "query-navigation" (dict "Page" "metrics" "Localizer" .Localizer)}}
+    <section class="workspace" aria-labelledby="metrics-heading">
+      <h1 id="metrics-heading">{{.Localizer.Text "metrics.heading"}}</h1>
+      {{template "results" .}}
+      <a class="btn btn-outline btn-sm" href="/metrics">{{.Localizer.Text "metrics.heading"}}</a>
+    </section>
+  </div>
+{{end}}
+
+{{define "results"}}
+  {{$label := "metrics.unavailable"}}
+  {{if eq .Model.Code 400}}{{$label = "metrics.invalid_range"}}
+  {{else if eq .Model.Code 404}}{{$label = "metrics.unknown_service"}}
+  {{else if eq .Model.Code 410}}{{$label = "metrics.expired"}}
+  {{else if eq .Model.Code 499}}{{$label = "metrics.cancelled"}}
+  {{else if eq .Model.Code 504}}{{$label = "metrics.timed_out"}}{{end}}
+  <section id="results" lang="{{.Localizer.Tag}}">
+    <p class="query-alert" role="alert">{{.Localizer.Text $label}}</p>
+  </section>
+{{end}}

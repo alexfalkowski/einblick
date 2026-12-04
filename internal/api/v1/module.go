@@ -14,8 +14,6 @@ var Module = signal.Module(
 	logs.Module,
 	metrics.Module,
 	traces.Module,
-	signal.Constructor(grpc.NewServer),
-	signal.Constructor(http.NewServer),
-	signal.Register(grpc.Register),
-	signal.Register(http.Register),
+	grpc.Module,
+	http.Module,
 )

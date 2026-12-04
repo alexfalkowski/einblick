@@ -165,7 +165,7 @@ RSpec::Matchers.define :show_service_results do |service|
     document = Nokogiri::HTML5(response.body)
     select = document.at_css('select[name=service]')
     expect(response.code).to eq(200)
-    services = %w[abgleich bezeichner e01-client e01-peer einblick standort web]
+    services = %w[e01-peer e01-client abgleich bezeichner einblick standort web]
     expect(select.css('option').map { |option| option['value'] }).to eq([''] + services)
     expect(select.at_css('option').text).to eq('All services')
     expect(select.at_css('option[selected]')['value']).to eq(service)
@@ -287,7 +287,7 @@ RSpec::Matchers.define :link_trace_context do |trace_id, range|
     related = URI(inspector.at_css('.related-logs')['href'])
     expect([permalink.path, related.path]).to eq(%w[/traces /logs])
     [permalink, related].each do |link|
-      expect(URI.decode_www_form(link.query).to_h).to eq(range.merge('trace_id' => trace_id, 'custom' => '1'))
+      expect(URI.decode_www_form(link.query).to_h).to eq(range.merge('trace_id' => trace_id))
     end
     true
   end

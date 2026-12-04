@@ -6,4 +6,4 @@ import (
 )
 
 // Module wires log storage and diagnostics.
-var Module = signal.Module(signal.Constructor(storage.NewRepository))
+var Module = signal.Module(storage.Module)

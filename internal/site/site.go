@@ -10,9 +10,11 @@ import (
 )
 
 //go:embed root/layout/*.tmpl
-//go:embed activity/view/*.tmpl logs/view/*.tmpl traces/view/*.tmpl
+//go:embed activity/view/*.tmpl logs/view/*.tmpl metrics/view/*.tmpl traces/view/*.tmpl
 //go:embed assets/*.tmpl assets/styles/*.css
+//go:embed assets/scripts/*.js
 //go:embed logs/assets/styles/*.css logs/assets/scripts/*.js
+//go:embed metrics/assets/*.css metrics/assets/*.js
 //go:embed traces/assets/styles/*.css traces/assets/scripts/*.js
 //go:embed locales/*.yaml
 //go:embed static/favicon.png

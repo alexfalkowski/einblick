@@ -53,7 +53,7 @@
 }
 
 /* Keep the document width stable when the dialog locks scrolling. */
-html:has(.log-details-panel) {
+html:has(.query-page) {
   scrollbar-gutter: stable;
 }
 

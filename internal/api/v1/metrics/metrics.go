@@ -58,7 +58,7 @@ type Service struct {
 
 // ListMetrics discovers instruments with retained observations.
 func (s *Service) ListMetrics(ctx context.Context, req *v1.ListMetricsRequest) (*v1.ListMetricsResponse, error) {
-	page, err := s.repo.List(ctx, storage.ListQuery{
+	instruments, err := s.repo.List(ctx, storage.ListQuery{
 		Service: req.Service, ServiceInstanceID: req.ServiceInstanceId,
 		PageSize: int(req.GetPageSize()), PageToken: req.GetPageToken(),
 	})
@@ -67,9 +67,9 @@ func (s *Service) ListMetrics(ctx context.Context, req *v1.ListMetricsRequest) (
 	}
 
 	response := &v1.ListMetricsResponse{
-		Meta: meta.Strings(ctx), Metrics: make([]*v1.Metric, len(page.Metrics)), NextPageToken: page.NextPageToken,
+		Meta: meta.Strings(ctx), Metrics: make([]*v1.Metric, len(instruments.Metrics)), NextPageToken: instruments.NextPageToken,
 	}
-	for i, instrument := range page.Metrics {
+	for i, instrument := range instruments.Metrics {
 		response.Metrics[i] = &v1.Metric{
 			Service: instrument.Service, ScopeName: instrument.ScopeName, ScopeVersion: instrument.ScopeVersion,
 			Name: instrument.Name, Unit: instrument.Unit, Kind: metricKinds[instrument.Kind],

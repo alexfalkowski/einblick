@@ -4,6 +4,10 @@ Given('an uncatalogued service reports runtime, request and custom metrics') do
   publish_metric_query_fixture
 end
 
+Given('a busy and an idle instance report request durations using different histogram boundaries') do
+  publish_metric_query_fixture('metric_fast_requests')
+end
+
 Given('cumulative counter samples on both sides of the retention cutoff') do
   publish_counter_at_retention_cutoff
 end
@@ -152,6 +156,13 @@ end
 
 Then('the incompatible histogram bucket should have unavailable coverage') do
   expect(@http_duration.time_series.first.buckets[3]).to have_attributes(coverage: :COVERAGE_UNAVAILABLE, measurement: nil)
+end
+
+Then('the API should return the observed rate and leave the first-bucket percentiles unavailable') do
+  expect(@grpc_rate.time_series.first.buckets[1]).to have_attributes(coverage: :COVERAGE_OBSERVED, double_value: 2)
+  [@http_duration, @grpc_duration].each do |response|
+    expect(response.time_series.first.buckets[1]).to have_attributes(coverage: :COVERAGE_UNAVAILABLE, measurement: nil)
+  end
 end
 
 Then('the API should reject the invalid calculations and report the expired range') do

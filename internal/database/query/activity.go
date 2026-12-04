@@ -6,9 +6,9 @@ import (
 )
 
 const (
-	// activityBars is the display budget for one activity series.
-	activityBars = 60
-	day          = 24 * time.Hour
+	// maxActivityBuckets bounds the number of time buckets in a query result.
+	maxActivityBuckets = 60
+	day                = 24 * time.Hour
 )
 
 // Activity counts events in UTC-aligned time buckets.
@@ -95,7 +95,7 @@ func activityBuckets(startTime, endTime, origin time.Time, width time.Duration) 
 
 func activityWidth(span time.Duration) time.Duration {
 	// Leave room for a clipped first bucket when the search starts between UTC boundaries.
-	minimum := (span-1)/(activityBars-1) + 1
+	minimum := (span-1)/(maxActivityBuckets-1) + 1
 	for _, width := range []time.Duration{time.Second, time.Minute, 5 * time.Minute, 15 * time.Minute, time.Hour, 6 * time.Hour, day} {
 		if width >= minimum {
 			return width

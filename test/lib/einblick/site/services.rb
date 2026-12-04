@@ -6,7 +6,7 @@ module Einblick
     module World
       def with_catalog_search(&)
         @catalog_service = "query-#{SecureRandom.uuid}"
-        with_service_choices([@catalog_service], &)
+        with_service_names([@catalog_service], &)
       end
 
       def prepare_catalogued_logs
@@ -18,8 +18,8 @@ module Einblick
       end
 
       def search_pages_by_service(service)
-        range = URI.encode_www_form(@trace_range.merge('custom' => '1'))
-        with_service_choices(%w[e01-peer e01-client]) do
+        range = URI.encode_www_form(@trace_range)
+        with_service_names(%w[e01-peer e01-client]) do
           @service_searches = %w[logs traces].map do |page|
             response = site_client.open("/#{page}?#{range}", 'en')
             submit_service_search(response, service)
@@ -29,8 +29,8 @@ module Einblick
 
       def switch_trace_views(service)
         @selected_service = service
-        filters = @trace_range.merge('service' => service, 'custom' => '1')
-        with_service_choices(%w[e01-peer e01-client]) do
+        filters = @trace_range.merge('service' => service)
+        with_service_names(%w[e01-peer e01-client]) do
           first = site_client.open("/logs?#{URI.encode_www_form(filters)}", 'en')
           @from_logs = follow_query_tab(first, 'traces')
           @back_to_logs = follow_query_tab(@from_logs, 'logs')
@@ -38,6 +38,10 @@ module Einblick
       end
 
       private
+
+      def with_service_names(names, &)
+        with_service_choices(names.map { |name| { 'id' => name, 'transports' => [] } }, &)
+      end
 
       def submit_service_search(response, service)
         site_client.submit_query_form(response, 'en', submitter: 'Search', layout: 'full') do |form|
@@ -49,7 +53,7 @@ module Einblick
 
       def with_service_choices(services, &)
         config = YAML.safe_load_file('.config/server.yaml')
-        config.fetch('services').concat(services)
+        config['services'] = services + config.fetch('services')
         Tempfile.create(['site-services-', '.yaml'], 'reports') do |file|
           File.write(file.path, YAML.dump(config))
           with_server_config(file.path, &)

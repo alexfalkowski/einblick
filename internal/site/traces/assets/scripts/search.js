@@ -13,13 +13,11 @@ function setupTraceSearch(form) {
     url.pathname = new URL(form.action).pathname;
     url.searchParams.set("start_time", startTime);
     url.searchParams.set("end_time", endTime);
-    url.searchParams.set("custom", "1");
     location.assign(url);
   });
   let active;
   let failed;
   let refreshVersion = 0;
-  let timer;
 
   function displayActivity() {
     const activityURL = results.dataset.activityUrl;
@@ -39,7 +37,7 @@ function setupTraceSearch(form) {
   function refreshPaused() {
     const focused = document.activeElement;
     return !results.dataset.activityUrl || drawer.open || results.contains(focused) ||
-      panel.contains(focused) || timeFilters.isCustomOpen();
+      panel.contains(focused) || timeFilters.isEditingCustom();
   }
 
   function showFailure(ctx, message) {
@@ -82,19 +80,14 @@ function setupTraceSearch(form) {
     return;
   }
 
-  refresh.addEventListener("change", () => {
+  bindQueryRefresh(refresh, () => {
+    if (!active && !failed && !activity.isLoading() && !refreshPaused()) {
+      htmx.ajax("PUT", results.dataset.queryUrl, { source: refresh, swap: "outerHTML settle:0" });
+    }
+  }, () => {
     refreshVersion += 1;
     if (active?.traceAutomatic) {
       active.request.abort("superseded");
-    }
-    clearInterval(timer);
-    const interval = htmx.parseInterval(refresh.value);
-    if (interval) {
-      timer = setInterval(() => {
-        if (!active && !failed && !activity.isLoading() && !refreshPaused()) {
-          htmx.ajax("PUT", results.dataset.queryUrl, { source: refresh, swap: "outerHTML settle:0" });
-        }
-      }, interval);
     }
   });
   retry.addEventListener("click", () => {

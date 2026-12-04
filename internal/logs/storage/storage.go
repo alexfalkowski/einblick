@@ -18,14 +18,14 @@ type Repository interface {
 	// Empty exports are successful no-ops; failures never acknowledge stored data.
 	Add(ctx context.Context, req *collector.ExportLogsServiceRequest) (int, error)
 
-	// List returns a bounded latest-first page using event-time/ID keysets.
-	// New arrivals behind the cursor can enter later pages; refresh to see those ahead.
+	// List returns the newest matching records first, ordered by event time and ID.
+	// A continuation can include new arrivals behind its cursor. Start a new query for newer records.
 	// Invalid input returns query.ErrInvalidQuery; cancellation/deadline errors remain inspectable.
-	List(ctx context.Context, query Query) (*Page, error)
+	List(ctx context.Context, query Query) (*LogRecords, error)
 
-	// ListWithActivity returns the first page and total activity from the same
+	// ListWithActivity returns the initial records and total activity from the same
 	// database snapshot and retention cutoff. It rejects continuation tokens.
-	ListWithActivity(ctx context.Context, query Query) (*Page, *query.Activity, error)
+	ListWithActivity(ctx context.Context, query Query) (*LogRecords, *query.Activity, error)
 
 	// Activity counts all matching logs across the selected interval in one read.
 	Activity(ctx context.Context, query Query) (*query.Activity, error)

@@ -8,23 +8,26 @@ import (
 )
 
 // ResolveForm resolves the time controls for a browser search or continuation.
-// It retains the applied preset on continuation and the exact bounds for Custom.
+// It retains the applied preset on continuation and reports whether reload keeps the exact bounds.
 func ResolveForm(form url.Values, token string, now time.Time, maxRange time.Duration) (Selection, bool, error) {
 	selection, err := resolveTime(form, token, now, maxRange)
 	if err != nil {
 		return Selection{}, false, err
 	}
-	custom, err := customSelection(form, selection, now)
-	if err != nil {
-		return Selection{}, false, err
+	if !strings.IsEmpty(selection.SearchWindow) {
+		return selection, false, nil
 	}
-	if !custom && strings.IsEmpty(selection.SearchWindow) {
-		preset := form.Get("search_window")
-		if Duration(preset, maxRange) != 0 {
-			selection.SearchWindow = preset
+	if submittedDates(form) {
+		if selection.EndTime.After(now) && !keepsAppliedDates(form, selection) {
+			return Selection{}, false, ErrInvalidDates
 		}
+		return selection, true, nil
 	}
-	return selection, custom, nil
+	preset := form.Get("search_window")
+	if Duration(preset, maxRange) != 0 {
+		selection.SearchWindow = preset
+	}
+	return selection, strings.IsEmpty(selection.SearchWindow), nil
 }
 
 // ResolveLookup fixes the background interval for a retained trace. Native lookup
@@ -59,30 +62,8 @@ func resolveTime(form url.Values, token string, now time.Time, maxRange time.Dur
 	}
 }
 
-func customSelection(form url.Values, selection Selection, now time.Time) (bool, error) {
-	if !strings.IsEmpty(form.Get("window")) {
-		return false, nil
-	}
-
-	if !submittedDates(form) {
-		// Chart selections, saved links and filter clearing keep the applied bounds.
-		if form.Get("custom") != "1" {
-			return false, nil
-		}
-		if !form.Has("start_time") {
-			return false, ErrInvalidDates
-		}
-		return true, nil
-	}
-
-	if !keepsAppliedDates(form, selection) && selection.EndTime.After(now) {
-		return false, ErrInvalidDates
-	}
-	return true, nil
-}
-
 func keepsAppliedDates(form url.Values, selection Selection) bool {
-	return form.Get("custom") == "1" &&
+	return strings.IsEmpty(form.Get("search_window")) &&
 		selection.StartTime.Format(time.RFC3339Nano) == form.Get("start_time") &&
 		selection.EndTime.Format(time.RFC3339Nano) == form.Get("end_time")
 }
@@ -92,11 +73,6 @@ func submittedDates(form url.Values) bool {
 }
 
 func pickerSelection(form url.Values) (Selection, error) {
-	mode := form.Get("custom")
-	if mode != "picker" && mode != "1" {
-		return Selection{}, ErrInvalidDates
-	}
-
 	start, err := parsePickerBound(form.Get("start_time"), form.Get("start_utc"), form.Get("rendered_start_utc"))
 	if err != nil {
 		return Selection{}, errors.Join(ErrInvalidDates, err)

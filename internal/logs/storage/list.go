@@ -18,22 +18,22 @@ import (
 type logSearch func(ctx context.Context, query Query, retentionStart time.Time) error
 
 // List executes a fixed, bounded query. It propagates cancellation through queue
-// waits and SQL execution. No partial page is returned.
-func (r *repository) List(ctx context.Context, filters Query) (*Page, error) {
-	var page *Page
+// waits and SQL execution. An error discards partial records.
+func (r *repository) List(ctx context.Context, filters Query) (*LogRecords, error) {
+	var records *LogRecords
 	err := r.search(ctx, filters, func(ctx context.Context, filters Query, retentionStart time.Time) error {
 		var err error
-		page, err = r.readPage(ctx, r.db, filters, retentionStart)
+		records, err = r.readRecords(ctx, r.db, filters, retentionStart)
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	return page, nil
+	return records, nil
 }
 
-func (r *repository) readPage(ctx context.Context, db logQueryer, filters Query, retentionStart time.Time) (*Page, error) {
+func (r *repository) readRecords(ctx context.Context, db logQueryer, filters Query, retentionStart time.Time) (*LogRecords, error) {
 	position, err := queryCursor(filters)
 	if err != nil {
 		return nil, err
@@ -61,13 +61,13 @@ func (r *repository) readPage(ctx context.Context, db logQueryer, filters Query,
 	}
 	defer rows.Close()
 
-	page, err := scanPage(ctx, rows, filters.PageSize, position)
+	records, err := scanRecords(ctx, rows, filters.PageSize, position)
 	if err != nil {
 		return nil, err
 	}
 
-	page.RetentionStart = retentionStart
-	return page, nil
+	records.RetentionStart = retentionStart
+	return records, nil
 }
 
 func (r *repository) search(ctx context.Context, filters Query, run logSearch) error {
@@ -119,8 +119,8 @@ func filterArgs(filters Query) []any {
 	}
 }
 
-func scanPage(ctx context.Context, rows *sql.Rows, size int, position *query.Cursor) (*Page, error) {
-	page := &Page{Logs: make([]*Log, 0, size)}
+func scanRecords(ctx context.Context, rows *sql.Rows, size int, position *query.Cursor) (*LogRecords, error) {
+	records := &LogRecords{Logs: make([]*Log, 0, size)}
 	for rows.Next() {
 		var log Log
 		var event, received uint64
@@ -132,7 +132,7 @@ func scanPage(ctx context.Context, rows *sql.Rows, size int, position *query.Cur
 		log.EventTime, log.ReceiveTime = query.Timestamp(event), query.Timestamp(received)
 		log.Resource, log.Scope, log.Record = json.RawMessage(resource), json.RawMessage(scope), json.RawMessage(record)
 
-		page.Logs = append(page.Logs, &log)
+		records.Logs = append(records.Logs, &log)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -140,20 +140,20 @@ func scanPage(ctx context.Context, rows *sql.Rows, size int, position *query.Cur
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if len(page.Logs) <= size {
-		return page, nil
+	if len(records.Logs) <= size {
+		return records, nil
 	}
 
-	page.Logs = page.Logs[:size]
-	last := page.Logs[len(page.Logs)-1]
+	records.Logs = records.Logs[:size]
+	last := records.Logs[len(records.Logs)-1]
 
 	token, err := position.Token(last.EventTime, last.ID)
 	if err != nil {
 		return nil, err
 	}
 
-	page.NextPageToken = token
-	return page, nil
+	records.NextPageToken = token
+	return records, nil
 }
 
 func (r *repository) validateQuery(filters Query) error {
@@ -171,7 +171,7 @@ func (r *repository) validateQuery(filters Query) error {
 		}
 	}
 
-	if !strings.IsEmpty(filters.TraceID) && !ValidTraceID(filters.TraceID) {
+	if !strings.IsEmpty(filters.TraceID) && !IsTraceIDValid(filters.TraceID) {
 		return query.ErrInvalidQuery
 	}
 

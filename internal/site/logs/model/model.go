@@ -80,8 +80,8 @@ type Filters struct {
 	// PageSize is the requested number of results. Zero uses the configured size.
 	PageSize int
 
-	// Custom indicates that the date fields are open for the applied fixed search.
-	Custom bool
+	// KeepExactBounds opens the date picker for the applied fixed interval.
+	KeepExactBounds bool
 }
 
 // FilterOption pairs a form value with its localized label.

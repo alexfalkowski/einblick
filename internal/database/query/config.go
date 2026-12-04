@@ -26,7 +26,7 @@ var ErrExpiredRange = errors.New("query: search interval has expired")
 
 // Config bounds local queries and controls how long telemetry is retained.
 type Config struct {
-	// MaxResults is the largest page, and the page size when the caller omits it.
+	// MaxResults is the default and maximum result limit for paginated queries.
 	MaxResults int `yaml:"max_results" json:"max_results" toml:"max_results" validate:"gt=0,lt=9223372036854775807"`
 
 	// MaxRange is the maximum absolute event-time interval per query.

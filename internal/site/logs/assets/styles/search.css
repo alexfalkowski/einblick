@@ -34,7 +34,7 @@ label, #time-range-label {
   font-size: var(--text-body);
 }
 
-#log-filters :is(.input, .select):focus-within {
+.query-form :is(.input, .select):focus-within {
   --input-color: var(--color-primary);
 }
 

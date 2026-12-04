@@ -20,8 +20,8 @@ type Search struct {
 
 	filters storage.Query
 
-	// Custom records that the browser selected a fixed interval.
-	Custom bool
+	// KeepExactBounds preserves the applied start and end on reload.
+	KeepExactBounds bool
 }
 
 // Parse binds the Logs form and resolves its time selection against now.
@@ -43,11 +43,11 @@ func Parse(form url.Values, now time.Time, maxRange time.Duration) (Search, erro
 		}
 	}
 
-	selection, custom, err := timerange.ResolveForm(form, filters.PageToken, now, maxRange)
+	selection, keepExactBounds, err := timerange.ResolveForm(form, filters.PageToken, now, maxRange)
 	if err != nil {
 		return Search{}, errors.Join(query.ErrInvalidQuery, err)
 	}
-	return Search{Time: selection, Custom: custom, filters: filters}, nil
+	return Search{Time: selection, KeepExactBounds: keepExactBounds, filters: filters}, nil
 }
 
 // Query returns the repository request with the applied filters and exact bounds.
@@ -59,7 +59,7 @@ func (s Search) Query() storage.Query {
 
 // ReloadURL opens the first page for the applied filters and time selection.
 func (s Search) ReloadURL(maxRange time.Duration) string {
-	if s.Custom {
+	if s.KeepExactBounds {
 		return "/logs?" + s.snapshotValues().Encode()
 	}
 	values := s.filterValues()
@@ -83,9 +83,7 @@ func (s Search) NextURL(token string) string {
 
 // ActivityURL requests counts for the exact search independently of pagination.
 func (s Search) ActivityURL() string {
-	values := s.snapshotValues()
-	values.Del("custom")
-	return "/logs/activity?" + values.Encode()
+	return "/logs/activity?" + s.snapshotValues().Encode()
 }
 
 // ClearFiltersURL keeps the applied time selection and page size while clearing all log filters.
@@ -108,7 +106,7 @@ func (s Search) ClearFiltersURL() string {
 // RelatedLogsURL searches the applied bounds with the row's trace ID. It returns
 // an empty URL when the row has no usable trace ID.
 func (s Search) RelatedLogsURL(traceID string) string {
-	if !storage.ValidTraceID(traceID) {
+	if !storage.IsTraceIDValid(traceID) {
 		return strings.Empty
 	}
 	values := s.snapshotValues()
@@ -118,12 +116,11 @@ func (s Search) RelatedLogsURL(traceID string) string {
 
 // TraceURL opens the retained trace and carries the log filters for the return link.
 func (s Search) TraceURL(traceID string) string {
-	if !storage.ValidTraceID(traceID) {
+	if !storage.IsTraceIDValid(traceID) {
 		return strings.Empty
 	}
 	values := s.snapshotValues()
 	values.Set("trace_id", traceID)
-	values.Set("custom", "1")
 	values.Set("from", "logs")
 	return "/traces?" + values.Encode()
 }
@@ -132,9 +129,6 @@ func (s Search) snapshotValues() url.Values {
 	values := s.filterValues()
 	values.Set("start_time", s.Time.StartTime.Format(time.RFC3339Nano))
 	values.Set("end_time", s.Time.EndTime.Format(time.RFC3339Nano))
-	if s.Custom {
-		values.Set("custom", "1")
-	}
 	return values
 }
 

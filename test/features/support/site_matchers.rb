@@ -299,7 +299,7 @@ RSpec::Matchers.define :preserve_log_filters do |filters, layout = 'partial'|
   match(notify_expectation_failures: true) do |response|
     path = LogView.query_url(response, layout)
     expect(path.path).to eq('/logs')
-    expect(URI.decode_www_form(path.query).to_h).to eq(filters.except('start_time', 'end_time').merge('window' => '1h'))
+    expect(URI.decode_www_form(path.query).to_h).to eq(filters)
     results = Nokogiri::HTML5.fragment(response.body).at_css('#results')
     expect(results['data-start-time']).to eq(filters.fetch('start_time'))
     expect(results['data-end-time']).to eq(filters.fetch('end_time'))
@@ -509,13 +509,6 @@ RSpec::Matchers.define :keep_log_time_bounds do |before|
   end
 end
 
-RSpec::Matchers.define :offer_default_log_reload do
-  match(notify_expectation_failures: true) do |response|
-    query = LogView.query_url(response, 'full').query
-    expect(URI.decode_www_form(query).to_h).to include('window' => '1h')
-  end
-end
-
 RSpec::Matchers.define :offer_log_search_window do |window|
   match(notify_expectation_failures: true) do |response|
     query = URI.decode_www_form(LogView.query_url(response, 'full').query).to_h
@@ -523,18 +516,6 @@ RSpec::Matchers.define :offer_log_search_window do |window|
     doc = Nokogiri::HTML5(response.body)
     expect(doc.css('#log-filters [data-search-submit]').map { |button| button['value'] }).to eq([window, window])
     true
-  end
-end
-
-RSpec::Matchers.define :show_saved_time_range do |bounds|
-  match(notify_expectation_failures: true) do |response|
-    expect(response.code).to eq(200)
-    document = Nokogiri::HTML5(response.body)
-    results = document.at_css('#results')
-    expect(results['data-start-time']).to eq(bounds.fetch('start_time'))
-    expect(results['data-end-time']).to eq(bounds.fetch('end_time'))
-    expect(document.at_css('#current-range:not([hidden])').text).to eq('Current range')
-    expect(document.css('.time-presets button[aria-pressed=true]')).to be_empty
   end
 end
 
@@ -555,7 +536,9 @@ RSpec::Matchers.define :show_custom_log_range do |bounds|
     expect(results['data-start-time']).to eq(bounds.fetch('start_time'))
     expect(results['data-end-time']).to eq(bounds.fetch('end_time'))
     url = LogView.query_url(response, 'full')
-    expect(URI.decode_www_form(url.query).to_h).to include(bounds.merge('custom' => '1'))
+    params = URI.decode_www_form(url.query).to_h
+    expect(params).to include(bounds)
+    expect(params.keys).not_to include('window', 'search_window', 'custom')
     true
   end
 end

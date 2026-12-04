@@ -272,7 +272,7 @@ Then('the next search should show the new log in a refreshed one-hour window') d
 end
 
 Then('the saved time range should be applied') do
-  expect(@response).to show_saved_time_range(@saved_time_range)
+  expect(@response).to show_custom_log_range(@saved_time_range)
 end
 
 Then('I should see no matching logs') do
@@ -350,8 +350,9 @@ Then('I should see the matching trace with the same time range and filters') do
   expect(@response).to show_related_log_search(filters).and show_log_messages('same-time first').and exhaust_log_search
 end
 
-Then('the related search should keep the exact interval and reload with the default window') do
-  expect(@response).to keep_log_time_bounds(@related_log_source).and offer_default_log_reload
+Then('reloading the related search should keep the exact interval') do
+  expect(@response).to keep_log_time_bounds(@related_log_source)
+  expect(@related_log_reloaded).to keep_log_time_bounds(@related_log_source)
 end
 
 Then('the inspector should distinguish observation time from receipt time and show the exact timestamps') do

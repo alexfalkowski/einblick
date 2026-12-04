@@ -1,4 +1,4 @@
-SELECT page.id, page.event_timestamp_ns::VARCHAR, l.received_timestamp_ns::VARCHAR,
+SELECT selected_logs.id, selected_logs.event_timestamp_ns::VARCHAR, l.received_timestamp_ns::VARCHAR,
        r.content::VARCHAR AS resource, s.content::VARCHAR AS scope, l.content::VARCHAR AS record
 FROM (
     SELECT id, event_timestamp_ns
@@ -6,8 +6,8 @@ FROM (
     WHERE event_timestamp_ns < ?::HUGEINT OR (event_timestamp_ns = ?::HUGEINT AND id < ?)
     ORDER BY event_timestamp_ns DESC, id DESC
     LIMIT ?
-) AS page
-JOIN logs l ON l.id = page.id AND l.event_timestamp_ns = page.event_timestamp_ns
+) AS selected_logs
+JOIN logs l ON l.id = selected_logs.id AND l.event_timestamp_ns = selected_logs.event_timestamp_ns
 JOIN log_scopes s ON s.id = l.scope_id
 JOIN log_resources r ON r.id = s.resource_id
-ORDER BY page.event_timestamp_ns DESC, page.id DESC;
+ORDER BY selected_logs.event_timestamp_ns DESC, selected_logs.id DESC;

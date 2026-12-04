@@ -12,11 +12,26 @@ The traces module composes the storage and gRPC modules. Trace storage
 registers its own repository constructor.
 The log repository uses `RepositoryParams` for named dependencies in direct
 calls and in the server module's dependency injection.
-Each controller package registers its constructor with go-signal. The Logs
+Use the signal repositories as the entry points for storage operations. The
+metric and trace repositories construct their private ingestion writers with
+the live DuckDB handle and the loaded SQL. Each writer owns the transaction
+for its export.
+Each package that provides a go-signal constructor or registration owns a
+`module.go`. Feature modules compose those package modules. The Logs, Metrics
 and Traces controllers each hold their signal's repository and range limit.
-Route registration receives the controller and binds the MVC views.
+Each route package receives its controller and binds the MVC views.
+Storage returns telemetry records, measurements and pagination metadata.
+The Metrics site turns service measurements into chart groups, labels and
+links. Logs and Traces build their own view models from query results.
 The site registers `root/layout/shared.tmpl` with the MVC layout so full pages
 and fragments can use the same named templates from the embedded filesystem.
+Use the shared query heading and form for Metrics, Logs, and Traces. Each
+view supplies its signal-specific fields and search route. The heading uses
+the shared Auto-refresh control and the views share its browser timer.
+Use `KeepExactBounds` for the applied time selection across all three views.
+The **Custom** picker produces links with exact start and end timestamps.
+Use `window` for rolling links, and keep `search_window` on exact continuations
+that need to remember a rolling preset.
 
 The migration module passes the DuckDB history querier and the tracer from
 `NewTracer` to `NewMigrator`. `NewTracer` obtains its tracer from the current

@@ -41,6 +41,11 @@ Feature: Discover and query committed metric series
     And both duration series should yield the combined percentiles in seconds
     And the incompatible histogram bucket should have unavailable coverage
 
+  Scenario: The series API leaves percentiles in an open-ended bucket unavailable
+    Given a busy and an idle instance report request durations using different histogram boundaries
+    When I query request rates and duration percentiles
+    Then the API should return the observed rate and leave the first-bucket percentiles unavailable
+
   Scenario: Incompatible calculations and expired ranges fail explicitly
     When I request unsupported calculations and an expired metric range
     Then the API should reject the invalid calculations and report the expired range

@@ -49,18 +49,18 @@ func (r *loggingRepository) Expire(ctx context.Context, path string, cutoff time
 	return count, err
 }
 
-func (r *loggingRepository) List(ctx context.Context, search Search) (*Page, error) {
+func (r *loggingRepository) List(ctx context.Context, search Search) (*TraceSummaries, error) {
 	started := time.Now()
-	page, err := r.Repository.List(ctx, search)
-	r.logQuery(ctx, started, page, err)
-	return page, err
+	summaries, err := r.Repository.List(ctx, search)
+	r.logQuery(ctx, started, summaries, err)
+	return summaries, err
 }
 
-func (r *loggingRepository) ListWithActivity(ctx context.Context, search Search) (*Page, *query.Activity, error) {
+func (r *loggingRepository) ListWithActivity(ctx context.Context, search Search) (*TraceSummaries, *query.Activity, error) {
 	started := time.Now()
-	page, activity, err := r.Repository.ListWithActivity(ctx, search)
-	r.logQuery(ctx, started, page, err)
-	return page, activity, err
+	summaries, activity, err := r.Repository.ListWithActivity(ctx, search)
+	r.logQuery(ctx, started, summaries, err)
+	return summaries, activity, err
 }
 
 func (r *loggingRepository) Get(ctx context.Context, traceID string) (*Trace, error) {
@@ -69,9 +69,6 @@ func (r *loggingRepository) Get(ctx context.Context, traceID string) (*Trace, er
 	r.logQuery(ctx, started, result, err)
 	return result, err
 }
-
-func (p *Page) count() int  { return len(p.Rows) }
-func (t *Trace) count() int { return len(t.Spans) }
 
 func (r *loggingRepository) logQuery(ctx context.Context, started time.Time, result interface{ count() int }, err error) {
 	if err != nil {
@@ -82,4 +79,12 @@ func (r *loggingRepository) logQuery(ctx context.Context, started time.Time, res
 			logger.String("component", "traces"), logger.Int("records", result.count()),
 			logger.String("duration", time.Since(started).String()))
 	}
+}
+
+func (s *TraceSummaries) count() int {
+	return len(s.Rows)
+}
+
+func (t *Trace) count() int {
+	return len(t.Spans)
 }

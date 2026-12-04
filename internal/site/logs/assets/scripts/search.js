@@ -31,7 +31,7 @@ function setupLogSearch(form) {
   // Pause timed swaps while someone is interacting with the chart, results, or picker.
   function refreshPaused() {
     const focused = document.activeElement;
-    return traceDrawer.open || details?.open || results.contains(focused) || activityPanel.contains(focused) || timeFilters.isCustomOpen();
+    return traceDrawer.open || details?.open || results.contains(focused) || activityPanel.contains(focused) || timeFilters.isEditingCustom();
   }
 
   function openActivityRange(activityURL, startTime, endTime) {
@@ -39,7 +39,6 @@ function setupLogSearch(form) {
     url.pathname = new URL(form.action).pathname;
     url.searchParams.set("start_time", startTime);
     url.searchParams.set("end_time", endTime);
-    url.searchParams.set("custom", "1");
     location.assign(url);
   }
 
@@ -212,7 +211,7 @@ function setupLogSearch(form) {
     // Preserve picker edits made while the request was in flight.
     const preserveAppliedPicker = request.refreshing || request.paging;
     const pickerChanged = request.pickerVersion !== timeFilters.version();
-    const preservePicker = timeFilters.isCustomOpen() && (preserveAppliedPicker || pickerChanged);
+    const preservePicker = timeFilters.isCustomOpen() && (pickerChanged || (preserveAppliedPicker && timeFilters.isEditingCustom()));
     timeFilters.apply(results.dataset, { preservePicker });
     showPartialRange();
 
@@ -244,28 +243,16 @@ function setupLogSearch(form) {
 
   const htmx = window.htmx;
   if (htmx) {
-    let timer;
     refreshInterval.closest(".refresh-control").hidden = false;
-    refreshInterval.addEventListener("change", () => {
+    bindQueryRefresh(refreshInterval, () => {
+      if (!activeRequest && !latestSearch && !manualQueryFailed && !refreshPaused() && !activity.isLoading()) {
+        htmx.ajax("PUT", queryURL, { source: refreshInterval });
+      }
+    }, () => {
       refreshVersion += 1;
       const request = requests.get(activeRequest);
       if (request?.automatic) {
         activeRequest.request.abort("superseded");
-      }
-      clearInterval(timer);
-      const interval = htmx.parseInterval(refreshInterval.value);
-      if (interval) {
-        timer = setInterval(() => {
-          if (
-            !activeRequest &&
-            !latestSearch &&
-            !manualQueryFailed &&
-            !refreshPaused() &&
-            !activity.isLoading()
-          ) {
-            htmx.ajax("PUT", queryURL, { source: refreshInterval });
-          }
-        }, interval);
       }
     });
     retryButton.addEventListener("click", () => {

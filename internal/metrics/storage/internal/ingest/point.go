@@ -1,21 +1,18 @@
-package storage
+package ingest
 
 import (
 	"math"
 
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage/internal/otlp"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
 
 func (m *metricHeader) isValid() bool {
-	return !strings.IsEmpty(m.metric.GetName()) && (m.kind == gaugeKind || isValidAggregationTemporality(m.temporality))
+	return !strings.IsEmpty(m.metric.GetName()) && (m.kind == otlp.Gauge || otlp.IsTemporalityValid(m.temporality))
 }
 
-func hasNoRecordedValue(flags uint32) bool {
-	return flags&uint32(metrics.DataPointFlags_DATA_POINT_FLAGS_NO_RECORDED_VALUE_MASK) != 0
-}
-
-func isValidHistogram(point *metrics.HistogramDataPoint) bool {
+func isHistogramValid(point *metrics.HistogramDataPoint) bool {
 	return (point.GetCount() != 0 || point.GetSum() == 0) && hasValidBuckets(point)
 }
 

@@ -214,7 +214,7 @@ Feature: Investigate recent logs in the browser
   Scenario: Reload related logs after opening them from a recent search
     Given acknowledged recent logs with matching requests and other messages, severities and traces
     When I find related logs from a 15-minute search
-    Then the related search should keep the exact interval and reload with the default window
+    Then reloading the related search should keep the exact interval
 
   Scenario: Inspect exact timestamps at the top of the OTLP time range
     Given acknowledged logs beyond the signed nanosecond range
