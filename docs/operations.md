@@ -92,6 +92,10 @@ Only capture times at or before the current time count toward the daily schedule
 `component=backup` diagnostics report the latest known verified capture time
 and age, including on failure.
 
+Search for `sql.duckdb.backup` on the Traces page to inspect one publication
+pass in a single waterfall. When a snapshot is due, its DuckDB copy and commit
+appear under that root span. A publication error sets the root span to `ERROR`.
+
 The staging volume holds one full copy. If a separate R2 read confirms that
 an unmarked object's bytes differ from the SHA-256 in its key, retain the
 staged copy and have a trusted backup operator remove the corrupt R2 object.

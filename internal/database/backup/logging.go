@@ -4,6 +4,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
+	"github.com/alexfalkowski/go-service/v3/telemetry/tracer"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
@@ -20,10 +21,13 @@ func (r *Restore) Run(ctx context.Context) (time.Time, error) {
 	return captured, err
 }
 
-// PublishDue runs snapshot publication, reports its outcome and returns the last
-// known verified capture time, even on failure. Call it serially and close the
-// publisher after the last call, or let a Worker own its lifecycle.
+// PublishDue traces snapshot publication, reports its outcome and returns the
+// last known verified capture time, even on failure. Call it serially and close
+// the publisher after the last call, or let a Worker own its lifecycle.
 func (p *Publisher) PublishDue(ctx context.Context) (time.Time, error) {
+	ctx, span := p.tracer.Start(ctx, "sql.duckdb.backup", tracer.WithNewRoot())
+	defer span.End()
+
 	var expirationErr error
 	captured, err := p.snapshots.publishDue(ctx, func(ctx context.Context, snapshot Snapshot) error {
 		err := p.snapshots.expireCoveredRows(ctx, snapshot)
@@ -35,6 +39,8 @@ func (p *Publisher) PublishDue(ctx context.Context) (time.Time, error) {
 		p.logger.Report(ctx, logger.NewMessage("log expiration skipped", expirationErr), logger.String("component", "backup"))
 	}
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(tracer.StatusCodeError, err.Error())
 		if ctx.Err() == nil {
 			attrs := []logger.Attr{logger.String("component", "backup")}
 			if !captured.IsZero() {

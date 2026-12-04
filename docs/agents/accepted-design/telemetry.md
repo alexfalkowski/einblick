@@ -55,6 +55,10 @@ Record startup schema checks and migrations under one `sql.duckdb.migrate` root
 span in the `github.com/pressly/goose/v3/sql` instrumentation scope. Pass its
 context to Goose so the DuckDB spans appear in the same waterfall.
 
+Record each snapshot publication pass under one `sql.duckdb.backup` root span.
+Compose the backup tracer in `NewPublisher` and pass the span context through
+publication so the DuckDB operations and backup diagnostics share a trace.
+
 OTLP receivers share [gRPC export failure mapping](../../../internal/transport/grpc)
 for cancellation, deadlines and retryable local writes. Each receiver owns
 validation and partial-success responses for its signal.

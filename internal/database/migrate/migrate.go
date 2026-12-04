@@ -52,12 +52,12 @@ func NewMigrator(querier dialect.Querier, tracer Tracer) (Migrator, error) {
 	}
 
 	return &traceMigrator{
-		Migrator: &migrator{
+		migrator: &migrator{
 			store:         store,
 			files:         files,
 			snapshotCheck: bytes.String(check),
 		},
-		Tracer: tracer,
+		tracer: tracer,
 	}, nil
 }
 
