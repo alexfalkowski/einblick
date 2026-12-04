@@ -62,7 +62,7 @@ module Einblick
         @custom_bounds = @query.slice('start_time', 'end_time')
         dates = @custom_bounds.transform_keys { |key| key.sub('_time', '_utc') }
         dates.transform_values! { |value| Time.iso8601(value).strftime('%Y-%m-%dT%H:%M:%S') }
-        @response = investigate_logs('partial', 'en', dates.merge('custom' => 'picker', 'page_size' => '2'))
+        @response = investigate_logs('partial', 'en', dates.merge('page_size' => '2'))
         @custom_reload = site_client.open_log_query(@response, 'en')
         @custom_resubmitted = site_client.submit_query_form(@custom_reload, 'en', submitter: 'Search', layout: 'full')
         @custom_next = site_client.open_next_page(@custom_resubmitted, 'en')
@@ -115,6 +115,7 @@ module Einblick
       def find_recent_related_logs
         @related_log_source = investigate_logs('full', 'en', 'window' => '15m', 'trace_id' => '')
         @response = site_client.open_related_logs(@related_log_source, 'en')
+        @related_log_reloaded = site_client.open_log_query(@response, 'en')
       end
 
       def search_and_page_without_htmx

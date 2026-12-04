@@ -5,14 +5,10 @@ import (
 
 	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	duck "github.com/alexfalkowski/einblick/v2/internal/database/sql"
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage/internal/ingest"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/database/sql"
-	"github.com/alexfalkowski/go-service/v3/encoding/proto"
-	"github.com/alexfalkowski/go-service/v3/time"
 	collector "go.opentelemetry.io/proto/otlp/collector/metrics/v1"
-	common "go.opentelemetry.io/proto/otlp/common/v1"
-	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
 
 //go:embed queries
@@ -25,7 +21,10 @@ func NewRepository(cfg *query.Config, admission *query.Admission, db *duck.DB, l
 	if err != nil {
 		return nil, err
 	}
-	repo := &repository{config: cfg, admission: admission, db: db, statements: statements}
+	repo := &repository{
+		config: cfg, admission: admission, db: db, statements: statements,
+		writer: ingest.NewWriter(db, statements),
+	}
 	return &loggingRepository{Repository: repo, logger: log}, nil
 }
 
@@ -41,152 +40,12 @@ type repository struct {
 
 	// statements holds the embedded SQL for metric persistence and reads.
 	statements query.Set
+
+	// writer commits OTLP exports against the live database.
+	writer *ingest.Writer
 }
 
 func (r *repository) Add(ctx context.Context, req *collector.ExportMetricsServiceRequest) (PointCounts, error) {
-	batch := exportTx{repository: r, indices: make(map[pointIdentity]int), receivedNS: time.Now().UnixNano()}
-	for _, resource := range req.GetResourceMetrics() {
-		if err := ctx.Err(); err != nil {
-			return PointCounts{}, err
-		}
-		if err := batch.collectResource(ctx, resource); err != nil {
-			return PointCounts{}, err
-		}
-	}
-	if err := ctx.Err(); err != nil {
-		return PointCounts{}, err
-	}
-	if len(batch.groups) == 0 {
-		return batch.counts, nil
-	}
-	if err := batch.store(ctx); err != nil {
-		return PointCounts{}, err
-	}
-	return batch.counts, nil
-}
-
-// exportTx writes one export atomically and counts its point outcomes.
-type exportTx struct {
-	// repository supplies the live database and metric statements.
-	repository *repository
-
-	// tx looks up replays and writes new points and their headers atomically.
-	tx *sql.Tx
-
-	// indices maps each identity to its position in groups.
-	indices map[pointIdentity]int
-
-	// groups follows the first occurrence of each valid identity in the export.
-	groups []pointGroup
-
-	// receivedNS is the server receipt timestamp shared by the export's points.
-	receivedNS int64
-
-	// counts records the disposition of points processed in the export.
-	counts PointCounts
-}
-
-func (b *exportTx) collectResource(ctx context.Context, group *metrics.ResourceMetrics) error {
-	resource := &resourceHeader{group: group}
-	for _, scopeGroup := range group.GetScopeMetrics() {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		scope := &scopeHeader{resource: resource, group: scopeGroup}
-		for _, metric := range scopeGroup.GetMetrics() {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			if err := b.collectMetric(ctx, scope, metric); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-func (b *exportTx) collectMetric(ctx context.Context, scope *scopeHeader, metric *metrics.Metric) error {
-	header := metricHeader{scope: scope, metric: metric}
-	var numbers []*metrics.NumberDataPoint
-	var histograms []*metrics.HistogramDataPoint
-	switch data := metric.GetData().(type) {
-	case *metrics.Metric_Gauge:
-		header.kind = gaugeKind
-		numbers = data.Gauge.GetDataPoints()
-	case *metrics.Metric_Sum:
-		header.kind = sumKind
-		header.temporality = data.Sum.GetAggregationTemporality()
-		header.monotonic = data.Sum.GetIsMonotonic()
-		numbers = data.Sum.GetDataPoints()
-	case *metrics.Metric_Histogram:
-		header.kind = histogramKind
-		header.temporality = data.Histogram.GetAggregationTemporality()
-		histograms = data.Histogram.GetDataPoints()
-	case *metrics.Metric_ExponentialHistogram:
-		b.counts.Unsupported += len(data.ExponentialHistogram.GetDataPoints())
-	case *metrics.Metric_Summary:
-		b.counts.Unsupported += len(data.Summary.GetDataPoints())
-	}
-
-	count := len(numbers) + len(histograms)
-	if count == 0 {
-		return nil
-	}
-	if !header.isValid() {
-		b.counts.Invalid += count
-		return nil
-	}
-
-	if len(numbers) > 0 {
-		return b.collectNumbers(ctx, &header, numbers)
-	}
-	return b.collectHistograms(ctx, &header, histograms)
-}
-
-func (b *exportTx) collectNumbers(ctx context.Context, metric *metricHeader, points []*metrics.NumberDataPoint) error {
-	for _, point := range points {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		start, end := point.GetStartTimeUnixNano(), point.GetTimeUnixNano()
-		if metric.kind == gaugeKind {
-			// The row key uses collection time alone. The point still carries its original start.
-			start = 0
-		}
-		if end == 0 || start > end || (point.GetValue() == nil && !hasNoRecordedValue(point.GetFlags())) {
-			b.counts.Invalid++
-			continue
-		}
-
-		if err := b.collectPoint(metric, start, point); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (b *exportTx) collectHistograms(ctx context.Context, metric *metricHeader, points []*metrics.HistogramDataPoint) error {
-	for _, point := range points {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		start, end := point.GetStartTimeUnixNano(), point.GetTimeUnixNano()
-		if end == 0 || start > end || (!hasNoRecordedValue(point.GetFlags()) && !isValidHistogram(point)) {
-			b.counts.Invalid++
-			continue
-		}
-
-		if err := b.collectPoint(metric, start, point); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// metricPoint is the OTLP data shared by numeric and histogram points during storage.
-type metricPoint interface {
-	proto.Message
-	GetAttributes() []*common.KeyValue
-	GetExemplars() []*metrics.Exemplar
-	GetTimeUnixNano() uint64
+	counts, err := r.writer.Add(ctx, req)
+	return PointCounts(counts), err
 }

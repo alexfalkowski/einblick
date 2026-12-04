@@ -8,7 +8,7 @@ import (
 // Coverage describes how much observed data contributes a usable value.
 type Coverage int
 
-// NoData means there are no observations for the chart value.
+// NoData means the bucket contains no observations.
 const NoData Coverage = 0
 
 // Observed means the bucket has a usable value with no known omissions.
@@ -27,8 +27,8 @@ func (c Coverage) hasValue() bool {
 	return c == Observed || c == Partial
 }
 
-// merge combines the coverage of observations or series in the same bucket.
-func (c Coverage) merge(other Coverage) Coverage {
+// Merge combines coverage within a bucket. A partial result requires at least one usable reading.
+func (c Coverage) Merge(other Coverage) Coverage {
 	switch {
 	case c == NoData:
 		return other
@@ -97,7 +97,7 @@ func (s *seriesBucket) addPoint(point, previous *storedPoint, cutoff uint64, cal
 	case calculation == LastValue:
 		s.setLatest(point)
 	case point.stale():
-		s.coverage = s.coverage.merge(Stale)
+		s.coverage = s.coverage.Merge(Stale)
 	default:
 		s.addInterval(calculation, point, previous, cutoff, &totals[s.index])
 	}
@@ -111,7 +111,9 @@ func (s *seriesBucket) setLatest(point *storedPoint) {
 	case *metrics.NumberDataPoint_AsDouble:
 		s.latestDouble = &value.AsDouble
 	}
+
 	s.value, _ = numericValue(point.number)
+
 	switch {
 	case point.stale():
 		s.coverage = Stale
@@ -125,29 +127,31 @@ func (s *seriesBucket) setLatest(point *storedPoint) {
 func (s *seriesBucket) addInterval(calculation Calculation, point, previous *storedPoint, cutoff uint64, total *bucketTotals) {
 	if calculation == Percentiles {
 		if !point.hasUsableDistribution(previous, cutoff) || !total.addHistogram(point, previous) {
-			s.coverage = s.coverage.merge(Unavailable)
+			s.coverage = s.coverage.Merge(Unavailable)
 		}
 		return
 	}
+
 	duration, valid := point.elapsedNS(previous, cutoff)
 	if !valid {
-		s.coverage = s.coverage.merge(Unavailable)
+		s.coverage = s.coverage.Merge(Unavailable)
 		return
 	}
 
 	count, valid := point.count(previous)
 	if !valid {
-		s.coverage = s.coverage.merge(Unavailable)
+		s.coverage = s.coverage.Merge(Unavailable)
 		return
 	}
+
 	s.value += count
 	s.duration += seconds(duration)
-	s.coverage = s.coverage.merge(Observed)
+	s.coverage = s.coverage.Merge(Observed)
 }
 
 // addTo combines series only after using each series's own elapsed time.
 func (s *seriesBucket) addTo(total *bucketTotals, calculation Calculation) {
-	total.coverage = total.coverage.merge(s.coverage)
+	total.coverage = total.coverage.Merge(s.coverage)
 	if !s.coverage.hasValue() {
 		return
 	}
@@ -182,6 +186,9 @@ type bucketTotals struct {
 	// coverage describes contributions before estimating any histogram percentiles.
 	coverage Coverage
 
+	// nonnegative gives duration quantiles a zero lower bound for the first bucket.
+	nonnegative bool
+
 	// incompatible marks differing histogram layouts that invalidate the distribution.
 	incompatible bool
 
@@ -195,7 +202,7 @@ func (t *bucketTotals) bucket(calculation Calculation, period query.ActivityBuck
 	case calculation == Percentiles:
 		percentiles, coverage := t.percentiles()
 		bucket.Percentiles = percentiles
-		bucket.Coverage = bucket.Coverage.merge(coverage)
+		bucket.Coverage = bucket.Coverage.Merge(coverage)
 	case calculation == LastValue && !combine:
 		if t.coverage.hasValue() {
 			bucket.IntValue, bucket.DoubleValue = t.latestInt, t.latestDouble

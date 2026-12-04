@@ -27,7 +27,7 @@ func (r *repository) Activity(ctx context.Context, search Search) (*query.Activi
 	return buckets, nil
 }
 
-func (r *repository) ListWithActivity(ctx context.Context, search Search) (*Page, *query.Activity, error) {
+func (r *repository) ListWithActivity(ctx context.Context, search Search) (*TraceSummaries, *query.Activity, error) {
 	if !strings.IsEmpty(search.PageToken) {
 		return nil, nil, query.ErrInvalidQuery
 	}
@@ -36,18 +36,18 @@ func (r *repository) ListWithActivity(ctx context.Context, search Search) (*Page
 		return nil, nil, err
 	}
 
-	var page *Page
+	var summaries *TraceSummaries
 	var activity *query.Activity
 	err = r.admission.Run(ctx, search.EndTime, func(ctx context.Context, cutoff time.Time) error {
 		activity = query.NewActivity(search.effectiveStart(cutoff), search.EndTime)
 		var err error
-		page, err = r.list(ctx, search, cursor, cutoff, activity)
+		summaries, err = r.list(ctx, search, cursor, cutoff, activity)
 		return err
 	})
 	if err != nil {
 		return nil, nil, err
 	}
-	return page, activity, nil
+	return summaries, activity, nil
 }
 
 func (r *repository) readActivity(ctx context.Context, search Search, cutoff time.Time) (*query.Activity, error) {

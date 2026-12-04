@@ -29,20 +29,20 @@ type MetricQuery struct {
 	// Metric identifies what was observed by the exporter.
 	Metric Metric
 
-	// PageSize limits a page of distinct time series.
+	// PageSize limits the number of distinct time series returned.
 	PageSize int
 
 	// Combine merges streams after calculating each stream's contribution.
 	Combine bool
 }
 
-// SeriesPage contains the retained coverage and one page of calculated series.
-type SeriesPage struct {
+// MetricSeries contains calculated time series and the retention cutoff used for the query.
+type MetricSeries struct {
 	// RetentionStart is the cutoff used by the query.
 	RetentionStart time.Time
 	// NextPageToken is empty at exhaustion.
 	NextPageToken string
-	// Unit is shared by all observations on the page.
+	// Unit is shared by all returned observations.
 	Unit string
 	// Series carries each matching series or one combined result.
 	Series []TimeSeries
@@ -99,7 +99,7 @@ func (p HistogramPercentiles) IsEmpty() bool {
 	return p == HistogramPercentiles{}
 }
 
-func (r *repository) Query(ctx context.Context, filters MetricQuery) (*SeriesPage, error) {
+func (r *repository) Query(ctx context.Context, filters MetricQuery) (*MetricSeries, error) {
 	if err := r.config.ValidateRange(filters.StartTime, filters.EndTime); err != nil {
 		return nil, err
 	}
@@ -122,7 +122,7 @@ func (r *repository) Query(ctx context.Context, filters MetricQuery) (*SeriesPag
 	}
 	filters.PageSize = size
 
-	var result *SeriesPage
+	var result *MetricSeries
 	err = r.admission.Run(ctx, filters.EndTime, func(ctx context.Context, cutoff time.Time) error {
 		var err error
 		result, err = r.queryMetric(ctx, filters, cutoff, cursor)
@@ -131,7 +131,7 @@ func (r *repository) Query(ctx context.Context, filters MetricQuery) (*SeriesPag
 	return result, err
 }
 
-func (r *repository) queryMetric(ctx context.Context, filters MetricQuery, cutoff time.Time, cursor metricCursor) (*SeriesPage, error) {
+func (r *repository) queryMetric(ctx context.Context, filters MetricQuery, cutoff time.Time, cursor metricCursor) (*MetricSeries, error) {
 	start := filters.StartTime
 	if cutoff.After(start) {
 		start = cutoff
@@ -150,19 +150,19 @@ func (r *repository) queryMetric(ctx context.Context, filters MetricQuery, cutof
 	}
 	defer rows.Close()
 
-	series, key, err := readSeriesPage(rows, filters, cutoff, activity.Buckets)
+	series, key, err := readSeries(rows, filters, cutoff, activity.Buckets)
 	if err != nil {
 		return nil, err
 	}
 
-	page := &SeriesPage{RetentionStart: cutoff, Unit: metric.calculationUnit(filters.Calculation), Series: series}
+	result := &MetricSeries{RetentionStart: cutoff, Unit: metric.calculationUnit(filters.Calculation), Series: series}
 	if !strings.IsEmpty(key) {
-		page.NextPageToken, err = cursor.token(key)
+		result.NextPageToken, err = cursor.token(key)
 	}
-	return page, err
+	return result, err
 }
 
-func readSeriesPage(rows *sql.Rows, filters MetricQuery, cutoff time.Time, periods []query.ActivityBucket) ([]TimeSeries, string, error) {
+func readSeries(rows *sql.Rows, filters MetricQuery, cutoff time.Time, periods []query.ActivityBucket) ([]TimeSeries, string, error) {
 	point, err := nextStoredPoint(rows, filters.Metric.Kind)
 	if err != nil {
 		return nil, strings.Empty, err

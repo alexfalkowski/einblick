@@ -14,7 +14,7 @@ module Einblick
         investigate_trace('full', 'en', 'operation' => @trace_records.first.name)
       end
 
-      def investigate_trace(layout, languages, selection = { 'trace_id' => @trace_id, 'custom' => '1' })
+      def investigate_trace(layout, languages, selection = { 'trace_id' => @trace_id })
         filters = @trace_range.merge(selection)
         @response = if layout == 'full'
                       site_client.open("/traces?#{URI.encode_www_form(filters)}", languages)
@@ -30,7 +30,7 @@ module Einblick
 
       def bookmark_trace_from_hour_search
         @trace_range['start_time'] = (Time.iso8601(@trace_range.fetch('end_time')) - 3600).iso8601(9)
-        filters = @trace_range.merge('operation' => @trace_records.first.name, 'custom' => '1')
+        filters = @trace_range.merge('operation' => @trace_records.first.name)
         page = site_client.open("/traces?#{URI.encode_www_form(filters)}", 'en')
         @trace_bookmark = Nokogiri::HTML5(page.body).at_css('.trace-row a.open-trace')['href']
       end
@@ -51,7 +51,7 @@ module Einblick
       end
 
       def open_trace_from_paged_search
-        filters = @trace_range.merge('operation' => @trace_records.first.name, 'custom' => '1', 'page_size' => '1')
+        filters = @trace_range.merge('operation' => @trace_records.first.name, 'page_size' => '1')
         page = site_client.open("/traces?#{URI.encode_www_form(filters)}", 'en')
         link = Nokogiri::HTML5(page.body).at_css('.trace-row a.open-trace')['href']
         @trace_drawer = site_client.submit(link, {}, 'en')
@@ -100,7 +100,7 @@ module Einblick
       def follow_trace_from_log
         @log_range = @trace_range.merge('start_time' => query_time(@trace_records.last.start_time_unix_nano))
         @log_filters = { 'service' => 'e01-client', 'severity' => 'INFO', 'text' => 'representative local log', 'trace_id' => @trace_id }
-        filters = @log_range.merge(@log_filters, 'custom' => '1')
+        filters = @log_range.merge(@log_filters)
         logs = site_client.open("/logs?#{URI.encode_www_form(filters)}", 'en')
         @linked_trace = follow_site_link(logs, '.log-timing .open-trace')
         @linked_logs = follow_site_link(@linked_trace, '.trace-inspector .related-logs')

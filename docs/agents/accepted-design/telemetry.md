@@ -1,9 +1,32 @@
 # Accepted design for telemetry
 
-The top-level `services` array lists the exact OpenTelemetry service names in
-the Logs and Traces dropdowns. Seed the development configuration from
-repositories with a root `.cd` file. Both pages use the same list, and the
-metrics catalog will reuse it. **All services** includes telemetry from any source.
+The top-level `services` array contains typed entries defined in
+[internal/services](../../../internal/services). The `id` field supplies the exact
+OpenTelemetry service name in the Logs and Traces dropdowns. Both pages use
+the same list. Seed the development configuration from repositories with a
+root `.cd` file.
+**All services** includes telemetry from any source.
+Each entry declares its Metrics server panels in `transports`. Use an empty
+list for workers.
+Metrics, Logs and Traces list services in configuration order. Metrics defaults
+to the first entry in that list.
+[Catalog configuration](../../configuration.md#-service-catalog)
+
+Load uPlot on Metrics from jsDelivr using the same pinned asset and
+integrity pattern as htmx. Keep full-page queries and bucket navigation available
+when the CDN is unavailable. Use the shared search controls followed by one
+chart panel each for HTTP server, gRPC server, and Go runtime. Show SQL and Redis
+client panels when the selected range contains their metrics. Use the shared
+panel template, with latency, operation rate, errors, and open connections.
+Search Metrics by exact
+`service.instance.id` within a service. Show memory, goroutines, allocation
+rate, and the garbage collector's heap goal under Go runtime. Share instance
+colors and a numbered legend across the four charts. Use its series numbers in
+bucket labels and carry an exact instance filter in a shared GET form.
+Show the final bucket in the headline, including when it has no samples.
+Mark partial readings with a pill next to the chart title and give the pill a
+short tooltip. Use the same indicator when inspecting a bucket.
+[Metrics template](../../../internal/site/metrics/view/metrics.tmpl)
 
 Einblick code uses [its internal logger package](../../../internal/telemetry/logger).
 It preserves the go-service message and attribute API and owns the dependency
@@ -114,7 +137,7 @@ Discover retained OTLP instruments through `ListMetrics` and calculate time
 buckets for one of them through `QueryMetrics`. Both operations use the
 versioned gRPC and HTTP RPC service and paginate their results. Return typed
 OTLP context for each series and allow callers to request a combined result.
-Overview decides which instruments to use and how to display the results.
+Metrics decides which instruments to use and how to display the results.
 Each bucket uses an enum to distinguish missing, observed, partial, unavailable
 and explicitly stale values. [Metric series queries](../../queries.md#-query-metric-series-through-the-api)
 

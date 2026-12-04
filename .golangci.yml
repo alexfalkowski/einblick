@@ -8,7 +8,6 @@ linters:
     - errcheck
     - exhaustruct
     - exhaustruct_v5
-    - depguard
     - funcorder
     - gochecknoglobals
     - goconst
@@ -25,6 +24,18 @@ linters:
     - wsl
     - wsl_v5
   settings:
+    depguard:
+      rules:
+        storage:
+          files:
+            - "**/storage/**/*.go"
+            - "**/storage/*.go"
+            - "**/internal/database/**/*.go"
+          deny:
+            - pkg: github.com/alexfalkowski/einblick/v2/internal/site
+              desc: Build site models in the site package that consumes the storage result.
+            - pkg: github.com/alexfalkowski/go-service/v3/net/http/mvc
+              desc: Bind MVC views in the site package.
     lll:
       line-length: 140
     tagliatelle:

@@ -1,4 +1,4 @@
-package storage
+package ingest
 
 import (
 	"encoding/hex"
@@ -78,7 +78,7 @@ func (b *exportTx) collectPoint(metric *metricHeader, startNS uint64, point metr
 }
 
 func (b *exportTx) store(ctx context.Context) error {
-	tx, err := b.repository.db.BeginTx(ctx, nil)
+	tx, err := b.writer.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
@@ -116,7 +116,7 @@ func (b *exportTx) findRetained(ctx context.Context) ([]bool, error) {
 		keys.ends[i] = group.identity.end
 	}
 
-	find := b.repository.statements.MustLookup("queries/find_points.sql")
+	find := b.writer.statements.MustLookup("queries/find_points.sql")
 	rows, err := b.tx.QueryContext(ctx, find, keys.streams, keys.starts, keys.ends)
 	if err != nil {
 		return nil, err
@@ -171,7 +171,7 @@ func (b *exportTx) storeNewPoints(ctx context.Context, retained []bool) error {
 		return err
 	}
 
-	insert := b.repository.statements.MustLookup("queries/insert_points.sql")
+	insert := b.writer.statements.MustLookup("queries/insert_points.sql")
 	_, err = b.tx.ExecContext(ctx, insert, keys.streams, keys.starts, keys.ends, descriptors, contents, b.receivedNS)
 	if err != nil {
 		return err
@@ -183,7 +183,7 @@ func (b *exportTx) storeNewPoints(ctx context.Context, retained []bool) error {
 
 // Reading by primary key bounds each driver result to one retained body.
 func (b *exportTx) compareRetained(ctx context.Context, group pointGroup) error {
-	find := b.repository.statements.MustLookup("queries/point_content.sql")
+	find := b.writer.statements.MustLookup("queries/point_content.sql")
 	key := group.identity
 	var content string
 	if err := b.tx.QueryRowContext(ctx, find, key.stream, key.start, key.end).Scan(&content); err != nil {

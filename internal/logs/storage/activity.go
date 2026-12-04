@@ -25,12 +25,12 @@ func (r *repository) Activity(ctx context.Context, filters Query) (*query.Activi
 	return activity, nil
 }
 
-func (r *repository) ListWithActivity(ctx context.Context, filters Query) (*Page, *query.Activity, error) {
+func (r *repository) ListWithActivity(ctx context.Context, filters Query) (*LogRecords, *query.Activity, error) {
 	if !strings.IsEmpty(filters.PageToken) {
 		return nil, nil, query.ErrInvalidQuery
 	}
 
-	var page *Page
+	var records *LogRecords
 	var activity *query.Activity
 	err := r.search(ctx, filters, func(ctx context.Context, filters Query, retentionStart time.Time) error {
 		tx, err := r.db.BeginTx(ctx, nil)
@@ -39,7 +39,7 @@ func (r *repository) ListWithActivity(ctx context.Context, filters Query) (*Page
 		}
 		defer tx.Rollback()
 
-		page, err = r.readPage(ctx, tx, filters, retentionStart)
+		records, err = r.readRecords(ctx, tx, filters, retentionStart)
 		if err != nil {
 			return err
 		}
@@ -55,7 +55,7 @@ func (r *repository) ListWithActivity(ctx context.Context, filters Query) (*Page
 		return nil, nil, err
 	}
 
-	return page, activity, nil
+	return records, activity, nil
 }
 
 func (r *repository) readActivity(ctx context.Context, db logQueryer, filters Query, retentionStart time.Time) (*query.Activity, error) {

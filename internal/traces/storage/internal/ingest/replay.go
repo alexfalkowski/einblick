@@ -1,4 +1,4 @@
-package storage
+package ingest
 
 import (
 	"github.com/alexfalkowski/go-service/v3/bytes"
@@ -22,8 +22,8 @@ type replaySpan struct {
 }
 
 // Read one retained body per identity so a replay does not materialize all stored bodies.
-func (r *repository) compareRetained(ctx context.Context, batch *exportTx, group spanGroup) error {
-	find := r.statements.MustLookup("queries/span_content.sql")
+func (w *Writer) compareRetained(ctx context.Context, batch *exportTx, group spanGroup) error {
+	find := w.statements.MustLookup("queries/span_content.sql")
 	var resource, scope headerRow
 	original := replaySpan{resource: &resource, scope: &scope}
 	row := batch.tx.QueryRowContext(ctx, find, group.identity)
@@ -31,16 +31,16 @@ func (r *repository) compareRetained(ctx context.Context, batch *exportTx, group
 		return err
 	}
 
-	return r.compareCopies(ctx, batch, &original, group.spans)
+	return w.compareCopies(ctx, batch, &original, group.spans)
 }
 
-func (r *repository) compareCopies(ctx context.Context, batch *exportTx, original *replaySpan, copies []exportSpan) error {
+func (w *Writer) compareCopies(ctx context.Context, batch *exportTx, original *replaySpan, copies []exportSpan) error {
 	for _, incoming := range copies {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 
-		same, err := r.matchesSpan(ctx, batch.tx, incoming, original)
+		same, err := w.matchesSpan(ctx, batch.tx, incoming, original)
 		if err != nil {
 			return err
 		}
@@ -53,13 +53,13 @@ func (r *repository) compareCopies(ctx context.Context, batch *exportTx, origina
 	return nil
 }
 
-func (r *repository) matchesSpan(ctx context.Context, tx *sql.Tx, incoming exportSpan, original *replaySpan) (bool, error) {
-	same, err := r.matchesHeader(ctx, tx, incoming.resource, original.resource, "queries/find_resource.sql")
+func (w *Writer) matchesSpan(ctx context.Context, tx *sql.Tx, incoming exportSpan, original *replaySpan) (bool, error) {
+	same, err := w.matchesHeader(ctx, tx, incoming.resource, original.resource, "queries/find_resource.sql")
 	if err != nil || !same {
 		return false, err
 	}
 
-	same, err = r.matchesHeader(ctx, tx, incoming.scope, original.scope, "queries/find_scope.sql")
+	same, err = w.matchesHeader(ctx, tx, incoming.scope, original.scope, "queries/find_scope.sql")
 	if err != nil || !same {
 		return false, err
 	}
@@ -82,7 +82,7 @@ func (r *repository) matchesSpan(ctx context.Context, tx *sql.Tx, incoming expor
 	return proto.Equal(current, original.decoded), nil
 }
 
-func (r *repository) matchesHeader(ctx context.Context, tx *sql.Tx, header, original *headerRow, path string) (bool, error) {
+func (w *Writer) matchesHeader(ctx context.Context, tx *sql.Tx, header, original *headerRow, path string) (bool, error) {
 	if header == original {
 		return true, nil
 	}
@@ -100,7 +100,7 @@ func (r *repository) matchesHeader(ctx context.Context, tx *sql.Tx, header, orig
 	}
 
 	var content []byte
-	if err := tx.QueryRowContext(ctx, r.statements.MustLookup(path), original.rowID).Scan(&content); err != nil {
+	if err := tx.QueryRowContext(ctx, w.statements.MustLookup(path), original.rowID).Scan(&content); err != nil {
 		return false, err
 	}
 

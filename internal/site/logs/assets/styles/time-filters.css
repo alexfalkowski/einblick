@@ -1,10 +1,10 @@
-#log-filters, #trace-filters, .log-summary, .log-sections {
+.query-form, .log-summary, .log-sections {
   border: var(--border) solid var(--color-base-300);
   border-radius: var(--radius-box);
   background: var(--color-base-100);
 }
 
-#log-filters, #trace-filters {
+.query-form {
   padding: 1rem;
 }
 

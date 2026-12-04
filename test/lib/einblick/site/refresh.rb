@@ -28,11 +28,11 @@ module Einblick
       def clear_message_with_edited_dates(range)
         fixed = range == 'fixed'
         @empty_message_search = if fixed
-                                  investigate_logs('full', 'en', 'custom' => '1', 'text' => MISSING_TERM)
+                                  investigate_logs('full', 'en', 'text' => MISSING_TERM)
                                 else
                                   open_rolling_message_search
                                 end
-        edits = { 'custom' => fixed ? '1' : 'picker', 'start_utc' => '2000-01-01T00:00:00', 'end_utc' => '' }
+        edits = { 'start_utc' => '2000-01-01T00:00:00', 'end_utc' => '' }
         @response = site_client.submit_query_form(@empty_message_search, 'en', submitter: 'Clear search', layout: 'full', edits: edits)
       end
 
@@ -43,13 +43,13 @@ module Einblick
 
       def submit_picker_dates(start_utc, end_utc)
         dates = { 'start_utc' => query_fixture_date(start_utc), 'end_utc' => query_fixture_date(end_utc) }
-        investigate_logs('full', 'en', dates.merge('custom' => 'picker'))
+        investigate_logs('full', 'en', dates)
       end
 
       def resubmit_overlapping_custom_range
         cutoff = Time.at(Time.now.to_i - (7 * 86_400), 123_456_789, :nanosecond).utc
         @custom_bounds = { 'start_time' => (cutoff - 300).iso8601(9), 'end_time' => (cutoff + 300).iso8601(9) }
-        path = "/logs?#{URI.encode_www_form(@custom_bounds.merge('custom' => '1'))}"
+        path = "/logs?#{URI.encode_www_form(@custom_bounds)}"
         page = site_client.open(path, 'en')
         @response = site_client.submit_query_form(page, 'en', submitter: 'Search', layout: 'full')
       end

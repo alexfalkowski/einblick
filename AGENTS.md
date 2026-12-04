@@ -31,6 +31,13 @@ direction and call sites along with the file layout. For database backups,
 DuckDB owns the consistent copy, backup owns snapshot identity, staging and
 scheduling, and R2 owns object transfers.
 
+Storage packages return domain records, aggregates and query metadata such as
+continuation tokens. Keep page models, chart groups, labels, links and
+formatting in the site packages that render them. Name storage variables,
+helpers and SQL aliases for the data they handle, such as records, summaries
+or instruments. Use pagination terms for limits and continuation tokens.
+Review the fields of each storage result as well as its type name and imports.
+
 Keep each step to its agreed feature behavior. Reuse go-service and existing
 service patterns before adding anything new. Additional custom limits,
 thresholds, guards, settings, architectural layers or policies require an
@@ -61,6 +68,10 @@ Keep conditions easy to scan. Separate value binding from long conditions and
 use guard clauses or named predicates to make distinct decisions clear.
 When assigning one of two alternative values in Go, declare the variable with
 `var` and assign it in an explicit `if`/`else`.
+
+Name Go validity checks that return `bool` as questions, such as
+`IsTemporalityValid`, `areSpanIDsValid`, or `IsValid` on a receiver.
+Use `Validate…` for checks that return an `error`.
 
 In Go code, use go-service's `strings.IsEmpty` for empty-string checks and
 `strings.Empty` for empty-string values.

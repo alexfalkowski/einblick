@@ -1,19 +1,19 @@
 package storage
 
 import (
-	"slices"
 	"strconv"
 
 	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
+	"github.com/alexfalkowski/go-service/v3/slices"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 	trace "go.opentelemetry.io/proto/otlp/trace/v1"
 )
 
-// PageQuery defines the time scope and row budget for a trace search.
-type PageQuery struct {
+// SearchBounds sets the time range, result limit and continuation for a trace search.
+type SearchBounds struct {
 	// StartTime is inclusive and selects spans by start time.
 	StartTime time.Time
 	// EndTime is exclusive and selects spans by start time.
@@ -43,8 +43,8 @@ type Search struct {
 	Status string
 	// SpanSelection limits which spans can match. It defaults to AllSpans.
 	SpanSelection SpanSelection `json:"span_selection,omitempty"`
-	// PageQuery defines the time scope and pagination.
-	PageQuery
+	// SearchBounds defines the time scope and pagination.
+	SearchBounds
 	// MinDurationNS selects spans lasting at least this many nanoseconds.
 	MinDurationNS uint64
 }
@@ -67,9 +67,9 @@ type Summary struct {
 	Status trace.Status_StatusCode
 }
 
-// Page contains one page of matching trace summaries.
-type Page struct {
-	// RetentionStart is the inclusive retention cutoff used for this page.
+// TraceSummaries contains the latest matching span from each selected trace.
+type TraceSummaries struct {
+	// RetentionStart is the inclusive retention cutoff used for this search.
 	RetentionStart time.Time
 	// NextPageToken continues this query; empty means no further rows.
 	NextPageToken string
@@ -77,21 +77,21 @@ type Page struct {
 	Rows []Summary
 }
 
-func (r *repository) List(ctx context.Context, search Search) (*Page, error) {
+func (r *repository) List(ctx context.Context, search Search) (*TraceSummaries, error) {
 	cursor, err := r.searchCursor(&search)
 	if err != nil {
 		return nil, err
 	}
 
-	var page *Page
+	var summaries *TraceSummaries
 	err = r.admission.Run(ctx, search.EndTime, func(ctx context.Context, cutoff time.Time) error {
-		page, err = r.list(ctx, search, cursor, cutoff, nil)
+		summaries, err = r.list(ctx, search, cursor, cutoff, nil)
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
-	return page, nil
+	return summaries, nil
 }
 
 func (r *repository) searchCursor(search *Search) (*query.Cursor, error) {
@@ -110,7 +110,7 @@ func (r *repository) prepareSearch(search *Search) error {
 			return query.ErrInvalidQuery
 		}
 	}
-	return r.preparePage(&search.PageQuery)
+	return r.prepareBounds(&search.SearchBounds)
 }
 
 func (s Search) effectiveStart(cutoff time.Time) time.Time {
@@ -120,8 +120,10 @@ func (s Search) effectiveStart(cutoff time.Time) time.Time {
 	return s.StartTime
 }
 
-func (r *repository) list(ctx context.Context, search Search, cursor *query.Cursor, cutoff time.Time, dst *query.Activity) (*Page, error) {
-	statement, args := r.traceStatement("queries/trace_page.sql", search, cutoff, cursor.TimestampNS, cursor.ID, search.PageSize+1)
+func (r *repository) list(
+	ctx context.Context, search Search, cursor *query.Cursor, cutoff time.Time, dst *query.Activity,
+) (*TraceSummaries, error) {
+	statement, args := r.traceStatement("queries/trace_summaries.sql", search, cutoff, cursor.TimestampNS, cursor.ID, search.PageSize+1)
 
 	var path string
 	if dst == nil {
@@ -131,14 +133,13 @@ func (r *repository) list(ctx context.Context, search Search, cursor *query.Curs
 		args = append(args, dst.Arguments()...)
 	}
 
-	statement += r.statements.MustLookup(path)
-	rows, err := r.db.QueryContext(ctx, statement, args...)
+	rows, err := r.db.QueryContext(ctx, statement+r.statements.MustLookup(path), args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	page := &Page{RetentionStart: cutoff}
+	summaries := &TraceSummaries{RetentionStart: cutoff}
 	var lastID int64
 	for rows.Next() {
 		var row Summary
@@ -156,9 +157,9 @@ func (r *repository) list(ctx context.Context, search Search, cursor *query.Curs
 			dst.Buckets[bucket.V].Count = count
 			continue
 		}
-		if len(page.Rows) == search.PageSize {
-			last := page.Rows[len(page.Rows)-1]
-			page.NextPageToken, err = cursor.Token(last.StartTime, lastID)
+		if len(summaries.Rows) == search.PageSize {
+			last := summaries.Rows[len(summaries.Rows)-1]
+			summaries.NextPageToken, err = cursor.Token(last.StartTime, lastID)
 			break
 		}
 
@@ -175,12 +176,12 @@ func (r *repository) list(ctx context.Context, search Search, cursor *query.Curs
 			code = int32(value)
 		}
 		row.Status = trace.Status_StatusCode(code)
-		page.Rows = append(page.Rows, row)
+		summaries.Rows = append(summaries.Rows, row)
 	}
 	if err != nil {
 		return nil, err
 	}
-	return page, rows.Err()
+	return summaries, rows.Err()
 }
 
 func (r *repository) traceStatement(path string, search Search, cutoff time.Time, extra ...any) (string, []any) {
@@ -194,14 +195,14 @@ func (r *repository) traceStatement(path string, search Search, cutoff time.Time
 	return strings.Concat(matches, statement), slices.Concat(filters, extra)
 }
 
-func (r *repository) preparePage(page *PageQuery) error {
-	page.StartTime, page.EndTime = page.StartTime.UTC(), page.EndTime.UTC()
-	if err := r.config.ValidateRange(page.StartTime, page.EndTime); err != nil {
+func (r *repository) prepareBounds(bounds *SearchBounds) error {
+	bounds.StartTime, bounds.EndTime = bounds.StartTime.UTC(), bounds.EndTime.UTC()
+	if err := r.config.ValidateRange(bounds.StartTime, bounds.EndTime); err != nil {
 		return err
 	}
 
 	var err error
-	page.PageSize, err = r.pageSize(page.PageSize)
+	bounds.PageSize, err = r.pageSize(bounds.PageSize)
 	return err
 }
 

@@ -9,8 +9,8 @@ import (
 
 const traceIDHexLength = 32
 
-// ValidTraceID reports whether id can be used as an exact trace filter.
-func ValidTraceID(id string) bool {
+// IsTraceIDValid reports whether id can be used as an exact trace filter.
+func IsTraceIDValid(id string) bool {
 	if len(id) != traceIDHexLength {
 		return false
 	}
@@ -19,8 +19,8 @@ func ValidTraceID(id string) bool {
 	return err == nil
 }
 
-// Query selects one log page. Filters are conjunctive and remain fixed
-// across pages; SQL text and arbitrary expressions are never accepted.
+// Query selects log records that match all filters. Continuations use the same
+// filters. Text filters accept literal substrings only.
 type Query struct {
 	// StartTime is the inclusive absolute time, encoded as RFC 3339 with nanosecond precision.
 	StartTime time.Time `json:"start_time"`
@@ -47,9 +47,9 @@ type Query struct {
 	PageSize int `json:"page_size"`
 }
 
-// Page contains complete records in descending event-time/ID order. Errors
-// return no page; an empty Logs slice means no matches in the searched range.
-type Page struct {
+// LogRecords contains complete records in descending event-time/ID order.
+// An empty Logs slice means no records matched the query.
+type LogRecords struct {
 	// RetentionStart is the inclusive local event-time cutoff used for the read.
 	RetentionStart time.Time
 

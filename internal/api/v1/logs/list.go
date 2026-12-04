@@ -24,7 +24,7 @@ func (s *Service) ListLogs(ctx context.Context, req *v1.ListLogsRequest) (*v1.Li
 		return nil, errors.Join(query.ErrInvalidQuery, err)
 	}
 
-	page, err := s.repo.List(ctx, storage.Query{
+	records, err := s.repo.List(ctx, storage.Query{
 		StartTime: req.GetStartTime().AsTime(), EndTime: req.GetEndTime().AsTime(),
 		Service: req.GetService(), Severity: req.GetSeverity(), Text: req.GetText(),
 		TraceID: req.GetTraceId(), PageSize: int(req.GetPageSize()), PageToken: req.GetPageToken(),
@@ -34,13 +34,13 @@ func (s *Service) ListLogs(ctx context.Context, req *v1.ListLogsRequest) (*v1.Li
 	}
 
 	resp := &v1.ListLogsResponse{
-		Meta: meta.Strings(ctx), NextPageToken: page.NextPageToken,
-		Logs: make([]*v1.Log, len(page.Logs)),
+		Meta: meta.Strings(ctx), NextPageToken: records.NextPageToken,
+		Logs: make([]*v1.Log, len(records.Logs)),
 	}
-	if page.RetentionStart.After(req.GetStartTime().AsTime()) {
-		resp.EffectiveStartTime = timestamppb.New(page.RetentionStart)
+	if records.RetentionStart.After(req.GetStartTime().AsTime()) {
+		resp.EffectiveStartTime = timestamppb.New(records.RetentionStart)
 	}
-	for i, row := range page.Logs {
+	for i, row := range records.Logs {
 		log, err := storedLog(row)
 		if err != nil {
 			return nil, err

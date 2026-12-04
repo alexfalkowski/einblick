@@ -1,0 +1,96 @@
+{
+  "resourceMetrics": [{
+    "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "fixture-service"}}]},
+    "scopeMetrics": [
+      {
+        "scope": {"name": "github.com/XSAM/otelsql"},
+        "metrics": [
+          {
+            "name": "db.sql.connection.open",
+            "gauge": {"dataPoints": [
+              {"timeUnixNano": "1795086000000000000", "asInt": "0", "attributes": [{"key": "status", "value": {"stringValue": "idle"}}]},
+              {"timeUnixNano": "1795086002000000000", "asInt": "1", "attributes": [{"key": "status", "value": {"stringValue": "idle"}}]},
+              {"timeUnixNano": "1795086002000000000", "asInt": "2", "attributes": [{"key": "status", "value": {"stringValue": "inuse"}}]}
+            ]}
+          },
+          {
+            "name": "db.client.operation.duration", "unit": "s",
+            "histogram": {
+              "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+              "dataPoints": [
+                {
+                  "startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086002000000000",
+                  "count": "3", "explicitBounds": [0.005, 0.01], "bucketCounts": ["0", "3", "0"]
+                },
+                {
+                  "startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086002000000000",
+                  "count": "1", "explicitBounds": [0.005, 0.01], "bucketCounts": ["0", "1", "0"],
+                  "attributes": [{"key": "error.type", "value": {"stringValue": "database/sql/driver.ErrBadConn"}}]
+                },
+                {
+                  "startTimeUnixNano": "1795086002000000000", "timeUnixNano": "1795086003000000000",
+                  "count": "2", "explicitBounds": [0.005, 0.01], "bucketCounts": ["0", "2", "0"],
+                  "attributes": [{"key": "otel.metric.overflow", "value": {"boolValue": true}}]
+                },
+                {
+                  "startTimeUnixNano": "1795086002000000000", "timeUnixNano": "1795086004000000000",
+                  "count": "4", "explicitBounds": [0.005, 0.01], "bucketCounts": ["0", "4", "0"],
+                  "attributes": [{"key": "otel.metric.overflow", "value": {"boolValue": true}}]
+                },
+                {
+                  "startTimeUnixNano": "1795086003000000000", "timeUnixNano": "1795086004000000000",
+                  "count": "1", "explicitBounds": [0.005, 0.01], "bucketCounts": ["0", "1", "0"]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "scope": {"name": "github.com/redis/go-redis/extra/redisotel"},
+        "metrics": [
+          {
+            "name": "db.client.connections.use_time", "unit": "ms",
+            "histogram": {
+              "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+              "dataPoints": [
+                {
+                  "startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086002000000000",
+                  "count": "2", "explicitBounds": [10, 20], "bucketCounts": ["0", "2", "0"],
+                  "attributes": [{"key": "status", "value": {"stringValue": "ok"}}]
+                },
+                {
+                  "startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086002000000000",
+                  "count": "2", "explicitBounds": [10, 20], "bucketCounts": ["0", "2", "0"],
+                  "attributes": [{"key": "status", "value": {"stringValue": "nil"}}]
+                },
+                {
+                  "startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086002000000000",
+                  "count": "1", "explicitBounds": [10, 20], "bucketCounts": ["0", "1", "0"],
+                  "attributes": [{"key": "status", "value": {"stringValue": "error"}}]
+                }
+              ]
+            }
+          },
+          {
+            "name": "db.client.connections.usage",
+            "sum": {
+              "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+              "dataPoints": [
+                {"timeUnixNano": "1795086002000000000", "asInt": "3", "attributes": [{"key": "state", "value": {"stringValue": "idle"}}]},
+                {"timeUnixNano": "1795086002000000000", "asInt": "4", "attributes": [{"key": "state", "value": {"stringValue": "used"}}]}
+              ]
+            }
+          },
+          {
+            "name": "db.client.connections.usage",
+            "sum": {
+              "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA",
+              "dataPoints": [{"timeUnixNano": "1795086002000000000", "asInt": "-3"}]
+            }
+          }
+        ]
+      }
+    ]
+  }]
+}

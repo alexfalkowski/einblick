@@ -1,3 +1,29 @@
+{{define "query-heading"}}
+  <header class="workspace-header">
+    <div class="workspace-title">
+      <h1 id="{{.HeadingID}}">{{.Localizer.Text .Heading}}</h1>
+      {{block "query-heading-detail" .}}{{end}}
+    </div>
+    {{template "refresh-control" .}}
+  </header>
+{{end}}
+
+{{define "query-form"}}
+  <form id="{{.FormID}}" class="query-form" action="{{.Path}}" method="get" hx-put="{{.Path}}"
+        hx-target="#results"{{with .Swap}} hx-swap="{{.}}"{{end}} hx-sync="{{.Sync}}">
+    <div class="filters">
+      {{template "service-control" .}}
+      {{template "time-controls" .}}
+      {{block "query-fields" .}}{{end}}
+      <div class="actions">
+        <a class="btn btn-outline btn-sm" href="{{.Path}}">{{.Localizer.Text "logs.reset"}}</a>
+        <button type="submit" class="btn btn-primary btn-sm" name="window" value="{{.Filters.RecentWindow}}"
+                data-search-submit>{{.Localizer.Text "logs.query"}}</button>
+      </div>
+    </div>
+  </form>
+{{end}}
+
 {{define "activity-panel"}}
       <section id="log-activity" class="log-activity" aria-labelledby="activity-heading" hidden
                data-unavailable="{{.Localizer.Text "logs.activity_unavailable"}}"

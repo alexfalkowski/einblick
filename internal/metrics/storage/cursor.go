@@ -13,7 +13,7 @@ import (
 
 // metricCursor binds the last row's key to the original filters and operation.
 type metricCursor struct {
-	// after is the last instrument or series key, empty on the first page.
+	// after is the last instrument or series key, empty on the initial request.
 	after string
 
 	// fingerprint identifies the query without its cursor or page size.

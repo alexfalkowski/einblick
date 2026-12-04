@@ -18,7 +18,6 @@ function setupTimeFilters(form) {
   const currentRange = form.querySelector("#current-range");
   const customButton = form.querySelector("#custom-range");
   const customDates = form.querySelector("#custom-dates");
-  const customMode = form.querySelector("#custom-mode");
   const startPicker = form.querySelector("#start-utc");
   const endPicker = form.querySelector("#end-utc");
   const startTimeField = form.querySelector("#start-time");
@@ -80,25 +79,26 @@ function setupTimeFilters(form) {
     }
   });
 
-  function showCustom(custom, { window: selectedWindow, recentWindow } = {}) {
-    customButton.setAttribute("aria-expanded", custom);
-    customButton.setAttribute("aria-pressed", custom);
-    customDates.hidden = !custom;
-    zoneLabel.hidden = !custom;
-    for (const input of [customMode, startPicker, endPicker]) {
-      input.disabled = !custom;
+  function setCustomPickerOpen(open, { window: selectedWindow, recentWindow } = {}) {
+    customButton.setAttribute("aria-expanded", open);
+    customButton.setAttribute("aria-pressed", open);
+    customDates.hidden = !open;
+    zoneLabel.hidden = !open;
+    for (const input of [startPicker, endPicker]) {
+      input.disabled = !open;
     }
-    currentRange.hidden = custom || Boolean(selectedWindow);
+    currentRange.hidden = open || Boolean(selectedWindow);
     for (const button of searchButtons) {
-      button.value = custom ? "" : recentWindow;
+      button.value = open ? "" : recentWindow;
     }
     for (const preset of timePresets) {
-      preset.setAttribute("aria-pressed", !custom && preset.value === selectedWindow);
+      preset.setAttribute("aria-pressed", !open && preset.value === selectedWindow);
     }
   }
 
   function apply(bounds, { preservePicker } = {}) {
-    const { startTime, endTime, recentWindow, retentionStart, custom } = bounds;
+    const { startTime, endTime, recentWindow, retentionStart } = bounds;
+    const keepExactBounds = bounds.keepExactBounds === "true";
     startTimeField.value = startTime;
     endTimeField.value = endTime;
 
@@ -106,8 +106,7 @@ function setupTimeFilters(form) {
       renderPickers(retentionStart);
     }
     searchWindow.value = recentWindow;
-    customMode.value = custom === "true" ? "1" : "picker";
-    showCustom(preservePicker || custom === "true", bounds);
+    setCustomPickerOpen(preservePicker || keepExactBounds, bounds);
   }
 
   customDates.addEventListener("input", () => {
@@ -115,13 +114,17 @@ function setupTimeFilters(form) {
   });
   customButton.addEventListener("click", () => {
     pickerVersion += 1;
-    showCustom(true);
+    setCustomPickerOpen(true);
     startPicker.focus();
   });
 
   return {
     apply,
     isCustomOpen: () => !customDates.hidden,
+    isEditingCustom: () => !customDates.hidden && (
+      Boolean(searchWindow.value) || customDates.contains(document.activeElement) ||
+      pickerBounds.some(({ picker, renderedValue }) => picker.value !== renderedValue)
+    ),
     version: () => pickerVersion,
   };
 }

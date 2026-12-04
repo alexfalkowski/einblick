@@ -27,13 +27,13 @@ WITH parameters AS (
       AND d.metric_name = p.metric_name AND d.metric_unit = p.metric_unit AND d.metric_kind = p.metric_kind
       AND d.aggregation_temporality = p.temporality AND d.is_monotonic = p.is_monotonic
       AND (p.combine_series OR lower(hex(m.stream_identity)) > p.after_key)
-), series_page AS (
+), selected_series AS (
     SELECT DISTINCT series_key FROM candidates WHERE bucket >= 0
     ORDER BY series_key LIMIT ?
 ), matched_points AS (
     SELECT c.* FROM candidates c, parameters p
     WHERE (p.combine_series AND c.series_key IN (SELECT series_key FROM candidates WHERE bucket >= 0))
-       OR (NOT p.combine_series AND c.series_key IN (SELECT series_key FROM series_page))
+       OR (NOT p.combine_series AND c.series_key IN (SELECT series_key FROM selected_series))
 ), points AS (
     SELECT * FROM matched_points WHERE bucket >= 0
     UNION ALL

@@ -3,12 +3,12 @@ package model
 import (
 	"encoding/hex"
 	"math"
-	"slices"
 	"strconv"
 
 	"github.com/alexfalkowski/einblick/v2/internal/site/fields"
 	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
 	"github.com/alexfalkowski/go-service/v3/context"
+	"github.com/alexfalkowski/go-service/v3/slices"
 	trace "go.opentelemetry.io/proto/otlp/trace/v1"
 )
 

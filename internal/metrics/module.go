@@ -9,6 +9,5 @@ import (
 // Module composes the metric repository and standard OTLP receiver.
 var Module = signal.Module(
 	storage.Module,
-	signal.Constructor(grpc.NewServer),
-	signal.Register(grpc.Register),
+	grpc.Module,
 )

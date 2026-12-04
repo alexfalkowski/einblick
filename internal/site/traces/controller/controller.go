@@ -1,8 +1,8 @@
 package controller
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/config"
 	"github.com/alexfalkowski/einblick/v2/internal/database/query"
+	"github.com/alexfalkowski/einblick/v2/internal/services"
 	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/model"
 	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
@@ -17,14 +17,14 @@ import (
 )
 
 // NewTraces creates the controller shared by the trace routes.
-func NewTraces(repo storage.Repository, cfg *query.Config, services config.Services) *Traces {
-	return &Traces{repo: repo, services: services, maxRange: cfg.RecentRange()}
+func NewTraces(repo storage.Repository, cfg *query.Config, configured services.Config) *Traces {
+	return &Traces{repo: repo, services: configured.IDs(), maxRange: cfg.RecentRange()}
 }
 
 // Traces serves trace search and lookup using shared query dependencies.
 type Traces struct {
 	repo     storage.Repository
-	services config.Services
+	services []string
 	maxRange time.Duration
 }
 
@@ -89,8 +89,8 @@ func (t *Traces) readFullPage(ctx context.Context, filters model.Filters) (*mode
 			return nil, err
 		}
 
-		page := &storage.Page{RetentionStart: selected.RetentionStart}
-		results = model.NewSearchResults(filters, page, t.maxRange)
+		summaries := &storage.TraceSummaries{RetentionStart: selected.RetentionStart}
+		results = model.NewSearchResults(filters, summaries, t.maxRange)
 		results.SearchErrorLabel = label
 	}
 
@@ -113,23 +113,23 @@ func (t *Traces) readTraces(ctx context.Context, filters model.Filters) (*model.
 
 func (t *Traces) readSearch(ctx context.Context, filters model.Filters) (*model.Results, error) {
 	if meta.Request(ctx).Method == http.MethodPut && strings.IsEmpty(filters.PageToken) {
-		page, buckets, err := t.repo.ListWithActivity(ctx, filters.Search)
+		summaries, buckets, err := t.repo.ListWithActivity(ctx, filters.Search)
 		if err != nil {
 			return nil, err
 		}
 
-		results := model.NewSearchResults(filters, page, t.maxRange)
+		results := model.NewSearchResults(filters, summaries, t.maxRange)
 		results.Activity = activity.New(buckets)
 
 		return results, nil
 	}
 
-	page, err := t.repo.List(ctx, filters.Search)
+	summaries, err := t.repo.List(ctx, filters.Search)
 	if err != nil {
 		return nil, err
 	}
 
-	return model.NewSearchResults(filters, page, t.maxRange), nil
+	return model.NewSearchResults(filters, summaries, t.maxRange), nil
 }
 
 func queryError(err error) error {

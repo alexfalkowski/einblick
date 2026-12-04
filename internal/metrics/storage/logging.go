@@ -27,8 +27,10 @@ func (r *loggingRepository) Add(ctx context.Context, req *collector.ExportMetric
 
 	if !counts.IsEmpty() {
 		r.logger.Diagnose(ctx, logger.NewText("metric export completed"),
-			logger.String("component", "metrics"), logger.Int("stored", counts.Stored),
-			logger.Int("replayed", counts.Replayed), logger.Int("rejected", counts.Rejected()),
+			logger.String("component", "metrics"),
+			logger.Int("stored", counts.Stored),
+			logger.Int("replayed", counts.Replayed),
+			logger.Int("rejected", counts.Rejected()),
 		)
 	}
 	return counts, nil
@@ -41,6 +43,7 @@ func (r *loggingRepository) Expire(ctx context.Context, path string, cutoff time
 			logger.String("component", "metrics"),
 		)
 	}
+
 	if count > 0 {
 		r.logger.Report(ctx, logger.NewText("expired metric points removed"),
 			logger.String("component", "metrics"),
@@ -50,7 +53,7 @@ func (r *loggingRepository) Expire(ctx context.Context, path string, cutoff time
 	return count, err
 }
 
-func (r *loggingRepository) Query(ctx context.Context, filters MetricQuery) (*SeriesPage, error) {
+func (r *loggingRepository) Query(ctx context.Context, filters MetricQuery) (*MetricSeries, error) {
 	started := time.Now()
 	result, err := r.Repository.Query(ctx, filters)
 	if err != nil {
@@ -68,7 +71,7 @@ func (r *loggingRepository) Query(ctx context.Context, filters MetricQuery) (*Se
 	return result, nil
 }
 
-func (r *loggingRepository) List(ctx context.Context, filters ListQuery) (*MetricPage, error) {
+func (r *loggingRepository) List(ctx context.Context, filters ListQuery) (*Instruments, error) {
 	started := time.Now()
 	result, err := r.Repository.List(ctx, filters)
 	if err != nil {
@@ -80,6 +83,22 @@ func (r *loggingRepository) List(ctx context.Context, filters ListQuery) (*Metri
 	r.logger.Diagnose(ctx, logger.NewText("metric discovery completed"),
 		logger.String("component", "metrics"),
 		logger.Int("metrics", len(result.Metrics)),
+		logger.String("duration", time.Since(started).String()),
+	)
+	return result, nil
+}
+
+func (r *loggingRepository) ServiceMetrics(ctx context.Context, filters ServiceQuery) (*ServiceMetrics, error) {
+	started := time.Now()
+	result, err := r.Repository.ServiceMetrics(ctx, filters)
+	if err != nil {
+		r.logger.Diagnose(ctx, logger.NewMessage("service metrics query failed", errors.New("local query failed")),
+			logger.String("component", "metrics"))
+		return nil, err
+	}
+
+	r.logger.Diagnose(ctx, logger.NewText("service metrics query completed"),
+		logger.String("component", "metrics"),
 		logger.String("duration", time.Since(started).String()),
 	)
 	return result, nil

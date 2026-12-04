@@ -1,0 +1,93 @@
+# frozen_string_literal: true
+
+module Einblick
+  module Site
+    # Opens the service catalog and dashboard through the existing MVC client.
+    module World
+      def open_catalog_metrics
+        grpc = { 'id' => 'grpc-only', 'transports' => ['grpc'] }
+        worker = { 'id' => 'worker', 'transports' => [] }
+        with_service_choices([grpc, worker]) do
+          @default_metrics = site_client.open('/metrics', 'en')
+          @catalog_metrics = %w[web bezeichner worker].to_h do |service|
+            [service, site_client.open("/metrics?service=#{service}", 'en')]
+          end
+          @catalog_metrics['grpc-only'] = submit_service_search(@catalog_metrics.fetch('web'), 'grpc-only')
+        end
+      end
+
+      def open_service_metrics(range, resource_instance = nil, instance: nil)
+        entry = { 'id' => @metric_service, 'transports' => %w[http grpc], 'display_name' => 'Dashboard fixture' }
+        entry['resource_attributes'] = { 'service.instance.id' => resource_instance } if resource_instance
+        form = range == 'fixed' ? @metric_range : { 'window' => '7d' }
+        filters = form.merge('service' => @metric_service)
+        filters['instance'] = instance if instance
+        with_service_choices([entry]) do
+          @response = site_client.open("/metrics?#{URI.encode_www_form(filters)}", 'en')
+          yield if block_given?
+        end
+      end
+
+      def publish_client_readings
+        publish_metric_query_fixture('metric_clients')
+        @metric_range['end_time'] = metric_time(3)
+      end
+
+      def open_worker_bucket(instance)
+        open_service_metrics('fixed', instance: instance) do
+          @instance_metrics = @response
+          @response = site_client.open_metric_bucket(@response, 'en')
+        end
+      end
+
+      def publish_metrics_goroutines
+        request = metric_query_fixture
+        resources = request.resource_metrics
+        resource = resources.first
+        scopes = resource.scope_metrics
+        scope = scopes[1]
+        scope.metrics.replace([goroutine_samples])
+        scopes.replace([scope])
+        resources.replace([resource])
+        expect(send_metric_export(request).partial_success).to be_nil
+      end
+
+      def open_localized_metrics(layout, languages)
+        @response = if layout == 'full'
+                      site_client.open('/metrics?service=web', languages)
+                    else
+                      site_client.submit('/metrics', { 'service' => 'web' }, languages)
+                    end
+      end
+
+      def request_metrics_past_query_deadline
+        path = '.config/query_timeout.yaml'
+        config = YAML.safe_load_file(path)
+        config['services'] = [{ 'id' => 'web', 'transports' => ['http'] }]
+        Tempfile.create(['metrics-timeout-', '.yaml'], 'reports') do |file|
+          File.write(file.path, YAML.dump(config))
+          with_server_config(file.path) { open_localized_metrics('partial', 'es') }
+        end
+      end
+
+      def attempt_catalog_start(entries)
+        config = YAML.safe_load_file('.config/server.yaml')
+        config['services'] = JSON.parse(entries)
+        Tempfile.create(['services-', '.json'], 'reports') do |file|
+          File.write(file.path, JSON.generate(config))
+          attempt_server_start(file.path)
+        end
+      end
+
+      private
+
+      def goroutine_samples
+        types = Opentelemetry::Proto::Metrics::V1
+        samples = [types::NumberDataPoint.new(time_unix_nano: @metric_base + 2_000_000_000, as_int: 0),
+                   types::NumberDataPoint.new(time_unix_nano: @metric_base + 3_000_000_000, flags: 1)]
+        sum = types::Sum.new(aggregation_temporality: :AGGREGATION_TEMPORALITY_CUMULATIVE, data_points: samples)
+        types::Metric.new(name: 'go.goroutine.count', unit: '{goroutine}', sum: sum)
+      end
+    end
+  end
+end

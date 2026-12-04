@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage/internal/otlp"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
@@ -44,12 +45,6 @@ const Rate Calculation = "rate"
 // Percentiles estimates p50, p95 and p99 of histogram observations.
 const Percentiles Calculation = "percentiles"
 
-const (
-	gaugeKind     = "gauge"
-	sumKind       = "sum"
-	histogramKind = "histogram"
-)
-
 func (m Metric) allows(calculation Calculation) bool {
 	if strings.IsEmpty(m.Name) || !m.hasValidType() {
 		return false
@@ -57,38 +52,33 @@ func (m Metric) allows(calculation Calculation) bool {
 
 	switch calculation {
 	case LastValue:
-		return m.Kind == gaugeKind || m.Kind == sumKind
+		return m.Kind == otlp.Gauge || m.Kind == otlp.Sum
 	case Rate:
-		return m.Kind == histogramKind || (m.Kind == sumKind && m.Monotonic)
+		return m.Kind == otlp.Histogram || (m.Kind == otlp.Sum && m.Monotonic)
 	case Percentiles:
-		return m.Kind == histogramKind
+		return m.Kind == otlp.Histogram
 	}
 	return false
 }
 
 func (m Metric) hasValidType() bool {
 	switch m.Kind {
-	case gaugeKind:
+	case otlp.Gauge:
 		return !m.Monotonic && m.Temporality == metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_UNSPECIFIED
-	case histogramKind:
-		return !m.Monotonic && isValidAggregationTemporality(m.Temporality)
-	case sumKind:
-		return isValidAggregationTemporality(m.Temporality)
+	case otlp.Histogram:
+		return !m.Monotonic && otlp.IsTemporalityValid(m.Temporality)
+	case otlp.Sum:
+		return otlp.IsTemporalityValid(m.Temporality)
 	default:
 		return false
 	}
-}
-
-func isValidAggregationTemporality(value metrics.AggregationTemporality) bool {
-	return value == metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE ||
-		value == metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_DELTA
 }
 
 func (m Metric) calculationUnit(calculation Calculation) string {
 	if calculation != Rate {
 		return m.Unit
 	}
-	if m.Kind == histogramKind || strings.IsEmpty(m.Unit) {
+	if m.Kind == otlp.Histogram || strings.IsEmpty(m.Unit) {
 		return "1/s"
 	}
 	return m.Unit + "/s"

@@ -1,0 +1,83 @@
+@site
+Feature: Open the Metrics page for a configured service
+
+  Scenario: Show the panels for each configured service
+    When I open Metrics for the configured services
+    Then each service should show the configured server panels and runtime context
+    And the service picker should follow configuration order and select the first service by default
+
+  Scenario: Read traffic and latency across instances
+    Given an uncatalogued service reports runtime, request and custom metrics
+    And it reports a measured zero followed by a stale goroutine sample
+    When I open its fixed-range Metrics page
+    Then Metrics should show pooled latency, traffic and non-success rates in their display units
+    And the goroutine chart should show zero and stale as distinct states
+
+  Scenario: Narrow the dashboard through a catalog resource selector
+    Given an uncatalogued service reports runtime, request and custom metrics
+    When I open its Metrics page with catalog resource attribute service.instance.id set to "worker-a"
+    Then Metrics should show the rates for only the selected resource
+
+  Scenario: Distinguish current allocations from a bucket without a usable rate
+    Given an uncatalogued service reports runtime, request and custom metrics
+    When I open its fixed-range Metrics page
+    Then each worker should have a current reading and their unusable allocation bucket should be marked unavailable
+
+  Scenario: Compare SQL and Redis operation latency, error rates and connection counts
+    Given a service reports SQL and Redis client metrics
+    When I open its fixed-range Metrics page
+    Then the client panels should show these readings
+      | client | p50 ms | p95 ms | p99 ms | ops/s | errors/s | connections |
+      | SQL    | 7.5    | 9.75   | 9.95   | 4     | 1        | 3           |
+      | Redis  | 15     | 19.5   | 19.9   | 5     | 1        | 7           |
+
+  Scenario: Read fast requests while another instance reports no new requests
+    Given a busy and an idle instance report request durations using different histogram boundaries
+    When I open its fixed-range Metrics page
+    Then HTTP and gRPC should show latency estimates within the first 5 ms bucket
+
+  Scenario: SQL operation totals include observations with unknown outcomes
+    Given a service reports SQL operations with overflowed attributes
+    When I open its fixed-range Metrics page
+    Then SQL traffic and latency should include overflow while error coverage distinguishes unknown and partial outcomes
+
+  Scenario: Inspect an exact time bucket for one runtime instance
+    Given an uncatalogued service reports runtime, request and custom metrics
+    When I open an observed runtime bucket for instance "worker-a"
+    Then the selected interval and instance should carry through to its readings
+
+  Scenario: View the whole retention window
+    Given an uncatalogued service reports runtime, request and custom metrics
+    When I open its rolling-range Metrics page
+    Then each chart should use at most 60 buckets for the long range
+
+  Scenario Outline: Read a localized Metrics page
+    When I open the "<layout>" Metrics with browser languages "<preferences>"
+    Then the Metrics "<layout>" should render in "<language>" with matching language metadata
+
+    Examples:
+      | layout  | preferences         | language |
+      | full    | de-AT, en;q=0.7     | de       |
+      | partial | fr, es-MX;q=0.8     | es       |
+      | full    | fr-CA               | en       |
+      | partial | invalid;q=no, x-??? | en       |
+
+  Scenario: Report a localized timeout when refreshing Metrics
+    When the Metrics refresh exceeds the local query deadline
+    Then the refresh should report the timeout in Spanish
+
+  Scenario Outline: Reject an invalid service entry at startup
+    When I start Einblick with service catalog entries '<entries>'
+    Then startup should fail with the catalog error '<diagnostic>'
+
+    Examples:
+      | entries                                                                 | diagnostic               |
+      | [{"id":"a","transports":[]},{"id":"a","transports":[]}]                 | unique                   |
+      | ["a"]                                                                   | cannot unmarshal string  |
+      | [{"id":"a"}]                                                            | Transports               |
+      | [{"id":"a","transports":["http","http"]}]                               | unique                   |
+      | [{"id":"a","transports":["both"]}]                                      | oneof                    |
+      | [{"id":"a","transports":[],"resource_attributes":{"service.name":"b"}}] | conflicts with           |
+      | [{"id":"a","transports":[],"resource_attributes":{"":"production"}}]    | empty resource attribute |
+      | [null]                                                                  | required                 |
+      | [{"id":"a","transports":[],"resource_attributes":{"region":24}}]        | cannot unmarshal number  |

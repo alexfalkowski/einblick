@@ -14,7 +14,7 @@ import (
 
 // ListTraces returns a summary of the latest matching span for each trace.
 func (s *Service) ListTraces(ctx context.Context, req *v1.ListTracesRequest) (*v1.ListTracesResponse, error) {
-	paging, err := pageQuery(req)
+	bounds, err := searchBounds(req)
 	if err != nil {
 		return nil, err
 	}
@@ -31,8 +31,8 @@ func (s *Service) ListTraces(ctx context.Context, req *v1.ListTracesRequest) (*v
 		return nil, err
 	}
 
-	page, err := s.repo.List(ctx, storage.Search{
-		PageQuery: paging, Service: req.GetService(), Operation: req.GetOperation(),
+	summaries, err := s.repo.List(ctx, storage.Search{
+		SearchBounds: bounds, Service: req.GetService(), Operation: req.GetOperation(),
 		MinDurationNS: duration, Status: status,
 	})
 	if err != nil {
@@ -40,11 +40,11 @@ func (s *Service) ListTraces(ctx context.Context, req *v1.ListTracesRequest) (*v
 	}
 
 	resp := &v1.ListTracesResponse{
-		Meta: meta.Strings(ctx), NextPageToken: page.NextPageToken,
-		EffectiveStartTime: effectiveStart(paging.StartTime, page.RetentionStart),
-		Traces:             make([]*v1.TraceSummary, len(page.Rows)),
+		Meta: meta.Strings(ctx), NextPageToken: summaries.NextPageToken,
+		EffectiveStartTime: effectiveStart(bounds.StartTime, summaries.RetentionStart),
+		Traces:             make([]*v1.TraceSummary, len(summaries.Rows)),
 	}
-	for i, row := range page.Rows {
+	for i, row := range summaries.Rows {
 		resp.Traces[i] = &v1.TraceSummary{
 			TraceId: row.TraceID, Service: row.Service, Scope: row.Scope, Operation: row.Operation,
 			Status: row.Status, StartTime: timestamppb.New(row.StartTime), Duration: spanDuration(row.DurationNS),
@@ -53,16 +53,16 @@ func (s *Service) ListTraces(ctx context.Context, req *v1.ListTracesRequest) (*v
 	return resp, nil
 }
 
-func pageQuery(req *v1.ListTracesRequest) (storage.PageQuery, error) {
+func searchBounds(req *v1.ListTracesRequest) (storage.SearchBounds, error) {
 	if err := req.GetStartTime().CheckValid(); err != nil {
-		return storage.PageQuery{}, errors.Join(query.ErrInvalidQuery, err)
+		return storage.SearchBounds{}, errors.Join(query.ErrInvalidQuery, err)
 	}
 
 	if err := req.GetEndTime().CheckValid(); err != nil {
-		return storage.PageQuery{}, errors.Join(query.ErrInvalidQuery, err)
+		return storage.SearchBounds{}, errors.Join(query.ErrInvalidQuery, err)
 	}
 
-	return storage.PageQuery{
+	return storage.SearchBounds{
 		StartTime: req.GetStartTime().AsTime(), EndTime: req.GetEndTime().AsTime(),
 		PageSize: int(req.GetPageSize()), PageToken: req.GetPageToken(),
 	}, nil

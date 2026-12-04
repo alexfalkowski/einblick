@@ -45,9 +45,7 @@ func (s Selection) Navigation(service string) Navigation {
 		"start_time": {s.StartTime.Format(time.RFC3339Nano)},
 		"end_time":   {s.EndTime.Format(time.RFC3339Nano)},
 	}
-	if strings.IsEmpty(s.SearchWindow) {
-		values.Set("custom", "1")
-	} else {
+	if !strings.IsEmpty(s.SearchWindow) {
 		values.Set("search_window", s.SearchWindow)
 	}
 	if !strings.IsEmpty(service) {

@@ -1,8 +1,7 @@
-package storage
+package ingest
 
 import (
-	"github.com/alexfalkowski/go-service/v3/strings"
-	common "go.opentelemetry.io/proto/otlp/common/v1"
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage/internal/otlp"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
 
@@ -65,21 +64,12 @@ func (m *metricHeader) descriptor() *metrics.Metric {
 		Description: metric.GetDescription(), Metadata: metric.GetMetadata(),
 	}
 	switch m.kind {
-	case gaugeKind:
+	case otlp.Gauge:
 		header.Data = &metrics.Metric_Gauge{Gauge: &metrics.Gauge{}}
-	case sumKind:
+	case otlp.Sum:
 		header.Data = &metrics.Metric_Sum{Sum: &metrics.Sum{AggregationTemporality: m.temporality, IsMonotonic: m.monotonic}}
-	case histogramKind:
+	case otlp.Histogram:
 		header.Data = &metrics.Metric_Histogram{Histogram: &metrics.Histogram{AggregationTemporality: m.temporality}}
 	}
 	return header
-}
-
-func stringAttribute(attrs []*common.KeyValue, key string) string {
-	for _, attr := range attrs {
-		if attr.GetKey() == key {
-			return attr.GetValue().GetStringValue()
-		}
-	}
-	return strings.Empty
 }

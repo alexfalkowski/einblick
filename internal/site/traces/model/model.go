@@ -34,33 +34,33 @@ type Filters struct {
 	Windows []timerange.Preset
 	// Search carries the applied bounds, pagination and span filters.
 	storage.Search
-	// Custom indicates a fixed range that stays fixed on reload.
-	Custom bool
+	// KeepExactBounds preserves the applied start and end on reload.
+	KeepExactBounds bool
 }
 
 // ParseFilters reads the shared time controls and trace search inputs.
 func ParseFilters(form url.Values, now time.Time, maxRange time.Duration) (Filters, error) {
-	var page storage.PageQuery
-	page.PageToken = form.Get("page_token")
+	var bounds storage.SearchBounds
+	bounds.PageToken = form.Get("page_token")
 	traceID := strings.ToLower(form.Get("trace_id"))
 
 	var selection timerange.Selection
-	var custom bool
+	var keepExactBounds bool
 	var err error
 	if strings.IsEmpty(traceID) {
-		selection, custom, err = timerange.ResolveForm(form, page.PageToken, now, maxRange)
+		selection, keepExactBounds, err = timerange.ResolveForm(form, bounds.PageToken, now, maxRange)
 	} else {
 		selection, err = timerange.ResolveLookup(form, now, maxRange)
-		custom = true
+		keepExactBounds = true
 	}
 	if err != nil {
 		return Filters{}, errors.Join(query.ErrInvalidQuery, err)
 	}
 
-	page.StartTime, page.EndTime = selection.StartTime, selection.EndTime
+	bounds.StartTime, bounds.EndTime = selection.StartTime, selection.EndTime
 
 	if value := form.Get("page_size"); !strings.IsEmpty(value) {
-		page.PageSize, err = strconv.Atoi(value)
+		bounds.PageSize, err = strconv.Atoi(value)
 		if err != nil {
 			return Filters{}, errors.Join(query.ErrInvalidQuery, err)
 		}
@@ -79,7 +79,7 @@ func ParseFilters(form url.Values, now time.Time, maxRange time.Duration) (Filte
 
 	windows, selected := selection.Presets(maxRange)
 	search := storage.Search{
-		PageQuery: page, Service: form.Get("service"), Operation: form.Get("operation"),
+		SearchBounds: bounds, Service: form.Get("service"), Operation: form.Get("operation"),
 		MinDurationNS: uint64(duration), Status: form.Get("status"),
 		SpanSelection: storage.RootSpans,
 	}
@@ -87,7 +87,7 @@ func ParseFilters(form url.Values, now time.Time, maxRange time.Duration) (Filte
 		Search: search, logFilters: originatingLogs(form),
 		MinDurationInput: minDurationInput, minDuration: minDuration,
 		TraceID: traceID, Windows: windows,
-		SelectedWindow: selected, RecentWindow: selection.SearchWindow, Custom: custom,
+		SelectedWindow: selected, RecentWindow: selection.SearchWindow, KeepExactBounds: keepExactBounds,
 	}
 	return filters, nil
 }
@@ -107,7 +107,7 @@ func originatingLogs(form url.Values) url.Values {
 
 // ReloadURL opens the first page for the current fixed scope or rolling window.
 func (f Filters) ReloadURL(maxRange time.Duration) string {
-	if f.Custom {
+	if f.KeepExactBounds {
 		return tracesURL(f.exactValues())
 	}
 	values := f.values()
@@ -144,15 +144,12 @@ func (f Filters) ActivityURL() string {
 func (f Filters) TraceURL(traceID string) string {
 	values := f.exactValues()
 	values.Set("trace_id", traceID)
-	values.Set("custom", "1")
 	return tracesURL(values)
 }
 
 func (f Filters) backURL() string {
 	f.TraceID = strings.Empty
-	values := f.exactValues()
-	values.Set("custom", "1")
-	return tracesURL(values)
+	return tracesURL(f.exactValues())
 }
 
 func (f Filters) relatedLogsURL() string {
@@ -160,7 +157,6 @@ func (f Filters) relatedLogsURL() string {
 		"start_time": {f.StartTime.Format(time.RFC3339Nano)},
 		"end_time":   {f.EndTime.Format(time.RFC3339Nano)},
 		"trace_id":   {f.TraceID},
-		"custom":     {"1"},
 	}
 	maps.Copy(values, f.logFilters)
 	return "/logs?" + values.Encode()
@@ -170,9 +166,6 @@ func (f Filters) exactValues() url.Values {
 	values := f.values()
 	values.Set("start_time", f.StartTime.Format(time.RFC3339Nano))
 	values.Set("end_time", f.EndTime.Format(time.RFC3339Nano))
-	if f.Custom {
-		values.Set("custom", "1")
-	}
 	return values
 }
 
@@ -302,14 +295,14 @@ func statusLabel(status trace.Status_StatusCode) string {
 }
 
 // NewSearchResults builds the trace links and navigation for a search page.
-func NewSearchResults(filters Filters, page *storage.Page, maxRange time.Duration) *Results {
+func NewSearchResults(filters Filters, summaries *storage.TraceSummaries, maxRange time.Duration) *Results {
 	results := &Results{
 		Navigation: filters.navigation(),
 		Filters:    filters, QueryURL: filters.ReloadURL(maxRange),
-		NextURL: filters.NextURL(page.NextPageToken), RetentionStart: page.RetentionStart,
+		NextURL: filters.NextURL(summaries.NextPageToken), RetentionStart: summaries.RetentionStart,
 	}
-	results.Traces = make([]TraceRow, len(page.Rows))
-	for i, row := range page.Rows {
+	results.Traces = make([]TraceRow, len(summaries.Rows))
+	for i, row := range summaries.Rows {
 		results.Traces[i] = TraceRow{Summary: row, URL: filters.TraceURL(row.TraceID)}
 	}
 	return results

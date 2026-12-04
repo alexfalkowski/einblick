@@ -2,6 +2,62 @@
 
 [← Back to README](../README.md)
 
+## 📈 View service metrics in the browser
+
+Open `/metrics`, choose a **Service** and time range, and select **Search**.
+Enter the exact OpenTelemetry `service.instance.id` to see only that instance's
+readings. Leave **Instance ID** blank to view the service across instances.
+Set monitored server transports in the [service catalog](configuration.md#-service-catalog).
+Each enabled protocol has a panel showing latency in milliseconds, traffic and non-success
+rates in requests per second, and the p99/p50 latency spread as a queueing
+proxy. HTTP shows 4xx and 5xx rates. gRPC shows the non-OK rate. The **Go runtime**
+panel shows memory used, goroutine count, heap allocations per second, and the
+garbage collector's target heap size in MiB. Each runtime chart shows one line
+per instance, with matching colors across all four charts.
+Hover over an instance in the shared legend or focus it with the keyboard to
+highlight its lines. Bucket labels use the instance number from the legend.
+The legend and readout abbreviate long instance IDs. Hover
+over the legend entry for the full ID used in **Instance ID** search.
+
+**SQL** and **Redis** appear when the selected service, instance and time range
+contain matching client metrics. Each panel shows latency, operations per
+second, errors per second, and open connections. SQL counts instrumented driver
+operations. Redis counts command and pipeline calls, classifies a missing key
+as a normal outcome, and adds idle and in-use connections across the selected
+pools. Both panels use the same search and refresh controls. The dashboard
+uses cumulative sums for runtime and Redis connection levels.
+SQL operations grouped by OpenTelemetry as overflow still contribute traffic
+and latency. Their error outcomes are unknown, so an error rate can have partial
+or unavailable coverage.
+
+Einblick pools compatible server duration histograms across the selected
+instances before estimating percentiles. It converts cumulative observations
+to interval contributions within each stream and uses each stream's elapsed
+time for rates. A duration in the first histogram bucket has a known lower bound
+of zero. An idle instance contributes no observations to pooled latency.
+A **Partial** pill beside the chart title marks a usable reading
+with incomplete data for its bucket. Hover over the pill for its explanation.
+Coverage messages identify stale or unusable values. A value of zero is
+displayed as `0`. A percentile requires a usable distribution, and latency
+spread also requires a positive median.
+
+Use a time preset or enter a Custom interval. Hover over a line chart to read
+the time and values above the plot. For Go runtime, move the pointer to a line
+to read that instance. Missing samples leave gaps in the chart. Hover over a
+gap to inspect that bucket. The headline shows the final bucket in the selected
+range. It reads **No samples** when the range ends in a gap.
+Drag to open a smaller range. Click a bucket or use
+the arrow keys and Enter to open that bucket's exact range. Logs and
+Traces open on the same service and applied time range. Metrics loads up to
+60 UTC-aligned buckets per chart and uses the local query result limit for
+the number of runtime instances it displays.
+
+**Auto-refresh** starts at **Off**. Choose **5s**, **10s**, or **15s** to update
+all metric panels for the applied filters. Updates wait while another
+search is running, focus is inside the results, or you are editing Custom
+dates. Apply your date edits with **Search** to resume updates for that interval.
+If a search fails, use **Try again** to retry it and resume updates.
+
 ## 📊 Query metric series through the API
 
 Use `einblick.v1.Service/ListMetrics` to discover instruments with retained
@@ -97,7 +153,7 @@ services. A severity choice matches one exact level (Debug, Info, Warn, Error, o
 | Search up to now | Choose a time preset. To apply filter edits, select **Search** or press Enter. A recent window advances to now each time you search or reload its URL. |
 | Search between dates | Select **Custom**, enter the dates and times in the browser time zone shown beside **Custom**, then select **Search**. Share the address bar link to reopen the same interval on page one in any time zone. |
 | Explore a narrower range | **Log activity** groups matches in UTC-aligned buckets and labels them in your browser time zone. Hover over the bucket-size badge or focus it with Tab for an explanation. Hover over a bar for its rounded range and count. Drag across the bars to search their exact interval. With the keyboard, Tab to the bars, move with Left or Right, extend with Shift, and press Enter to search. |
-| Automatically refresh | Select **5s**, **10s**, or **15s** under **Auto-refresh**. Each refresh updates the rows, chart, and count together for the applied filters and time range in the address bar. The page and table keep their scroll positions. Updates wait while a query is running, focus is in the chart or results, or custom dates or log details are open. A failed manual search also pauses updates until a search succeeds. Choose **Off** to stop timed updates. The control starts at **Off** on a full page load. |
+| Automatically refresh | Select **5s**, **10s**, or **15s** under **Auto-refresh**. Each refresh updates the rows, chart, and count together for the applied filters and time range in the address bar. The page and table keep their scroll positions. Updates wait while a query is running, focus is in the chart or results, you are editing Custom dates, or log details are open. A failed manual search also pauses updates until a search succeeds. Choose **Off** to stop timed updates. The control starts at **Off** on a full page load. |
 | Keep the exact interval | Choose **Next page**, clear the message search with **×** or **Clear search**, or search from an absolute-range bookmark. Clearing or paging retains the preset for the next **Search**. |
 | Share or revisit a query | Copy the address bar URL, such as `/logs?window=15m`. Reloading or sharing it opens the first page for that duration up to now, even when you're viewing a later page. Use Back for the previous query or **Reset** to clear the filters and return to the latest window. |
 | Inspect a log | Select a row or focus its message and press Enter. Use Escape or Close to return to it. On wide screens you can also click the backdrop. |
@@ -118,9 +174,9 @@ Without JavaScript, displayed timestamps and any visible date fields use UTC.
 
 A bookmark with `start_time` and `end_time` in RFC 3339, for example
 `/logs?start_time=2026-11-19T11:00:00Z&end_time=2026-11-19T11:15:00Z`,
-opens **Current range** on entry. Reload and Auto-refresh then use the
-default duration. A link generated from **Custom** also contains `custom=1`
-and retains its fixed interval on reload.
+opens that fixed interval in **Custom**. Reload and Auto-refresh preserve the
+same dates. Paging a rolling search retains its applied bounds and its preset
+for the next search.
 
 Search and Auto-refresh replace the rows and chart together. The count
 includes all matches in the same database snapshot and retained range as the
@@ -327,7 +383,7 @@ Hold Shift while moving to extend the range,
 then press Enter or Space to search it.
 **Auto-refresh** starts at **Off** on a full page load. Choose **5s**, **10s**,
 or **15s** to update the matching rows and activity together. Updates pause
-while the drawer is open or you are using the chart, results or Custom dates.
+while the drawer is open, focus is in the chart or results, or you are editing Custom dates.
 
 Opening the waterfall loads all retained spans for the trace ID in chronological
 order across services, including spans outside the original search interval.
@@ -353,8 +409,8 @@ your service, severity, and message filters.
 Search and paging update results in place when htmx is available. A failed
 update keeps the displayed results and offers **Try again**. A rolling URL
 such as `/traces?window=15m` searches up to now on reload. A fixed lookup link
-opened from a search result or a log includes `custom=1` and keeps the search
-dates for the return link. The page and partial views use English, German or
+opened from a search result or a log carries exact start and end timestamps
+for the return link. The page and partial views use English, German or
 Spanish according to browser preferences.
 
 ### Query traces through the API

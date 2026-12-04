@@ -89,14 +89,37 @@ health:
 
 See [health endpoints](operations.md#-health) for what the checks establish.
 
-## 🧭 Services for Logs and Traces
+## 🧭 Service catalog
 
-Set the top-level `services` list to the exact OpenTelemetry `service.name`
-values you want to offer in the **Service** dropdown on Logs and Traces. The
-development configuration lists `abgleich`, `bezeichner`, `einblick`, `standort`,
-and `web`. Einblick reads the list at startup and displays it alphabetically.
-**All services** includes telemetry from every source and is the only choice
-if the list is omitted or empty. [Development configuration](../test/.config/server.yaml)
+Use the top-level `services` list to enable Metrics dashboards and offer
+exact OpenTelemetry `service.name` values in Logs and Traces.
+
+```yaml
+services:
+  - id: web
+    display_name: Public website
+    transports: [http]
+    resource_attributes:
+      deployment.environment.name: production
+  - id: worker
+    transports: []
+```
+
+Set `id` to the emitted `service.name`. List `http`, `grpc`, or both for
+monitored server transports. An explicit empty list gives a worker runtime
+charts with links to Logs and Traces. Each entry supplies both `id` and
+`transports`. Each service ID and each transport within an entry must be
+unique. Invalid entries fail startup.
+
+`display_name` sets the service label in Metrics. `resource_attributes` narrows the
+dashboard to exact string matches. YAML reads a plain scalar such as `24` as
+the string `"24"` in this map. Use the string values your service exports.
+If you include `service.name`, it must equal `id`.
+
+All three views list services in configuration order. Metrics opens on the
+first entry. Logs and Traces filter by exact service name, and their
+**All services** option includes telemetry from every source.
+[Development configuration](../test/.config/server.yaml)
 
 ## 📤 Self-telemetry
 

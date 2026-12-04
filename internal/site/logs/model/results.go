@@ -26,7 +26,7 @@ var severityOptions = []FilterOption{
 }
 
 // NewLogs builds the view model for a page of logs.
-func NewLogs(ctx context.Context, search query.Search, results *storage.Page, maxRange time.Duration) (*Logs, error) {
+func NewLogs(ctx context.Context, search query.Search, results *storage.LogRecords, maxRange time.Duration) (*Logs, error) {
 	filters := search.Query()
 	windows, selectedWindow := search.Time.Presets(maxRange)
 	viewModel := &Logs{
@@ -37,7 +37,7 @@ func NewLogs(ctx context.Context, search query.Search, results *storage.Page, ma
 		ClearFiltersURL: search.ClearFiltersURL(),
 		RetentionStart:  results.RetentionStart,
 		Filters: Filters{
-			Custom:          search.Custom,
+			KeepExactBounds: search.KeepExactBounds,
 			StartTime:       filters.StartTime,
 			EndTime:         filters.EndTime,
 			ServiceName:     filters.Service,

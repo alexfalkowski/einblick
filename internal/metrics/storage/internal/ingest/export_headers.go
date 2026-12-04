@@ -1,6 +1,7 @@
-package storage
+package ingest
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage/internal/otlp"
 	"github.com/alexfalkowski/go-service/v3/context"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
@@ -72,7 +73,7 @@ func (b *exportTx) storeHeaders(ctx context.Context, pointHeaders []*metricHeade
 }
 
 func (b *exportTx) assignHeaderIDs(ctx context.Context, ids []*int64) error {
-	statement := b.repository.statements.MustLookup("queries/allocate_header_ids.sql")
+	statement := b.writer.statements.MustLookup("queries/allocate_header_ids.sql")
 	rows, err := b.tx.QueryContext(ctx, statement, len(ids))
 	if err != nil {
 		return err
@@ -107,7 +108,7 @@ func insertHeaders[T interface {
 		}
 		rows[i] = row
 	}
-	_, err := batch.tx.ExecContext(ctx, batch.repository.statements.MustLookup(statement), rows)
+	_, err := batch.tx.ExecContext(ctx, batch.writer.statements.MustLookup(statement), rows)
 	return err
 }
 
@@ -120,8 +121,8 @@ func (r *resourceHeader) row() (map[string]any, error) {
 	attrs := header.GetResource().GetAttributes()
 	return map[string]any{
 		"id":                  r.id,
-		"service_name":        stringAttribute(attrs, "service.name"),
-		"service_instance_id": stringAttribute(attrs, "service.instance.id"),
+		"service_name":        otlp.StringAttribute(attrs, "service.name"),
+		"service_instance_id": otlp.StringAttribute(attrs, "service.instance.id"),
 		"content":             content,
 	}, nil
 }

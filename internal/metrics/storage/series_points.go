@@ -4,6 +4,7 @@ import (
 	"math"
 	"math/big"
 
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage/internal/otlp"
 	"github.com/alexfalkowski/go-service/v3/bytes"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/encoding/proto"
@@ -24,20 +25,20 @@ func nextStoredPoint(rows *sql.Rows, kind string) (*storedPoint, error) {
 	if err != nil {
 		return nil, err
 	}
+	return &point, point.decode(content, kind)
+}
 
+func (p *storedPoint) decode(content []byte, kind string) error {
 	var target proto.Message
-	if kind == histogramKind {
-		point.histogram = &metrics.HistogramDataPoint{}
-		target = point.histogram
+	if kind == otlp.Histogram {
+		p.histogram = &metrics.HistogramDataPoint{}
+		target = p.histogram
 	} else {
-		point.number = &metrics.NumberDataPoint{}
-		target = point.number
+		p.number = &metrics.NumberDataPoint{}
+		target = p.number
 	}
 
-	if err := proto.NewJSON().Decode(bytes.NewReader(content), target); err != nil {
-		return nil, err
-	}
-	return &point, nil
+	return proto.NewJSON().Decode(bytes.NewReader(content), target)
 }
 
 type storedPoint struct {
@@ -92,7 +93,7 @@ func (p *storedPoint) recorded() bool {
 
 func (p *storedPoint) stale() bool {
 	flags := p.number.GetFlags() | p.histogram.GetFlags()
-	return !p.ambiguous && hasNoRecordedValue(flags)
+	return !p.ambiguous && otlp.NoRecordedValue(flags)
 }
 
 func (p *storedPoint) elapsedNS(previous *storedPoint, cutoff uint64) (uint64, bool) {
@@ -155,7 +156,7 @@ func numericDifference(current, previous *metrics.NumberDataPoint) (float64, boo
 		return 0, false
 	}
 
-	// Subtract integer counters before widening to a chart value.
+	// Subtract integer counters before converting the difference to floating point.
 	currentInt, currentIsInt := current.GetValue().(*metrics.NumberDataPoint_AsInt)
 	priorInt, priorIsInt := previous.GetValue().(*metrics.NumberDataPoint_AsInt)
 	if currentIsInt && priorIsInt {

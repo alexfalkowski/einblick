@@ -30,21 +30,21 @@ func (r *loggingRepository) Add(ctx context.Context, req *v1.ExportLogsServiceRe
 	return count, nil
 }
 
-func (r *loggingRepository) List(ctx context.Context, query Query) (*Page, error) {
+func (r *loggingRepository) List(ctx context.Context, query Query) (*LogRecords, error) {
 	started := time.Now()
-	page, err := r.Repository.List(ctx, query)
-	r.logQuery(ctx, started, page, err)
-	return page, err
+	records, err := r.Repository.List(ctx, query)
+	r.logQuery(ctx, started, records, err)
+	return records, err
 }
 
-func (r *loggingRepository) ListWithActivity(ctx context.Context, query Query) (*Page, *query.Activity, error) {
+func (r *loggingRepository) ListWithActivity(ctx context.Context, query Query) (*LogRecords, *query.Activity, error) {
 	started := time.Now()
-	page, activity, err := r.Repository.ListWithActivity(ctx, query)
-	r.logQuery(ctx, started, page, err)
-	return page, activity, err
+	records, activity, err := r.Repository.ListWithActivity(ctx, query)
+	r.logQuery(ctx, started, records, err)
+	return records, activity, err
 }
 
-func (r *loggingRepository) logQuery(ctx context.Context, started time.Time, page *Page, err error) {
+func (r *loggingRepository) logQuery(ctx context.Context, started time.Time, records *LogRecords, err error) {
 	if err != nil {
 		r.logger.Diagnose(ctx, logger.NewMessage("log query failed", err),
 			logger.String("component", "logs"),
@@ -54,7 +54,7 @@ func (r *loggingRepository) logQuery(ctx context.Context, started time.Time, pag
 
 	r.logger.Diagnose(ctx, logger.NewText("log query completed"),
 		logger.String("component", "logs"),
-		logger.Int("records", len(page.Logs)),
+		logger.Int("records", len(records.Logs)),
 		logger.String("duration", time.Since(started).String()),
 	)
 }

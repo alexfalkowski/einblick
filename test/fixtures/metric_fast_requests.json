@@ -1,0 +1,164 @@
+{
+  "resourceMetrics": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "fixture-service"
+            }
+          },
+          {
+            "key": "service.instance.id",
+            "value": {
+              "stringValue": "busy"
+            }
+          }
+        ]
+      },
+      "scopeMetrics": [
+        {
+          "scope": {
+            "name": "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+          },
+          "metrics": [
+            {
+              "name": "http.server.request.duration",
+              "unit": "s",
+              "histogram": {
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+                "dataPoints": [
+                  {
+                    "startTimeUnixNano": "1795085999000000000",
+                    "timeUnixNano": "1795086000000000000",
+                    "count": "1",
+                    "explicitBounds": [0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10],
+                    "bucketCounts": ["1", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"]
+                  },
+                  {
+                    "startTimeUnixNano": "1795085999000000000",
+                    "timeUnixNano": "1795086002000000000",
+                    "count": "5",
+                    "explicitBounds": [0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10],
+                    "bucketCounts": ["5", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+          },
+          "metrics": [
+            {
+              "name": "rpc.server.call.duration",
+              "unit": "s",
+              "histogram": {
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+                "dataPoints": [
+                  {
+                    "startTimeUnixNano": "1795085999000000000",
+                    "timeUnixNano": "1795086000000000000",
+                    "count": "1",
+                    "explicitBounds": [0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10],
+                    "bucketCounts": ["1", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"]
+                  },
+                  {
+                    "startTimeUnixNano": "1795085999000000000",
+                    "timeUnixNano": "1795086002000000000",
+                    "count": "5",
+                    "explicitBounds": [0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10],
+                    "bucketCounts": ["5", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "fixture-service"
+            }
+          },
+          {
+            "key": "service.instance.id",
+            "value": {
+              "stringValue": "idle"
+            }
+          }
+        ]
+      },
+      "scopeMetrics": [
+        {
+          "scope": {
+            "name": "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+          },
+          "metrics": [
+            {
+              "name": "http.server.request.duration",
+              "unit": "s",
+              "histogram": {
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+                "dataPoints": [
+                  {
+                    "startTimeUnixNano": "1795085999000000000",
+                    "timeUnixNano": "1795086000000000000",
+                    "count": "3",
+                    "explicitBounds": [0.02],
+                    "bucketCounts": ["3", "0"]
+                  },
+                  {
+                    "startTimeUnixNano": "1795085999000000000",
+                    "timeUnixNano": "1795086002000000000",
+                    "count": "3",
+                    "explicitBounds": [0.02],
+                    "bucketCounts": ["3", "0"]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+          },
+          "metrics": [
+            {
+              "name": "rpc.server.call.duration",
+              "unit": "s",
+              "histogram": {
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+                "dataPoints": [
+                  {
+                    "startTimeUnixNano": "1795085999000000000",
+                    "timeUnixNano": "1795086000000000000",
+                    "count": "3",
+                    "explicitBounds": [0.02],
+                    "bucketCounts": ["3", "0"]
+                  },
+                  {
+                    "startTimeUnixNano": "1795085999000000000",
+                    "timeUnixNano": "1795086002000000000",
+                    "count": "3",
+                    "explicitBounds": [0.02],
+                    "bucketCounts": ["3", "0"]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

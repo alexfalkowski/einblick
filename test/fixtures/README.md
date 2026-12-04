@@ -106,6 +106,11 @@ a stale marker, and HTTP and gRPC status dimensions. The HTTP histograms use
 delta intervals, including an incompatible bucket layout. The cumulative gRPC
 histograms have different interval and lifetime distributions to check that
 rates and percentiles use the change since the preceding sample.
+The second worker also identifies the first inside a nested peer attribute to
+exercise exact top-level resource selection. `metric_clients.json` uses
+synthetic counts and durations with the otelsql and redisotel instrument names,
+units and status attributes. It covers SQL errors, Redis errors and missing
+keys, and idle and in-use connections.
 `metric_gaps.json` places two delta intervals in one minute with a gap
 between them, followed by a contiguous interval in the next minute. The same
 intervals exercise cumulative resets. `metric_distributions.json` pairs a

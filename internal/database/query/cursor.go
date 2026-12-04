@@ -12,7 +12,7 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-// Cursor is the position of the last row of a page.
+// Cursor records the last returned row so a query can resume after it.
 type Cursor struct {
 	// TimestampNS is the decimal timestamp used for the keyset comparison.
 	TimestampNS string `json:"before_ns"`
@@ -24,8 +24,8 @@ type Cursor struct {
 
 var maxPageTokenLength = cursorTokenLimit()
 
-// NewCursor validates a continuation token against filters, or uses initialTime for page one.
-// Filters must exclude the token and must match for every page.
+// NewCursor validates a continuation token against the original filters. An empty token starts at initialTime.
+// Filters must exclude the token and match across requests.
 func NewCursor(filters any, token string, initialTime time.Time) (*Cursor, error) {
 	if len(token) > maxPageTokenLength {
 		return nil, ErrInvalidQuery

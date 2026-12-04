@@ -23,19 +23,25 @@ func (p *storedPoint) hasUsableDistribution(previous *storedPoint, cutoff uint64
 func (t *bucketTotals) addHistogram(point, previous *storedPoint) bool {
 	histogram := point.histogram
 	bounds, counts := histogram.GetExplicitBounds(), histogram.GetBucketCounts()
-	if histogram.GetCount() == 0 && point.temporality == metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_DELTA {
-		return true
-	}
-	if len(counts) == 0 {
-		return false
-	}
 	var prior []uint64
 	if point.sameCumulativeStart(previous) {
 		if !canSubtractHistogram(histogram, previous.histogram) {
 			return false
 		}
+		if histogram.GetCount() == previous.histogram.GetCount() {
+			return true
+		}
 		prior = previous.histogram.GetBucketCounts()
+	} else if histogram.GetCount() == 0 {
+		return true
 	}
+	if len(counts) == 0 {
+		return false
+	}
+	return t.mergeHistogram(bounds, counts, prior)
+}
+
+func (t *bucketTotals) mergeHistogram(bounds []float64, counts, prior []uint64) bool {
 	if t.counts == nil {
 		t.bounds = bounds
 		t.counts = make([]float64, len(counts))
@@ -83,8 +89,8 @@ func (t *bucketTotals) quantile(rank float64) *float64 {
 	for i, upper := range t.bounds {
 		count := t.counts[i]
 		if count > 0 && before+count >= rank {
-			if i == 0 {
-				return nil // The first bucket has no finite lower bound.
+			if i == 0 && (!t.nonnegative || upper < 0) {
+				return nil // Only known duration instruments have a zero lower bound.
 			}
 
 			fraction := (rank - before) / count
