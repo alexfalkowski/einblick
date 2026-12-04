@@ -44,6 +44,14 @@ Given('acknowledged matching logs immediately before and on a bucket boundary') 
   prepare_activity_boundary_logs
 end
 
+When('I open the Einblick home page') do
+  @home = site_client.open('/', 'en', max_redirects: 0)
+end
+
+When('I open a mistyped page address') do
+  @mistyped_page = site_client.open('/logz', 'en', max_redirects: 0)
+end
+
 When('I open the Logs page and load its assets') do
   open_logs_with_assets
 end
@@ -162,6 +170,15 @@ end
 
 When('my Spanish log query exhausts its budget') do
   submit_logs_with_expired_budget
+end
+
+Then('I should be redirected to Logs') do
+  expect(@home.code).to eq(302)
+  expect(@home.headers[:location]).to eq('/logs')
+end
+
+Then('the mistyped page should return 404') do
+  expect(@mistyped_page.code).to eq(404)
 end
 
 Then('I should see the recent log controls without a sign-in flow') do

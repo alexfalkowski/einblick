@@ -8,7 +8,7 @@ module MetricsView
   }.freeze
 
   def self.chart(response, protocol, metric)
-    Nokogiri::HTML5.fragment(response.body).at_css("[data-protocol='metrics.#{protocol}'] [data-chart='metrics.#{metric}']")
+    Nokogiri::HTML5.fragment(response.body).at_css("[data-protocol='#{protocol}'] [data-chart='metrics.#{metric}']")
   end
 
   def self.bucket_labels(response, protocol, metric)
@@ -30,8 +30,13 @@ RSpec::Matchers.define :show_metrics_protocols do |*protocols|
     expect(response.code).to eq(200)
     results = Nokogiri::HTML5(response.body).at_css('#results')
     expect(results.css('[data-protocol] > h2').map(&:text)).to eq(protocols)
+    results.css('[data-protocol]').each do |panel|
+      labels = panel.css('figure').map { |chart| chart['aria-label'] }
+      expect(labels).to eq(['Traffic (req/s)', 'Latency (ms)', 'Non-success requests (req/s)', 'Latency spread (p99/p50)'])
+    end
     expect(results.at_css('.metrics-runtime > h2').text).to eq('Go runtime')
     expect(results.text).to include('No samples')
+    expect(results.css('.metrics-unit').map(&:text)).to include('MiB', 'count', 'alloc/s')
     true
   end
 end
@@ -46,16 +51,16 @@ RSpec::Matchers.define :show_request_metrics do
         .to include(a_string_including('p50 100 ms', 'p95 190 ms', 'p99 198 ms'))
     end
     expect(MetricsView.bucket_labels(response, 'http', 'latency')).to include(a_string_including('Value unavailable'))
-    expect(MetricsView.bucket_labels(response, 'grpc', 'spread')).to include(a_string_including('1.98'))
+    expect(MetricsView.bucket_labels(response, 'grpc', 'spread')).to include(a_string_including('1.98×'))
     expect(MetricsView.bucket_labels(response, 'http', 'non_success')).to include(a_string_including('HTTP 4xx 0', 'HTTP 5xx 2'))
     expect(MetricsView.bucket_labels(response, 'grpc', 'non_success')).to include(a_string_including('gRPC non-OK 2'))
     runtime = Nokogiri::HTML5(response.body).at_css('section.metrics-runtime')
     expect(runtime.css('.metrics-instance-label').map { |entry| entry.text.strip }).to eq(%w[worker-a worker-b])
-    expect(runtime.css('figure').map { |chart| chart['data-chart'] })
-      .to eq(%w[metrics.memory metrics.goroutines metrics.allocations metrics.heap_goal])
+    expect(runtime.css('figure').to_h { |chart| [chart['data-chart'], chart.at_css('.metrics-unit').text] })
+      .to eq('metrics.memory' => 'MiB', 'metrics.goroutines' => 'count', 'metrics.allocations' => 'alloc/s', 'metrics.heap_goal' => 'MiB')
     allocations = runtime.at_css("[data-chart='metrics.allocations']")
     expect(allocations.css('.metrics-bucket').map { |bucket| bucket['title'] })
-      .to include(a_string_including('#1 2 allocations/s', '#2 3 allocations/s'))
+      .to include(a_string_including('#1 2 alloc/s', '#2 3 alloc/s'))
     true
   end
 end
@@ -63,12 +68,13 @@ end
 RSpec::Matchers.define :show_allocation_coverage do
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
-    chart = Nokogiri::HTML5(response.body).at_css("[data-chart='metrics.allocations']")
-    readings = chart.css('.metrics-current .metrics-value').to_h do |reading|
-      [reading.at_css('.metrics-value-label').text.strip, reading.at_css('strong').text]
-    end
-    expect(readings).to eq('worker-a' => '8', 'worker-b' => 'No samples')
-    bucket = chart.css('.metrics-bucket').find { |link| link['title'].include?('#2 Stale sample') }
+    runtime = Nokogiri::HTML5(response.body).at_css('.metrics-runtime')
+    expect(runtime.css('.metrics-chart .metrics-current .metrics-value')).to be_empty
+    allocations = runtime.at_css("[data-chart='metrics.allocations']")
+    expect(allocations.at_css('figcaption .metrics-partial:not([hidden])').text).to eq('Partial')
+    buckets = allocations.css('.metrics-bucket')
+    expect(buckets.last['title']).to include('#1 8 alloc/s', '#2 No samples')
+    bucket = buckets.find { |link| link['title'].include?('#2 Stale sample') }
     expect(bucket).not_to be_nil
     expect(bucket['title']).to include('#1 Value unavailable')
     expect(bucket['data-note']).to eq('Value unavailable')
@@ -82,16 +88,17 @@ RSpec::Matchers.define :show_client_metric_readings do |expected|
     panels = Nokogiri::HTML5(response.body).css('.metrics-panel')
     panel = panels.find { |section| section.at_css('h2').text == expected.fetch('client') }
     expect(panel).not_to be_nil
-    charts = panel.css('figure').to_h do |chart|
+    charts = panel.css('figure').map do |chart|
       values = chart.css('.metrics-current .metrics-value').map { |reading| reading.text.split.join(' ') }
       [chart['aria-label'], values]
     end
-    expect(charts).to eq(
-      'Latency (ms)' => %w[p50 p95 p99].map { |p| "#{p} #{expected.fetch("#{p} ms")}" },
-      'Operations (ops/s)' => ["ops/s #{expected.fetch('ops/s')}"],
-      'Errors (ops/s)' => ["ops/s #{expected.fetch('errors/s')}"],
-      'Open connections (connections)' => ["connections #{expected.fetch('connections')}"]
-    )
+    expected_charts = [
+      ['Operations (ops/s)', ["#{expected.fetch('ops/s')} ops/s"]],
+      ['Latency (ms)', %w[p50 p95 p99].map { |p| "#{p} #{expected.fetch("#{p} ms")} ms" }],
+      ['Errors (ops/s)', ["#{expected.fetch('errors/s')} ops/s"]],
+      ['Open connections (connections)', ["#{expected.fetch('connections')} connections"]]
+    ]
+    expect(charts).to eq(expected_charts)
     true
   end
 end
@@ -110,7 +117,7 @@ end
 RSpec::Matchers.define :show_metrics_goroutine_coverage do
   match(notify_expectation_failures: true) do |response|
     chart = Nokogiri::HTML5(response.body).at_css("[data-chart='metrics.goroutines']")
-    expect(chart.css('a.metrics-bucket').map { |bucket| bucket['title'] }).to include(a_string_including('#1 0 count'))
+    expect(chart.css('a.metrics-bucket').map { |bucket| bucket['title'] }).to include(a_string_including('#1 0 goroutines'))
     expect(chart.css('.metrics-bucket').map { |bucket| bucket['data-note'] }).to include('Stale sample')
     expect(chart.at_css('.metrics-current .metrics-coverage').text).to eq('No samples')
     true
@@ -140,7 +147,9 @@ RSpec::Matchers.define :show_localized_metrics do |layout, language|
       document = Nokogiri::HTML5(response.body)
       expect(document.at_css('html')['lang']).to eq(language)
       expect(document.at_css('h1').text).to eq(MetricsView::LABELS.fetch(language).first)
-      expect(document.at_css('nav [aria-current="page"]')['href']).to eq('/metrics')
+      current = URI(document.at_css('nav [aria-current="page"]')['href'])
+      expect(current.path).to eq('/metrics')
+      expect(URI.decode_www_form(current.query).to_h).to include('service' => 'web')
       expect(document.at_css('form select#service option[selected]')['value']).to eq('web')
     else
       document = Nokogiri::HTML5.fragment(response.body)
@@ -181,8 +190,10 @@ RSpec::Matchers.define :show_selected_metric_bucket do |original|
     instance = before.at_css('.metrics-runtime-legend li')['title']
     expect(instance).to eq('worker-a')
     before.css('.metrics-bucket').each do |control|
-      expect(control['form']).to eq('metrics-bucket-filters')
       expect(control.to_html).not_to include(instance)
+      form = before.at_css("form##{control['form']}")
+      expect(form.at_css('input[name=instance]')['value']).to eq(instance)
+      expect(form.at_css('input[name=protocol]')&.[]('value')).to eq(control.ancestors('.metrics-panel').first['data-protocol'])
     end
     expect(button['title']).to include('#1')
     expect(response.code).to eq(200)

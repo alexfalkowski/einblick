@@ -43,12 +43,14 @@ module Einblick
         submit(form['hx-put'], filters, languages)
       end
 
-      def open_metric_bucket(page, languages)
+      def open_metric_bucket(page, languages, selector = '.metrics-runtime .metrics-bucket[data-coverage=""]')
         document = Nokogiri::HTML5(page.body)
-        button = document.at_css('.metrics-runtime .metrics-bucket[data-coverage=""]')
-        form = document.at_css("form##{button['form']}")
-        filters = form_filters(document, form).merge(button['name'] => button['value'])
-        submit_get_form(form, button, filters, languages)
+        control = document.at_css(selector)
+        return get(control['href'], options(languages)) if control.name == 'a'
+
+        form = document.at_css("form##{control['form']}")
+        filters = form_filters(document, form).merge(control['name'] => control['value'])
+        submit_get_form(form, control, filters, languages)
       end
 
       def open_next_page(page, languages)

@@ -13,7 +13,7 @@
       {{template "query-heading" (dict "Localizer" .Localizer "HeadingID" "metrics-heading" "Heading" "metrics.heading")}}
       {{if .Model.Services}}
         {{template "query-form" (dict "Localizer" .Localizer "Model" .Model "FormID" "metrics-filters" "Path" "/metrics"
-            "Sync" "#main:replace" "Swap" "outerHTML" "Service" .Model.Filters.Service "Services" .Model.Services
+            "Sync" "#main:replace" "Swap" "outerHTML settle:0" "Service" .Model.Filters.Service "Services" .Model.Services
             "ServiceLabels" .Model.ServiceLabels "RequireService" true
             "Filters" .Model.Filters "RetentionStart" .Model.RetentionStart "ExpiredLabel" "metrics.expired")}}
         <div class="query-status">
@@ -37,17 +37,18 @@
   {{$filters := .Model.Filters}}
   {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
   <section id="results" class="metrics-results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "metrics.heading"}}"
-           data-query-url="{{$filters.ReloadURL}}" data-logs-url="{{.Model.Navigation.Logs}}"
+           data-query-url="{{$filters.ReloadURL}}" data-metrics-url="{{.Model.Navigation.Metrics}}" data-logs-url="{{.Model.Navigation.Logs}}"
            data-traces-url="{{.Model.Navigation.Traces}}" data-start-time="{{$filters.StartTime.Format $exact}}"
            data-end-time="{{$filters.EndTime.Format $exact}}" data-retention-start="{{.Model.RetentionStart.Format $exact}}"
            data-keep-exact-bounds="{{$filters.KeepExactBounds}}" data-window="{{$filters.SelectedWindow}}" data-recent-window="{{$filters.RecentWindow}}">
-    <template data-metric-value>{{template "metric-value" (dict "Label" "" "Text" "")}}</template>
-    {{if .Model.Services}}
+    <template data-metric-value>{{template "metric-value" (dict "Label" "" "Text" "" "Suffix" "")}}</template>
+    {{if not .Model.Services}}
+      <p>{{.Localizer.Text "metrics.empty_catalog"}}</p>
+    {{else if not (has $filters.Service .Model.Services)}}
+      <p class="empty-state" role="status">{{.Localizer.Text "metrics.unknown_service"}} · <code>{{$filters.Service}}</code></p>
+    {{else}}
       {{if $filters.Instance}}
-        <form id="metrics-bucket-filters" method="get" action="/metrics" hidden>
-          <input type="hidden" name="service" value="{{$filters.Service}}">
-          <input type="hidden" name="instance" value="{{$filters.Instance}}">
-        </form>
+        {{template "metric-bucket-form" (dict "ID" "metrics-bucket-filters" "Filters" $filters "Protocol" $filters.Protocol)}}
       {{end}}
       {{if .Model.RetentionStart.After $filters.StartTime}}
         <p class="activity-partial-range">{{.Localizer.Text "logs.partial_range"}}</p>
@@ -56,22 +57,33 @@
         <p class="empty-state" role="status">{{.Localizer.Text "metrics.no_instance_samples"}}</p>
       {{else}}
         {{range .Model.Groups}}
-          {{template "metric-panel" (dict "Label" .Label "Protocol" .Protocol "Charts" .Charts "Localizer" $.Localizer)}}
+          {{template "metric-panel" (dict "Label" .Label "Protocol" .Protocol "Charts" .Charts "Localizer" $.Localizer "Filters" $filters)}}
         {{end}}
         {{template "metric-panel" (dict "Label" "metrics.runtime" "Charts" .Model.Runtime "Localizer" .Localizer
             "Instances" .Model.Instances "MoreInstances" .Model.MoreInstances)}}
       {{end}}
-    {{else}}
-      <p>{{.Localizer.Text "metrics.empty_catalog"}}</p>
     {{end}}
   </section>
 {{end}}
 
+{{define "metric-bucket-form"}}
+  <form id="{{.ID}}" method="get" action="/metrics" hidden>
+    <input type="hidden" name="service" value="{{.Filters.Service}}">
+    <input type="hidden" name="instance" value="{{.Filters.Instance}}">
+    {{with .Protocol}}<input type="hidden" name="protocol" value="{{.}}">{{end}}
+  </form>
+{{end}}
+
 {{define "metric-panel"}}
   {{$heading := printf "%s-heading" .Label}}
+  {{$bucketForm := "metrics-bucket-filters"}}
   <section class="log-activity metrics-panel{{if eq .Label "metrics.runtime"}} metrics-runtime{{end}}"
            aria-labelledby="{{$heading}}"{{with .Protocol}} data-protocol="{{.}}"{{end}}>
     <h2 id="{{$heading}}">{{.Localizer.Text .Label}}</h2>
+    {{if and .Protocol .Filters.Instance}}
+      {{$bucketForm = printf "metrics-bucket-%s" .Protocol}}
+      {{template "metric-bucket-form" (dict "ID" $bucketForm "Filters" .Filters "Protocol" .Protocol)}}
+    {{end}}
     {{if .MoreInstances}}<p>{{.Localizer.Text "metrics.more_instances"}}</p>{{end}}
     {{with .Instances}}
       <ul class="metrics-runtime-legend" aria-labelledby="{{$heading}}">
@@ -85,7 +97,7 @@
       </ul>
     {{end}}
     <div class="metrics-charts">
-      {{range .Charts}}{{template "metric-chart" (dict "Chart" . "Localizer" $.Localizer "Instances" $.Instances)}}{{end}}
+      {{range .Charts}}{{template "metric-chart" (dict "Chart" . "Localizer" $.Localizer "Instances" $.Instances "BucketForm" $bucketForm)}}{{end}}
     </div>
   </section>
 {{end}}
@@ -94,34 +106,37 @@
   {{$chart := .Chart}}
   {{$unit := .Localizer.Text $chart.Unit}}
   {{$label := .Localizer.Text $chart.Label}}
+  {{$ratio := eq $chart.Unit "metrics.ratio"}}
+  {{$suffix := printf " %s" $unit}}
+  {{if $ratio}}
+    {{$suffix = "×"}}
+  {{else if eq $chart.Unit "metrics.goroutine_unit"}}
+    {{$suffix = printf " %s" (.Localizer.Text "metrics.goroutine_reading_unit")}}
+  {{end}}
   {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
-  <figure class="metrics-chart" data-chart="{{$chart.Label}}" aria-label="{{$label}} ({{$unit}})">
+  <figure class="metrics-chart" data-chart="{{$chart.Label}}" aria-label="{{$label}} ({{$unit}})"
+          data-reading-suffix="{{$suffix}}" data-no-samples="{{.Localizer.Text "metrics.no_samples"}}">
     <figcaption>
       <h3>
-        <span>{{$label}}{{with $chart.Current}} <span class="metrics-value-label metrics-partial" tabindex="0"
-              aria-description="{{$.Localizer.Text "metrics.partial_hint"}}"{{if ne .Coverage "metrics.partial"}} hidden{{end}}>{{$.Localizer.Text "metrics.partial_short"}}</span>{{end}}</span>
-        {{if or $chart.Series $.Instances (not $chart.Current)}}<small>{{$unit}}</small>{{end}}
+        <span>{{$label}} <small class="metrics-unit"{{if $ratio}} tabindex="0"
+              aria-description="{{.Localizer.Text "metrics.spread_hint"}}"{{end}}>{{$unit}}</small></span>
+        {{with $chart.Current}}<span class="metrics-value-label metrics-partial" tabindex="0"
+              aria-description="{{$.Localizer.Text "metrics.partial_hint"}}"{{if ne .Coverage "metrics.partial"}} hidden{{end}}>{{$.Localizer.Text "metrics.partial_short"}}</span>{{end}}
       </h3>
       {{with $chart.Current}}
-        <div class="metrics-reading" data-no-samples="{{$.Localizer.Text "metrics.no_samples"}}">
+        <div class="metrics-reading">
           <div class="metrics-current" data-coverage="{{.Coverage}}">
-            <div class="metrics-values">
-              {{if $.Instances}}
-                {{range $i, $value := .Values}}
-                  {{$text := .Text}}
-                  {{if not $text}}{{$text = $.Localizer.Text (or .Coverage "metrics.no_samples")}}{{end}}
-                  {{template "metric-value" (dict "Runtime" true "Instance" (index $.Instances $i) "Index" $i "Text" $text "Localizer" $.Localizer)}}
-                {{end}}
-              {{else}}
+            {{if not $.Instances}}
+              <div class="metrics-values">
                 {{range .Values}}
-                  {{$name := $unit}}{{if .Label}}{{$name = $.Localizer.Text .Label}}{{end}}
-                  {{template "metric-value" (dict "Label" $name "Text" .Text)}}
+                  {{$name := ""}}{{if .Label}}{{$name = $.Localizer.Text .Label}}{{end}}
+                  {{template "metric-value" (dict "Label" $name "Text" .Text "Suffix" $suffix)}}
                 {{end}}
-              {{end}}
-            </div>
+              </div>
+            {{end}}
             {{if and .Coverage (ne .Coverage "metrics.partial")}}<p class="metrics-coverage">{{$.Localizer.Text .Coverage}}</p>{{end}}
           </div>
-          <div class="metrics-hover" aria-hidden="true"><div class="metrics-values"></div><time></time></div>
+          {{if not $.Instances}}{{template "metric-hover"}}{{end}}
         </div>
       {{end}}
     </figcaption>
@@ -130,12 +145,12 @@
         <div class="metrics-canvas" aria-hidden="true"></div>
         <div class="metrics-buckets" role="group" aria-label="{{.Localizer.Text "metrics.bucket_navigation"}}">
           {{range $i, $bucket := $chart.Buckets}}
-            {{if .URL}}<a href="{{.URL}}"{{else}}<button type="submit" form="metrics-bucket-filters" name="bucket" value="{{.Start.Format $exact}}/{{.End.Format $exact}}"{{end}} class="metrics-bucket"{{if $i}} tabindex="-1"{{end}}
+            {{if .URL}}<a href="{{.URL}}"{{else}}<button type="submit" form="{{$.BucketForm}}" name="bucket" value="{{.Start.Format $exact}}/{{.End.Format $exact}}"{{end}} class="metrics-bucket"{{if $i}} tabindex="-1"{{end}}
                data-start="{{.Start.Format $exact}}" data-end="{{.End.Format $exact}}" data-coverage="{{.Coverage}}"
                {{with .Coverage}}data-note="{{$.Localizer.Text .}}"{{end}}
                title="{{.Start.Format "15:04:05"}}–{{.End.Format "15:04:05"}} UTC{{range $j, $value := .Values -}}
                  {{if or $.Instances .Text .Coverage}} · {{if $.Instances}}#{{add1 $j}} {{else if .Label}}{{$.Localizer.Text .Label}} {{end -}}
-                   {{if .Text}}{{.Text}} {{$unit}}{{end}}{{if .Coverage}}{{if .Text}} ({{end}}{{$.Localizer.Text .Coverage}}{{if .Text}}){{end}}{{end}}{{end -}}
+                   {{if .Text}}{{.Text}}{{$suffix}}{{end}}{{if .Coverage}}{{if .Text}} ({{end}}{{$.Localizer.Text .Coverage}}{{if .Text}}){{end}}{{end}}{{end -}}
                    {{if and (not .Text) (not .Coverage)}}{{$.Localizer.Text "metrics.no_samples"}}{{end -}}
                  {{end}}{{if and .Coverage (not $.Instances)}} · {{$.Localizer.Text .Coverage}}{{end}}">
               {{range $j, $value := .Values}}
@@ -144,6 +159,7 @@
             {{if .URL}}</a>{{else}}</button>{{end}}
           {{end}}
         </div>
+        {{if .Instances}}{{template "metric-hover"}}{{end}}
       </div>
       <div class="metrics-axis">
         {{$first := index $chart.Buckets 0}}
@@ -158,10 +174,14 @@
 {{end}}
 
 {{define "metric-value"}}
-  <span class="metrics-value"{{if .Runtime}} style="--instance-index: {{.Index}}"{{end}}>
-    <span class="metrics-value-label">{{if .Runtime}}{{template "metric-instance-label" .}}{{else}}{{.Label}}{{end}}</span>
-    <strong>{{or .Text "—"}}</strong>
+  <span class="metrics-value">
+    <span class="metrics-value-label"{{if not .Label}} hidden{{end}}>{{.Label}}</span>
+    <strong><span class="metrics-number">{{or .Text "—"}}</span><span class="metrics-reading-unit">{{if .Text}}{{.Suffix}}{{end}}</span></strong>
   </span>
+{{end}}
+
+{{define "metric-hover"}}
+  <div class="metrics-hover" aria-hidden="true"><div class="metrics-values"></div><time></time></div>
 {{end}}
 
 {{define "metric-instance-label"}}
@@ -174,10 +194,6 @@
 
 {{define "query-fields"}}
   <div class="signal-filters">
-    <div class="signal-filter">
-      <label for="instance">{{.Localizer.Text "metrics.instance_id"}}</label>
-      <input id="instance" class="input input-sm" type="search" name="instance" spellcheck="false"
-             placeholder="{{.Localizer.Text "metrics.instance_placeholder"}}" value="{{.Model.Filters.Instance}}">
-    </div>
+    {{template "investigation-controls" (dict "Localizer" .Localizer "Protocol" .Model.Filters.Protocol "Instance" .Model.Filters.Instance)}}
   </div>
 {{end}}

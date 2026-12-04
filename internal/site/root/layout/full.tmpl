@@ -91,7 +91,7 @@
   <header class="query-header">
     <a class="brand" href="/logs">Einblick</a>
     <nav class="query-navigation" aria-label="{{.Localizer.Text "site.investigate"}}">
-      <a data-view="metrics" href="/metrics"{{if eq .Page "metrics"}} aria-current="page"{{end}}>{{.Localizer.Text "metrics.heading"}}</a>
+      <a data-view="metrics" href="{{if .Links}}{{.Links.Metrics}}{{else}}/metrics{{end}}"{{if eq .Page "metrics"}} aria-current="page"{{end}}>{{.Localizer.Text "metrics.heading"}}</a>
       <a data-view="logs" href="{{if .Links}}{{.Links.Logs}}{{else}}/logs{{end}}"{{if eq .Page "logs"}} aria-current="page"{{end}}>{{.Localizer.Text "logs.heading"}}</a>
       <a data-view="traces" href="{{if .Links}}{{.Links.Traces}}{{else}}/traces{{end}}"{{if eq .Page "traces"}} aria-current="page"{{end}}>{{.Localizer.Text "traces.heading"}}</a>
     </nav>

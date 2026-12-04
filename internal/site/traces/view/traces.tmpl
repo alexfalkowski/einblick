@@ -40,6 +40,7 @@
   {{$canSearch := not (or .Model.Filters.TraceID .Model.SearchErrorLabel)}}
   <section id="results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "traces.results"}}"
            data-query-url="{{.Model.QueryURL}}" data-lookup-url="{{.Model.Filters.TraceURL ""}}"
+           data-metrics-url="{{.Model.Navigation.Metrics}}"
            data-logs-url="{{.Model.Navigation.Logs}}" data-traces-url="{{.Model.Navigation.Traces}}"
            {{if $canSearch}}data-activity-url="{{.Model.Filters.ActivityURL}}"{{end}}
            data-start-time="{{.Model.Filters.StartTime.Format $exact}}"
@@ -282,6 +283,7 @@
 
 {{define "query-fields"}}
   <div class="signal-filters">
+      {{template "investigation-controls" (dict "Localizer" .Localizer "Protocol" .Model.Filters.Protocol "Instance" .Model.Filters.Instance)}}
       <div class="signal-filter">
         <label for="operation">{{.Localizer.Text "traces.operation"}}</label>
         <input id="operation" class="input input-sm" name="operation" value="{{.Model.Filters.Operation}}">

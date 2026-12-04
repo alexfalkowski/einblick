@@ -12,8 +12,8 @@ func clientCharts(filters Filters, client storage.ClientMetrics, milliseconds fl
 	connections := Chart{Label: "metrics.open_connections", Unit: "metrics.connection_count"}
 
 	return []Chart{
-		latencyChart(filters, client.Operations, milliseconds),
 		trafficChart(filters, traffic, client.Operations),
+		latencyChart(filters, client.Operations, milliseconds),
 		buildChart(filters, errors, len(client.Operations), func(i int) (storage.MetricBucket, []Value) {
 			bucket, value := errorReading(&client.Operations[i])
 			return bucket, []Value{chartValue(value)}

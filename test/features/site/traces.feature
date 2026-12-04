@@ -82,7 +82,9 @@ Feature: Investigate a distributed trace in the browser
   Scenario: Follow a log to its trace and related logs
     Given an acknowledged log correlates with the distributed trace
     When I follow the log to its trace and back to related logs
+    And I open Metrics from the related logs and choose a configured service
     Then the linked trace and logs should keep the original trace and exact range
+    And the Metrics service picker and selected dashboard should keep the original interval
 
   Scenario Outline: Keep the investigation context when switching views
     Given an acknowledged log correlates with the distributed trace

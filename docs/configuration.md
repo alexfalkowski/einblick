@@ -7,7 +7,7 @@ The [quickstart](../README.md#-quickstart) shows how to run it.
 
 ## 🦆 Local database
 
-All three `duckdb` settings are required:
+Set the database path, memory limit and thread count.
 
 ```yaml
 duckdb:
@@ -18,28 +18,25 @@ duckdb:
 
 `path` is an absolute database filename or one relative to the process working
 directory. Its parent directory must already exist and be writable. In-memory
-databases and DSN parameters are unsupported. Use a persistent mount for retained logs;
-`test/reports/` is disposable. See [storage and recovery](operations.md#-log-storage-and-recovery)
+databases and DSN parameters are unsupported. Use a persistent mount for retained telemetry. The quickstart’s
+`test/reports/` directory is disposable. See [storage and recovery](operations.md#-local-storage-and-recovery)
 for handling the database files across restarts.
 
 `memory_limit` includes a unit and limits DuckDB's managed memory, not total
 process memory. `threads` must be positive. The optional `spill_limit` bounds
 DuckDB's temporary files on the database volume. Specify a size with a unit,
-such as `32MiB`, or omit it to use DuckDB's default. The values above are
-development settings, not production sizing recommendations.
+such as `32MiB`, or omit it to use DuckDB's default. Use the
+[workload measurements](operations.md#-combined-workload-sizing) when sizing an installation.
 
 ## 💾 Daily DuckDB backups
 
 Add `backup` to publish closed database snapshots to R2 and recover a missing
 database file at startup. Use an existing workspace and allow only Einblick
-and trusted administrators to read, traverse, write or replace it. Keep its
-parent directories under trusted control. Assign an R2 prefix to this database
-and start the cutover with an empty prefix.
-
-Use a dedicated backup bucket or enforce write permissions on the backup prefix.
-Allow only Einblick and trusted backup operators to create, modify or delete
-objects there. Give other consumers read-only access. The publisher trusts the
-capture timestamps and checksums written in this namespace.
+and trusted administrators access to the workspace and its parent directories.
+Assign a dedicated R2 bucket or prefix to this database, empty at cutover.
+Only Einblick and trusted backup operators may modify its objects. Give other
+consumers read-only access. Publication trusts capture timestamps and checksums
+written in this namespace.
 
 Mount a separate quota-limited volume at `/staging` in production and size it
 for one full database copy. Keep the live database, WAL and spill files on
@@ -79,15 +76,9 @@ R2 endpoint, bucket and prefix.
 
 ## 🩺 Health checks
 
-The `health` section requires a check interval and timeout:
-
-```yaml
-health:
-  duration: 1s
-  timeout: 1s
-```
-
-See [health endpoints](operations.md#-health) for what the checks establish.
+Set `health.duration` to the interval between checks and `health.timeout`
+to the time allowed for each check. Both settings require positive durations.
+The development configuration uses `1s` for each. [Health endpoints](operations.md#-health)
 
 ## 🧭 Service catalog
 
@@ -119,84 +110,53 @@ If you include `service.name`, it must equal `id`.
 All three views list services in configuration order. Metrics opens on the
 first entry. Logs and Traces filter by exact service name, and their
 **All services** option includes telemetry from every source.
-[Development configuration](../test/.config/server.yaml)
+[Development configuration](../test/.config/server.yaml) ·
+[Linked investigation](queries.md#-investigate-a-request-across-signals)
 
 ## 📤 Self-telemetry
 
-Set `telemetry.logger` to enable application logging to stdout. To make backup,
-restore and expiration diagnostics searchable in Einblick, point the exporter at
-the existing gRPC listener:
+To store Einblick’s own telemetry, point the OTLP exporters at its gRPC
+listener. This example uses the development listener. Enable only the signals
+you want to retain.
 
 ```yaml
 telemetry:
   logger:
     kind: otlp
     protocol: grpc
-    endpoint: localhost:9090
-```
-
-Use port `12000` with the development listener. Search for service `einblick`
-in the Logs page. Query, OTLP intake and exporter diagnostics stay on stdout.
-Startup and export failures remain visible in pod output. The listener can
-close before the final export during shutdown. `telemetry.logger.export_timeout`
-bounds the time spent exporting one batch, including retries.
-
-To retain Einblick's own spans, point `telemetry.tracer` at the same gRPC listener
-and set `trace-origin` to the service name.
-
-```yaml
-telemetry:
+    endpoint: localhost:12000
   tracer:
     kind: otlp
     protocol: grpc
-    endpoint: localhost:9090
+    endpoint: localhost:12000
     headers:
       trace-origin: einblick
-```
-
-If you set `SERVICE_NAME`, use `trace-origin: env:SERVICE_NAME` to match it.
-Set the header before enabling self-export so Einblick can store its own batches
-without generating another export span. The internal gRPC listener trusts callers
-to reserve `trace-origin` and `metrics-origin` for Einblick's own batches.
-A relay should forward the corresponding header only on those batches.
-
-The development configuration exports to `localhost:12000`. Open the Traces page
-and filter by service `einblick` to find sampled browser requests, query API
-calls, client `TraceService/Export` calls and their DuckDB spans.
-Search for `sql.duckdb.migrate` on the Traces page to see startup schema checks
-and any applied migrations in a single waterfall. Update saved searches that
-use `duckdb.migrate`. If your telemetry pipeline filters by instrumentation
-scope, use `github.com/pressly/goose/v3/sql` for new migration spans. Older
-spans retain the `duckdb.migrate` operation and `github.com/pressly/goose/v3` scope.
-Exported spans commit before acknowledgement. The listener can close before
-the last span batch is delivered during shutdown.
-
-To retain Einblick's own metrics, point `telemetry.metrics` at the same gRPC
-listener and set `metrics-origin` to the service name.
-
-```yaml
-telemetry:
   metrics:
     kind: otlp
     protocol: grpc
-    endpoint: localhost:9090
+    endpoint: localhost:12000
     headers:
       metrics-origin: einblick
 ```
 
-If you set `SERVICE_NAME`, use `metrics-origin: env:SERVICE_NAME`. A relay that
-sends the metrics back to Einblick must forward this header. Einblick skips
-request telemetry for these marked exports, including instrumentation of
-their DuckDB writes. It acknowledges supported points after they commit.
-The listener can close before the final metrics batch is delivered during
-shutdown. The development configuration exports to port `12000` every second
-with a one-second timeout for each scheduled export. HTTP hostnames and ports
-can produce distinct histogram series that repeat in cumulative exports.
-Discover the stored instruments with `ListMetrics` filtered to
-`service: einblick`. Use `kind: prometheus` when you want a scrape endpoint.
-[Metric query API](queries.md#-query-metric-series-through-the-api)
+Set the origin headers to the running service name before enabling span or
+metric self-export. Use `env:SERVICE_NAME` as the header value if your
+deployment sets that variable. A relay forwarding self-telemetry must preserve
+the matching header on Einblick’s own batches. The internal listener trusts
+these headers and suppresses request instrumentation on marked exports to
+prevent a feedback loop.
 
-See [telemetry ingestion](ingestion.md) for delivery semantics and request failures.
+| Signal | What to look for |
+| --- | --- |
+| Logs | Filter by service `einblick` for backup, restore and expiration diagnostics. Query, intake and exporter diagnostics stay on stdout. |
+| Traces | Filter by service `einblick` for sampled browser and API requests. Search for `sql.duckdb.migrate` to see startup schema checks and migrations, with instrumentation scope `github.com/pressly/goose/v3/sql`. Existing spans may use `duckdb.migrate` and `github.com/pressly/goose/v3`. |
+| Metrics | Discover instruments with `ListMetrics` filtered to service `einblick`. Hostnames and ports can produce distinct histogram series. Use `kind: prometheus` to expose a scrape endpoint. |
+
+The development configuration sends traces and metrics to port `12000` and
+logs to stdout. `telemetry.logger.export_timeout` bounds each log batch export,
+including retries. Shutdown can close the listener before the final batch
+arrives. [Development configuration](../test/.config/server.yaml) ·
+[Metric query API](queries.md#-query-metric-series-through-the-api)
 
 ## 🔎 Local telemetry queries
 
@@ -210,23 +170,17 @@ queries:
   retention: 168h
 ```
 
-`max_results` bounds each log or trace search page and supplies its size when omitted or zero.
-It must be positive and leave room for the extra row used to detect another
-page. `max_range` bounds explicit event-time intervals. Trace ID lookups
-return all retained spans for the selected ID in one response. `timeout`
-covers queue waits and database work. Both durations must be positive. Einblick
-allows one active query across log search, activity and trace search or
-lookup on the shared DuckDB engine.
+- `max_results` is both the default and the maximum page size for log, trace
+  and metric queries. Log and trace searches reject larger values. Metric
+  discovery and series queries cap them. Trace ID lookups return all retained
+  spans for the ID in one response.
+- `max_range` bounds explicit intervals. `timeout` covers queue waits and
+  database work. All three signals share one active query slot. Set positive
+  durations and align the query budget with the transport deadlines. The
+  development HTTP timeout can end a request before the query deadline.
+- `retention` sets the rolling event-time search and expiration window for all
+  three signals. It defaults to seven days (`168h`). Use a shorter positive
+  duration for retention tests. A longer window exposes older rows that are
+  still on disk. R2 object-age expiration is configured separately.
 
-`retention` is the rolling event-time window for log and trace searches and local
-expiration.
-It defaults to seven days (`168h`). Use a shorter positive duration for
-retention testing. Changing the window applies to subsequent searches and
-expiration passes. Increasing it makes older records searchable if they are
-still present locally. R2 object-age retention is configured separately.
-
-These are development tuning values, not measured production capacity. The
-development HTTP timeout is shorter than the query budget and can end a request
-earlier. Align the transport and query budgets for the intended installation.
-DuckDB's configured memory and thread settings also apply to reads. See
-[log and trace queries](queries.md) for filtering, pagination and failure behavior.
+[Browser and API query behavior](queries.md)

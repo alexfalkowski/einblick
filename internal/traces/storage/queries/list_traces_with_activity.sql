@@ -1,5 +1,5 @@
 , activity AS (
-    SELECT (((latest.start_timestamp_ns - $11::UBIGINT) + $12::UBIGINT) // $13::UBIGINT)::INTEGER AS bucket_index,
+    SELECT (((latest.start_timestamp_ns - $13::UBIGINT) + $14::UBIGINT) // $15::UBIGINT)::INTEGER AS bucket_index,
            count(*) AS bucket_count
     FROM matches
     GROUP BY bucket_index

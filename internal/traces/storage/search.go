@@ -37,6 +37,10 @@ const RootSpans SpanSelection = "root"
 type Search struct {
 	// Service exactly matches service.name when supplied.
 	Service string
+	// Instance exactly matches service.instance.id when supplied.
+	Instance string `json:"instance,omitempty"`
+	// Protocol selects spans from the HTTP or gRPC instrumentation scope.
+	Protocol string `json:"protocol,omitempty"`
 	// Operation exactly matches the span name when supplied.
 	Operation string
 	// Status is the canonical OTLP status name, or empty to match every status.
@@ -105,6 +109,9 @@ func (r *repository) searchCursor(search *Search) (*query.Cursor, error) {
 }
 
 func (r *repository) prepareSearch(search *Search) error {
+	if !query.IsProtocolValid(search.Protocol) {
+		return query.ErrInvalidQuery
+	}
 	if !strings.IsEmpty(search.Status) {
 		if _, known := trace.Status_StatusCode_value[search.Status]; !known {
 			return query.ErrInvalidQuery
@@ -191,6 +198,7 @@ func (r *repository) traceStatement(path string, search Search, cutoff time.Time
 	filters := []any{
 		query.UnixNanoseconds(start).String(), query.UnixNanoseconds(search.EndTime.Add(-time.Nanosecond.Duration())).String(),
 		search.Service, search.Operation, strconv.FormatUint(search.MinDurationNS, 10), search.Status, string(search.SpanSelection),
+		search.Instance, search.Protocol,
 	}
 	return strings.Concat(matches, statement), slices.Concat(filters, extra)
 }

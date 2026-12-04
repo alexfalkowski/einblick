@@ -53,14 +53,22 @@ func buildRuntimeChart(filters Filters, chart Chart, ids []string, streams map[s
 		period := periods[i]
 		period.Coverage = storage.NoData
 		values := make([]Value, len(ordered))
+		var missingSample bool
 		for j, samples := range ordered {
-			if len(samples) == 0 || samples[i].Coverage == storage.NoData {
+			if len(samples) == 0 {
+				continue
+			}
+			if samples[i].Coverage == storage.NoData {
+				missingSample = true
 				continue
 			}
 			sample := samples[i]
 			values[j] = chartValue(scale(sample.DoubleValue, factor))
 			values[j].Coverage = coverageLabel(sample.Coverage)
 			period.Coverage = period.Coverage.Merge(sample.Coverage)
+		}
+		if missingSample && period.Coverage == storage.Observed {
+			period.Coverage = storage.Partial
 		}
 		return period, values
 	})

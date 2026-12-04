@@ -9,9 +9,9 @@
     SELECT latest.id AS id, trace_id, latest.start_timestamp_ns AS start_timestamp_ns,
            trace_id || latest.span_id AS span_identity
     FROM matches
-    WHERE (latest.start_timestamp_ns, latest.id) < ($8::UHUGEINT, $9::BIGINT)
+    WHERE (latest.start_timestamp_ns, latest.id) < ($10::UHUGEINT, $11::BIGINT)
     ORDER BY latest.start_timestamp_ns DESC, latest.id DESC
-    LIMIT $10
+    LIMIT $12
 )
 , trace_summaries AS (
     SELECT selected_traces.id, lower(hex(selected_traces.trace_id)) AS trace_id, coalesce(resource.service_name, '') AS service_name,

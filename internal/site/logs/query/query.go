@@ -18,6 +18,7 @@ type Search struct {
 	// Time describes the applied bounds and the browser's next search window.
 	Time timerange.Selection
 
+	// filters is the validated search sent to the log repository.
 	filters storage.Query
 
 	// KeepExactBounds preserves the applied start and end on reload.
@@ -27,8 +28,9 @@ type Search struct {
 // Parse binds the Logs form and resolves its time selection against now.
 func Parse(form url.Values, now time.Time, maxRange time.Duration) (Search, error) {
 	filters := storage.Query{
-		Service: form.Get("service"), Severity: form.Get("severity"),
-		Text: form.Get("text"), TraceID: form.Get("trace_id"), PageToken: form.Get("page_token"),
+		Service: form.Get("service"), Instance: form.Get("instance"), Protocol: form.Get("protocol"),
+		Severity: form.Get("severity"),
+		Text:     form.Get("text"), TraceID: form.Get("trace_id"), PageToken: form.Get("page_token"),
 	}
 	if form.Get("clear_message") == "1" {
 		filters.Text = strings.Empty
@@ -90,7 +92,8 @@ func (s Search) ActivityURL() string {
 // It is empty when there are no log filters to clear.
 func (s Search) ClearFiltersURL() string {
 	filters := s.filters
-	if strings.IsEmpty(filters.Service) && strings.IsEmpty(filters.Text) &&
+	if strings.IsEmpty(filters.Service) && strings.IsEmpty(filters.Instance) && strings.IsEmpty(filters.Protocol) &&
+		strings.IsEmpty(filters.Text) &&
 		strings.IsEmpty(filters.Severity) && strings.IsEmpty(filters.TraceID) {
 		return strings.Empty
 	}
@@ -136,6 +139,8 @@ func (s Search) filterValues() url.Values {
 	values := url.Values{}
 	optionalValues := map[string]string{
 		"service":  s.filters.Service,
+		"instance": s.filters.Instance,
+		"protocol": s.filters.Protocol,
 		"severity": s.filters.Severity,
 		"text":     s.filters.Text,
 		"trace_id": s.filters.TraceID,

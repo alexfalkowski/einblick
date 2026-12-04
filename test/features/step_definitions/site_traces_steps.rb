@@ -68,6 +68,10 @@ When('I follow the log to its trace and back to related logs') do
   follow_trace_from_log
 end
 
+When('I open Metrics from the related logs and choose a configured service') do
+  choose_dashboard_from_related_logs
+end
+
 When('I switch from Logs to Traces and back with {string} selected') do |service|
   switch_trace_views(service)
 end
@@ -124,6 +128,12 @@ end
 Then('the linked trace and logs should keep the original trace and exact range') do
   expect(@linked_trace).to show_trace_spans(@trace_records).and apply_trace_range(@log_range)
   expect(@linked_logs).to have_trace_log_results(@log_range, @log_filters)
+end
+
+Then('the Metrics service picker and selected dashboard should keep the original interval') do
+  expect(@metrics_picker).to show_uncatalogued_service(@log_filters.fetch('service')).and apply_trace_range(@log_range)
+  expect(@selected_dashboard).to show_query_tab('metrics', 'web').and apply_trace_range(@log_range)
+  expect(@selected_dashboard).to show_investigation_metrics('HTTP server')
 end
 
 Then('both views should keep the selected service and exact time range') do

@@ -2,6 +2,12 @@
 Feature: Investigate recent logs in the browser
   Operators search acknowledged logs and inspect their original telemetry context.
 
+  Scenario: Redirect only the home page to Logs
+    When I open the Einblick home page
+    And I open a mistyped page address
+    Then I should be redirected to Logs
+    And the mistyped page should return 404
+
   Scenario: Open recent logs without a sign-in flow
     When I open the Logs page and load its assets
     Then I should see the recent log controls without a sign-in flow

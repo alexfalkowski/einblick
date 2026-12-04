@@ -14,5 +14,4 @@ the owner asks or new evidence changes the documented impact.
   construction and lifecycle registration.
 - [Log queries](accepted-design/log-queries.md) covers the repository admission
   boundary and the deferred response resource policy.
-- [Telemetry](accepted-design/telemetry.md) covers application log delivery and
-  telemetry handling.
+- [Telemetry](accepted-design/telemetry.md) covers the service catalog, charts, self-telemetry and signal handling.

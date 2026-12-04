@@ -18,28 +18,12 @@ port `12000`.
 
 ## ✅ What success means
 
-```mermaid
-sequenceDiagram
-    accTitle: Successful OTLP exports
-    accDescr: Accepted logs, metrics and spans commit locally before acknowledgement. Empty exports skip the write. Snapshot publication runs independently.
-    participant C as OTLP client
-    participant E as Einblick
-    participant D as DuckDB
-    C->>E: Export over gRPC
-    alt Export contains accepted records
-        E->>D: Write records and context<br/>in one transaction
-        D-->>E: Commit succeeded
-        E-->>C: Success after local commit
-    else Empty export
-        E-->>C: Success without a write
-    end
-```
-
-Use [recent-log queries](queries.md) to read acknowledged logs. Look for
-`component=logs` diagnostics for committed-record counts and write failures.
-Use the gRPC response's request ID to find the corresponding diagnostic. These
-diagnostics omit the incoming log payload. The request writes directly to local
-storage and succeeds independently of background snapshot publication.
+Einblick commits accepted logs, points and spans to DuckDB in one transaction
+per export before acknowledging them. Empty exports succeed without a write.
+R2 publication runs independently. To check a write, use the gRPC response’s
+request ID to find `component=logs`, `component=metrics` or `component=traces`
+diagnostics on stdout. Diagnostic logs omit the incoming payload.
+[Read committed telemetry](queries.md) · [Backup and restore](operations.md)
 
 ## 📝 Log support and delivery
 
@@ -58,17 +42,12 @@ The database stores typed Protobuf JSON, whose type tags and decimal-string
 unchanged, and receipt time is stored separately. [OTel log data model](https://opentelemetry.io/docs/specs/otel/logs/data-model/)
 
 Late and future timestamps are accepted without cutoffs, including the full
-OTLP unsigned range. Past events outside local retention can commit and remain
-eligible for backup, while local searches exclude them. [Log retention](operations.md#-duckdb-snapshot-publication)
+OTLP unsigned range. Committed events outside local retention remain eligible
+for backup until expiration. [Local retention](operations.md#-duckdb-snapshot-publication)
 
-Repeated exports create additional records, including identical logs. There is
-no deduplication index or time horizon. A lost response or ambiguous commit may
-therefore lead to duplicates when the client retries. Success promises recovery
-on the intact local data path, without protecting against volume loss. See
-[recovery and compatibility](operations.md#-log-storage-and-recovery).
-
-Use `info` or `debug` logging to see log receipts on stdout. You can also
-[send Einblick's application logs through OTLP](configuration.md#-self-telemetry).
+Repeated log exports create new records, including retries after a lost
+response or ambiguous commit. Use `info` or `debug` logging to see log receipts
+on stdout. [Recovery and compatibility](operations.md#-local-storage-and-recovery)
 
 ## 🔗 Trace support and delivery
 
@@ -119,30 +98,19 @@ diagnostics to see stored, replayed and rejected point counts.
 
 | Request | Response |
 | --- | --- |
-| Valid log export | Empty response after local commit, without partial success. |
-| Valid empty log request | Empty response, without a database write or partial success. |
-| Log database, disk, statement or commit failure | `UNAVAILABLE`; retryable, with no successful acknowledgement. |
-| Log content that cannot be represented by the pinned protobuf JSON encoder | `INVALID_ARGUMENT`; permanent failure. |
-| Cancelled or expired log write | `CANCELLED` or `DEADLINE_EXCEEDED`; the outcome may be ambiguous if commit raced cancellation. |
-| Valid trace export or identical replay | Empty response after local persistence is confirmed. |
-| Valid empty trace request | Empty response without a database write. |
-| Trace export with both accepted and rejected spans | Partial success with the rejected-span count after accepted spans commit. |
-| Trace export with every span rejected | `INVALID_ARGUMENT`; invalid primary IDs, missing timestamps, end before start, or changed copies of retained spans. |
-| Trace database or commit failure | `UNAVAILABLE`; retryable. Cancellation and deadline responses follow the log behavior. |
-| Valid metric export or identical replay | Empty response after local persistence is confirmed. |
-| Valid empty metric request | Empty response without a database write. |
-| Metric export with accepted and rejected data points | Partial success with the rejected-point count after accepted points commit. |
-| Metric export with every data point rejected | `INVALID_ARGUMENT` with the cause. |
-| Metric database or commit failure | `UNAVAILABLE`. Cancellation and deadline responses follow the log behavior. |
-| Message larger than the configured wire or decompressed limit | `RESOURCE_EXHAUSTED`; split or reduce the request. |
+| Valid export or identical span or metric replay | Success after local persistence is confirmed. |
+| Empty export | Success without a database write. |
+| Trace or metric export with accepted and rejected items | Partial success with the rejected count, after accepted items commit. |
+| All spans or points rejected, or a log export that cannot be encoded | `INVALID_ARGUMENT` with the cause. A log write is all-or-nothing. |
+| Database or commit failure | `UNAVAILABLE`. Clients can retry. |
+| Cancelled write or deadline exceeded | `CANCELLED` or `DEADLINE_EXCEEDED`. The outcome can be ambiguous if commit raced cancellation. |
+| Message exceeds the wire or decompressed limit | `RESOURCE_EXHAUSTED`. Split or reduce the request before retrying. |
 | Malformed protobuf | `INTERNAL` from the shared gRPC decoder. |
 
-Each log write succeeds or fails as a whole. Retry `UNAVAILABLE`. OTLP clients
-do not retry partial success responses. For
-`RESOURCE_EXHAUSTED`, reduce the request size before resending. Failed writes
-preserve existing records. [OTLP retry guidance](https://opentelemetry.io/docs/specs/otlp/)
+OTLP clients do not retry partial success responses. Failed writes preserve
+existing records. [OTLP retry guidance](https://opentelemetry.io/docs/specs/otlp/)
 
-## 🧪 Local client example
+## 🧪 Exercise the receivers
 
 From the repository root, run:
 

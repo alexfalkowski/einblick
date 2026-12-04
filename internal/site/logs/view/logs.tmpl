@@ -35,6 +35,7 @@
   {{/* This fragment carries the applied query back to the browser after each swap. */}}
   <section id="results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "logs.results"}}"
            data-query-url="{{.Model.QueryURL}}"
+           data-metrics-url="{{.Model.Navigation.Metrics}}"
            data-logs-url="{{.Model.Navigation.Logs}}" data-traces-url="{{.Model.Navigation.Traces}}"
            data-activity-url="{{.Model.ActivityURL}}"
            data-start-time="{{.Model.Filters.StartTime.Format $exactTime}}"
@@ -241,6 +242,7 @@
 
 {{define "query-fields"}}
   <div class="signal-filters">
+    {{template "investigation-controls" (dict "Localizer" .Localizer "Protocol" .Model.Filters.Protocol "Instance" .Model.Filters.Instance)}}
     <div class="signal-filter">
       <label for="text">{{.Localizer.Text "logs.text"}}</label>
       <div class="message-field">

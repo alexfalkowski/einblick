@@ -14,7 +14,6 @@
 {{define "results"}}
   {{$label := "metrics.unavailable"}}
   {{if eq .Model.Code 400}}{{$label = "metrics.invalid_range"}}
-  {{else if eq .Model.Code 404}}{{$label = "metrics.unknown_service"}}
   {{else if eq .Model.Code 410}}{{$label = "metrics.expired"}}
   {{else if eq .Model.Code 499}}{{$label = "metrics.cancelled"}}
   {{else if eq .Model.Code 504}}{{$label = "metrics.timed_out"}}{{end}}

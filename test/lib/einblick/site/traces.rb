@@ -106,6 +106,11 @@ module Einblick
         @linked_logs = follow_site_link(@linked_trace, '.trace-inspector .related-logs')
       end
 
+      def choose_dashboard_from_related_logs
+        @metrics_picker = follow_query_tab(@linked_logs, 'metrics')
+        @selected_dashboard = submit_service_search(@metrics_picker, 'web')
+      end
+
       private
 
       def follow_query_tab(page, view)

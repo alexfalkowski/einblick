@@ -19,17 +19,17 @@ import (
 
 // NewMetrics creates the controller shared by the Metrics routes.
 func NewMetrics(repo storage.Repository, cfg *query.Config, configured services.Config) *Metrics {
-	return &Metrics{repo: repo, services: configured, maxRange: cfg.RecentRange()}
+	return &Metrics{repo: repo, services: configured, config: cfg}
 }
 
 // Metrics queries the configured service's standard metric panels.
 type Metrics struct {
+	// config supplies the limits and retention cutoff for the time picker.
+	config *query.Config
 	// repo reads the dashboard's native metric buckets.
 	repo storage.Repository
 	// services supplies the available dashboards in display order.
 	services services.Config
-	// maxRange bounds the browser time presets.
-	maxRange time.Duration
 }
 
 // Controller renders the full page or the results fragment for one selection.
@@ -60,7 +60,9 @@ func (o *Metrics) read(ctx context.Context, form url.Values) (*model.Results, er
 		start, end, _ := strings.Cut(form.Get("bucket"), "/")
 		bounds = url.Values{"start_time": {start}, "end_time": {end}}
 	}
-	selection, keepExactBounds, err := timerange.ResolveForm(bounds, strings.Empty, time.Now(), o.maxRange)
+	now := time.Now()
+	maxRange := o.config.RecentRange()
+	selection, keepExactBounds, err := timerange.ResolveForm(bounds, strings.Empty, now, maxRange)
 	if err != nil {
 		return nil, status.BadRequestError(err)
 	}
@@ -70,15 +72,16 @@ func (o *Metrics) read(ctx context.Context, form url.Values) (*model.Results, er
 		id = o.services[0].ID
 	}
 
-	filters := model.NewFilters(selection, keepExactBounds, o.maxRange, id, form.Get("instance"))
-	results := model.NewResults(filters, o.services)
-	if strings.IsEmpty(id) {
-		return results, nil
+	protocol := form.Get("protocol")
+	if !query.IsProtocolValid(protocol) {
+		return nil, status.BadRequestError(query.ErrInvalidQuery)
 	}
-
+	filters := model.NewFilters(selection, keepExactBounds, maxRange, id, protocol, form.Get("instance"))
+	results := model.NewResults(filters, o.services)
 	service := o.services.Service(id)
 	if service == nil {
-		return nil, status.Error(http.StatusNotFound, "metrics.unknown_service")
+		results.RetentionStart = o.config.RetentionStart(now)
+		return results, nil
 	}
 
 	readings, err := o.repo.ServiceMetrics(ctx, filters.Query(service))

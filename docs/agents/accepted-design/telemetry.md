@@ -16,14 +16,20 @@ Load uPlot on Metrics from jsDelivr using the same pinned asset and
 integrity pattern as htmx. Keep full-page queries and bucket navigation available
 when the CDN is unavailable. Use the shared search controls followed by one
 chart panel each for HTTP server, gRPC server, and Go runtime. Show SQL and Redis
-client panels when the selected range contains their metrics. Use the shared
-panel template, with latency, operation rate, errors, and open connections.
+client panels when the selected range contains their metrics. Put Traffic first
+in HTTP and gRPC and Operations first in SQL and Redis. Follow with latency
+and error readings so users can compare them with changes in activity.
 Search Metrics by exact
 `service.instance.id` within a service. Show memory, goroutines, allocation
 rate, and the garbage collector's heap goal under Go runtime. Share instance
-colors and a numbered legend across the four charts. Use its series numbers in
-bucket labels and carry an exact instance filter in a shared GET form.
-Show the final bucket in the headline, including when it has no samples.
+colors and a numbered legend across the four charts. List instances once in
+that legend and show their readings in the chart only while hovering or
+focusing a bucket. Use the legend's series numbers in bucket labels and carry
+an exact instance filter in a shared GET form.
+Put the unit beside each chart title and after numeric readings. Show the
+latency spread as a multiplier and explain the queueing proxy on its ratio
+label. Server and client headlines show the final bucket, including when it
+has no samples. Keep coverage status visible for the final runtime bucket.
 Mark partial readings with a pill next to the chart title and give the pill a
 short tooltip. Use the same indicator when inspecting a bucket.
 [Metrics template](../../../internal/site/metrics/view/metrics.tmpl)

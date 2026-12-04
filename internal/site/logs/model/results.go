@@ -30,7 +30,7 @@ func NewLogs(ctx context.Context, search query.Search, results *storage.LogRecor
 	filters := search.Query()
 	windows, selectedWindow := search.Time.Presets(maxRange)
 	viewModel := &Logs{
-		Navigation:      search.Time.Navigation(filters.Service),
+		Navigation:      search.Time.Navigation(filters.Service, filters.Protocol, filters.Instance),
 		QueryURL:        search.ReloadURL(maxRange),
 		ActivityURL:     search.ActivityURL(),
 		NextURL:         search.NextURL(results.NextPageToken),
@@ -41,6 +41,8 @@ func NewLogs(ctx context.Context, search query.Search, results *storage.LogRecor
 			StartTime:       filters.StartTime,
 			EndTime:         filters.EndTime,
 			ServiceName:     filters.Service,
+			Instance:        filters.Instance,
+			Protocol:        filters.Protocol,
 			MessageText:     filters.Text,
 			Severity:        filters.Severity,
 			TraceID:         filters.TraceID,

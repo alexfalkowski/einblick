@@ -103,84 +103,25 @@ values.
 
 ## 🦆 Storage
 
-For direct Go composition, finish any startup restore before calling
-`sql.Open` from [the database SQL package](../internal/database/sql). It opens
-the pool and registers a startup ping and cleanup with the supplied lifecycle.
-Create the history querier with `migrate.NewQuerier`,
-then construct the migrator with `migrate.NewMigrator(querier, migrate.NewTracer())`.
-If you configure a custom tracer provider, install it before calling
-`migrate.NewTracer()` or pass a tracer from that provider to `NewMigrator`.
-After the startup ping succeeds, run `Migrate` before using the log repository.
+Load embedded SQL from the owning storage package’s `queries/` directory.
+Keep nanosecond timestamps exact. Writes bind decimal strings to `UBIGINT`
+so the full unsigned OTLP range survives the trip through the driver.
+Each signal repository loads its SQL once and composes its logging decorator.
 
-Pass the application logger to the log, trace and metric `storage.NewRepository`
-constructors. Each loads its embedded SQL once and composes its diagnostics.
-Add SQL files under the owning storage package’s `queries/` directory and refer
-to them by their package-relative paths. See [logging](#-logging) for the
-delivery rules.
+Log Search and Auto-refresh call `ListWithActivity` to read the page and
+chart from one DuckDB snapshot. Initial pages and pagination call `List`.
+The initial chart and retries call `Activity`. All three signals share
+one query slot, including queue waits in their deadline. Ingestion writes
+enter through the signal repository independently of query admission.
+[Log query implementation](../internal/logs/storage/list.go) ·
+[Pagination behavior](queries.md#-results-and-pagination)
 
-```mermaid
-flowchart TD
-    accTitle: Log query paths
-    accDescr: The Logs page and versioned API use List for pages. Search and Auto-refresh use ListWithActivity to get rows and chart data from one snapshot. Initial chart loads and retries use Activity.
-    Browser[Browser] -->|GET or PUT /logs| MVC[Logs MVC controller]
-    Browser -->|GET /logs/activity| Chart[Activity MVC controller]
-    Client[API client] -->|gRPC or HTTP RPC| API[Versioned ListLogs adapter]
-    MVC -->|Page entry or pagination| List[Repository.List]
-    MVC -->|Search or Auto-refresh| Refresh[Repository.ListWithActivity]
-    API --> List
-    Chart --> Activity[Repository.Activity]
-    List --> DB[(DuckDB local rows)]
-    Refresh --> DB
-    Activity --> DB
-```
-
-The [typed API adapter](../internal/api/v1/logs/list.go) converts request and
-response messages. The [MVC controller](../internal/site/logs/controller/controller.go)
-handles form inputs and renders the page or fragment. Queries share one local
-query slot with trace search and lookup. A synchronized Logs refresh reads the page and activity in one
-transaction under a single query deadline. Waiting searches can cancel.
-Log ingestion writes through `Repository.Add` independently of query admission.
-See [pagination](queries.md#-results-and-pagination) for cursor behavior.
-
-Keep timestamps as unsigned nanoseconds. Writes bind decimal strings to
-`UBIGINT` to preserve the full unsigned range; conversions through floating-point
-values or lower-precision timestamp types can lose data.
-
-The [backup package](../internal/database/backup) owns snapshot staging,
-scheduling, publication and startup restore. The [server module](../internal/cmd/module.go)
-registers restore before the live DuckDB connector opens. Migrations finish
-before the publication worker and listeners start. For direct composition, use
-the same backup configuration for `backup.NewStores` and `backup.NewWorkspace`.
-Share the stores with snapshot restore and publication. Run startup restore
-before opening the live database. A nil restore means backups are disabled.
-
-```go
-recovery := backup.NewSnapshotRestore(stores, dbConfig, fs, migrator)
-restore := backup.NewRestore(recovery, logger)
-if restore != nil {
-	if _, err := restore.Run(ctx); err != nil {
-		return err
-	}
-}
-```
-
-```go
-r := backup.NewRetention(logs, traces, metrics, queries)
-workspace := backup.NewWorkspace(backupConfig, db, fs)
-snapshots := backup.NewSnapshotPublisher(workspace, stores, r)
-publisher := backup.NewPublisher(snapshots, logger, backup.NewTracer())
-worker := backup.NewWorker(r, publisher)
-```
-
-For local expiration alone, use `backup.NewWorker(r, nil)`. Start the worker
-after migrations and stop it before closing DuckDB. For one publication pass,
-call `publisher.PublishDue(ctx)` directly and then `publisher.Close()`.
-`PublishDue` returns the last known verified capture time and the publication
-error. The capture time can still be available when an attempt fails. A zero
-time means the publisher has no known verified capture. The
-[DuckDB copy operation](../internal/database/sql/copy.go) creates a consistent
-database file. The [R2 adapter](../internal/storage/r2) owns conditional S3 writes,
-object discovery and streamed verification.
+Restore runs before the live DuckDB connector opens. The startup ping and
+schema migrations finish before the backup worker or listeners start. Stop
+the worker before closing DuckDB. DuckDB owns the consistent copy, the backup
+package owns staging and scheduling, and the R2 adapter owns object transfers
+and verification. [Server lifecycle](../internal/cmd/module.go) ·
+[Composition details](agents/accepted-design/composition.md)
 
 ## 🔌 Query API
 
@@ -214,48 +155,34 @@ make proto-lint
 make proto-breaking
 ```
 
-`make proto-breaking` checks compatibility against `master`. Run it manually
-while this branch renumbers the pre-release query fields. Re-enable the
-CircleCI step when the renumbering merges into `master`.
+`make proto-breaking` checks compatibility against `master`. CircleCI runs it
+with the other protobuf checks.
 Buf downloads the dependencies pinned in [api/buf.lock](../api/buf.lock) and
 uses the remote plugins in [api/buf.gen.yaml](../api/buf.gen.yaml). Update the
 OTLP schema dependency together with the Go and Ruby OTLP messages. Generated
 files are checked in; edit the proto source and regenerate them.
 
-## 🖥️ Logs site
+## 🖥️ Browser site
 
-The shared MVC server renders the embedded templates in
-[`internal/site`](../internal/site). `GET /logs` returns a full document, and
-Search and Auto-refresh use `PUT /logs` to return rows and the chart in one
-fragment. Pagination uses the same route with a continuation token and returns
-rows only. `GET /logs/activity` supplies the chart on the initial page and on
-chart retry. The [Logs route package](../internal/site/logs/route) wires these
-requests to the controllers. Change the [Logs views](../internal/site/logs/view)
-for page-specific markup and `root/layout` for the shared layouts.
-`GET /traces` renders the initial trace rows. `GET /traces/activity` supplies
-the chart fragment, and first-page `PUT /traces` results include the chart.
-Both activity routes use the [shared activity view](../internal/site/activity/view/activity.tmpl).
-Keep user-facing strings in each [locale catalog](../internal/site/locales).
-The [full-page layout](../internal/site/root/layout/full.tmpl) pins htmx and the
-daisyUI component stylesheets from jsDelivr with Subresource Integrity,
-following Web. Use the shared daisyUI controls with the Einblick theme.
+The [site package](../internal/site) embeds the go-service MVC templates.
+`GET /metrics`, `GET /logs` and `GET /traces` render full pages. Their PUT
+routes return results fragments. Logs and Traces include activity in a new
+search and keep the current chart when paging. `GET /logs/activity` and
+`GET /traces/activity` load initial charts or retry them. [Shared activity view](../internal/site/activity/view/activity.tmpl)
 
-Logs and Traces load the same site stylesheet and script. Both pages can open
-the trace drawer and waterfall. Put theme and query layout styles under
-`internal/site/assets/styles`. Keep component sources with their owning view
-and add them to the site manifests in CSS cascade or JavaScript execution order.
-A regular Go build embeds the sources. At startup, MVC assembles each bundle in
-manifest order and generates its URL from the served bytes. The site returns
-`404` with `Cache-Control: no-store` for outdated fingerprints.
-[Logs assets](../internal/site/logs/assets) ·
-[Traces assets](../internal/site/traces/assets) ·
-[CSS manifest](../internal/site/assets/site.css.tmpl) ·
+Put common layout and controls in [root/layout](../internal/site/root/layout)
+and user-facing strings in all [locale catalogs](../internal/site/locales).
+Templates emit exact RFC 3339 timestamps and UTC fallback text. The browser
+formats them after a render and converts Custom inputs back to absolute
+timestamps for queries and shared links.
+
+Keep component CSS and scripts beside the owning view. Register them in the
+site manifests in cascade or execution order. At startup MVC assembles the
+embedded sources and fingerprints the served bytes. An old fingerprint
+returns `404` with `Cache-Control: no-store`. The full-page layout loads
+pinned htmx and daisyUI with Subresource Integrity. Metrics loads uPlot
+the same way. [CSS manifest](../internal/site/assets/site.css.tmpl) ·
 [JavaScript manifest](../internal/site/assets/site.js.tmpl)
-
-Templates send exact RFC 3339 timestamps and UTC fallback text. The site script
-formats user-facing times after initial render and fragment updates. It converts
-Custom picker values to UTC when collecting form data. The repository and
-shareable URLs continue to use absolute bounds.
 
 ## 🪿 Schema migrations
 
@@ -266,11 +193,11 @@ through `embed.FS` and applies pending migrations before the listeners start.
 `migrate.NewQuerier` checks that all six required history queries are present during
 construction.
 
-Preserve released migrations, including the initial log schema. Add a new
-numbered SQL file for each schema change and extend the
-[migration scenarios](../test/features/migrate). Each migration and its
+Preserve applied migrations from released schemas and add new numbered SQL
+files for later changes. Before the first release of a schema, refine its
+bootstrap migrations directly. Extend the [migration scenarios](../test/features/migrate). Each migration and its
 history entry commit together. Document the supported rollback procedure in
-the [recovery guidance](operations.md#-log-storage-and-recovery).
+the [recovery guidance](operations.md#-local-storage-and-recovery).
 
 ## 📦 Container builds
 
@@ -285,7 +212,7 @@ DuckDB needs CGO and a compatible C/C++ runtime in the container.
 
 ## 📚 Product and design
 
-The [requirements](requirements.md) define product behavior, and the
-[implementation plan](review-and-plan.md) contains the remaining work.
+The [requirements](requirements.md) define product behavior and acceptance.
 The [initial design reference](requirements.md#87-service-catalog-and-standard-ux)
-guides changes to the browser workflows.
+guides changes to the browser workflows. Record owner-approved decisions in
+[accepted design](agents/accepted-design.md).
