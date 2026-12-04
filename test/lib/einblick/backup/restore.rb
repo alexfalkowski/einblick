@@ -106,17 +106,13 @@ module Einblick
 
       def restore_ready?
         Nonnative.observability.readiness(open_timeout: 1, read_timeout: 0.25).code == 200
-      rescue RestClient::Exceptions::Timeout, Timeout::Error, Errno::ECONNREFUSED
+      rescue Timeout::Error, Errno::ECONNREFUSED
         false
-      end
+      rescue StandardError => e
+        cause = e.cause
+        return false if cause.is_a?(Timeout::Error) || cause.is_a?(Errno::ETIMEDOUT)
 
-      def modify_snapshot(sql)
-        path = File.join(BACKUP_WORKSPACE, 'modified.duckdb')
-        File.binwrite(path, @floci.download(@restore_key))
-        DuckDB::Database.open(path) do |database|
-          database.connect { |connection| connection.query(sql) }
-        end
-        File.binread(path)
+        raise
       end
     end
   end
