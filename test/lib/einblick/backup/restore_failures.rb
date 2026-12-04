@@ -89,6 +89,15 @@ module Einblick
         bytes = modify_snapshot(sql)
         @floci.seed_marker(seed_upload(Time.now.utc, bytes), bytes)
       end
+
+      def modify_snapshot(sql)
+        path = File.join(BACKUP_WORKSPACE, 'modified.duckdb')
+        File.binwrite(path, @floci.download(@restore_key))
+        DuckDB::Database.open(path) do |database|
+          database.connect { |connection| connection.query(sql) }
+        end
+        File.binread(path)
+      end
     end
   end
 end
