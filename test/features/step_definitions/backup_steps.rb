@@ -12,6 +12,10 @@ When('the service publishes a backup and the operator searches its diagnostics')
   publish_snapshot_and_find_diagnostics
 end
 
+When('the operator opens the trace for a verified backup') do
+  open_snapshot_publication_trace
+end
+
 When('the client sends a conflicting log export before a backup is verified') do
   reject_export_and_find_diagnostics
 end
@@ -319,6 +323,10 @@ Then('the operator can find the backup verification in both log destinations') d
   expect(@backup_diagnostics).to include('DuckDB backup verified')
   expect(@backup_diagnostics).not_to include('log export committed')
   expect(@backup_diagnostics).not_to include('grpc: /opentelemetry.proto.collector.logs.v1.LogsService/Export')
+end
+
+Then('the backup waterfall shows the DuckDB copy and commit under the backup span') do
+  expect(@backup_trace).to show_backup_waterfall
 end
 
 Then('log query diagnostics stay in the pod logs') do

@@ -168,7 +168,7 @@ if restore != nil {
 r := backup.NewRetention(logs, traces, metrics, queries)
 workspace := backup.NewWorkspace(backupConfig, db, fs)
 snapshots := backup.NewSnapshotPublisher(workspace, stores, r)
-publisher := backup.NewPublisher(snapshots, logger)
+publisher := backup.NewPublisher(snapshots, logger, backup.NewTracer())
 worker := backup.NewWorker(r, publisher)
 ```
 

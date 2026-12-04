@@ -15,24 +15,29 @@ func NewTracer() Tracer {
 type Tracer tracer.Tracer
 
 type traceMigrator struct {
-	// Migrator applies schema changes and validates staged snapshots.
-	Migrator
+	// migrator applies schema changes and validates staged snapshots.
+	migrator Migrator
 
-	// Tracer starts the span that groups the startup migration's DuckDB operations.
-	Tracer
+	// tracer starts the span that groups the startup migration's DuckDB operations.
+	tracer Tracer
 }
 
 // Migrate traces the schema check and any pending migrations together, passing
 // the span context through to the underlying migrator.
 func (m *traceMigrator) Migrate(ctx context.Context, db *sql.DB) error {
-	ctx, span := m.Start(ctx, "sql.duckdb.migrate", tracer.WithNewRoot())
+	ctx, span := m.tracer.Start(ctx, "sql.duckdb.migrate", tracer.WithNewRoot())
 	defer span.End()
 
-	if err := m.Migrator.Migrate(ctx, db); err != nil {
+	if err := m.migrator.Migrate(ctx, db); err != nil {
 		span.RecordError(err)
 		span.SetStatus(tracer.StatusCodeError, err.Error())
 		return err
 	}
 
 	return nil
+}
+
+// ValidateSnapshot forwards validation with the caller's context.
+func (m *traceMigrator) ValidateSnapshot(ctx context.Context, db *sql.DB) error {
+	return m.migrator.ValidateSnapshot(ctx, db)
 }

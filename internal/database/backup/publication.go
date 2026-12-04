@@ -15,19 +15,25 @@ import (
 
 var errSnapshotUnusable = errors.New("snapshot attempt failed integrity verification")
 
-// NewPublisher adds publication diagnostics for one worker run. Nil snapshots disable
-// publication. A nil logger disables diagnostics while keeping publication enabled.
-func NewPublisher(snapshots *SnapshotPublisher, log *logger.Logger) *Publisher {
+// NewPublisher composes publication tracing and diagnostics for one worker run.
+// Nil snapshots disable publication. A nil logger disables diagnostics.
+func NewPublisher(snapshots *SnapshotPublisher, log *logger.Logger, tracer Tracer) *Publisher {
 	if snapshots == nil {
 		return nil
 	}
-	return &Publisher{snapshots: snapshots, logger: log}
+	return &Publisher{snapshots: snapshots, logger: log, tracer: tracer}
 }
 
 // Publisher reports the worker's snapshot verification outcomes and latest known recovery point.
 type Publisher struct {
+	// snapshots owns the workspace and publication state.
 	snapshots *SnapshotPublisher
-	logger    *logger.Logger
+
+	// logger reports publication outcomes.
+	logger *logger.Logger
+
+	// tracer starts a root span for each publication pass.
+	tracer Tracer
 }
 
 // Close releases the staging directory after the final PublishDue call.

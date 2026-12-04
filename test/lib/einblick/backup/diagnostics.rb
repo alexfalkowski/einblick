@@ -12,6 +12,16 @@ module Einblick
         end
       end
 
+      def open_snapshot_publication_trace
+        config = YAML.safe_load_file(BACKUP_CONFIG)
+        config.fetch('telemetry')['tracer'] = YAML.safe_load_file('.config/server.yaml').fetch('telemetry').fetch('tracer')
+        with_floci do
+          run_snapshot(write_backup_config('traced-backup', config)) do
+            @backup_trace = site_client.open(wait_for_backup_trace, 'en')
+          end
+        end
+      end
+
       def reject_export_and_find_diagnostics
         prepare_conflicting_log_export
         @rejected_request_id = SecureRandom.uuid
@@ -23,6 +33,16 @@ module Einblick
       end
 
       private
+
+      def wait_for_backup_trace
+        path = '/traces?service=einblick&operation=sql.duckdb.backup'
+        link = nil
+        wait(timeout: 25, delay: 1).for do
+          page = site_client.open(path, 'en')
+          link = Nokogiri::HTML5(page.body).at_css('.trace-row a.open-trace')&.[]('href')
+        end.to be_a(String)
+        link
+      end
 
       def with_mirrored_backup_diagnostics(&)
         @query = { 'start_time' => query_time(@export_started_ns) }

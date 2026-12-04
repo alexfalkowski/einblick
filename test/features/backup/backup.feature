@@ -6,6 +6,11 @@ Feature: Daily database backups
     Then the operator can find the backup verification in both log destinations
     And log query diagnostics stay in the pod logs
 
+  Scenario: Follow DuckDB snapshot work in one waterfall
+    Given the service has acknowledged a log export for backup
+    When the operator opens the trace for a verified backup
+    Then the backup waterfall shows the DuckDB copy and commit under the backup span
+
   Scenario: A rejected export is visible only in the pod logs with self-export enabled
     Given the service has acknowledged a log export for backup
     When the client sends a conflicting log export before a backup is verified

@@ -68,6 +68,19 @@ RSpec::Matchers.define :show_startup_migration_waterfall do
   end
 end
 
+RSpec::Matchers.define :show_backup_waterfall do
+  match(notify_expectation_failures: true) do |response|
+    spans = Nokogiri::HTML5(response.body).css('.trace-inspector .trace-span')
+    roots = spans.select { |span| span['data-parent-id'].empty? }
+    expect(roots.map { |span| span.at_css('summary strong').text }).to eq(['sql.duckdb.backup'])
+
+    children = spans.select { |span| span['data-parent-id'] == roots.first['data-span-id'] }
+    expect(children.map { |span| span.at_css('summary strong').text }).to include('sql.tx.commit')
+    statements = children.flat_map { |span| span.css('.log-attributes dd').map(&:text) }
+    expect(statements).to include(a_string_starting_with('COPY FROM DATABASE '))
+  end
+end
+
 RSpec::Matchers.define :mark_missing_parents do |indexes|
   match do |response|
     rows = Nokogiri::HTML5(response.body).css('.trace-span')
