@@ -460,7 +460,7 @@ RSpec::Matchers.define :show_time_and_severity_controls do
   match(notify_expectation_failures: true) do |response|
     document = Nokogiri::HTML5(response.body)
     presets = document.at_css('.filters > .time-presets[aria-labelledby=time-range-label]')
-    expect(presets.css('button').map(&:text)).to eq(%w[15m 1h 24h 3d 7d Custom])
+    expect(presets.css('button').map(&:text)).to eq(%w[15m 1h 3h 6h 12h 24h 3d 7d Custom])
     expect(presets.css('button[aria-pressed=true]').map(&:text)).to eq(['1h'])
     expect(document.css('#custom-dates[hidden] input[type=datetime-local][disabled]').length).to eq(2)
     expect(document.css('#log-filters .actions button[type=submit]').map(&:text)).to eq(['Search'])

@@ -62,6 +62,8 @@ a fresh search up to now, including after paging. Pagination and investigation
 actions can use the exact
 applied bounds. Apply the shared controls on every time-filtered view.
 Use compact labels for duration presets, including `3d` and `7d` for days.
+Offer `3h`, `6h` and `12h` between `1h` and `24h` for investigations that span
+part of a day.
 [Time controls](../../requirements.md#time-controls) ·
 [Log queries](../../queries.md#-investigate-logs-in-the-browser)
 

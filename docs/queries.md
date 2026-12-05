@@ -172,7 +172,7 @@ applied interval, choose **×** or **Clear search**.
 ## 🗓️ Time ranges and refresh in the browser
 
 Search opens on the last hour, capped by the query limit. A rolling URL such as
-`/logs?window=15m` advances to now on reload. A **Custom** range or chart
+`/logs?window=6h` advances to now on reload. A **Custom** range or chart
 selection keeps exact start and end timestamps in the URL. Share that link
 to reopen the same interval. Overlapping ranges mark partial retention
 coverage. A wholly expired range shows an expiration message.

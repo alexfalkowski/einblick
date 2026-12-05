@@ -170,8 +170,8 @@ and opens locally without a build. See its [overview](../prototype/screenshots/o
 #### Time controls
 
 Use the same time controls across the three views. Default to the last hour
-and offer `15m`, `1h`, `24h`, `3d` and `7d` within the configured
-limit. Use **Recent** with the full limit when it is under 15 minutes.
+and offer `15m`, `1h`, `3h`, `6h`, `12h`, `24h`, `3d` and `7d` within the
+configured limit. Use **Recent** with the full limit when it is under 15 minutes.
 
 A URL with `window` reloads a fresh rolling search. Absolute
 `start_time` and `end_time` preserve a fixed interval, including chart
