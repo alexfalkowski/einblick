@@ -28,7 +28,10 @@ module Einblick
           add_competing_snapshots
           start_restored_service
           @floci.reject_requests
-          with_server_config(@restore_config) { @reopened_response = query_logs }
+          with_server_config(@restore_config) do
+            @reopened_response = query_logs
+            @recovered_export = export_telemetry('logs', @payload)
+          end
         end
       end
 

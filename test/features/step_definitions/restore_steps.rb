@@ -46,6 +46,11 @@ Then('the intact database still serves those logs when R2 is unavailable on rest
   expect(restore_response_logs(@reopened_response)).to match_array(log_query_records(@request))
 end
 
+Then('the recovered service accepts another log export') do
+  expect(@recovered_export).to be_a(Einblick::OTLP.response_type('logs'))
+  expect(@recovered_export.partial_success).to be_nil
+end
+
 Then('the service is ready with an empty database') do
   expect(@initial_backup_keys).to be_empty
   expect(@restored_rows).to be_empty

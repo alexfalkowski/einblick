@@ -11,6 +11,19 @@ module Einblick
         @response = export_trace_resources(changed, parent)
       end
 
+      def export_trace_with_malformed_parent_id(length)
+        parent, child = @request.resource_spans.to_a
+        malformed = Google::Protobuf.deep_copy(parent)
+        malformed.scope_spans.first.spans.first.parent_span_id = "\x01".b * length
+
+        @malformed_parent_response = export_trace_resources(malformed)
+        @mixed_parent_response = export_trace_resources(malformed, child)
+      end
+
+      def retry_trace_with_corrected_parent_id
+        @response = export_trace_resources(@request.resource_spans.first)
+      end
+
       def prepare_shared_trace_headers
         request = representative_export('traces')
         request.resource_spans.each do |resource|

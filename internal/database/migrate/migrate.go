@@ -28,7 +28,7 @@ type Migrator interface {
 	// the embedded schema fails without rewriting its version. Migrate never downgrades a schema.
 	Migrate(ctx context.Context, db *sql.DB) error
 
-	// ValidateSnapshot checks required tables and migration history in a staged database.
+	// ValidateSnapshot checks the required schema and migration history in a staged database.
 	ValidateSnapshot(ctx context.Context, db *sql.DB) error
 }
 
@@ -112,12 +112,15 @@ func (m *migrator) ValidateSnapshot(ctx context.Context, db *sql.DB) error {
 }
 
 func (m *migrator) validateTables(ctx context.Context, db *sql.DB, version int64) error {
-	var compatible bool
-	if err := db.QueryRowContext(ctx, m.snapshotCheck, version).Scan(&compatible); err != nil {
+	var hasRequiredColumns, hasLogIDDefaults bool
+	if err := db.QueryRowContext(ctx, m.snapshotCheck, version).Scan(&hasRequiredColumns, &hasLogIDDefaults); err != nil {
 		return err
 	}
-	if !compatible {
+	if !hasRequiredColumns {
 		return errors.New("migrate: snapshot is missing required storage tables or columns")
+	}
+	if !hasLogIDDefaults {
+		return errors.New("migrate: snapshot is missing required log ID defaults")
 	}
 
 	return nil

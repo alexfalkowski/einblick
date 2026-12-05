@@ -39,7 +39,9 @@ func (s *Server) Export(ctx context.Context, req *v1.ExportTraceServiceRequest) 
 func spanRejectionMessage(counts storage.SpanCounts) string {
 	var reasons []string
 	if counts.InvalidIDs > 0 {
-		reasons = append(reasons, "Trace IDs must be 16 bytes and span IDs must be 8 bytes. Neither may be all zero.")
+		reasons = append(reasons,
+			"Trace IDs must be 16 bytes and span IDs must be 8 bytes. Neither may be all zero.",
+			"Parent span IDs must be empty or 8 bytes.")
 	}
 	if counts.InvalidTimestamps > 0 {
 		reasons = append(reasons, "Start and end timestamps are required. End must be at or after start.")

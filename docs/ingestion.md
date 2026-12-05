@@ -52,7 +52,8 @@ on stdout. [Recovery and compatibility](operations.md#-local-storage-and-recover
 ## 🔗 Trace support and delivery
 
 Einblick stores completed spans independently, including spans whose parents
-have yet to arrive. The pinned OTLP schema preserves trace and span IDs, status,
+have yet to arrive. Root spans use an empty parent ID. A nonempty parent ID
+must be eight bytes. The pinned OTLP schema preserves trace and span IDs, status,
 events, links, typed attributes, and resource and instrumentation scope context.
 The payload is stored as queryable Protobuf JSON. Unknown wire fields are
 outside the supported schema. Start and end timestamps retain exact unsigned

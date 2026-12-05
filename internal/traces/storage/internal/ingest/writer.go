@@ -92,6 +92,10 @@ func areSpanIDsValid(span *trace.Span) bool {
 	if len(traceID) != len(tracer.TraceID{}) || len(spanID) != len(tracer.SpanID{}) {
 		return false
 	}
+	parentSpanID := span.GetParentSpanId()
+	if len(parentSpanID) != 0 && len(parentSpanID) != len(tracer.SpanID{}) {
+		return false
+	}
 	return tracer.TraceID(traceID).IsValid() && tracer.SpanID(spanID).IsValid()
 }
 
