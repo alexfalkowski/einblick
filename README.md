@@ -13,8 +13,9 @@ Optional daily backups to Cloudflare R2 can restore a missing database.
 
 ## 🚀 Quickstart
 
-Install Go matching [go.mod](go.mod), Ruby with Bundler, GNU Make and a C/C++
-compiler. The test harness also needs native DuckDB headers and libraries.
+Install Go matching [go.mod](go.mod), Ruby with Bundler, GNU Make, a C/C++
+compiler and Air (`air` on your `PATH`). The test harness also needs native
+DuckDB headers and libraries.
 A fresh checkout needs GitHub SSH access for the `bin` submodule.
 See [development setup](docs/development.md#-setup).
 
@@ -23,10 +24,11 @@ Run the following from the repository root.
 ```sh
 git submodule sync
 git submodule update --init
-make dep
-make build
-(cd test && ../einblick server -config file:.config/server.yaml)
+make dev
 ```
+
+`make dev` installs dependencies, builds Einblick and runs it with the test
+configuration. Air rebuilds and restarts the server when source files change.
 
 Check readiness from another terminal.
 

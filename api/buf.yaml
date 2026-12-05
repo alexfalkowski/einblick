@@ -1,5 +1,5 @@
 version: v2
-name: buf.build/afalkowski/einblick
+name: buf.build/lean-thoughts/einblick
 deps:
   - buf.build/opentelemetry/opentelemetry:v1.11.1
 breaking:
