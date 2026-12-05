@@ -93,10 +93,11 @@ empty database. If the configured local database exists, Einblick opens it
 directly and the backup worker checks R2 in the background.
 
 Allow space on the data volume for the full download. Einblick streams the
-snapshot beside the live path, verifies its SHA-256 and R2 ETag, checks the
-required DuckDB tables, columns and migration history read-only, then installs
-the file atomically. The service applies pending migrations and becomes ready after
-recovery. `DuckDB snapshot restored` records the recovered capture time.
+snapshot beside the live path, verifies its SHA-256 and R2 ETag, and checks the
+required DuckDB tables, columns, log ID defaults and migration history read-only.
+It then installs the file atomically. The service applies pending migrations and
+becomes ready after recovery. `DuckDB snapshot restored` records the recovered
+capture time.
 If the original volume is lost, telemetry committed after that capture may be
 unrecoverable.
 

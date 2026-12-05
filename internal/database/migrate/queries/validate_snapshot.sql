@@ -62,8 +62,12 @@ WITH schema_version(version) AS (VALUES (?::BIGINT)), log_schema(table_name, col
     ('metric_points', 'event_timestamp_ns', 'UBIGINT'),
     ('metric_points', 'received_timestamp_ns', 'UBIGINT'),
     ('metric_points', 'content', 'JSON')
+), log_id_defaults(table_name) AS (VALUES
+    ('log_resources'),
+    ('log_scopes'),
+    ('logs')
 ), present AS (
-    SELECT c.table_name, c.column_name, c.data_type
+    SELECT c.table_name, c.column_name, c.data_type, c.column_default
     FROM system.information_schema.columns c
     JOIN system.information_schema.tables t USING (table_catalog, table_schema, table_name)
     WHERE c.table_catalog = system.main.current_database()
@@ -75,5 +79,10 @@ SELECT NOT EXISTS (
      UNION ALL SELECT * FROM trace_schema WHERE (SELECT version FROM schema_version) >= 2
      UNION ALL SELECT * FROM metric_schema WHERE (SELECT version FROM schema_version) >= 3)
     EXCEPT
-    SELECT * FROM present
+    SELECT table_name, column_name, data_type FROM present
+), NOT EXISTS (
+    SELECT table_name FROM log_id_defaults
+    EXCEPT
+    SELECT table_name FROM present
+    WHERE column_name = 'id' AND column_default = 'nextval(''log_id'')'
 );

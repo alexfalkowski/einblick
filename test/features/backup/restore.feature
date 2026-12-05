@@ -6,6 +6,7 @@ Feature: Recover a missing database at startup
     When the operator starts from R2 with older completed and newer unfinished snapshots present
     Then the restored service serves the acknowledged logs
     And the intact database still serves those logs when R2 is unavailable on restart
+    And the recovered service accepts another log export
 
   Scenario: Restored spans retain their content and replay identity
     Given the service has acknowledged a trace export for backup
@@ -67,6 +68,9 @@ Feature: Recover a missing database at startup
       | the snapshot uses a newer schema       | unsupported storage schema version 4                   |
       | the snapshot omits a prior migration   | missing (out-of-order) migration                       |
       | the snapshot is missing a log column   | snapshot is missing required storage tables or columns |
+      | a log resource ID has no default       | snapshot is missing required log ID defaults           |
+      | a log scope ID has no default          | snapshot is missing required log ID defaults           |
+      | a log record ID has no default         | snapshot is missing required log ID defaults           |
       | the snapshot lacks a trace column      | snapshot is missing required storage tables or columns |
       | the snapshot lacks a metric column     | snapshot is missing required storage tables or columns |
       | the snapshot contains a log view       | snapshot is missing required storage tables or columns |

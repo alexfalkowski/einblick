@@ -49,6 +49,21 @@ Feature: Durable trace ingestion
     And the trace rejection should explain the invalid IDs and timestamps
     And none of the exported spans should be on disk
 
+  Scenario Outline: A client can correct a rejected parent span ID
+    Given a representative local trace export
+    When the client sends a span with a <length>-byte parent ID alone and then with its valid child
+    And the client retries the rejected span with its parent ID cleared
+    And the operator checks the stored trace
+    Then the malformed-only export should fail with an invalid parent ID diagnostic
+    And the mixed export should reject only the malformed span
+    And the trace export should succeed without partial success
+    And the complete trace should be stored once
+
+    Examples:
+      | length |
+      | 1      |
+      | 9      |
+
   Scenario: A failed local commit is retryable
     Given a representative local trace export
     When the client exports traces while the database cannot commit
