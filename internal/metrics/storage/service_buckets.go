@@ -5,7 +5,6 @@ import (
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/net/http"
 	"github.com/alexfalkowski/go-service/v3/strings"
-	semconv "go.opentelemetry.io/otel/semconv/v1.24.0"
 )
 
 type responseStatus int
@@ -124,37 +123,6 @@ func (g *instrumentGroup) requestBuckets() []RequestBucket {
 		}
 	}
 	return buckets
-}
-
-func (p *servicePoint) responseStatus() responseStatus {
-	outcome := p.outcome
-	switch p.name {
-	case dbClientOperationDurationName:
-		return outcome.sqlStatus()
-	case semconv.DBClientConnectionsUseTimeName:
-		return redisResponseStatus(outcome.redisStatus)
-	case rpcServerCallDurationName, rpcClientCallDurationName:
-		return grpcResponseStatus(outcome.rpcCode)
-	case semconv.HTTPServerRequestDurationName:
-		return httpResponseStatus(outcome.httpCode)
-	case semconv.HTTPClientRequestDurationName:
-		status := httpResponseStatus(outcome.httpCode)
-		if status == clientError || (status == unknownStatus && !strings.IsEmpty(outcome.errorType)) {
-			return failedStatus
-		}
-		return status
-	}
-	return unknownStatus
-}
-
-func (o serviceOutcome) sqlStatus() responseStatus {
-	if o.overflow {
-		return unknownStatus
-	}
-	if !strings.IsEmpty(o.errorType) {
-		return failedStatus
-	}
-	return otherStatus
 }
 
 func grpcResponseStatus(code string) responseStatus {

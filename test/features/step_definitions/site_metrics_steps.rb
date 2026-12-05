@@ -16,8 +16,28 @@ Given('a service reports large allocation counts as integers and doubles') do
   publish_metric_query_fixture('metric_runtime_precision')
 end
 
+Given('a worker reports filesystem capacity and usage') do
+  publish_metric_query_fixture('metric_filesystems')
+end
+
+Given('the first instance reports only reserved space and overflow, and another reports mount capacity and usage') do
+  publish_filesystems_with_incomplete_instance
+end
+
+When('I open Metrics with a result limit of {int}') do |limit|
+  open_service_metrics('fixed', transports: [], max_results: limit)
+end
+
+When('I open Metrics for filesystem instance {string} with a result limit of {int}') do |instance, limit|
+  open_service_metrics('fixed', filters: { 'instance' => instance }, transports: [], max_results: limit)
+end
+
+When('I open Metrics for filesystem instance {string}') do |instance|
+  open_service_metrics('fixed', filters: { 'instance' => instance }, transports: [])
+end
+
 When('I open HTTP-filtered Metrics for worker instance {string}') do |instance|
-  open_service_metrics('fixed', instance: instance, protocol: 'http', transports: [])
+  open_service_metrics('fixed', filters: { 'instance' => instance, 'protocol' => 'http' }, transports: [])
 end
 
 When('I open Metrics for the configured services') do
@@ -77,6 +97,26 @@ end
 
 Then('the shortened legend label should reveal the full instance ID {string}') do |instance|
   expect(@response).to identify_shortened_metric_instance(instance)
+end
+
+Then('Filesystem should identify the mounts and show these bucket readings') do |table|
+  expect(@response).to show_filesystem_metrics(table.hashes)
+end
+
+Then('a used-space sample without available space should leave utilization unavailable') do
+  expect(@response).to show_unavailable_filesystem_utilization
+end
+
+Then('Filesystem should show only the mounts for {string}') do |instance|
+  expect(@response).to show_filesystem_instance(instance)
+end
+
+Then('Filesystem should show {string} with {string} total capacity') do |legend, capacity|
+  expect(@response).to show_only_filesystem_mount(legend, capacity)
+end
+
+Then('Filesystem should report omitted mounts') do
+  expect(@response).to report_omitted_filesystem_mounts
 end
 
 Then('the client panels should show these readings') do |table|

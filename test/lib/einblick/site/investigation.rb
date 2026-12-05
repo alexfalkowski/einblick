@@ -27,7 +27,7 @@ module Einblick
           'service' => @metric_service, 'protocol' => 'grpc', 'instance' => 'worker-a',
           'start_time' => start_time, 'end_time' => end_time
         }
-        open_service_metrics('fixed', resource_instance, instance: instance) do
+        open_service_metrics('fixed', resource_instance, filters: { 'instance' => instance }.compact) do
           bucket = %([data-protocol="grpc"] [data-chart="metrics.traffic"] .metrics-bucket[data-start="#{start_time}"])
           follow_bucket_signals(site_client.open_metric_bucket(@response, 'en', bucket))
         end

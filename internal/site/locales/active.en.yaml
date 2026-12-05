@@ -164,9 +164,24 @@ metrics.http_client: "HTTP client"
 metrics.grpc_client: "gRPC client"
 metrics.sql: "SQL"
 metrics.redis: "Redis"
+metrics.system: "System"
 metrics.runtime: "Go runtime"
+metrics.filesystem: "Filesystem"
+metrics.filesystem_utilization: "Utilization"
+metrics.filesystem_utilization_hint: >-
+  Shows the percentage of writable space in use. Look for a mount rising toward 100%, where the service can run out of space.
+metrics.filesystem_available: "Available space"
+metrics.filesystem_available_hint: >-
+  Shows space an unprivileged process can still write. A steady drop can indicate that the mount is filling.
+metrics.filesystem_used: "Used space"
+metrics.filesystem_used_hint: >-
+  Shows occupied space for each mount. Look for sudden jumps and sustained growth.
+metrics.filesystem_capacity: "Total capacity"
+metrics.filesystem_capacity_hint: >-
+  Shows the full size reported for each mount, including reserved space. A step can indicate a volume resize.
 metrics.unknown_instance: "Unspecified instance"
-metrics.more_instances: "Showing the runtime instances within the configured result limit."
+metrics.more_instances: "Showing instances within the configured result limit."
+metrics.more_mounts: "Some mounts are outside the configured result limit."
 metrics.latency: "Latency"
 metrics.latency_hint: >-
   p50 is the median duration. p95 and p99 estimate the time within which 95% and 99% of calls finish.
@@ -229,6 +244,8 @@ metrics.heap_goal_hint: >-
   Compare a rising target with Go memory used and the Heap allocation rate to see where memory demand is building.
 metrics.ms: "ms"
 metrics.mib: "MiB"
+metrics.gib: "GiB"
+metrics.percent: "%"
 metrics.ratio: "p99/p50"
 metrics.requests_per_second: "req/s"
 metrics.calls_per_second: "calls/s"

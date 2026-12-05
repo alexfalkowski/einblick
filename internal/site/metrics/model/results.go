@@ -19,6 +19,26 @@ type Panel struct {
 	Charts []Chart
 }
 
+// SeriesPanel presents charts with a shared legend.
+type SeriesPanel struct {
+	// Label identifies the localized heading.
+	Label string
+	// OmittedSeriesNotice identifies the localized notice shown when the query clips the series.
+	OmittedSeriesNotice string
+	// Charts are ordered as they appear in the panel.
+	Charts []Chart
+	// Series lists legend entries in the order shared by all charts.
+	Series []SeriesLabel
+}
+
+// SeriesLabel identifies a plotted series in the legend.
+type SeriesLabel struct {
+	// Instance is the original service.instance.id.
+	Instance string
+	// Mountpoint identifies the mounted directory for filesystem series.
+	Mountpoint string
+}
+
 // NewResults builds the service picker and navigation before loading data.
 func NewResults(filters Filters, configured services.Config) *Results {
 	labels := make(map[string]string, len(configured))
@@ -51,21 +71,17 @@ type Results struct {
 	Inbound []Panel
 	// Outbound contains client panels with observations in the selected range.
 	Outbound []Panel
-	// Runtime contains one chart per runtime metric.
-	Runtime []Chart
-	// Instances lists the runtime series in the order shared by the charts and legend.
-	Instances []string
+	// System contains Go runtime and any observed filesystem charts.
+	System []SeriesPanel
 	// Filters contains the exact selection and the browser presets.
 	Filters Filters
-	// MoreInstances indicates that the runtime chart list was clipped.
-	MoreInstances bool
 	// HasSamples reports whether any configured metric matched the applied query.
 	HasSamples bool
 }
 
-// SetMetrics builds standard charts for the configured transports and observed client and runtime data.
+// SetMetrics builds charts for the configured transports, observed clients and system measurements.
 func (r *Results) SetMetrics(service *services.Service, readings *storage.ServiceMetrics) {
-	r.RetentionStart, r.MoreInstances = readings.RetentionStart, readings.MoreInstances
+	r.RetentionStart = readings.RetentionStart
 	transports := r.Filters.transports(service)
 	if slices.Contains(transports, "http") {
 		charts := serverRequestCharts(r.Filters, "http", readings.HTTP)
@@ -75,6 +91,16 @@ func (r *Results) SetMetrics(service *services.Service, readings *storage.Servic
 		charts := serverRequestCharts(r.Filters, "grpc", readings.GRPC)
 		r.Inbound = append(r.Inbound, Panel{Label: "metrics.grpc", Protocol: "grpc", Charts: charts})
 	}
+	r.setOutbound(readings)
+	r.HasSamples = len(readings.HTTP) > 0 || len(readings.GRPC) > 0 || len(readings.Runtime.Series) > 0 ||
+		len(r.Outbound) > 0 || len(readings.Filesystems.Series) > 0
+	r.System = append(r.System, runtimePanel(r.Filters, readings.Runtime))
+	if len(readings.Filesystems.Series) > 0 {
+		r.System = append(r.System, filesystemPanel(r.Filters, readings.Filesystems))
+	}
+}
+
+func (r *Results) setOutbound(readings *storage.ServiceMetrics) {
 	if len(readings.HTTPClient) > 0 {
 		charts := outboundRequestCharts(r.Filters, "metrics.requests_per_second", readings.HTTPClient)
 		r.Outbound = append(r.Outbound, Panel{Label: "metrics.http_client", Charts: charts})
@@ -89,6 +115,4 @@ func (r *Results) SetMetrics(service *services.Service, readings *storage.Servic
 	if charts := databaseClientCharts(r.Filters, readings.Redis, 1); len(charts) > 0 {
 		r.Outbound = append(r.Outbound, Panel{Label: "metrics.redis", Charts: charts})
 	}
-	r.HasSamples = len(readings.HTTP) > 0 || len(readings.GRPC) > 0 || len(readings.Runtime) > 0 || len(r.Outbound) > 0
-	r.Runtime, r.Instances = runtimeCharts(r.Filters, readings.Runtime)
 }

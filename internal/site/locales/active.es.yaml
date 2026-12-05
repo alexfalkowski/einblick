@@ -162,9 +162,24 @@ metrics.http_client: "Cliente HTTP"
 metrics.grpc_client: "Cliente gRPC"
 metrics.sql: "SQL"
 metrics.redis: "Redis"
+metrics.system: "Sistema"
 metrics.runtime: "Entorno de Go"
+metrics.filesystem: "Sistema de archivos"
+metrics.filesystem_utilization: "Utilización"
+metrics.filesystem_utilization_hint: >-
+  Muestra el porcentaje de espacio escribible que está ocupado. Si un punto de montaje se acerca al 100 %, el servicio puede quedarse sin espacio.
+metrics.filesystem_available: "Espacio disponible"
+metrics.filesystem_available_hint: >-
+  Muestra cuánto espacio puede usar un proceso sin privilegios. Una caída sostenida puede indicar que el volumen se está llenando.
+metrics.filesystem_used: "Espacio usado"
+metrics.filesystem_used_hint: >-
+  Muestra el espacio ocupado en cada punto de montaje. Busca aumentos repentinos o un crecimiento sostenido.
+metrics.filesystem_capacity: "Capacidad total"
+metrics.filesystem_capacity_hint: >-
+  Muestra el tamaño total de cada punto de montaje, incluido el espacio reservado. Un salto puede indicar un cambio de tamaño del volumen.
 metrics.unknown_instance: "Instancia sin ID"
 metrics.more_instances: "Se muestran las instancias dentro del límite de resultados configurado."
+metrics.more_mounts: "El límite de resultados configurado deja fuera algunos puntos de montaje."
 metrics.latency: "Latencia"
 metrics.latency_hint: >-
   p50 es la duración mediana. p95 y p99 estiman el tiempo en que se completa el 95 % y el 99 % de las llamadas.
@@ -227,6 +242,8 @@ metrics.heap_goal_hint: >-
   Compara los aumentos con la memoria usada por Go y la tasa de asignación para detectar dónde crece la demanda de memoria.
 metrics.ms: "ms"
 metrics.mib: "MiB"
+metrics.gib: "GiB"
+metrics.percent: "%"
 metrics.ratio: "p99/p50"
 metrics.requests_per_second: "solicitudes/s"
 metrics.calls_per_second: "llamadas/s"

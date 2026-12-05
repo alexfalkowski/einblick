@@ -43,6 +43,44 @@ Feature: Open the Metrics page for a configured service
     Then the allocation chart should show the small increases and the measured zero
     And the shortened legend label should reveal the full instance ID "worker-allocations-0001"
 
+  Scenario: Compare writable space across instances and mounts
+    Given a worker reports filesystem capacity and usage
+    When I open its fixed-range Metrics page
+    Then Filesystem should identify the mounts and show these bucket readings
+      | chart           | worker-a /data | worker-a /work | worker-b /data |
+      | Utilization     | 75 %           | 20 %           | 75 %           |
+      | Available space | 5 GiB          | 8 GiB          | 10 GiB         |
+      | Used space      | 15 GiB         | 2 GiB          | 30 GiB         |
+      | Total capacity  | 22 GiB         | 12 GiB         | 42 GiB         |
+    And a used-space sample without available space should leave utilization unavailable
+
+  Scenario: Narrow filesystem charts to one instance
+    Given a worker reports filesystem capacity and usage
+    When I open Metrics for filesystem instance "worker-b"
+    Then Filesystem should show only the mounts for "worker-b"
+
+  Scenario: Keep chartable mounts visible within a one-result limit
+    Given the first instance reports only reserved space and overflow, and another reports mount capacity and usage
+    When I open Metrics with a result limit of 1
+    Then Filesystem should show "/data · worker-b" with "42 GiB" total capacity
+
+  Scenario: Limit the displayed mounts for one instance
+    Given a worker reports filesystem capacity and usage
+    When I open Metrics for filesystem instance "worker-a" with a result limit of 1
+    Then Filesystem should show "/data · worker-a" with "22 GiB" total capacity
+    And Filesystem should report omitted mounts
+
+  Scenario: Compare reporting instances when some mounts exceed the result limit
+    Given a worker reports filesystem capacity and usage
+    When I open Metrics with a result limit of 2
+    Then Filesystem should identify the mounts and show these bucket readings
+      | chart           | worker-a /data | worker-b /data |
+      | Utilization     | 75 %           | 75 %           |
+      | Available space | 5 GiB          | 10 GiB         |
+      | Used space      | 15 GiB         | 30 GiB         |
+      | Total capacity  | 22 GiB         | 42 GiB         |
+    And Filesystem should report omitted mounts
+
   Scenario: Compare SQL and Redis operation latency, error rates and connection counts
     Given a service reports SQL and Redis client metrics
     When I open its fixed-range Metrics page

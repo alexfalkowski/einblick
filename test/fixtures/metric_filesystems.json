@@ -1,0 +1,248 @@
+{
+  "resourceMetrics": [
+    {
+      "resource": {"attributes": [
+        {"key": "service.name", "value": {"stringValue": "fixture-service"}},
+        {"key": "service.instance.id", "value": {"stringValue": "worker-a"}}
+      ]},
+      "scopeMetrics": [{
+        "scope": {"name": "github.com/alexfalkowski/go-service/v3/telemetry/metrics"},
+        "metrics": [
+          {
+            "name": "system.filesystem.limit", "unit": "By",
+            "sum": {
+              "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+              "dataPoints": [
+                {"timeUnixNano": "1795086010000000000", "asInt": "23622320128", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}}
+                ]},
+                {"timeUnixNano": "1795086012000000000", "asInt": "23622320128", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}}
+                ]},
+                {"timeUnixNano": "1795086013000000000", "asInt": "23622320128", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}}
+                ]},
+                {"timeUnixNano": "1795086010000000000", "asInt": "12884901888", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/work"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/work"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}}
+                ]},
+                {"timeUnixNano": "1795086012000000000", "asInt": "12884901888", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/work"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/work"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}}
+                ]},
+                {"timeUnixNano": "1795086013000000000", "asInt": "12884901888", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/work"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/work"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}}
+                ]}
+              ]
+            }
+          },
+          {
+            "name": "system.filesystem.usage", "unit": "By",
+            "sum": {
+              "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+              "dataPoints": [
+                {"timeUnixNano": "1795086012000000000", "asInt": "16106127360", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "used"}}
+                ]},
+                {"timeUnixNano": "1795086012000000000", "asInt": "5368709120", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "free"}}
+                ]},
+                {"timeUnixNano": "1795086012000000000", "asInt": "2147483648", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "reserved"}}
+                ]},
+                {"timeUnixNano": "1795086013000000000", "asInt": "16106127360", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "used"}}
+                ]},
+                {"timeUnixNano": "1795086013000000000", "asInt": "5368709120", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "free"}}
+                ]},
+                {"timeUnixNano": "1795086013000000000", "asInt": "2147483648", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "reserved"}}
+                ]},
+                {"timeUnixNano": "1795086012000000000", "asInt": "2147483648", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/work"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/work"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "used"}}
+                ]},
+                {"timeUnixNano": "1795086012000000000", "asInt": "8589934592", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/work"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/work"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "free"}}
+                ]},
+                {"timeUnixNano": "1795086012000000000", "asInt": "2147483648", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/work"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/work"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "reserved"}}
+                ]},
+                {"timeUnixNano": "1795086013000000000", "asInt": "2147483648", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/work"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/work"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "used"}}
+                ]},
+                {"timeUnixNano": "1795086013000000000", "asInt": "8589934592", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/work"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/work"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "free"}}
+                ]},
+                {"timeUnixNano": "1795086013000000000", "asInt": "2147483648", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/work"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/work"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "reserved"}}
+                ]},
+                {"timeUnixNano": "1795086014000000000", "asInt": "17179869184", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "used"}}
+                ]},
+                {"timeUnixNano": "1795086013000000000", "asInt": "1000000000000", "attributes": [
+                  {"key": "otel.metric.overflow", "value": {"boolValue": true}}
+                ]}
+              ]
+            }
+          }
+        ]
+      }]
+    },
+    {
+      "resource": {"attributes": [
+        {"key": "service.name", "value": {"stringValue": "fixture-service"}},
+        {"key": "service.instance.id", "value": {"stringValue": "worker-b"}}
+      ]},
+      "scopeMetrics": [{
+        "scope": {"name": "github.com/alexfalkowski/go-service/v3/telemetry/metrics"},
+        "metrics": [
+          {
+            "name": "system.filesystem.limit", "unit": "By",
+            "sum": {
+              "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+              "dataPoints": [
+                {"timeUnixNano": "1795086010000000000", "asInt": "45097156608", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}}
+                ]},
+                {"timeUnixNano": "1795086012000000000", "asInt": "45097156608", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}}
+                ]},
+                {"timeUnixNano": "1795086013000000000", "asInt": "45097156608", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}}
+                ]}
+              ]
+            }
+          },
+          {
+            "name": "system.filesystem.usage", "unit": "By",
+            "sum": {
+              "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+              "dataPoints": [
+                {"timeUnixNano": "1795086012000000000", "asInt": "32212254720", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "used"}}
+                ]},
+                {"timeUnixNano": "1795086012000000000", "asInt": "10737418240", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "free"}}
+                ]},
+                {"timeUnixNano": "1795086012000000000", "asInt": "2147483648", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "reserved"}}
+                ]},
+                {"timeUnixNano": "1795086013000000000", "asInt": "32212254720", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "used"}}
+                ]},
+                {"timeUnixNano": "1795086013000000000", "asInt": "10737418240", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "free"}}
+                ]},
+                {"timeUnixNano": "1795086013000000000", "asInt": "2147483648", "attributes": [
+                  {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}},
+                  {"key": "system.device.name", "value": {"stringValue": "/dev/data"}},
+                  {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+                  {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+                  {"key": "system.filesystem.state", "value": {"stringValue": "reserved"}}
+                ]}
+              ]
+            }
+          }
+        ]
+      }]
+    }
+  ]
+}

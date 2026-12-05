@@ -16,7 +16,8 @@ Load uPlot on Metrics from jsDelivr using the same pinned asset and
 integrity pattern as htmx. Keep full-page queries and bucket navigation available
 when the CDN is unavailable. After the shared search controls, group HTTP and
 gRPC server panels under Inbound. Group HTTP client, gRPC client, SQL and Redis
-under Outbound. Give Inbound, Outbound and Go runtime peer section headings.
+under Outbound. Give Inbound, Outbound and System peer section headings. Put
+Go runtime and Filesystem in System, after the request sections.
 Show each outbound panel when the selected range contains its metrics,
 including for services without server transports.
 Honor the service, instance and time selection for all charts. Apply the Protocol
@@ -24,6 +25,11 @@ control to Inbound. Put Traffic, Latency, Errors and Latency spread in that orde
 in the HTTP and gRPC client panels. Use instrumented HTTP 4xx, 5xx and transport
 failures and gRPC non-OK statuses for client error rates. Keep Operations first
 in SQL and Redis.
+
+Use OpenTelemetry semantic conventions `v1.45.0` for Einblick's direct imports,
+with `v1.24.0` for the Redis connection metric names emitted by the pinned
+`redisotel` instrumentation.
+
 Search Metrics by exact
 `service.instance.id` within a service. Show memory, goroutines, allocation
 rate, and the garbage collector's heap goal under Go runtime. Share instance
@@ -31,6 +37,15 @@ colors and a numbered legend across the four charts. List instances once in
 that legend and show their readings in the chart only while hovering or
 focusing a bucket. Use the legend's series numbers in bucket labels and carry
 an exact instance filter in a shared GET form.
+Show Filesystem when the selection contains mount readings from go-service’s
+Linux collector. Read utilization, available space, used space and total
+capacity per instance and mountpoint, with one shared legend for that panel.
+Calculate utilization from used and available readings from the same sample
+and device. Keep a gap when that pair is unavailable. Apply the existing query
+result limit separately to Go runtime instances and Filesystem instance and
+mountpoint pairs. Admit only mounts with capacity, used-space or free-space
+observations, and select one mount per reporting instance before admitting
+additional mounts. Show a notice when the limit omits mount series.
 Put the unit beside each chart title and after numeric readings. Use the shared
 tooltip on chart headings to explain what each chart measures and what to look
 for. Show latency spread as a multiplier and explain its use as a queueing

@@ -32,12 +32,7 @@
 
 .metrics-section-icon[data-icon="inbound"]::before { content: "↘"; }
 .metrics-section-icon[data-icon="outbound"]::before { content: "↗"; }
-.metrics-section-icon[data-icon="runtime"]::before { content: "∿"; }
-
-.metrics-runtime .metrics-section-icon {
-  background: var(--color-base-300);
-  color: var(--color-base-content);
-}
+.metrics-section-icon[data-icon="system"]::before { content: "∿"; }
 
 .metrics-panel > h3 {
   margin: 0;
@@ -211,18 +206,20 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
 .metrics-bucket span:nth-child(3) { background: var(--series-3); }
 .metrics-bucket[data-coverage="metrics.partial"] span { opacity: .55; }
 
-.metrics-runtime {
+.metrics-series-panel + .metrics-series-panel { margin-block-start: .75rem; }
+
+.metrics-series-panel {
   --instance-lightness: 41%;
   --instance-index: 0;
 }
 
-.metrics-runtime-legend li, .metrics-runtime .metrics-bucket span, .metrics-runtime .metrics-value {
+.metrics-series-legend li, .metrics-series-panel .metrics-bucket span, .metrics-series-panel .metrics-value {
   --instance-color: hsl(calc(220deg + var(--instance-index) * 137.5deg) 43% var(--instance-lightness));
 }
 
-.metrics-runtime .metrics-value { --reading-color: var(--instance-color); }
+.metrics-series-panel .metrics-value { --reading-color: var(--instance-color); }
 
-.metrics-runtime-legend {
+.metrics-series-legend {
   display: flex;
   flex-wrap: wrap;
   gap: .25rem .45rem;
@@ -231,7 +228,7 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
   list-style: none;
 }
 
-.metrics-runtime-legend li {
+.metrics-series-legend li {
   display: inline-flex;
   align-items: center;
   gap: .4rem;
@@ -243,22 +240,22 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
   overflow-wrap: anywhere;
 }
 
-.metrics-runtime-legend li:is(:hover, :focus-visible) {
+.metrics-series-legend li:is(:hover, :focus-visible) {
   background: var(--primary-tint);
   color: var(--color-base-content);
 }
 
-.metrics-runtime-swatch {
+.metrics-series-swatch {
   flex: 0 0 .85rem;
   height: 2px;
   border-radius: 1px;
   background: var(--instance-color);
 }
 
-.metrics-runtime .metrics-bucket span { background: var(--instance-color); }
+.metrics-series-panel .metrics-bucket span { background: var(--instance-color); }
 
 @media (prefers-color-scheme: dark) {
-  .metrics-runtime { --instance-lightness: 68%; }
+  .metrics-series-panel { --instance-lightness: 68%; }
 }
 
 .metrics-canvas.plot-ready {
