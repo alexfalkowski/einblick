@@ -28,6 +28,11 @@ and fragments can use the same named templates from the embedded filesystem.
 Use the shared query heading and form for Metrics, Logs, and Traces. Each
 view supplies its signal-specific fields and search route. The heading uses
 the shared Auto-refresh control and the views share its browser timer.
+Use Lucide outline icons in the navigation, headings and detail sections of
+all three views. Keep the text labels and reuse the browser favicon beside
+the Einblick wordmark. Load the pinned Lucide icon font stylesheet from
+jsDelivr with Subresource Integrity. Full pages and refreshed results use
+the same icon classes.
 Use `KeepExactBounds` for the applied time selection across all three views.
 The **Custom** picker produces links with exact start and end timestamps.
 Use `window` for rolling links, and keep `search_window` on exact continuations

@@ -1,3 +1,11 @@
+{{define "site-icon" -}}
+  {{with .}}<span class="site-icon icon-{{.}}" aria-hidden="true"></span>{{end}}
+{{- end}}
+
+{{define "signal-icon" -}}
+  {{template "site-icon" (index (dict "metrics" "chart-no-axes-combined" "logs" "list" "traces" "workflow") .)}}
+{{- end}}
+
 {{define "investigation-controls"}}
   <div class="signal-filter">
     <label for="protocol">{{.Localizer.Text "site.protocol"}}</label>
@@ -17,11 +25,15 @@
 {{define "query-heading"}}
   <header class="workspace-header">
     <div class="workspace-title">
-      <h1 id="{{.HeadingID}}">{{.Localizer.Text .Heading}}</h1>
+      {{template "query-title" .}}
       {{block "query-heading-detail" .}}{{end}}
     </div>
     {{template "refresh-control" .}}
   </header>
+{{end}}
+
+{{define "query-title"}}
+  <h1 id="{{.Page}}-heading" class="site-icon-label query-title"><span class="site-icon-badge">{{template "signal-icon" .Page}}</span>{{.Localizer.Text (printf "%s.heading" .Page)}}</h1>
 {{end}}
 
 {{define "query-form"}}
@@ -32,9 +44,9 @@
       {{template "time-controls" .}}
       {{block "query-fields" .}}{{end}}
       <div class="actions">
-        <a class="btn btn-outline btn-sm" href="{{.Path}}">{{.Localizer.Text "logs.reset"}}</a>
+        <a class="btn btn-outline btn-sm" href="{{.Path}}">{{template "site-icon" "rotate-ccw"}}{{.Localizer.Text "logs.reset"}}</a>
         <button type="submit" class="btn btn-primary btn-sm" name="window" value="{{.Filters.RecentWindow}}"
-                data-search-submit>{{.Localizer.Text "logs.query"}}</button>
+                data-search-submit>{{template "site-icon" "search"}}{{.Localizer.Text "logs.query"}}</button>
       </div>
     </div>
   </form>
@@ -47,7 +59,9 @@
                data-timeout="{{.Localizer.Text "logs.activity_timeout"}}">
         <header class="activity-header">
           <div class="activity-title">
-            <h2 id="activity-heading" tabindex="-1">{{.Localizer.Text .Label}}</h2>
+            <h2 id="activity-heading" class="site-icon-label" tabindex="-1">
+              {{- template "site-icon" "chart-column"}}{{.Localizer.Text .Label -}}
+            </h2>
             <span id="activity-interval" class="activity-interval" tabindex="0"></span>
             <span id="activity-range"></span>
           </div>
@@ -132,7 +146,7 @@
 
 {{define "details-header"}}
   <header class="log-details-header">
-    <h2 id="{{.ID}}">{{.Localizer.Text .Title}}</h2>
+    <h2 id="{{.ID}}" class="site-icon-label">{{template "signal-icon" .Page}}{{.Localizer.Text .Title}}</h2>
     <button class="btn btn-ghost btn-square close-log-details" type="button" autofocus
             aria-label="{{.Localizer.Text .Close}}">×</button>
   </header>
@@ -156,7 +170,7 @@
           data-timeout="{{.Localizer.Text "traces.timed_out"}}"
           data-cancelled="{{.Localizer.Text "traces.cancelled"}}"
           data-request="{{.Localizer.Text "traces.unavailable"}}">
-    {{template "details-header" (dict "Localizer" .Localizer "ID" "trace-drawer-heading"
+    {{template "details-header" (dict "Localizer" .Localizer "ID" "trace-drawer-heading" "Page" "traces"
         "Title" "traces.details" "Close" "traces.close")}}
     <div class="log-details-content">
       <p class="trace-drawer-loading" role="status" hidden>{{.Localizer.Text "traces.loading"}}</p>
@@ -177,12 +191,12 @@
 {{define "telemetry-source"}}
   {{if or .Resource .Scope}}
     <details class="log-section log-source">
-      <summary>{{.Localizer.Text "logs.source"}}</summary>
+      <summary><span class="site-icon-label">{{template "site-icon" "server"}}{{.Localizer.Text "logs.source"}}</span></summary>
       {{if .Resource}}
         <dl class="log-fields log-resource">{{template "telemetry-fields" (dict "Fields" .Resource "Localizer" .Localizer)}}</dl>
       {{end}}
       {{if .Scope}}
-        <h2>{{.Localizer.Text "logs.instrumentation"}}</h2>
+        <h2 class="site-icon-label">{{template "site-icon" "code"}}{{.Localizer.Text "logs.instrumentation"}}</h2>
         <dl class="log-fields log-scope">{{template "telemetry-fields" (dict "Fields" .Scope "Localizer" .Localizer)}}</dl>
       {{end}}
     </details>

@@ -186,8 +186,8 @@ Keep component CSS and scripts beside the owning view. Register them in the
 site manifests in cascade or execution order. At startup MVC assembles the
 embedded sources and fingerprints the served bytes. An old fingerprint
 returns `404` with `Cache-Control: no-store`. The full-page layout loads
-pinned htmx and daisyUI with Subresource Integrity. Metrics loads uPlot
-the same way. [CSS manifest](../internal/site/assets/site.css.tmpl) ·
+pinned htmx, daisyUI and the Lucide icon font stylesheet from jsDelivr with
+Subresource Integrity. Metrics loads uPlot the same way. [CSS manifest](../internal/site/assets/site.css.tmpl) ·
 [JavaScript manifest](../internal/site/assets/site.js.tmpl)
 
 ## 🪿 Schema migrations

@@ -4,7 +4,7 @@
   <div class="query-page">
     {{template "query-navigation" (dict "Page" "metrics" "Localizer" .Localizer)}}
     <section class="workspace" aria-labelledby="metrics-heading">
-      <h1 id="metrics-heading">{{.Localizer.Text "metrics.heading"}}</h1>
+      {{template "query-title" (dict "Localizer" .Localizer "Page" "metrics")}}
       {{template "results" .}}
       <a class="btn btn-outline btn-sm" href="/metrics">{{.Localizer.Text "metrics.heading"}}</a>
     </section>

@@ -1,4 +1,21 @@
 /* These viewport overrides follow the component styles in the bundle. */
+@media (max-width: 32rem) {
+  .query-header {
+    flex-direction: column;
+    gap: 0;
+    padding-block-start: .75rem;
+  }
+  .query-header .brand {
+    align-self: flex-start;
+  }
+  .query-navigation {
+    gap: .25rem;
+  }
+  .query-navigation a {
+    min-block-size: 2.75rem;
+  }
+}
+
 @media (max-width: 43rem) {
   .filters, .signal-filter {
     grid-template-columns: minmax(0, 1fr);

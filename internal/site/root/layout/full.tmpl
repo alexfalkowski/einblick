@@ -17,6 +17,8 @@
           integrity="sha384-joukrLDwmmmc5txx/GImdiLafnr98Ag+M9y9OvLGeBUpyGyqswbgE8kgDm2oTxcG" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.8.0/components/table.css"
           integrity="sha384-0tKJJR4bAeCQWZwCSXsYpu3Jl7qvYv/U/nySqv+qgViO6lAlO3d9rDX5MKeiAIgV" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lucide-static@1.88.0/font/lucide.css"
+          integrity="sha384-vrjFjmqiLJNWwe8JkhrFZ2FR3l4nodO4VwMOwJ2QtCW/NDd+1PzWus86djsDmU2B" crossorigin="anonymous">
     {{block "page-assets" .}}{{end}}
     <link rel="stylesheet" href="{{assetURL "site.css"}}">
 
@@ -89,11 +91,17 @@
 
 {{define "query-navigation"}}
   <header class="query-header">
-    <a class="brand" href="/logs">Einblick</a>
+    <a class="brand" href="/logs"><img src="/favicon.ico" width="24" height="24" alt="">Einblick</a>
     <nav class="query-navigation" aria-label="{{.Localizer.Text "site.investigate"}}">
-      <a data-view="metrics" href="{{if .Links}}{{.Links.Metrics}}{{else}}/metrics{{end}}"{{if eq .Page "metrics"}} aria-current="page"{{end}}>{{.Localizer.Text "metrics.heading"}}</a>
-      <a data-view="logs" href="{{if .Links}}{{.Links.Logs}}{{else}}/logs{{end}}"{{if eq .Page "logs"}} aria-current="page"{{end}}>{{.Localizer.Text "logs.heading"}}</a>
-      <a data-view="traces" href="{{if .Links}}{{.Links.Traces}}{{else}}/traces{{end}}"{{if eq .Page "traces"}} aria-current="page"{{end}}>{{.Localizer.Text "traces.heading"}}</a>
+      <a data-view="metrics" href="{{if .Links}}{{.Links.Metrics}}{{else}}/metrics{{end}}"{{if eq .Page "metrics"}} aria-current="page"{{end}}>
+        {{- template "signal-icon" "metrics"}}{{.Localizer.Text "metrics.heading" -}}
+      </a>
+      <a data-view="logs" href="{{if .Links}}{{.Links.Logs}}{{else}}/logs{{end}}"{{if eq .Page "logs"}} aria-current="page"{{end}}>
+        {{- template "signal-icon" "logs"}}{{.Localizer.Text "logs.heading" -}}
+      </a>
+      <a data-view="traces" href="{{if .Links}}{{.Links.Traces}}{{else}}/traces{{end}}"{{if eq .Page "traces"}} aria-current="page"{{end}}>
+        {{- template "signal-icon" "traces"}}{{.Localizer.Text "traces.heading" -}}
+      </a>
     </nav>
   </header>
 {{end}}
