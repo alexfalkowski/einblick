@@ -33,36 +33,13 @@ func (chart *Chart) setHeights(top float64) {
 	}
 }
 
-// Bucket is one group of chart readings on the shared axis.
-type Bucket struct {
-	// Start is the inclusive displayed time in UTC.
-	Start time.Time
-	// End is the exclusive displayed time in UTC.
-	End time.Time
-	// URL narrows Metrics to this bucket when no instance filter is needed.
-	URL string
-	// Coverage identifies the localized coverage message, if any.
-	Coverage string
-	// Values contains available measurements in the chart's series order.
-	Values []Value
-}
-
-// Value carries the precise display text and its height on a shared chart scale.
-type Value struct {
-	// Label identifies the localized measurement name, if applicable.
-	Label string
-	// Text is the display value. An empty value means unavailable.
-	Text string
-	// Coverage identifies a localized status for an individual runtime series.
-	Coverage string
-	// Height is the proportion of the chart's vertical scale, as a percentage.
-	Height float64
-}
-
 func buildChart(filters Filters, chart Chart, count int, measure func(int) (storage.MetricBucket, []Value)) Chart {
 	chart.Buckets = make([]Bucket, count)
 
 	var top float64
+	if chart.Unit == "metrics.percent" {
+		top = percentScale
+	}
 	var hasReadings bool
 	for i := range chart.Buckets {
 		bucket, values := measure(i)
@@ -89,6 +66,67 @@ func buildChart(filters Filters, chart Chart, count int, measure func(int) (stor
 		chart.setHeights(top)
 	}
 	return chart
+}
+
+func buildSeriesChart(filters Filters, chart Chart, series [][]storage.MetricBucket, factor float64) Chart {
+	var periods []storage.MetricBucket
+	for _, samples := range series {
+		if len(samples) > 0 {
+			periods = samples
+			break
+		}
+	}
+
+	// The repository supplies the same bucket boundaries for every series.
+	return buildChart(filters, chart, len(periods), func(i int) (storage.MetricBucket, []Value) {
+		period := periods[i]
+		period.Coverage = storage.NoData
+		values := make([]Value, len(series))
+		var missingSample bool
+		for j, samples := range series {
+			if len(samples) == 0 {
+				continue
+			}
+			if samples[i].Coverage == storage.NoData {
+				missingSample = true
+				continue
+			}
+			sample := samples[i]
+			values[j] = chartValue(scale(sample.DoubleValue, factor))
+			values[j].Coverage = coverageLabel(sample.Coverage)
+			period.Coverage = period.Coverage.Merge(sample.Coverage)
+		}
+		if missingSample && period.Coverage == storage.Observed {
+			period.Coverage = storage.Partial
+		}
+		return period, values
+	})
+}
+
+// Bucket is one group of chart readings on the shared axis.
+type Bucket struct {
+	// Start is the inclusive displayed time in UTC.
+	Start time.Time
+	// End is the exclusive displayed time in UTC.
+	End time.Time
+	// URL narrows Metrics to this bucket when no instance filter is needed.
+	URL string
+	// Coverage identifies the localized coverage message, if any.
+	Coverage string
+	// Values contains available measurements in the chart's series order.
+	Values []Value
+}
+
+// Value carries the precise display text and its height on a shared chart scale.
+type Value struct {
+	// Label identifies the localized measurement name, if applicable.
+	Label string
+	// Text is the display value. An empty value means unavailable.
+	Text string
+	// Coverage identifies a localized status for an individual runtime series.
+	Coverage string
+	// Height is the proportion of the chart's vertical scale, as a percentage.
+	Height float64
 }
 
 func chartValue(reading *float64) Value {

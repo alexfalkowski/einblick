@@ -31,7 +31,7 @@ type Repository interface {
 	// Query reads calculated time series for one native instrument.
 	Query(ctx context.Context, filters MetricQuery) (*MetricSeries, error)
 
-	// ServiceMetrics reads server, database client and runtime measurements in one admission.
+	// ServiceMetrics reads the dashboard's measurements in one admission.
 	ServiceMetrics(ctx context.Context, filters ServiceQuery) (*ServiceMetrics, error)
 
 	// Expire removes old points covered by a verified snapshot. An empty path

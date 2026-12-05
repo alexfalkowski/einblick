@@ -51,9 +51,10 @@ module Einblick
         end
       end
 
-      def with_service_choices(services, &)
+      def with_service_choices(services, max_results: nil, &)
         config = YAML.safe_load_file('.config/server.yaml')
         config['services'] = services + config.fetch('services')
+        config.fetch('queries')['max_results'] = max_results if max_results
         Tempfile.create(['site-services-', '.yaml'], 'reports') do |file|
           File.write(file.path, YAML.dump(config))
           with_server_config(file.path, &)

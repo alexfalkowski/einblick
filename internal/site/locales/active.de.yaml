@@ -162,9 +162,24 @@ metrics.http_client: "HTTP-Client"
 metrics.grpc_client: "gRPC-Client"
 metrics.sql: "SQL"
 metrics.redis: "Redis"
+metrics.system: "System"
 metrics.runtime: "Go-Laufzeit"
+metrics.filesystem: "Dateisystem"
+metrics.filesystem_utilization: "Auslastung"
+metrics.filesystem_utilization_hint: >-
+  Zeigt den belegten Anteil des beschreibbaren Speichers. Nähert sich ein Einhängepunkt 100 %, kann dem Dienst der Speicherplatz ausgehen.
+metrics.filesystem_available: "Verfügbarer Speicherplatz"
+metrics.filesystem_available_hint: >-
+  Zeigt den Speicherplatz, den ein Prozess ohne Sonderrechte noch nutzen kann. Ein stetiger Rückgang deutet auf ein volles Dateisystem hin.
+metrics.filesystem_used: "Belegter Speicherplatz"
+metrics.filesystem_used_hint: >-
+  Zeigt den belegten Speicherplatz je Einhängepunkt. Achten Sie auf plötzliche Sprünge und anhaltendes Wachstum.
+metrics.filesystem_capacity: "Gesamtkapazität"
+metrics.filesystem_capacity_hint: >-
+  Zeigt die gemeldete Größe je Einhängepunkt einschließlich des reservierten Speichers. Ein Sprung kann auf eine Größenänderung des Volumes hinweisen.
 metrics.unknown_instance: "Instanz ohne ID"
-metrics.more_instances: "Die Anzeige der Laufzeitinstanzen folgt dem konfigurierten Ergebnislimit."
+metrics.more_instances: "Die Anzeige der Instanzen folgt dem konfigurierten Ergebnislimit."
+metrics.more_mounts: "Das konfigurierte Ergebnislimit blendet weitere Einhängepunkte aus."
 metrics.latency: "Latenz"
 metrics.latency_hint: >-
   p50 ist der Median der Dauer. p95 und p99 schätzen, innerhalb welcher Zeit 95 % und 99 % der Aufrufe enden.
@@ -227,6 +242,8 @@ metrics.heap_goal_hint: >-
   Vergleichen Sie einen Anstieg mit der Go-Speichernutzung und der Heap-Allokationsrate, um wachsenden Speicherbedarf zu erkennen.
 metrics.ms: "ms"
 metrics.mib: "MiB"
+metrics.gib: "GiB"
+metrics.percent: "%"
 metrics.ratio: "p99/p50"
 metrics.requests_per_second: "Anfragen/s"
 metrics.calls_per_second: "Aufrufe/s"

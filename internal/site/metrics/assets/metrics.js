@@ -29,9 +29,10 @@ function renderMetricsPlot(element, language, instanceColors) {
   const muted = style.getPropertyValue("--muted").trim();
   const grid = style.getPropertyValue("--color-base-300").trim();
   const colors = instanceColors ?? [1, 2, 3].map((i) => style.getPropertyValue(`--series-${i}`).trim());
-  const comparingInstances = Boolean(instanceColors) && seriesCount > 1;
+  const comparingSeries = Boolean(instanceColors) && seriesCount > 1;
   const primarySeries = seriesCount === 1 ? 0 : Number(style.getPropertyValue("--metrics-primary-series"));
   const dashedSeries = Number(style.getPropertyValue("--metrics-dashed-series"));
+  const scaleMaximum = Number(element.closest(".metrics-chart").dataset.yMax);
   let focusedInstance = null;
   let selectedRange = false;
 
@@ -47,7 +48,7 @@ function renderMetricsPlot(element, language, instanceColors) {
         time: useTime,
         range: () => useTime ? [readings.start, readings.end] : [-0.5, readings.links.length - 0.5],
       },
-      y: { range: (_, min, max) => [Math.min(0, min || 0), max > 0 ? max * 1.12 : 1] },
+      y: { range: (_, min, max) => [Math.min(0, min || 0), scaleMaximum || (max > 0 ? max * 1.12 : 1)] },
     },
     axes: [
       {
@@ -65,13 +66,13 @@ function renderMetricsPlot(element, language, instanceColors) {
       },
     ],
     series: [{}, ...readings.values.map((_, i) => {
-      const primary = !comparingInstances && i === primarySeries;
+      const primary = !comparingSeries && i === primarySeries;
       const color = colors[i];
       const shade = `color-mix(in srgb, ${color} 8%, transparent)`;
       return {
         stroke: color,
         width: primary ? 2 : 1.25,
-        dash: !primary && !comparingInstances && i === dashedSeries ? [4, 3] : undefined,
+        dash: !primary && !comparingSeries && i === dashedSeries ? [4, 3] : undefined,
         fill: () => primary || focusedInstance === i + 1 ? shade : null,
         points: {
           show: true, size: 4, width: 0, fill: color,
@@ -90,8 +91,8 @@ function renderMetricsPlot(element, language, instanceColors) {
         const link = readings.links[plot.cursor.idx];
         if (!link || !plot.over.matches(":hover")) return;
         let series;
-        if (comparingInstances) {
-          series = focusedInstance === null ? closestRuntimeSeries(plot, readings.values) : focusedInstance - 1;
+        if (comparingSeries) {
+          series = focusedInstance === null ? closestMetricSeries(plot, readings.values) : focusedInstance - 1;
         }
         showMetricsBucket(element, link, series);
       }],
@@ -126,7 +127,7 @@ function renderMetricsPlot(element, language, instanceColors) {
   });
   resize.observe(surface);
   return {
-    runtime: comparingInstances,
+    comparingSeries,
     update() {
       const next = metricsPlotData(element, language);
       if (next.useTime !== useTime || next.values.length !== seriesCount) return false;
@@ -146,7 +147,7 @@ function renderMetricsPlot(element, language, instanceColors) {
   };
 }
 
-function closestRuntimeSeries(plot, values) {
+function closestMetricSeries(plot, values) {
   const { idx, top } = plot.cursor;
   let closest;
   let distance = Infinity;
@@ -173,23 +174,23 @@ function showMetricsBucket(element, link, selectedSeries) {
   }
 
   const { noSamples, readingSuffix } = card.dataset;
-  const runtime = card.closest(".metrics-runtime");
-  const labels = runtime?.querySelectorAll(".metrics-instance-label");
+  const panel = card.closest(".metrics-series-panel");
+  const labels = panel?.querySelectorAll(".metrics-series-label");
   const template = card.closest(".metrics-results").querySelector("[data-metric-value]");
   const values = Array.from(link.children).flatMap((point, i) => {
     const value = point.dataset.value;
-    if ((!runtime && !value) || (selectedSeries !== undefined && selectedSeries !== i)) return [];
+    if ((!panel && !value) || (selectedSeries !== undefined && selectedSeries !== i)) return [];
     const item = template.content.firstElementChild.cloneNode(true);
     const label = item.querySelector(".metrics-value-label");
-    label.textContent = runtime ? labels[i].textContent.trim() : point.dataset.label ?? "";
+    label.textContent = panel ? labels[i].textContent.trim() : point.dataset.label ?? "";
     label.hidden = !label.textContent;
     item.querySelector(".metrics-number").textContent = value || point.dataset.note || noSamples;
     item.querySelector(".metrics-reading-unit").textContent = value ? readingSuffix : "";
-    if (runtime) item.style.setProperty("--instance-index", i);
+    if (panel) item.style.setProperty("--instance-index", i);
     else item.style.setProperty("--reading-color", `var(--series-${i + 1})`);
     return [item];
   });
-  const coverage = runtime && selectedSeries !== undefined ? link.children[selectedSeries].dataset.coverage : link.dataset.coverage;
+  const coverage = panel && selectedSeries !== undefined ? link.children[selectedSeries].dataset.coverage : link.dataset.coverage;
   partial.hidden = coverage !== "metrics.partial";
   const content = values.length ? values : [link.dataset.note || noSamples];
   output.querySelector(".metrics-values").replaceChildren(...content);
@@ -230,20 +231,21 @@ function setupMetrics(form) {
       plot.destroy();
       plots.delete(element);
     }
-    const instanceColors = Array.from(results.querySelectorAll(".metrics-runtime-swatch"), (swatch) => {
-      return getComputedStyle(swatch).backgroundColor;
-    });
     for (const element of elements) {
       if (plots.has(element)) continue;
-      const colors = element.closest(".metrics-runtime") ? instanceColors : undefined;
-      plots.set(element, renderMetricsPlot(element, results.lang, colors));
+      const panel = element.closest(".metrics-series-panel");
+      const colors = panel && Array.from(panel.querySelectorAll(".metrics-series-swatch"), (swatch) => {
+        return getComputedStyle(swatch).backgroundColor;
+      });
+      plots.set(element, renderMetricsPlot(element, results.lang, colors ?? undefined));
     }
   }
 
   function highlightInstance(entry) {
+    const panel = entry?.closest(".metrics-series-panel");
     const index = entry ? Number(entry.dataset.instanceIndex) + 1 : null;
-    for (const plot of plots.values()) {
-      if (plot.runtime) plot.focus(index);
+    for (const [element, plot] of plots) {
+      if (plot.comparingSeries) plot.focus(element.closest(".metrics-series-panel") === panel ? index : null);
     }
   }
 
@@ -260,7 +262,7 @@ function setupMetrics(form) {
     let previewTime = clock;
     if (span >= 86400000) previewTime = shortTime;
     else if (span < 60000) previewTime = secondsClock;
-    for (const entry of results.querySelectorAll(".metrics-runtime-legend [aria-description][title]")) {
+    for (const entry of results.querySelectorAll(".metrics-series-legend [aria-description][title]")) {
       entry.removeAttribute("title");
     }
     for (const link of results.querySelectorAll(".metrics-bucket")) {

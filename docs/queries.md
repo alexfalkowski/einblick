@@ -6,8 +6,8 @@
 
 Open `/metrics`, choose a **Service** and time range, and select **Search**.
 Leave **Instance ID** blank to include all instances, or enter an exact
-`service.instance.id`. **Protocol** narrows the server panels. Runtime and
-client panels keep the selected service, instance and time range.
+`service.instance.id`. **Protocol** narrows the server panels. Outbound and
+System panels keep the selected service, instance and time range.
 [Service catalog](configuration.md#-service-catalog)
 
 | Panel | What it shows |
@@ -15,23 +15,34 @@ client panels keep the selected service, instance and time range.
 | Inbound · HTTP and gRPC server | Traffic, latency, non-success requests, and p99/p50 latency spread. HTTP separates 4xx and 5xx. gRPC shows non-OK. |
 | Outbound · HTTP and gRPC client | Traffic, latency, errors, and p99/p50 latency spread. HTTP errors include 4xx, 5xx and recorded transport failures. gRPC errors include every non-OK status. |
 | Outbound · SQL and Redis | Operations per second, latency, errors per second, and open connections. SQL counts instrumented driver operations. Redis counts commands and pipelines, treats a missing key as normal and sums idle and in-use connections across selected pools. |
-| Go runtime | Memory used and GC heap goal in MiB, goroutine count, and heap allocations per second. Each instance has one color across the four charts. Hover over or focus an instance in the shared legend to highlight its lines. A shortened legend label shows the full ID in a tooltip. |
+| System · Go runtime | Memory used and GC heap goal in MiB, goroutine count, and heap allocations per second. |
+| System · Filesystem | Utilization of writable space, available space, used space and total capacity. The last three are in GiB. Each mount is shown separately for each reporting instance. |
 
 Each Outbound panel appears when matching telemetry is present in the selected
 range. Traffic and latency include calls whose outcome was unavailable. Errors
 marks incomplete coverage when only some calls have a known outcome.
 
+Filesystem appears when the selected range has mount readings. Go-service
+reports writable Linux directory mounts backed by a `/dev/` source, excluding
+FUSE. Available space is what an unprivileged process can write. Utilization
+is used space divided by used plus available space from the same sample.
+Total capacity includes the reserved space.
+The query result limit counts filesystem series by instance and mountpoint.
+Einblick selects one mount per reporting instance before selecting additional
+mounts. Filesystem shows a notice when the limit leaves out mounts.
+
 Hover over or focus a chart heading to see what it measures and which patterns
 are worth investigating.
 Hover over or focus a chart bucket to see its readings in a popup, including
 gaps. Units appear beside chart titles and in readings, such as `0 req/s`
-and `2.3×` for latency spread. On a runtime chart, hover a line for that
-instance’s reading or focus a bucket to see all instances. Press Escape to
+and `2.3×` for latency spread. In each System panel, hover or focus a legend
+entry to highlight its lines across the four charts. Hover a line for its
+reading or focus a bucket to see all series. Press Escape to
 close the popup. With JavaScript unavailable, hover over a bucket for its UTC
 interval and readings, or over a shortened legend label for the full instance ID.
 A **Partial** pill marks a
-usable reading with incomplete coverage. On a runtime chart it also marks
-a bucket where one instance has a reading and another instance that reported
+usable reading with incomplete coverage. On a System chart it also marks
+a bucket where one series has a reading and another series that reported
 the same instrument has no sample. A bucket with no sample remains a
 gap, and stale or unusable readings have their own labels. The current charts
 stay visible while **Search** runs.

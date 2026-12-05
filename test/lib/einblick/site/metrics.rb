@@ -16,15 +16,13 @@ module Einblick
         end
       end
 
-      def open_service_metrics(range, resource_instance = nil, instance: nil, protocol: nil, transports: %w[http grpc])
+      def open_service_metrics(range, resource_instance = nil, filters: {}, transports: %w[http grpc], max_results: nil)
         entry = { 'id' => @metric_service, 'transports' => transports, 'display_name' => 'Dashboard fixture' }
         entry['resource_attributes'] = { 'service.instance.id' => resource_instance } if resource_instance
         form = range == 'fixed' ? @metric_range : { 'window' => '7d' }
-        filters = form.merge('service' => @metric_service)
-        filters['instance'] = instance if instance
-        filters['protocol'] = protocol if protocol
-        with_service_choices([entry]) do
-          @response = site_client.open("/metrics?#{URI.encode_www_form(filters)}", 'en')
+        selection = form.merge('service' => @metric_service).merge(filters)
+        with_service_choices([entry], max_results: max_results) do
+          @response = site_client.open("/metrics?#{URI.encode_www_form(selection)}", 'en')
           yield if block_given?
         end
       end
@@ -34,8 +32,18 @@ module Einblick
         @metric_range['end_time'] = metric_time(3)
       end
 
+      def publish_filesystems_with_incomplete_instance
+        publish_metric_query_fixture('metric_filesystems') do |request|
+          metrics = request.resource_metrics.first.scope_metrics.first.metrics
+          usage = metrics.find { |metric| metric.name == 'system.filesystem.usage' }
+          points = usage.sum.data_points
+          points.replace(points.select { |point| uncharted_filesystem_point?(point) })
+          metrics.replace([usage])
+        end
+      end
+
       def open_worker_bucket(instance)
-        open_service_metrics('fixed', instance: instance) do
+        open_service_metrics('fixed', filters: { 'instance' => instance }) do
           @instance_metrics = @response
           @response = site_client.open_metric_bucket(@response, 'en')
         end
@@ -81,6 +89,13 @@ module Einblick
       end
 
       private
+
+      def uncharted_filesystem_point?(point)
+        point.attributes.any? do |attribute|
+          (attribute.key == 'otel.metric.overflow' && attribute.value.bool_value) ||
+            (attribute.key == 'system.filesystem.state' && attribute.value.string_value == 'reserved')
+        end
+      end
 
       def goroutine_samples
         types = Opentelemetry::Proto::Metrics::V1

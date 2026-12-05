@@ -16,7 +16,9 @@ module Einblick
       def publish_metric_query_fixture(name = 'metric_charts')
         @metric_service = SecureRandom.uuid
         @metric_base = (Time.now.to_i - 10) * 1_000_000_000
-        prepare_export('metrics', metric_query_fixture(name))
+        request = metric_query_fixture(name)
+        yield request if block_given?
+        prepare_export('metrics', request)
         expect(export_telemetry('metrics', @payload).partial_success).to be_nil
         @metric_range = { 'start_time' => metric_time(1), 'end_time' => metric_time(6) }
       end
