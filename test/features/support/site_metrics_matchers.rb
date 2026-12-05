@@ -201,11 +201,11 @@ end
 RSpec::Matchers.define :identify_metric_instances do |instances|
   match(notify_expectation_failures: true) do |response|
     legend = Nokogiri::HTML5(response.body).at_css('.metrics-filesystem .metrics-series-legend')
+    expect(legend.css('button')).to be_empty
     instances.each do |name, id|
       entry = legend.css('li').find { |row| row.at_css('.metrics-series-label').text == "/data · #{name}" }
       expect(entry).not_to be_nil, "Expected a legend entry for #{name}"
       expect(entry.at_css('.metrics-series-entry')['aria-description']).to eq(id)
-      expect(entry.at_css('button[data-copy-instance]')['data-copy-instance']).to eq(id)
     end
     true
   end
@@ -224,7 +224,7 @@ RSpec::Matchers.define :show_metric_instance_selection do |id, previous|
     %w[data-start-time data-end-time].each do |bound|
       expect(selected.at_css('#results')[bound]).to eq(unfiltered.at_css('#results')[bound])
     end
-    expect(selected.css('.metrics-filesystem button[data-copy-instance]').map { |button| button['data-copy-instance'] }).to eq([id])
+    expect(selected.css('.metrics-filesystem .metrics-series-entry').map { |entry| entry['aria-description'] }).to eq([id])
     true
   end
 end

@@ -40,7 +40,8 @@ an exact instance filter in a shared GET form.
 Make the Go runtime and Filesystem legend entries link to the exact instance
 filter for the current selection. Prefer a reported pod name, then a host name,
 then the instance ID as the display label. Keep the full ID available in the
-tooltip when the label differs, and offer copying where the browser permits it.
+tooltip when the label differs. Selecting the entry puts the exact ID in the
+Instance ID filter, where it can be copied.
 Show Filesystem when the selection contains mount readings from go-service’s
 Linux collector. Read utilization, available space, used space and total
 capacity per instance and mountpoint, with one shared legend for that panel.

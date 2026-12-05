@@ -266,9 +266,6 @@ function setupMetrics(form) {
     for (const entry of results.querySelectorAll(".metrics-series-legend [aria-description][title]")) {
       entry.removeAttribute("title");
     }
-    if (navigator.clipboard?.writeText) {
-      for (const button of results.querySelectorAll("[data-copy-instance]")) button.hidden = false;
-    }
     for (const link of results.querySelectorAll(".metrics-bucket")) {
       const { start, end } = link.dataset;
       link.dataset.previewTime = previewTime.format(logDate(end));
@@ -296,19 +293,6 @@ function setupMetrics(form) {
   function isMetricsRequest({ sourceElement }) {
     return sourceElement === form || sourceElement === refresh || sourceElement === retry;
   }
-
-  workspace.addEventListener("click", async ({ target }) => {
-    const button = target.closest("[data-copy-instance]");
-    if (!button) return;
-
-    const status = button.nextElementSibling;
-    try {
-      await navigator.clipboard.writeText(button.dataset.copyInstance);
-      status.textContent = results.dataset.instanceCopied;
-    } catch {
-      status.textContent = results.dataset.instanceCopyFailed;
-    }
-  });
 
   workspace.addEventListener("focusin", ({ target }) => {
     if (target.matches(".metrics-bucket")) showMetricsBucket(target.closest(".metrics-plot"), target);
