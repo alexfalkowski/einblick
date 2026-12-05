@@ -244,28 +244,18 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
   overflow-wrap: anywhere;
 }
 
-.metrics-series-entry, .metrics-instance-copy {
-  padding: .15rem .35rem;
-  border-radius: .25rem;
-}
-
 .metrics-series-entry {
   display: inline-flex;
   align-items: center;
   gap: .4rem;
   min-width: 0;
+  padding: .15rem .35rem;
+  border-radius: .25rem;
 }
 
 a.metrics-series-entry { text-decoration: underline; }
 
-.metrics-instance-copy {
-  flex: none;
-  min-width: 1.5rem;
-  min-height: 1.5rem;
-  cursor: pointer;
-}
-
-.metrics-series-entry:is(:hover, :focus-visible), .metrics-instance-copy:is(:hover, :focus-visible) {
+.metrics-series-entry:is(:hover, :focus-visible) {
   background: var(--primary-tint);
   color: var(--color-base-content);
 }

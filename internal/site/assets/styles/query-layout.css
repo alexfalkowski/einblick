@@ -133,7 +133,7 @@
 }
 
 .time-zone-pill, .activity-interval:not(:empty), .activity-partial-range, .trace-sampling,
-#query-progress:not(:empty), .metrics-instance-copy-status:not(:empty) {
+#query-progress:not(:empty) {
   padding: .1rem .5rem;
   border: var(--border) solid var(--color-base-300);
   border-radius: 999px;

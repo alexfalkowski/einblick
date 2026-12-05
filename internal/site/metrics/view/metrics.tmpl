@@ -40,8 +40,6 @@
            data-query-url="{{$filters.ReloadURL}}" data-metrics-url="{{.Model.Navigation.Metrics}}" data-logs-url="{{.Model.Navigation.Logs}}"
            data-traces-url="{{.Model.Navigation.Traces}}" data-start-time="{{$filters.StartTime.Format $exact}}"
            data-end-time="{{$filters.EndTime.Format $exact}}" data-retention-start="{{.Model.RetentionStart.Format $exact}}"
-           data-instance-copied="{{.Localizer.Text "metrics.instance_copied"}}"
-           data-instance-copy-failed="{{.Localizer.Text "metrics.instance_copy_failed"}}"
            data-keep-exact-bounds="{{$filters.KeepExactBounds}}" data-window="{{$filters.SelectedWindow}}" data-recent-window="{{$filters.RecentWindow}}">
     <template data-metric-value>{{template "metric-value" (dict "Label" "" "Text" "" "Suffix" "")}}</template>
     {{if not .Model.Services}}
@@ -129,11 +127,6 @@
             {{else}}
               <span class="metrics-series-entry" tabindex="0" data-instance-index="{{$i}}"
                     {{with $description}}aria-description="{{.}}" title="{{.}}"{{end}}>{{template "metric-series-entry" $entry}}</span>
-            {{end}}
-            {{if $instance}}
-              <button class="metrics-instance-copy" type="button" hidden data-copy-instance="{{$instance}}"
-                      aria-label="{{$.Localizer.Text "metrics.copy_instance_id"}} · {{$label}}">{{template "site-icon" "copy"}}</button>
-              <span class="metrics-instance-copy-status" role="status"></span>
             {{end}}
           </li>
         {{end}}

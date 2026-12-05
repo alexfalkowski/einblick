@@ -40,8 +40,8 @@ entry to highlight its lines across the four charts. Select the entry to
 filter Metrics to that instance with the current service, protocol and time
 selection. The legend uses the reported pod name or host name when available,
 and falls back to the instance ID. Hover or focus a name or shortened ID to
-see the full ID. Use **Copy instance ID** when available, or select the entry
-and copy the value from the **Instance ID** filter.
+see the full ID. To copy it, select the entry and copy the value from the
+**Instance ID** filter.
 Hover a line for its reading or focus a bucket to see all series. Press Escape
 to close the popup. With JavaScript unavailable, hover over a bucket for its
 UTC interval and readings.
