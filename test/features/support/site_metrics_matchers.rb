@@ -25,7 +25,8 @@ RSpec::Matchers.define :explain_metrics_charts do
   match(notify_expectation_failures: true) do |charts|
     expect(charts).not_to be_empty
     charts.each do |chart|
-      heading = chart.at_css('h3 .metrics-chart-heading[tabindex="0"]')
+      heading_tag = chart.ancestors('.metrics-runtime').empty? ? 'h4' : 'h3'
+      heading = chart.at_css("figcaption #{heading_tag} .metrics-chart-heading[tabindex='0']")
       hint = heading&.[]('aria-description')
       expect(hint).to match(/\S+\s+\S+/), "Expected guidance for #{chart['aria-label']}"
       expect(hint).not_to eq(heading.text.split.join(' '))
@@ -52,14 +53,14 @@ RSpec::Matchers.define :show_metrics_protocols do |*protocols|
     expect(response.code).to eq(200)
     results = Nokogiri::HTML5(response.body).at_css('#results')
     panels = results.css('[data-protocol]')
-    expect(panels.map { |panel| panel.at_css('h2').text }).to eq(protocols)
+    expect(panels.map { |panel| panel.at_css('h3').text }).to eq(protocols)
     panels.each do |panel|
       expect(panel.ancestors('[aria-labelledby="metrics.inbound-heading"]')).not_to be_empty
       labels = panel.css('figure').map { |chart| chart['aria-label'] }
       expect(labels).to eq(['Traffic (req/s)', 'Latency (ms)', 'Non-success requests (req/s)', 'Latency spread (p99/p50)'])
     end
     expect(results.at_css('.metrics-runtime > h2').text).to eq('Go runtime')
-    expect(results.css('figcaption h3 .metrics-no-samples:not([hidden])').map(&:text)).to include('No samples')
+    expect(results.css('figcaption .metrics-no-samples:not([hidden])').map(&:text)).to include('No samples')
     expect(results.css('.metrics-unit').map(&:text)).to include('MiB', 'count', 'alloc/s')
     true
   end
@@ -134,8 +135,10 @@ end
 RSpec::Matchers.define :show_client_metric_readings do |expected|
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
-    panels = Nokogiri::HTML5(response.body).css('[aria-labelledby="metrics.outbound-heading"] .metrics-panel')
-    panel = panels.find { |section| section.at_css('h2').text == expected.fetch('client') }
+    results = Nokogiri::HTML5(response.body).at_css('#results')
+    expect(results.xpath('./section/h2').map(&:text)).to eq(['Inbound', 'Outbound', 'Go runtime'])
+    panels = results.css('[aria-labelledby="metrics.outbound-heading"] .metrics-panel')
+    panel = panels.find { |section| section.at_css('h3').text == expected.fetch('client') }
     expect(panel).not_to be_nil
     expect(panel.css('figure')).to explain_metrics_charts
     charts = panel.css('figure').map do |chart|
@@ -161,9 +164,9 @@ RSpec::Matchers.define :show_outbound_request_metrics do |readings|
     expect(results.at_css('[aria-labelledby="metrics.inbound-heading"]')).to be_nil
     expect(results.css('[data-protocol]')).to be_empty
     outbound = results.at_css('[aria-labelledby="metrics.outbound-heading"]')
-    expect(outbound.at_css('header').text).to eq('Outbound')
+    expect(results.xpath('./section/h2').map(&:text)).to eq(['Outbound', 'Go runtime'])
     panels = outbound.css('.metrics-panel')
-    expect(panels.map { |panel| panel.at_css('h2').text }).to eq(readings.map { |row| row.fetch('client') })
+    expect(panels.map { |panel| panel.at_css('h3').text }).to eq(readings.map { |row| row.fetch('client') })
     panels.zip(readings).each do |panel, row|
       unit = row.fetch('unit')
       charts = panel.css('figure')
@@ -195,7 +198,7 @@ RSpec::Matchers.define :show_metrics_goroutine_coverage do
     chart = Nokogiri::HTML5(response.body).at_css("[data-chart='metrics.goroutines']")
     expect(chart.css('a.metrics-bucket').map { |bucket| bucket['aria-label'] }).to include(a_string_including('#1 0 goroutines'))
     expect(chart.css('.metrics-bucket').map { |bucket| bucket['data-note'] }).to include('Stale sample')
-    expect(chart.at_css('figcaption h3 .metrics-no-samples:not([hidden])').text).to eq('No samples')
+    expect(chart.at_css('figcaption .metrics-no-samples:not([hidden])').text).to eq('No samples')
     true
   end
 end
@@ -250,7 +253,7 @@ end
 
 RSpec::Matchers.define :show_sql_overflow_coverage do
   match(notify_expectation_failures: true) do |response|
-    sql = Nokogiri::HTML5(response.body).css('.metrics-panel').find { |panel| panel.at_css('h2').text == 'SQL' }
+    sql = Nokogiri::HTML5(response.body).css('.metrics-panel').find { |panel| panel.at_css('h3').text == 'SQL' }
     buckets = ->(metric) { sql.css("[data-chart='metrics.#{metric}'] .metrics-bucket") }
     errors = buckets.call('operation_errors')
     expect(errors[2]['data-note']).to eq('Value unavailable')

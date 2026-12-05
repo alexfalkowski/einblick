@@ -26,7 +26,7 @@ end
 RSpec::Matchers.define :show_investigation_metrics do |protocol|
   match do |response|
     document = Nokogiri::HTML5(response.body)
-    document.css('.metrics-panel[data-protocol] > h2').map(&:text) == [protocol]
+    document.css('.metrics-panel[data-protocol] > h3').map(&:text) == [protocol]
   end
 end
 

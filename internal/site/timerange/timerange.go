@@ -9,6 +9,9 @@ import (
 
 const (
 	quarterHour  = 15 * time.Minute
+	threeHours   = 3 * time.Hour
+	sixHours     = 6 * time.Hour
+	twelveHours  = 12 * time.Hour
 	day          = 24 * time.Hour
 	threeDays    = 3 * day
 	week         = 7 * day
@@ -73,6 +76,9 @@ type Preset struct {
 var presets = []Preset{
 	{Value: "15m", duration: quarterHour},
 	{Value: oneHour, duration: time.Hour},
+	{Value: "3h", duration: threeHours},
+	{Value: "6h", duration: sixHours},
+	{Value: "12h", duration: twelveHours},
 	{Value: "24h", duration: day},
 	{Value: "3d", duration: threeDays},
 	{Value: "7d", duration: week},

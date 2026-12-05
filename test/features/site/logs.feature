@@ -25,6 +25,9 @@ Feature: Investigate recent logs in the browser
       | preset | minutes |
       | 15m    | 15      |
       | 1h     | 60      |
+      | 3h     | 180     |
+      | 6h     | 360     |
+      | 12h    | 720     |
       | 24h    | 1440    |
       | 3d     | 4320    |
       | 7d     | 10080   |

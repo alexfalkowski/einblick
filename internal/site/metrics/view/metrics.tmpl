@@ -56,9 +56,9 @@
       {{if and $filters.Instance (not .Model.HasSamples)}}
         <p class="empty-state" role="status">{{.Localizer.Text "metrics.no_instance_samples"}}</p>
       {{else}}
-        {{template "metric-direction" (dict "Label" "metrics.inbound" "Groups" .Model.Inbound "Localizer" .Localizer "Filters" $filters)}}
-        {{template "metric-direction" (dict "Label" "metrics.outbound" "Groups" .Model.Outbound "Localizer" .Localizer "Filters" $filters)}}
-        {{template "metric-panel" (dict "Label" "metrics.runtime" "Charts" .Model.Runtime "Localizer" .Localizer
+        {{template "metric-direction" (dict "Label" "metrics.inbound" "Icon" "inbound" "Groups" .Model.Inbound "Localizer" .Localizer "Filters" $filters)}}
+        {{template "metric-direction" (dict "Label" "metrics.outbound" "Icon" "outbound" "Groups" .Model.Outbound "Localizer" .Localizer "Filters" $filters)}}
+        {{template "metric-runtime" (dict "Charts" .Model.Runtime "Localizer" .Localizer
             "Instances" .Model.Instances "MoreInstances" .Model.MoreInstances)}}
       {{end}}
     {{end}}
@@ -67,13 +67,18 @@
 
 {{define "metric-direction"}}
   {{if .Groups}}
-    <section class="metrics-direction" aria-labelledby="{{.Label}}-heading">
-      <header class="metrics-direction-title" id="{{.Label}}-heading">{{.Localizer.Text .Label}}</header>
+    <section class="metrics-section" aria-labelledby="{{.Label}}-heading">
+      {{template "metric-section-title" .}}
       {{range .Groups}}
         {{template "metric-panel" (dict "Label" .Label "Protocol" .Protocol "Charts" .Charts "Localizer" $.Localizer "Filters" $.Filters)}}
       {{end}}
     </section>
   {{end}}
+{{end}}
+
+{{define "metric-section-title"}}
+  <h2 class="metrics-section-title" id="{{.Label}}-heading"><span class="metrics-section-icon" aria-hidden="true"
+    data-icon="{{.Icon}}"></span>{{.Localizer.Text .Label}}</h2>
 {{end}}
 
 {{define "metric-bucket-form"}}
@@ -87,30 +92,43 @@
 {{define "metric-panel"}}
   {{$heading := printf "%s-heading" .Label}}
   {{$bucketForm := "metrics-bucket-filters"}}
-  <section class="log-activity metrics-panel{{if eq .Label "metrics.runtime"}} metrics-runtime{{end}}"
-           aria-labelledby="{{$heading}}"{{with .Protocol}} data-protocol="{{.}}"{{end}}>
-    <h2 id="{{$heading}}">{{.Localizer.Text .Label}}</h2>
+  <section class="log-activity metrics-panel" aria-labelledby="{{$heading}}"{{with .Protocol}} data-protocol="{{.}}"{{end}}>
+    <h3 id="{{$heading}}">{{.Localizer.Text .Label}}</h3>
     {{if and .Protocol .Filters.Instance}}
       {{$bucketForm = printf "metrics-bucket-%s" .Protocol}}
       {{template "metric-bucket-form" (dict "ID" $bucketForm "Filters" .Filters "Protocol" .Protocol)}}
     {{end}}
-    {{if .MoreInstances}}<p>{{.Localizer.Text "metrics.more_instances"}}</p>{{end}}
-    {{with .Instances}}
-      <ul class="metrics-runtime-legend" aria-labelledby="{{$heading}}">
-        {{range $i, $instance := .}}
-          {{$label := regexReplaceAll "(?s)^(.{8}).{5,}(.{4})$" "$1…$2" $instance}}
-          <li tabindex="0" data-instance-index="{{$i}}" style="--instance-index: {{$i}}"
-              {{if ne $label $instance}}aria-description="{{$instance}}" title="{{$instance}}"{{end}}>
-            <span class="metrics-runtime-swatch" aria-hidden="true"></span>
-            #{{add1 $i}} <span class="metrics-instance-label">{{or $label ($.Localizer.Text "metrics.unknown_instance")}}</span>
-          </li>
-        {{end}}
-      </ul>
-    {{end}}
-    <div class="metrics-charts">
-      {{range .Charts}}{{template "metric-chart" (dict "Chart" . "Panel" $.Label "Localizer" $.Localizer "Instances" $.Instances "BucketForm" $bucketForm)}}{{end}}
+    {{template "metric-charts" (dict "Charts" .Charts "Panel" .Label "Localizer" .Localizer "BucketForm" $bucketForm)}}
+  </section>
+{{end}}
+
+{{define "metric-runtime"}}
+  <section class="metrics-section metrics-panel metrics-runtime" aria-labelledby="metrics.runtime-heading">
+    {{template "metric-section-title" (dict "Label" "metrics.runtime" "Icon" "runtime" "Localizer" .Localizer)}}
+    <div class="log-activity">
+      {{if .MoreInstances}}<p>{{.Localizer.Text "metrics.more_instances"}}</p>{{end}}
+      {{with .Instances}}
+        <ul class="metrics-runtime-legend" aria-labelledby="metrics.runtime-heading">
+          {{range $i, $instance := .}}
+            {{$label := regexReplaceAll "(?s)^(.{8}).{5,}(.{4})$" "$1…$2" $instance}}
+            <li tabindex="0" data-instance-index="{{$i}}" style="--instance-index: {{$i}}"
+                {{if ne $label $instance}}aria-description="{{$instance}}" title="{{$instance}}"{{end}}>
+              <span class="metrics-runtime-swatch" aria-hidden="true"></span>
+              #{{add1 $i}} <span class="metrics-instance-label">{{or $label ($.Localizer.Text "metrics.unknown_instance")}}</span>
+            </li>
+          {{end}}
+        </ul>
+      {{end}}
+      {{template "metric-charts" (dict "Charts" .Charts "Panel" "metrics.runtime" "Localizer" .Localizer
+          "Instances" .Instances "BucketForm" "metrics-bucket-filters")}}
     </div>
   </section>
+{{end}}
+
+{{define "metric-charts"}}
+  <div class="metrics-charts">
+    {{range .Charts}}{{template "metric-chart" (dict "Chart" . "Panel" $.Panel "Localizer" $.Localizer "Instances" $.Instances "BucketForm" $.BucketForm)}}{{end}}
+  </div>
 {{end}}
 
 {{define "metric-chart"}}
@@ -127,11 +145,12 @@
   {{$coverage := "metrics.no_samples"}}
   {{with $chart.Current}}{{$coverage = .Coverage}}{{end}}
   {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
+  {{$runtime := eq .Panel "metrics.runtime"}}
   <figure id="{{.Panel}}-{{$chart.Label}}" class="metrics-chart" data-chart="{{$chart.Label}}" aria-label="{{$label}} ({{$unit}})"
           data-reading-suffix="{{$suffix}}" data-no-samples="{{.Localizer.Text "metrics.no_samples"}}"
           data-coverage="{{$coverage}}">
     <figcaption>
-      <h3>
+      {{if $runtime}}<h3 class="metrics-chart-title">{{else}}<h4 class="metrics-chart-title">{{end}}
         <span class="metrics-chart-heading" tabindex="0" aria-description="{{.Localizer.Text (printf "%s_hint" $chart.Label)}}">
           {{$label}} <small class="metrics-unit">{{$unit}}</small>
         </span>
@@ -140,7 +159,7 @@
                 aria-description="{{$.Localizer.Text "metrics.partial_hint"}}"{{if ne .Coverage "metrics.partial"}} hidden{{end}}>{{$.Localizer.Text "metrics.partial_short"}}</span>{{end}}
           <span class="metrics-value-label metrics-no-samples"{{if ne $coverage "metrics.no_samples"}} hidden{{end}}>{{.Localizer.Text "metrics.no_samples"}}</span>
         </span>
-      </h3>
+      {{if $runtime}}</h3>{{else}}</h4>{{end}}
       {{if and $coverage (not (eq $coverage "metrics.partial" "metrics.no_samples"))}}
         <p class="metrics-coverage">{{.Localizer.Text $coverage}}</p>
       {{end}}
