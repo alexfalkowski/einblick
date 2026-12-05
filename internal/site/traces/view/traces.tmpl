@@ -5,7 +5,7 @@
   <div class="query-page">
     {{template "query-navigation" (dict "Page" "traces" "Localizer" .Localizer "Links" .Model.Navigation)}}
     <section class="workspace" aria-labelledby="traces-heading">
-      {{template "query-heading" (dict "Localizer" .Localizer "HeadingID" "traces-heading" "Heading" "traces.heading")}}
+      {{template "query-heading" (dict "Localizer" .Localizer "Page" "traces")}}
       {{template "query-form" (dict "Localizer" .Localizer "Model" .Model "FormID" "trace-filters" "Path" "/traces"
           "Sync" "#main:replace" "Swap" "outerHTML" "Service" .Model.Filters.Service "Services" .Model.Services
           "Filters" .Model.Filters "RetentionStart" .Model.RetentionStart "ExpiredLabel" "traces.expired_range")}}
@@ -95,7 +95,7 @@
         </table>
       </div>
     {{else}}
-      <p class="empty-state">{{.Localizer.Text "traces.empty"}}</p>
+      <p class="empty-state"><span class="site-icon-label">{{template "site-icon" "search-x"}}{{.Localizer.Text "traces.empty"}}</span></p>
     {{end}}
     {{if not .Model.Filters.TraceID}}{{template "trace-pagination" .}}{{end}}
   </section>
@@ -121,13 +121,15 @@
 {{define "trace-inspector"}}
   <section class="trace-inspector" data-trace-url="{{.Model.QueryURL}}" aria-labelledby="trace-heading" tabindex="-1">
     <header class="log-summary log-message trace-inspector-header">
-      <h2 id="trace-heading">{{.Localizer.Text "traces.details"}}</h2>
+      <h2 id="trace-heading" class="site-icon-label">{{template "signal-icon" "traces"}}{{.Localizer.Text "traces.details"}}</h2>
       <a class="trace-back btn btn-outline btn-sm" href="{{.Model.BackURL}}">{{.Localizer.Text "traces.back"}}</a>
     </header>
     <p>{{.Localizer.Text "traces.retained_scope"}}</p>
     {{if .Model.Spans}}
       <div class="log-summary trace-timeline">
-        <h3 class="trace-timeline-heading" id="trace-timeline-heading">{{.Localizer.Text "traces.waterfall"}}</h3>
+        <h3 class="trace-timeline-heading site-icon-label" id="trace-timeline-heading">
+          {{- template "site-icon" "list-tree"}}{{.Localizer.Text "traces.waterfall" -}}
+        </h3>
         <div class="trace-span-list" role="group" aria-labelledby="trace-timeline-heading">
           <div class="trace-timeline-axis" aria-hidden="true">
             <span>{{.Localizer.Text "traces.operation"}}</span>
@@ -172,14 +174,14 @@
       <div class="trace-sources">
         {{range .Model.Resources}}
           <section id="{{.AnchorID}}" data-service="{{or .Service ($.Localizer.Text "logs.no_service")}}" data-environment="{{.Environment}}">
-            <h3>{{$.Localizer.Text "logs.source"}}</h3>
+            <h3 class="site-icon-label">{{template "site-icon" "server"}}{{$.Localizer.Text "logs.source"}}</h3>
             <dl class="log-fields log-resource">{{template "telemetry-fields" (dict "Fields" .Fields "Localizer" $.Localizer)}}</dl>
           </section>
         {{end}}
         {{range .Model.Scopes}}
           {{if .Fields}}
             <section id="{{.AnchorID}}" data-trace-scope>
-              <h2>{{$.Localizer.Text "logs.instrumentation"}}</h2>
+              <h2 class="site-icon-label">{{template "site-icon" "code"}}{{$.Localizer.Text "logs.instrumentation"}}</h2>
               <dl class="log-fields log-scope">{{template "telemetry-fields" (dict "Fields" .Fields "Localizer" $.Localizer)}}</dl>
             </section>
           {{end}}
@@ -187,7 +189,7 @@
       </div>
     {{else}}
       <div class="empty-state">
-        <p>{{.Localizer.Text "traces.empty_lookup"}}</p>
+        <p class="site-icon-label">{{template "site-icon" "search-x"}}{{.Localizer.Text "traces.empty_lookup"}}</p>
       </div>
     {{end}}
     {{template "detail-actions" (dict "Localizer" .Localizer "TraceURL" "" "RelatedLogsURL" .Model.RelatedLogsURL)}}
@@ -202,7 +204,7 @@
 {{define "span-inspector"}}
   {{$span := .Span}}
   <section class="trace-span-detail" data-status="{{$span.Status}}">
-    <h3 class="trace-selection-heading">{{.Localizer.Text "traces.selected_span"}}</h3>
+    <h3 class="trace-selection-heading site-icon-label">{{template "site-icon" "focus"}}{{.Localizer.Text "traces.selected_span"}}</h3>
     <div class="log-summary">
       <p class="log-context">
         {{template "span-status" .}}
@@ -231,7 +233,7 @@
       {{$dropped := $span.Record.GetDroppedAttributesCount}}
       {{if or $span.Attributes $dropped}}
         <details class="log-section log-attributes trace-span-attributes">
-          <summary>{{.Localizer.Text "logs.attributes"}}</summary>
+          <summary><span class="site-icon-label">{{template "site-icon" "tags"}}{{.Localizer.Text "logs.attributes"}}</span></summary>
           <dl class="log-fields">
             {{template "telemetry-fields" (dict "Localizer" .Localizer "Fields" $span.Attributes)}}
             {{if $dropped}}
@@ -243,7 +245,7 @@
       {{end}}
       {{if or $span.Resource.Fields $span.Scope.Fields}}
         <details class="log-section log-source">
-          <summary>{{.Localizer.Text "logs.source"}}</summary>
+          <summary><span class="site-icon-label">{{template "site-icon" "server"}}{{.Localizer.Text "logs.source"}}</span></summary>
           <div class="trace-source-fields">
             {{if $span.Resource.Fields}}<a href="#{{$span.Resource.AnchorID}}">{{.Localizer.Text "logs.source"}}</a>{{end}}
             {{if $span.Scope.Fields}}<a href="#{{$span.Scope.AnchorID}}">{{.Localizer.Text "logs.instrumentation"}}</a>{{end}}
@@ -251,7 +253,7 @@
         </details>
       {{end}}
       <details class="log-section log-timing">
-        <summary>{{.Localizer.Text "logs.timing"}}</summary>
+        <summary><span class="site-icon-label">{{template "site-icon" "clock"}}{{.Localizer.Text "logs.timing"}}</span></summary>
         <dl class="log-fields">
           <dt>{{.Localizer.Text "traces.start"}}</dt>
           <dd><time datetime="{{$span.Start.Format .ExactTime}}" data-trace-time>{{$span.Start.Format .ExactTime}}</time></dd>
@@ -266,7 +268,7 @@
       </details>
       {{with $span.Record.GetEvents}}
         <details class="log-section">
-          <summary>{{$.Localizer.Text "traces.events"}} ({{len .}})</summary>
+          <summary><span class="site-icon-label">{{template "site-icon" "activity"}}<span>{{$.Localizer.Text "traces.events"}} ({{len .}})</span></span></summary>
           <ul class="trace-events">
             {{range .}}<li>{{.GetName}}</li>{{end}}
           </ul>

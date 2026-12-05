@@ -18,21 +18,9 @@
   font-weight: 750;
 }
 
-.metrics-section-icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 1.65rem;
-  block-size: 1.65rem;
-  border-radius: var(--radius-field);
-  background: var(--primary-tint);
-  color: var(--color-primary);
-  line-height: 1;
+.metrics-section-title .site-icon-badge {
+  padding: .325rem;
 }
-
-.metrics-section-icon[data-icon="inbound"]::before { content: "↘"; }
-.metrics-section-icon[data-icon="outbound"]::before { content: "↗"; }
-.metrics-section-icon[data-icon="system"]::before { content: "∿"; }
 
 .metrics-panel > h3 {
   margin: 0;
@@ -100,9 +88,15 @@
 }
 
 .metrics-chart-heading {
+  --site-icon-size: .875rem;
+  gap: .3rem;
   min-width: 0;
   overflow-wrap: anywhere;
   cursor: help;
+}
+
+.metrics-chart-heading > .site-icon {
+  color: var(--muted);
 }
 
 .metrics-chart-status {

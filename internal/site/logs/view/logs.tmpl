@@ -2,7 +2,7 @@
   <div class="query-page">
     {{template "query-navigation" (dict "Page" "logs" "Localizer" .Localizer "Links" .Model.Navigation)}}
     <section class="workspace" aria-labelledby="logs-heading" hx-swap:inherited="outerHTML settle:0">
-      {{template "query-heading" (dict "Localizer" .Localizer "HeadingID" "logs-heading" "Heading" "logs.heading")}}
+      {{template "query-heading" (dict "Localizer" .Localizer "Page" "logs")}}
       {{template "query-form" (dict "Localizer" .Localizer "Model" .Model "FormID" "log-filters" "Path" "/logs"
           "Sync" "#main:queue last" "Service" .Model.Filters.ServiceName "Services" .Model.Services
           "Filters" .Model.Filters "RetentionStart" .Model.RetentionStart "ExpiredLabel" "logs.expired_range")}}
@@ -101,7 +101,7 @@
       </div>
 
       <dialog class="log-details-panel" aria-labelledby="log-details-title">
-        {{template "details-header" (dict "Localizer" .Localizer "ID" "log-details-title"
+        {{template "details-header" (dict "Localizer" .Localizer "ID" "log-details-title" "Page" "logs"
             "Title" "logs.details" "Close" "logs.close_details")}}
         <div class="log-details-content"></div>
       </dialog>
@@ -114,7 +114,7 @@
       {{end}}
     {{else}}
       <div class="empty-state">
-        <h2>{{.Localizer.Text "logs.empty"}}</h2>
+        <h2 class="site-icon-label">{{template "site-icon" "search-x"}}{{.Localizer.Text "logs.empty"}}</h2>
         {{if .Model.ClearFiltersURL}}
           <a class="btn btn-outline btn-sm" href="{{.Model.ClearFiltersURL}}">{{.Localizer.Text "logs.clear_filters"}}</a>
         {{else}}
@@ -194,7 +194,7 @@
   <div class="log-sections">
     {{if or $detail.Attributes $detail.DroppedAttributes $detail.EventName}}
       <details class="log-section log-attributes">
-        <summary>{{$locale.Text "logs.attributes"}}</summary>
+        <summary><span class="site-icon-label">{{template "site-icon" "tags"}}{{$locale.Text "logs.attributes"}}</span></summary>
         <dl class="log-fields">
           {{if $detail.EventName}}
             <dt>{{$locale.Text "logs.event_name"}}</dt>
@@ -210,7 +210,7 @@
     {{end}}
     {{template "telemetry-source" (dict "Localizer" $locale "Resource" $detail.Resource "Scope" $detail.Scope)}}
     <details class="log-section log-timing">
-      <summary>{{$locale.Text "logs.timing"}}</summary>
+      <summary><span class="site-icon-label">{{template "site-icon" "clock"}}{{$locale.Text "logs.timing"}}</span></summary>
       <dl class="log-fields">
         {{if eq $timing.EventTimeLabel "logs.timestamp"}}
           <dt>{{$locale.Text "logs.timestamp"}}</dt>

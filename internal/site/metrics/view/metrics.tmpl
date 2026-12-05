@@ -10,7 +10,7 @@
   <div class="query-page">
     {{template "query-navigation" (dict "Page" "metrics" "Localizer" .Localizer "Links" .Model.Navigation)}}
     <section class="workspace" aria-labelledby="metrics-heading">
-      {{template "query-heading" (dict "Localizer" .Localizer "HeadingID" "metrics-heading" "Heading" "metrics.heading")}}
+      {{template "query-heading" (dict "Localizer" .Localizer "Page" "metrics")}}
       {{if .Model.Services}}
         {{template "query-form" (dict "Localizer" .Localizer "Model" .Model "FormID" "metrics-filters" "Path" "/metrics"
             "Sync" "#main:replace" "Swap" "outerMorph settle:0" "Service" .Model.Filters.Service "Services" .Model.Services
@@ -43,9 +43,9 @@
            data-keep-exact-bounds="{{$filters.KeepExactBounds}}" data-window="{{$filters.SelectedWindow}}" data-recent-window="{{$filters.RecentWindow}}">
     <template data-metric-value>{{template "metric-value" (dict "Label" "" "Text" "" "Suffix" "")}}</template>
     {{if not .Model.Services}}
-      <p>{{.Localizer.Text "metrics.empty_catalog"}}</p>
+      <p class="site-icon-label">{{template "site-icon" "search-x"}}{{.Localizer.Text "metrics.empty_catalog"}}</p>
     {{else if not (has $filters.Service .Model.Services)}}
-      <p class="empty-state" role="status">{{.Localizer.Text "metrics.unknown_service"}} · <code>{{$filters.Service}}</code></p>
+      <p class="empty-state" role="status"><span class="site-icon-label">{{template "site-icon" "search-x"}}<span>{{.Localizer.Text "metrics.unknown_service"}} · <code>{{$filters.Service}}</code></span></span></p>
     {{else}}
       {{if $filters.Instance}}
         {{template "metric-bucket-form" (dict "ID" "metrics-bucket-filters" "Filters" $filters "Protocol" $filters.Protocol)}}
@@ -54,12 +54,12 @@
         <p class="activity-partial-range">{{.Localizer.Text "logs.partial_range"}}</p>
       {{end}}
       {{if and $filters.Instance (not .Model.HasSamples)}}
-        <p class="empty-state" role="status">{{.Localizer.Text "metrics.no_instance_samples"}}</p>
+        <p class="empty-state" role="status"><span class="site-icon-label">{{template "site-icon" "search-x"}}{{.Localizer.Text "metrics.no_instance_samples"}}</span></p>
       {{else}}
-        {{template "metric-direction" (dict "Label" "metrics.inbound" "Icon" "inbound" "Groups" .Model.Inbound "Localizer" .Localizer "Filters" $filters)}}
-        {{template "metric-direction" (dict "Label" "metrics.outbound" "Icon" "outbound" "Groups" .Model.Outbound "Localizer" .Localizer "Filters" $filters)}}
+        {{template "metric-direction" (dict "Label" "metrics.inbound" "Icon" "arrow-down-right" "Groups" .Model.Inbound "Localizer" .Localizer "Filters" $filters)}}
+        {{template "metric-direction" (dict "Label" "metrics.outbound" "Icon" "arrow-up-right" "Groups" .Model.Outbound "Localizer" .Localizer "Filters" $filters)}}
         <section class="metrics-section" aria-labelledby="metrics.system-heading">
-          {{template "metric-section-title" (dict "Label" "metrics.system" "Icon" "system" "Localizer" .Localizer)}}
+          {{template "metric-section-title" (dict "Label" "metrics.system" "Icon" "cpu" "Localizer" .Localizer)}}
           {{range .Model.System}}
             {{template "metric-series-panel" (dict "Panel" . "Localizer" $.Localizer)}}
           {{end}}
@@ -81,8 +81,7 @@
 {{end}}
 
 {{define "metric-section-title"}}
-  <h2 class="metrics-section-title" id="{{.Label}}-heading"><span class="metrics-section-icon" aria-hidden="true"
-    data-icon="{{.Icon}}"></span>{{.Localizer.Text .Label}}</h2>
+  <h2 class="metrics-section-title site-icon-label" id="{{.Label}}-heading"><span class="site-icon-badge">{{template "site-icon" .Icon}}</span>{{.Localizer.Text .Label}}</h2>
 {{end}}
 
 {{define "metric-bucket-form"}}
@@ -97,7 +96,7 @@
   {{$heading := printf "%s-heading" .Label}}
   {{$bucketForm := "metrics-bucket-filters"}}
   <section class="log-activity metrics-panel" aria-labelledby="{{$heading}}"{{with .Protocol}} data-protocol="{{.}}"{{end}}>
-    <h3 id="{{$heading}}">{{.Localizer.Text .Label}}</h3>
+    {{template "metric-panel-title" (dict "ID" $heading "Label" .Label "Localizer" .Localizer)}}
     {{if and .Protocol .Filters.Instance}}
       {{$bucketForm = printf "metrics-bucket-%s" .Protocol}}
       {{template "metric-bucket-form" (dict "ID" $bucketForm "Filters" .Filters "Protocol" .Protocol)}}
@@ -110,7 +109,7 @@
   {{$heading := printf "%s-heading" .Panel.Label}}
   <section class="log-activity metrics-panel metrics-series-panel {{if eq .Panel.Label "metrics.runtime"}}metrics-runtime{{else}}metrics-filesystem{{end}}"
            aria-labelledby="{{$heading}}">
-    <h3 id="{{$heading}}">{{.Localizer.Text .Panel.Label}}</h3>
+    {{template "metric-panel-title" (dict "ID" $heading "Label" .Panel.Label "Localizer" .Localizer)}}
     {{with .Panel.OmittedSeriesNotice}}<p>{{$.Localizer.Text .}}</p>{{end}}
     {{with .Panel.Series}}
       <ul class="metrics-series-legend" aria-labelledby="{{$heading}}">
@@ -130,9 +129,25 @@
   </section>
 {{end}}
 
+{{define "metric-panel-title"}}
+  {{$icons := dict "metrics.http" "globe" "metrics.http_client" "globe" "metrics.grpc" "cable" "metrics.grpc_client" "cable"
+    "metrics.sql" "database" "metrics.redis" "layers" "metrics.runtime" "cpu" "metrics.filesystem" "hard-drive"}}
+  <h3 id="{{.ID}}" class="site-icon-label">{{template "site-icon" (index $icons .Label)}}{{.Localizer.Text .Label}}</h3>
+{{end}}
+
 {{define "metric-charts"}}
+  {{$icons := dict
+    "metrics.traffic" "activity" "metrics.outbound_traffic" "activity" "metrics.operations" "activity"
+    "metrics.latency" "timer" "metrics.spread" "chart-no-axes-combined" "metrics.open_connections" "cable"
+    "metrics.non_success" "siren" "metrics.outbound_errors" "siren" "metrics.operation_errors" "siren"
+    "metrics.memory" "memory-stick" "metrics.goroutines" "workflow" "metrics.allocations" "layers" "metrics.heap_goal" "target"
+    "metrics.filesystem_utilization" "gauge" "metrics.filesystem_available" "hard-drive"
+    "metrics.filesystem_used" "hard-drive" "metrics.filesystem_capacity" "hard-drive"}}
   <div class="metrics-charts">
-    {{range .Charts}}{{template "metric-chart" (dict "Chart" . "Panel" $.Panel "Localizer" $.Localizer "SeriesLabels" $.SeriesLabels "BucketForm" $.BucketForm)}}{{end}}
+    {{range .Charts}}
+      {{template "metric-chart" (dict "Chart" . "Panel" $.Panel "Localizer" $.Localizer "SeriesLabels" $.SeriesLabels
+          "BucketForm" $.BucketForm "Icon" (index $icons .Label))}}
+    {{end}}
   </div>
 {{end}}
 
@@ -155,8 +170,8 @@
           data-coverage="{{$coverage}}"{{if eq $chart.Unit "metrics.percent"}} data-y-max="100"{{end}}>
     <figcaption>
       <h4 class="metrics-chart-title">
-        <span class="metrics-chart-heading" tabindex="0" aria-description="{{.Localizer.Text (printf "%s_hint" $chart.Label)}}">
-          {{$label}} <small class="metrics-unit">{{$unit}}</small>
+        <span class="metrics-chart-heading site-icon-label" tabindex="0" aria-description="{{.Localizer.Text (printf "%s_hint" $chart.Label)}}">
+          {{template "site-icon" .Icon}}<span>{{$label}} <small class="metrics-unit">{{$unit}}</small></span>
         </span>
         <span class="metrics-chart-status">
           {{with $chart.Current}}<span class="metrics-value-label metrics-partial" tabindex="0"

@@ -2,7 +2,7 @@
   <div class="query-page">
     {{template "query-navigation" (dict "Page" "logs" "Localizer" .Localizer)}}
     <section class="workspace" aria-labelledby="logs-heading">
-      <h1 id="logs-heading">{{.Localizer.Text "logs.heading"}}</h1>
+      {{template "query-title" (dict "Localizer" .Localizer "Page" "logs")}}
       {{template "query-error" (dict "Localizer" .Localizer "Model" .Model "Full" true)}}
     </section>
   </div>
