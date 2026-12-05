@@ -156,21 +156,53 @@ metrics.skip: "Zu den Metriken springen"
 metrics.empty_catalog: "Fügen Sie einen Dienst mit einer Transportliste hinzu, um seine Metriken anzuzeigen."
 metrics.http: "HTTP-Server"
 metrics.grpc: "gRPC-Server"
+metrics.inbound: "Eingehend"
+metrics.outbound: "Ausgehend"
+metrics.http_client: "HTTP-Client"
+metrics.grpc_client: "gRPC-Client"
 metrics.sql: "SQL"
 metrics.redis: "Redis"
 metrics.runtime: "Go-Laufzeit"
 metrics.unknown_instance: "Instanz ohne ID"
 metrics.more_instances: "Die Anzeige der Laufzeitinstanzen folgt dem konfigurierten Ergebnislimit."
 metrics.latency: "Latenz"
+metrics.latency_hint: >-
+  p50 ist der Median der Dauer. p95 und p99 schätzen, innerhalb welcher Zeit 95 % und 99 % der Aufrufe enden.
+  Steigen beide bei stabilem p50, prüfen Sie die langsamsten Traces im betroffenen Zeitintervall.
 metrics.traffic: "Anfragen"
+metrics.traffic_hint: >-
+  Zeigt abgeschlossene Anfragen pro Sekunde über die ausgewählten Instanzen hinweg.
+  Vergleichen Sie Spitzen und Einbrüche mit Latenz und fehlgeschlagenen Anfragen, um die Reaktion des Dienstes auf Laständerungen zu beurteilen.
+metrics.outbound_traffic: "Anfragen"
+metrics.outbound_traffic_hint: >-
+  Zeigt abgeschlossene ausgehende Anfragen oder Aufrufe pro Sekunde über die ausgewählten Instanzen hinweg.
+  Vergleichen Sie Anstiege mit eingehenden Anfragen und der Latenz, um zu sehen, ob der Dienst für die eingehende Last mehr Aufrufe ausführt.
+metrics.outbound_errors: "Fehler"
+metrics.outbound_errors_hint: >-
+  Zeigt HTTP-Antworten mit 4xx oder 5xx und Transportfehler beziehungsweise gRPC-Aufrufe mit einem anderen Status als OK pro Sekunde.
+  Vergleichen Sie die Fehlerrate mit der Anfragerate und prüfen Sie im selben Zeitintervall die fehlgeschlagenen Aufrufe in Traces.
 metrics.non_success: "Nicht erfolgreiche Anfragen"
+metrics.non_success_hint: >-
+  Zählt HTTP-Antworten mit 4xx oder 5xx beziehungsweise gRPC-Aufrufe mit einem anderen Status als OK.
+  Vergleichen Sie Spitzen mit der Anfragerate und prüfen Sie die zugehörigen Anfragen in Logs oder Traces.
 metrics.operations: "Operationen"
+metrics.operations_hint: >-
+  Zeigt die Rate der erfassten SQL-Treiberoperationen oder Redis-Befehle und -Pipelines.
+  Vergleichen Sie einen Anstieg mit Latenz und Fehlern, um zu sehen, wie der Client die zusätzliche Last verarbeitet.
 metrics.operation_errors: "Fehler"
+metrics.operation_errors_hint: >-
+  Zeigt fehlgeschlagene Clientoperationen pro Sekunde. Fehlende Schlüssel in Redis zählen als normale Operationen.
+  Vergleichen Sie Fehler- und Operationsrate, um zu erkennen, ob ein größerer Anteil der Aufrufe fehlschlägt.
 metrics.open_connections: "Offene Verbindungen"
+metrics.open_connections_hint: >-
+  Zeigt freie und belegte Verbindungen über die ausgewählten Pools hinweg.
+  Vergleichen Sie die Zahl mit der Operationsrate, um zu sehen, ob die Pools bei sinkender Last groß bleiben.
 metrics.operations_per_second: "Ops/s"
 metrics.connection_count: "Verbindungen"
 metrics.spread: "Latenzstreuung"
-metrics.spread_hint: "Das Verhältnis von p99- zu p50-Latenz ist ein Indikator für Warteschlangen."
+metrics.spread_hint: >-
+  Teilt die p99-Latenz durch den Median. Steigt das Verhältnis, dauern besonders langsame Anfragen im Vergleich zu typischen Anfragen länger.
+  Prüfen Sie bei Verdacht auf Warteschlangen, ob zugleich die Anfragerate steigt.
 metrics.p50: "p50"
 metrics.p95: "p95"
 metrics.p99: "p99"
@@ -178,13 +210,26 @@ metrics.http_4xx: "HTTP 4xx"
 metrics.http_5xx: "HTTP 5xx"
 metrics.grpc_non_ok: "gRPC ohne OK"
 metrics.memory: "Go-Speichernutzung"
+metrics.memory_hint: >-
+  Zeigt den von der Go-Laufzeit belegten Speicher pro Instanz.
+  Vergleichen Sie die Instanzen und achten Sie auf einen Grundpegel, der auch nach Abklingen der Last weiter steigt.
 metrics.goroutines: "Goroutinen"
+metrics.goroutines_hint: >-
+  Zählt aktive Goroutinen pro Instanz. Bleibt die Zahl nach Abklingen der Last hoch, kann das auf blockierte Arbeit
+  oder Goroutinen hinweisen, die nicht beendet werden.
 metrics.allocations: "Heap-Allokationsrate"
+metrics.allocations_hint: >-
+  Zeigt, wie viele Objekte Go pro Sekunde und Instanz auf dem Heap anlegt. Ein anhaltender Anstieg kann die Speicherbereinigung stärker belasten.
+  Vergleichen Sie ihn mit der Anfragerate und dem GC-Heap-Ziel.
 metrics.heap_goal: "GC-Heap-Ziel"
+metrics.heap_goal_hint: >-
+  Zeigt die Heap-Zielgröße, anhand derer Go die Speicherbereinigung pro Instanz steuert.
+  Vergleichen Sie einen Anstieg mit der Go-Speichernutzung und der Heap-Allokationsrate, um wachsenden Speicherbedarf zu erkennen.
 metrics.ms: "ms"
 metrics.mib: "MiB"
 metrics.ratio: "p99/p50"
 metrics.requests_per_second: "Anfragen/s"
+metrics.calls_per_second: "Aufrufe/s"
 metrics.allocations_per_second: "Allokationen/s"
 metrics.goroutine_unit: "Anzahl"
 metrics.goroutine_reading_unit: "Goroutinen"

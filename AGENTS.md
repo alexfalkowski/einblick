@@ -107,6 +107,13 @@ or upgrade documentation for unreleased changes unless the owner requests them.
 Keep disposable test databases aligned with the current schema. After release,
 preserve applied migrations and use new numbered migrations for schema changes.
 
+## Browser interface
+
+Use the [shared tooltip](internal/site/logs/assets/scripts/tooltip.js) for
+pointer hover and keyboard focus. Tooltip text must add context beyond what
+the trigger already shows. For chart headings, explain what the chart measures
+and which patterns are worth investigating.
+
 ## Feature tests
 
 Write Cucumber scenarios from a user or operator perspective, describing one

@@ -8,6 +8,18 @@ Given('a service reports SQL and Redis client metrics') do
   publish_client_readings
 end
 
+Given('a worker reports outbound HTTP and gRPC metrics') do
+  publish_metric_query_fixture('metric_outbound')
+end
+
+Given('a service reports large allocation counts as integers and doubles') do
+  publish_metric_query_fixture('metric_runtime_precision')
+end
+
+When('I open HTTP-filtered Metrics for worker instance {string}') do |instance|
+  open_service_metrics('fixed', instance: instance, protocol: 'http', transports: [])
+end
+
 When('I open Metrics for the configured services') do
   open_catalog_metrics
 end
@@ -59,8 +71,20 @@ Then('the runtime charts should show instance readings only when inspecting a bu
   expect(@response).to show_allocation_coverage
 end
 
+Then('the allocation chart should show the small increases and the measured zero') do
+  expect(@response).to show_precise_allocation_rates
+end
+
+Then('the shortened legend label should reveal the full instance ID {string}') do |instance|
+  expect(@response).to identify_shortened_metric_instance(instance)
+end
+
 Then('the client panels should show these readings') do |table|
   table.hashes.each { |readings| expect(@response).to show_client_metric_readings(readings) }
+end
+
+Then('Outbound should show four charts for each client with these readings') do |table|
+  expect(@response).to show_outbound_request_metrics(table.hashes)
 end
 
 Then('each chart should use at most 60 buckets for the long range') do

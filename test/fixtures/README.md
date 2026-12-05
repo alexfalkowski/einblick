@@ -111,12 +111,19 @@ exercise exact top-level resource selection. `metric_clients.json` uses
 synthetic counts and durations with the otelsql and redisotel instrument names,
 units and status attributes. It covers SQL errors, Redis errors and missing
 keys, and idle and in-use connections.
+`metric_outbound.json` uses the HTTP and gRPC client duration instruments to
+exercise outgoing traffic, percentiles and error coverage. It includes HTTP
+response failures, a transport failure and an overflow series, plus calls from
+another instance to exercise exact instance selection.
 `metric_gaps.json` places two delta intervals in one minute with a gap
 between them, followed by a contiguous interval in the next minute. The same
 intervals exercise cumulative resets. `metric_distributions.json` pairs a
 wide finite distribution without a start time with a worker reporting zero observations.
 `metric_mixed_counter.json` switches between double and integer observations
 while the cumulative count grows by one at each reading.
+`metric_runtime_precision.json` exercises the dashboard with alternating
+double and integer allocation counts above floating-point integer precision.
+Its long instance ID also exercises the plain HTML legend tooltip.
 `metric_retention.json` places a cumulative counter sample outside retention
 and two inside it. Only the later interval can contribute a rate.
 

@@ -8,6 +8,8 @@ import (
 	"go.opentelemetry.io/otel/semconv/v1.43.0/goconv"
 )
 
+const bytesPerMebibyte = 1024 * 1024
+
 var (
 	goMemoryUsedName     = goconv.MemoryUsed{}.Name()
 	goGoroutineCountName = goconv.GoroutineCount{}.Name()

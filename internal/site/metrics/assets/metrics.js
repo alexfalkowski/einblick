@@ -250,19 +250,25 @@ function setupMetrics(form) {
     updateQueryNavigation(results);
     for (const time of results.querySelectorAll("time[datetime]")) {
       const date = logDate(time.dateTime);
-      time.title = exactLocalTime(timeFormat, zone, time.dateTime);
+      time.setAttribute("aria-description", exactLocalTime(timeFormat, zone, time.dateTime));
+      time.tabIndex = 0;
       time.textContent = shortTime.format(date);
     }
     const span = logDate(results.dataset.endTime) - logDate(results.dataset.startTime);
     let previewTime = clock;
     if (span >= 86400000) previewTime = shortTime;
     else if (span < 60000) previewTime = secondsClock;
+    for (const entry of results.querySelectorAll(".metrics-runtime-legend [aria-description][title]")) {
+      entry.removeAttribute("title");
+    }
     for (const link of results.querySelectorAll(".metrics-bucket")) {
       const { start, end } = link.dataset;
       link.dataset.previewTime = previewTime.format(logDate(end));
-      if (!link.title) continue;
-      const values = link.title.slice(link.title.indexOf(" UTC") + 4);
-      link.setAttribute("aria-label", `${exactLocalTime(timeFormat, zone, start)} – ${exactLocalTime(timeFormat, zone, end)}${values}`);
+      // An open tab can receive a title-only bucket after a server rollback.
+      const label = link.getAttribute("aria-label") ?? link.title;
+      const readings = label.split(" · ").slice(1);
+      const interval = `${exactLocalTime(timeFormat, zone, start)} – ${exactLocalTime(timeFormat, zone, end)}`;
+      link.setAttribute("aria-label", [interval, ...readings].join(" · "));
       link.removeAttribute("title");
     }
     drawPlots();

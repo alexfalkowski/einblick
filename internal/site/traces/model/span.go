@@ -2,6 +2,7 @@ package model
 
 import (
 	"cmp"
+	"strconv"
 
 	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/einblick/v2/internal/site/fields"
@@ -100,4 +101,38 @@ func spanAttribute(attributes []*common.KeyValue, name string) string {
 		}
 	}
 	return strings.Empty
+}
+
+func formatSpanDuration(ns uint64) string {
+	unit, suffix := spanDurationUnit(ns)
+	if unit == time.Nanosecond {
+		return strconv.FormatUint(ns, 10) + " " + suffix
+	}
+	return strconv.FormatFloat(float64(ns)/float64(unit), 'f', 2, 64) + " " + suffix
+}
+
+func spanDurationUnit(ns uint64) (time.Duration, string) {
+	switch {
+	case ns < uint64(time.Microsecond):
+		return time.Nanosecond, "ns"
+	case ns < uint64(time.Millisecond):
+		return time.Microsecond, "µs"
+	case ns < uint64(time.Second):
+		return time.Millisecond, "ms"
+	default:
+		return time.Second, "s"
+	}
+}
+
+func statusLabel(status trace.Status_StatusCode) string {
+	switch status {
+	case trace.Status_STATUS_CODE_ERROR:
+		return "traces.status_error"
+	case trace.Status_STATUS_CODE_OK:
+		return "traces.status_ok"
+	case trace.Status_STATUS_CODE_UNSET:
+		return "traces.status_unset"
+	default:
+		return "traces.status_unknown"
+	}
 }

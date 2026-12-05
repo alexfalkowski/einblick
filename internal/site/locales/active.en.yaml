@@ -158,21 +158,53 @@ metrics.skip: "Skip to metrics"
 metrics.empty_catalog: "Add a service with explicit transports to view its metrics."
 metrics.http: "HTTP server"
 metrics.grpc: "gRPC server"
+metrics.inbound: "Inbound"
+metrics.outbound: "Outbound"
+metrics.http_client: "HTTP client"
+metrics.grpc_client: "gRPC client"
 metrics.sql: "SQL"
 metrics.redis: "Redis"
 metrics.runtime: "Go runtime"
 metrics.unknown_instance: "Unspecified instance"
 metrics.more_instances: "Showing the runtime instances within the configured result limit."
 metrics.latency: "Latency"
+metrics.latency_hint: >-
+  p50 is the median duration. p95 and p99 estimate the time within which 95% and 99% of calls finish.
+  If they rise while p50 stays steady, inspect the slowest traces in that interval.
 metrics.traffic: "Traffic"
+metrics.traffic_hint: >-
+  Shows completed requests per second across the selected instances.
+  Compare spikes and drops with Latency and Non-success requests to see how the service responded to changes in demand.
+metrics.outbound_traffic: "Traffic"
+metrics.outbound_traffic_hint: >-
+  Shows completed outbound requests or calls per second across the selected instances.
+  Compare increases with Inbound and Latency to see whether the service is making more calls for the work it receives.
+metrics.outbound_errors: "Errors"
+metrics.outbound_errors_hint: >-
+  Shows HTTP 4xx, 5xx and transport failures, or gRPC calls with a non-OK status, per second.
+  Compare with Traffic, then open Traces for the interval to find the failing downstream calls.
 metrics.non_success: "Non-success requests"
+metrics.non_success_hint: >-
+  Counts HTTP 4xx and 5xx responses or gRPC calls with a non-OK status.
+  Compare a spike with Traffic, then inspect the matching requests in Logs or Traces.
 metrics.operations: "Operations"
+metrics.operations_hint: >-
+  Shows the rate of instrumented SQL driver operations or Redis commands and pipelines.
+  Compare an increase with Latency and Errors to see how the client handles the extra work.
 metrics.operation_errors: "Errors"
+metrics.operation_errors_hint: >-
+  Shows failed client operations per second. Redis cache misses count as normal operations.
+  Compare the error rate with Operations to see whether a larger share of calls is failing.
 metrics.open_connections: "Open connections"
+metrics.open_connections_hint: >-
+  Shows idle and in-use connections across the selected pools.
+  Compare with Operations to see whether pools stay large after demand falls.
 metrics.operations_per_second: "ops/s"
 metrics.connection_count: "connections"
 metrics.spread: "Latency spread"
-metrics.spread_hint: "The p99 to p50 latency ratio is a queueing proxy."
+metrics.spread_hint: >-
+  Divides p99 latency by the median. A rising ratio means the slowest requests are taking longer relative to typical ones.
+  Check whether it rises with Traffic when investigating possible queueing.
 metrics.p50: "p50"
 metrics.p95: "p95"
 metrics.p99: "p99"
@@ -180,13 +212,26 @@ metrics.http_4xx: "HTTP 4xx"
 metrics.http_5xx: "HTTP 5xx"
 metrics.grpc_non_ok: "gRPC non-OK"
 metrics.memory: "Go memory used"
+metrics.memory_hint: >-
+  Shows memory held by the Go runtime for each instance. Compare instances and look for a baseline
+  that keeps rising after traffic settles.
 metrics.goroutines: "Goroutines"
+metrics.goroutines_hint: >-
+  Counts live goroutines per instance. A count that stays high after traffic subsides can point to
+  blocked work or goroutines that never exit.
 metrics.allocations: "Heap allocation rate"
+metrics.allocations_hint: >-
+  Shows how many heap objects Go allocates per second on each instance.
+  Sustained increases can mean more garbage collection work. Compare with Traffic and the GC heap goal.
 metrics.heap_goal: "GC heap goal"
+metrics.heap_goal_hint: >-
+  Shows the heap size target Go uses to pace garbage collection on each instance.
+  Compare a rising target with Go memory used and the Heap allocation rate to see where memory demand is building.
 metrics.ms: "ms"
 metrics.mib: "MiB"
 metrics.ratio: "p99/p50"
 metrics.requests_per_second: "req/s"
+metrics.calls_per_second: "calls/s"
 metrics.allocations_per_second: "alloc/s"
 metrics.goroutine_unit: "count"
 metrics.goroutine_reading_unit: "goroutines"

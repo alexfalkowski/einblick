@@ -156,21 +156,53 @@ metrics.skip: "Saltar a las métricas"
 metrics.empty_catalog: "Añade un servicio con una lista de transportes para ver sus métricas."
 metrics.http: "Servidor HTTP"
 metrics.grpc: "Servidor gRPC"
+metrics.inbound: "Entrante"
+metrics.outbound: "Saliente"
+metrics.http_client: "Cliente HTTP"
+metrics.grpc_client: "Cliente gRPC"
 metrics.sql: "SQL"
 metrics.redis: "Redis"
 metrics.runtime: "Entorno de Go"
 metrics.unknown_instance: "Instancia sin ID"
 metrics.more_instances: "Se muestran las instancias dentro del límite de resultados configurado."
 metrics.latency: "Latencia"
+metrics.latency_hint: >-
+  p50 es la duración mediana. p95 y p99 estiman el tiempo en que se completa el 95 % y el 99 % de las llamadas.
+  Si suben con un p50 estable, revisa las trazas más lentas del intervalo.
 metrics.traffic: "Tráfico"
+metrics.traffic_hint: >-
+  Muestra las solicitudes completadas por segundo en las instancias seleccionadas.
+  Compara las subidas y bajadas con Latencia y Solicitudes no exitosas para ver cómo responde el servicio a los cambios de demanda.
+metrics.outbound_traffic: "Tráfico"
+metrics.outbound_traffic_hint: >-
+  Muestra las solicitudes o llamadas salientes completadas por segundo en las instancias seleccionadas.
+  Compara los aumentos con el tráfico entrante y Latencia para ver si el servicio hace más llamadas para atender la carga que recibe.
+metrics.outbound_errors: "Errores"
+metrics.outbound_errors_hint: >-
+  Muestra las respuestas HTTP 4xx y 5xx y los fallos de transporte, o las llamadas gRPC con estado distinto de OK, por segundo.
+  Compara con Tráfico y abre Trazas para buscar las llamadas fallidas a otros servicios en ese intervalo.
 metrics.non_success: "Solicitudes no exitosas"
+metrics.non_success_hint: >-
+  Cuenta las respuestas HTTP 4xx y 5xx o las llamadas gRPC con estado distinto de OK.
+  Compara los picos con Tráfico y revisa las solicitudes correspondientes en Registros o Trazas.
 metrics.operations: "Operaciones"
+metrics.operations_hint: >-
+  Muestra la frecuencia de las operaciones instrumentadas del controlador SQL o de los comandos y pipelines de Redis.
+  Compara los aumentos con Latencia y Errores para ver cómo responde el cliente al trabajo adicional.
 metrics.operation_errors: "Errores"
+metrics.operation_errors_hint: >-
+  Muestra las operaciones del cliente que fallan por segundo. La ausencia de una clave en Redis cuenta como una operación normal.
+  Compara la tasa de errores con Operaciones para saber si falla una mayor proporción de las llamadas.
 metrics.open_connections: "Conexiones abiertas"
+metrics.open_connections_hint: >-
+  Muestra las conexiones inactivas y en uso de los grupos seleccionados.
+  Compara con Operaciones para saber si los grupos mantienen muchas conexiones cuando baja la demanda.
 metrics.operations_per_second: "ops/s"
 metrics.connection_count: "conexiones"
 metrics.spread: "Dispersión de latencia"
-metrics.spread_hint: "La relación entre las latencias p99 y p50 sirve como indicador indirecto de espera en cola."
+metrics.spread_hint: >-
+  Divide la latencia p99 por la mediana. Si la relación aumenta, las solicitudes más lentas tardan más en comparación con las habituales.
+  Comprueba si también aumenta Tráfico cuando investigues posibles esperas en cola.
 metrics.p50: "p50"
 metrics.p95: "p95"
 metrics.p99: "p99"
@@ -178,13 +210,26 @@ metrics.http_4xx: "HTTP 4xx"
 metrics.http_5xx: "HTTP 5xx"
 metrics.grpc_non_ok: "gRPC distinto de OK"
 metrics.memory: "Memoria usada por Go"
+metrics.memory_hint: >-
+  Muestra la memoria que mantiene ocupada el entorno de Go en cada instancia.
+  Compara las instancias y fíjate en si el nivel habitual sigue subiendo después de que se estabilice el tráfico.
 metrics.goroutines: "Goroutines"
+metrics.goroutines_hint: >-
+  Cuenta las goroutines activas de cada instancia. Si el número se mantiene alto después de que baja el tráfico,
+  puede haber tareas bloqueadas o goroutines que nunca terminan.
 metrics.allocations: "Tasa de asignación en el heap"
+metrics.allocations_hint: >-
+  Muestra cuántos objetos asigna Go en el heap por segundo en cada instancia. Un aumento sostenido puede dar más trabajo al recolector de basura.
+  Compáralo con Tráfico y el objetivo del heap del GC.
 metrics.heap_goal: "Objetivo del heap del GC"
+metrics.heap_goal_hint: >-
+  Muestra el tamaño objetivo del heap que Go usa para regular la recolección de basura en cada instancia.
+  Compara los aumentos con la memoria usada por Go y la tasa de asignación para detectar dónde crece la demanda de memoria.
 metrics.ms: "ms"
 metrics.mib: "MiB"
 metrics.ratio: "p99/p50"
 metrics.requests_per_second: "solicitudes/s"
+metrics.calls_per_second: "llamadas/s"
 metrics.allocations_per_second: "asignaciones/s"
 metrics.goroutine_unit: "cantidad"
 metrics.goroutine_reading_unit: "goroutines"

@@ -42,10 +42,10 @@ func (p *storedPoint) decode(content []byte, kind string) error {
 }
 
 type storedPoint struct {
-	// number holds the original point for a gauge or sum.
+	// number holds the numeric reading for a gauge or sum.
 	number *metrics.NumberDataPoint
 
-	// histogram holds the original point for an explicit histogram.
+	// histogram holds the reading for an explicit histogram.
 	histogram *metrics.HistogramDataPoint
 
 	// seriesKey identifies points with matching source, instrument and attributes.

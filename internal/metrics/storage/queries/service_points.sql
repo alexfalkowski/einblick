@@ -8,6 +8,8 @@ WITH parameters AS (
     VALUES
         ('http.server.request.duration', 's', 'histogram', 'go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp', false, true, false),
         ('rpc.server.call.duration', 's', 'histogram', 'go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc', false, true, false),
+        ('http.client.request.duration', 's', 'histogram', 'go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp', false, true, false),
+        ('rpc.client.call.duration', 's', 'histogram', 'go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc', false, true, false),
         ('db.client.operation.duration', 's', 'histogram', 'github.com/XSAM/otelsql', false, true, false),
         ('db.sql.connection.open', '', 'gauge', 'github.com/XSAM/otelsql', false, false, false),
         ('db.client.connections.use_time', 'ms', 'histogram', 'github.com/redis/go-redis/extra/redisotel', false, true, false),
@@ -77,12 +79,30 @@ WITH parameters AS (
     QUALIFY row_number() OVER (PARTITION BY stream_identity, event_timestamp_ns ORDER BY start_timestamp_ns) = 1
 ), ordered AS (
     SELECT o.*, s.metric_name, s.metric_kind, s.aggregation_temporality, s.instance_key,
-           row_number() OVER (PARTITION BY s.metric_name, s.instance_key ORDER BY o.stream_identity, o.event_timestamp_ns) AS group_row
+           row_number() OVER instrument_group AS group_row,
+           lag(o.stream_identity) OVER instrument_group IS DISTINCT FROM o.stream_identity AS starts_stream
     FROM observations o JOIN streams s USING (stream_identity)
+    WINDOW instrument_group AS (PARTITION BY s.metric_name, s.instance_key ORDER BY o.stream_identity, o.event_timestamp_ns)
+), readings AS (
+    SELECT o.*, coalesce(i.service_instance_id, '') AS service_instance_id,
+           json_transform(m.content, '{"flags":"UINTEGER","asInt":"BIGINT","asDouble":"DOUBLE",
+                                       "count":"UBIGINT","explicitBounds":["DOUBLE"],"bucketCounts":["UBIGINT"]}') AS point,
+           -- Stream identity includes the point attributes. Classify the outcome on its first reading.
+           CASE WHEN o.starts_stream AND o.metric_kind = 'histogram' THEN
+               json_transform(m.content, '{"attributes":[{"key":"VARCHAR","value":{
+                   "intValue":"BIGINT","stringValue":"VARCHAR","boolValue":"BOOLEAN"}}]}').attributes
+           END AS attributes
+    FROM ordered o
+    JOIN metric_points m USING (stream_identity, start_timestamp_ns, event_timestamp_ns)
+    LEFT JOIN instances i ON o.group_row = 1 AND i.instance_key = o.instance_key
 )
-SELECT hex(o.stream_identity), o.start_timestamp_ns, o.event_timestamp_ns, o.aggregation_temporality,
-       m.content::VARCHAR, o.bucket, o.ambiguous, o.metric_name, o.metric_kind, o.instance_key, coalesce(i.service_instance_id, '')
-FROM ordered o
-JOIN metric_points m USING (stream_identity, start_timestamp_ns, event_timestamp_ns)
-LEFT JOIN instances i ON o.group_row = 1 AND i.instance_key = o.instance_key
-ORDER BY o.metric_name, o.instance_key, o.stream_identity, o.event_timestamp_ns;
+SELECT hex(stream_identity), start_timestamp_ns, event_timestamp_ns, aggregation_temporality,
+       bucket, ambiguous, metric_name, metric_kind, instance_key, service_instance_id,
+       coalesce(point.flags, 0), point.asInt, point.asDouble, coalesce(point.count, 0), point.explicitBounds, point.bucketCounts,
+       coalesce(list_first(list_filter(attributes, lambda a: a.key = 'http.response.status_code')).value.intValue, 0),
+       coalesce(list_first(list_filter(attributes, lambda a: a.key = 'rpc.response.status_code')).value.stringValue, ''),
+       coalesce(list_first(list_filter(attributes, lambda a: a.key = 'status')).value.stringValue, ''),
+       coalesce(list_first(list_filter(attributes, lambda a: a.key = 'error.type')).value.stringValue, ''),
+       coalesce(len(list_filter(attributes, lambda a: a.key = 'otel.metric.overflow' AND a.value.boolValue)) > 0, false)
+FROM readings
+ORDER BY metric_name, instance_key, stream_identity, event_timestamp_ns;

@@ -37,6 +37,12 @@ Feature: Open the Metrics page for a configured service
     When I open its fixed-range Metrics page
     Then the runtime charts should show instance readings only when inspecting a bucket
 
+  Scenario: Read small allocation changes for a runtime instance without JavaScript
+    Given a service reports large allocation counts as integers and doubles
+    When I open its fixed-range Metrics page
+    Then the allocation chart should show the small increases and the measured zero
+    And the shortened legend label should reveal the full instance ID "worker-allocations-0001"
+
   Scenario: Compare SQL and Redis operation latency, error rates and connection counts
     Given a service reports SQL and Redis client metrics
     When I open its fixed-range Metrics page
@@ -49,6 +55,14 @@ Feature: Open the Metrics page for a configured service
     Given a busy and an idle instance report request durations using different histogram boundaries
     When I open its fixed-range Metrics page
     Then HTTP and gRPC should show latency estimates within the first 5 ms bucket
+
+  Scenario: Compare outbound calls for a worker without a server panel
+    Given a worker reports outbound HTTP and gRPC metrics
+    When I open HTTP-filtered Metrics for worker instance "worker-a"
+    Then Outbound should show four charts for each client with these readings
+      | client      | unit    | traffic   | latency    | errors                     | spread |
+      | HTTP client | req/s   | 6 req/s   | p99 198 ms | 3 req/s · Partial coverage | 1.98×  |
+      | gRPC client | calls/s | 3 calls/s | p99 198 ms | 1 calls/s                  | 1.98×  |
 
   Scenario: SQL operation totals include observations with unknown outcomes
     Given a service reports SQL operations with overflowed attributes

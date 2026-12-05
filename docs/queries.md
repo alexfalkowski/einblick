@@ -12,15 +12,24 @@ client panels keep the selected service, instance and time range.
 
 | Panel | What it shows |
 | --- | --- |
-| HTTP and gRPC server | Traffic in requests per second comes first, followed by latency in milliseconds, non-success requests per second, and p99/p50 latency spread as a queueing proxy. HTTP separates 4xx and 5xx. gRPC shows non-OK. |
-| SQL and Redis | Operations per second first, followed by latency, errors per second, and open connections. These panels appear when matching client metrics are present. SQL counts instrumented driver operations. Redis counts commands and pipelines, treats a missing key as normal and sums idle and in-use connections across selected pools. |
-| Go runtime | Memory used and GC heap goal in MiB, goroutine count, and heap allocations per second. Each instance has one color across the four charts. Hover over or focus an instance in the shared legend to highlight its lines. Hover over a shortened legend label for the full ID. |
+| Inbound · HTTP and gRPC server | Traffic, latency, non-success requests, and p99/p50 latency spread. HTTP separates 4xx and 5xx. gRPC shows non-OK. |
+| Outbound · HTTP and gRPC client | Traffic, latency, errors, and p99/p50 latency spread. HTTP errors include 4xx, 5xx and recorded transport failures. gRPC errors include every non-OK status. |
+| Outbound · SQL and Redis | Operations per second, latency, errors per second, and open connections. SQL counts instrumented driver operations. Redis counts commands and pipelines, treats a missing key as normal and sums idle and in-use connections across selected pools. |
+| Go runtime | Memory used and GC heap goal in MiB, goroutine count, and heap allocations per second. Each instance has one color across the four charts. Hover over or focus an instance in the shared legend to highlight its lines. A shortened legend label shows the full ID in a tooltip. |
 
+Each Outbound panel appears when matching telemetry is present in the selected
+range. Traffic and latency include calls whose outcome was unavailable. Errors
+marks incomplete coverage when only some calls have a known outcome.
+
+Hover over or focus a chart heading to see what it measures and which patterns
+are worth investigating.
 Hover over or focus a chart bucket to see its readings in a popup, including
 gaps. Units appear beside chart titles and in readings, such as `0 req/s`
 and `2.3×` for latency spread. On a runtime chart, hover a line for that
 instance’s reading or focus a bucket to see all instances. Press Escape to
-close the popup. A **Partial** pill marks a
+close the popup. With JavaScript unavailable, hover over a bucket for its UTC
+interval and readings, or over a shortened legend label for the full instance ID.
+A **Partial** pill marks a
 usable reading with incomplete coverage. On a runtime chart it also marks
 a bucket where one instance has a reading and another instance that reported
 the same instrument has no sample. A bucket with no sample remains a

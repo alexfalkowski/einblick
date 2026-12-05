@@ -2,7 +2,6 @@ package model
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
-	"github.com/alexfalkowski/einblick/v2/internal/site/fields"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
@@ -145,70 +144,4 @@ type MessageMatch struct {
 
 	// After is the visible context after the match.
 	After string
-}
-
-// LogDetails holds the supplemental values displayed for a log entry.
-type LogDetails struct {
-	// Timing describes the timestamps and receipt offset shown in the inspector.
-	Timing LogTiming
-
-	// Request summarizes the HTTP or gRPC request reported by the log.
-	Request RequestDetails
-
-	// Body contains the original value, including structured and blank messages.
-	Body fields.Value
-
-	// Environment is the deployment environment when supplied by the resource.
-	Environment string
-
-	// SpanID is the hexadecimal span identifier, when present.
-	SpanID string
-
-	// EventName is the producer's optional event name.
-	EventName string
-
-	// Attributes contains the record's attributes in their original order.
-	Attributes []fields.Field
-
-	// Resource describes the source, including resource attributes and metadata.
-	Resource []fields.Field
-
-	// Scope describes the instrumentation scope and its attributes.
-	Scope []fields.Field
-
-	// DroppedAttributes is the number of attributes the producer dropped.
-	DroppedAttributes uint32
-
-	// Flags contains the original OTLP log flags.
-	Flags uint32
-}
-
-// LogTiming explains the selected event time and when the service received the log.
-type LogTiming struct {
-	// ObservedAt is the producer's observation time, or zero when absent.
-	ObservedAt time.Time
-
-	// ReceivedAt is the receipt timestamp in UTC, with its original precision.
-	ReceivedAt time.Time
-
-	// EventTimeLabel identifies the timestamp used as the event time.
-	EventTimeLabel string
-
-	// ReceiptOffset is the formatted absolute difference between event and receipt.
-	ReceiptOffset string
-
-	// ReceiptLabel identifies the label for an earlier, later or simultaneous receipt.
-	ReceiptLabel string
-}
-
-// RequestDetails presents the status and duration reported by an HTTP or gRPC log.
-type RequestDetails struct {
-	// Status is the HTTP or gRPC status when identifiable from the attributes.
-	Status string
-
-	// StatusLabel identifies the protocol-specific status label.
-	StatusLabel string
-
-	// Duration is a formatted duration from a request log, when available.
-	Duration string
 }

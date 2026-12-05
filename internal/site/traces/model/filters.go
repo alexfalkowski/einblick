@@ -2,18 +2,15 @@ package model
 
 import (
 	"maps"
-	"path"
 	"strconv"
 
 	"github.com/alexfalkowski/einblick/v2/internal/database/query"
-	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/url"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
-	trace "go.opentelemetry.io/proto/otlp/trace/v1"
 )
 
 // Filters binds the browser form to the repository operations and the shared time controls.
@@ -198,118 +195,4 @@ func (f Filters) values() url.Values {
 
 func tracesURL(values url.Values) string {
 	return "/traces?" + values.Encode()
-}
-
-// Results contains one search page or a retained trace.
-type Results struct {
-	// OpenTrace is the lookup opened over the search results by a full-page trace link.
-	OpenTrace *Results
-
-	// Activity counts one matching root span per trace over the search range.
-	Activity *activity.Activity
-	// Services contains the names available in the service filter.
-	Services []string
-
-	// TimelineTicks labels the start, midpoint and end in a shared time unit.
-	TimelineTicks [3]string
-
-	// Navigation carries the service and applied time range between views.
-	Navigation timerange.Navigation
-
-	// RetentionStart is the earliest retained start at query time.
-	RetentionStart time.Time
-	// SearchErrorLabel identifies the localized message when a saved trace opens over an unavailable search.
-	SearchErrorLabel string
-	// QueryURL is the first-page reload URL.
-	QueryURL string
-	// NextURL is empty at exhaustion.
-	NextURL string
-	// BackURL returns from lookup to the originating trace search.
-	BackURL string
-	// RelatedLogsURL searches logs for the same trace within the same dates.
-	RelatedLogsURL string
-	// Traces contains the latest matching root span per trace in search order.
-	Traces []TraceRow
-	// Resources holds the shared source details referenced by waterfall rows.
-	Resources []*TraceResource
-	// Scopes holds the instrumentation fields referenced by waterfall rows.
-	Scopes []*TraceScope
-	// Spans contains all retained spans in chronological order.
-	Spans []SpanRow
-	// Filters are the applied filter values and time controls.
-	Filters Filters
-}
-
-// TraceRow adds a browser detail link to the matching span summary.
-type TraceRow struct {
-	// URL opens the retained trace over the current search.
-	URL string
-	// Summary describes the latest matching root span.
-	storage.Summary
-}
-
-// ScopeLabel shows the package name for a path-like instrumentation scope.
-func (r TraceRow) ScopeLabel() string {
-	if strings.IsEmpty(r.Scope) {
-		return strings.Empty
-	}
-	return path.Base(r.Scope)
-}
-
-// Duration formats the matching span's duration for the results table.
-func (r TraceRow) Duration() string {
-	return formatSpanDuration(r.DurationNS)
-}
-
-// StatusLabel returns the catalog key for the matching span status.
-func (r TraceRow) StatusLabel() string {
-	return statusLabel(r.Status)
-}
-
-func formatSpanDuration(ns uint64) string {
-	unit, suffix := spanDurationUnit(ns)
-	if unit == time.Nanosecond {
-		return strconv.FormatUint(ns, 10) + " " + suffix
-	}
-	return strconv.FormatFloat(float64(ns)/float64(unit), 'f', 2, 64) + " " + suffix
-}
-
-func spanDurationUnit(ns uint64) (time.Duration, string) {
-	switch {
-	case ns < uint64(time.Microsecond):
-		return time.Nanosecond, "ns"
-	case ns < uint64(time.Millisecond):
-		return time.Microsecond, "µs"
-	case ns < uint64(time.Second):
-		return time.Millisecond, "ms"
-	default:
-		return time.Second, "s"
-	}
-}
-
-func statusLabel(status trace.Status_StatusCode) string {
-	switch status {
-	case trace.Status_STATUS_CODE_ERROR:
-		return "traces.status_error"
-	case trace.Status_STATUS_CODE_OK:
-		return "traces.status_ok"
-	case trace.Status_STATUS_CODE_UNSET:
-		return "traces.status_unset"
-	default:
-		return "traces.status_unknown"
-	}
-}
-
-// NewSearchResults builds the trace links and navigation for a search page.
-func NewSearchResults(filters Filters, summaries *storage.TraceSummaries, maxRange time.Duration) *Results {
-	results := &Results{
-		Navigation: filters.navigation(),
-		Filters:    filters, QueryURL: filters.ReloadURL(maxRange),
-		NextURL: filters.NextURL(summaries.NextPageToken), RetentionStart: summaries.RetentionStart,
-	}
-	results.Traces = make([]TraceRow, len(summaries.Rows))
-	for i, row := range summaries.Rows {
-		results.Traces[i] = TraceRow{Summary: row, URL: filters.TraceURL(row.TraceID)}
-	}
-	return results
 }
