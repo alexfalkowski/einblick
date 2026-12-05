@@ -1,10 +1,42 @@
 function bindQueryRefresh(control, refresh, invalidate) {
+  const storageKey = "einblick.refreshInterval";
   let timer;
-  control.addEventListener("change", () => {
-    invalidate();
+
+  function restartTimer() {
     clearInterval(timer);
     const interval = window.htmx.parseInterval(control.value);
     if (interval) timer = setInterval(refresh, interval);
+  }
+
+  function restoreInterval() {
+    let saved;
+    try {
+      saved = window.sessionStorage.getItem(storageKey);
+    } catch {
+      return;
+    }
+    if (!Array.from(control.options).some((option) => option.value === saved)) return;
+
+    if (control.value !== saved) {
+      control.value = saved;
+      invalidate();
+    }
+    restartTimer();
+  }
+
+  control.addEventListener("change", () => {
+    invalidate();
+    restartTimer();
+    try {
+      window.sessionStorage.setItem(storageKey, control.value);
+    } catch {
+      // The current page can still refresh when session storage is unavailable.
+    }
+  });
+
+  restoreInterval();
+  window.addEventListener("pageshow", ({ persisted }) => {
+    if (persisted) restoreInterval();
   });
 }
 

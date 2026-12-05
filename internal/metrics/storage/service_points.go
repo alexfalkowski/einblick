@@ -25,6 +25,7 @@ func nextServicePoint(rows *sql.Rows) (*servicePoint, error) {
 	)
 	err := rows.Scan(&point.seriesKey, &point.startNS, &point.endNS, &point.temporality,
 		&point.bucket, &point.ambiguous, &point.name, &kind, &point.instanceKey, &point.instance,
+		&point.resource.PodName, &point.resource.HostName,
 		&flags, &intValue, &doubleValue, &count, &bounds, &counts,
 		&point.outcome.httpCode, &point.outcome.rpcCode, &point.outcome.redisStatus, &point.outcome.errorType, &point.outcome.overflow,
 		&point.mountKey, &point.deviceKey, &point.mountpoint, &point.filesystemMeasurement, &point.hasMoreMounts)
@@ -51,6 +52,8 @@ type servicePoint struct {
 	name string
 	// instance holds service.instance.id on the first row of a filesystem instance or runtime instrument group.
 	instance string
+	// resource holds names reported by this instance when its ID is present.
+	resource InstanceResource
 	// mountpoint holds the mounted directory on the first row of each filesystem series.
 	mountpoint string
 	// filesystemMeasurement distinguishes total capacity, free space and used space.

@@ -23,6 +23,16 @@ module Einblick
         @metric_range = { 'start_time' => metric_time(1), 'end_time' => metric_time(6) }
       end
 
+      def publish_named_filesystem_instances
+        publish_metric_query_fixture('metric_filesystems') do |request|
+          host, pod = request.resource_metrics.map { |metrics| metrics.resource.attributes }
+          key_value = Opentelemetry::Proto::Common::V1::KeyValue
+          host << key_value.new(key: 'host.name', value: { string_value: 'worker-host' })
+          pod << key_value.new(key: 'host.name', value: { string_value: 'worker-node' })
+          pod << key_value.new(key: 'k8s.pod.name', value: { string_value: 'worker-pod' })
+        end
+      end
+
       private
 
       def metric_query_fixture(name = 'metric_charts', first_sample = @metric_base)

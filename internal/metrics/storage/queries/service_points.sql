@@ -21,7 +21,8 @@ WITH parameters AS (
         ('system.filesystem.limit', 'By', 'sum', 'github.com/alexfalkowski/go-service/v3/telemetry/metrics', false, false, 'filesystem'),
         ('system.filesystem.usage', 'By', 'sum', 'github.com/alexfalkowski/go-service/v3/telemetry/metrics', false, false, 'filesystem')
 ), descriptors AS (
-    SELECT d.id, p.metric_name, p.metric_kind, d.aggregation_temporality, p.uses_lookback, p.series_group, r.service_instance_id
+    SELECT d.id, p.metric_name, p.metric_kind, d.aggregation_temporality, p.uses_lookback, p.series_group,
+           r.service_instance_id, s.resource_id
     FROM metric_descriptors d
     JOIN metric_scopes s ON s.id = d.scope_id
     JOIN metric_resources r ON r.id = s.resource_id
@@ -92,6 +93,30 @@ WITH parameters AS (
     SELECT *, max(mount_key) OVER () = (SELECT result_probe_size FROM parameters) AS has_more_mounts
     FROM filesystem_mounts
     QUALIFY mount_key < (SELECT result_probe_size FROM parameters)
+), displayed_instances AS (
+    SELECT service_instance_id FROM runtime_instances
+    WHERE instance_key < (SELECT result_probe_size FROM parameters)
+    UNION
+    SELECT service_instance_id FROM selected_mounts
+), instance_resources AS (
+    SELECT d.service_instance_id, d.resource_id, max(a.event_timestamp_ns) AS latest_sample_ns
+    FROM in_range a
+    JOIN descriptors d ON d.id = a.descriptor_id
+    JOIN displayed_instances i ON i.service_instance_id = d.service_instance_id
+    WHERE d.service_instance_id <> ''
+    GROUP BY d.service_instance_id, d.resource_id
+), instance_attributes AS (
+    SELECT i.*, json_transform(r.content, '{"resource":{"attributes":[{"key":"VARCHAR","value":{
+                   "stringValue":"VARCHAR"}}]}}').resource.attributes AS attributes
+    FROM instance_resources i JOIN metric_resources r ON r.id = i.resource_id
+), instance_names AS (
+    SELECT service_instance_id,
+           arg_max(nullif(list_first(list_filter(attributes, lambda a: a.key = 'k8s.pod.name')).value.stringValue, ''),
+                   struct_pack(latest_sample_ns := latest_sample_ns, resource_id := resource_id)) AS pod_name,
+           arg_max(nullif(list_first(list_filter(attributes, lambda a: a.key = 'host.name')).value.stringValue, ''),
+                   struct_pack(latest_sample_ns := latest_sample_ns, resource_id := resource_id)) AS host_name
+    FROM instance_attributes
+    GROUP BY service_instance_id
 ), selected_filesystem_streams AS (
     SELECT s.stream_identity, m.instance_key, m.mount_key, s.measurement,
            dense_rank() OVER (PARTITION BY m.mount_key ORDER BY s.device) AS device_key
@@ -150,6 +175,7 @@ WITH parameters AS (
 )
 SELECT hex(stream_identity), start_timestamp_ns, event_timestamp_ns, aggregation_temporality,
        bucket, ambiguous, metric_name, metric_kind, instance_key, service_instance_id,
+       coalesce(n.pod_name, ''), coalesce(n.host_name, ''),
        coalesce(point.flags, 0), point.asInt, point.asDouble, coalesce(point.count, 0), point.explicitBounds, point.bucketCounts,
        coalesce(list_first(list_filter(attributes, lambda a: a.key = 'http.response.status_code')).value.intValue, 0),
        coalesce(list_first(list_filter(attributes, lambda a: a.key = 'rpc.response.status_code')).value.stringValue, ''),
@@ -158,5 +184,5 @@ SELECT hex(stream_identity), start_timestamp_ns, event_timestamp_ns, aggregation
        coalesce(len(list_filter(attributes, lambda a: a.key = 'otel.metric.overflow' AND a.value.boolValue)) > 0, false),
        coalesce(mount_key, 0), coalesce(device_key, 0), coalesce(mountpoint, ''), coalesce(measurement, ''),
        coalesce(has_more_mounts, false)
-FROM readings
+FROM readings r LEFT JOIN instance_names n USING (service_instance_id)
 ORDER BY series_group, instance_key, mount_key, metric_name, stream_identity, event_timestamp_ns;

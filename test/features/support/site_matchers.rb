@@ -150,9 +150,11 @@ end
 
 RSpec::Matchers.define :show_log_activity_controls do |labels|
   match(notify_expectation_failures: true) do |activity|
+    expect(activity['hidden']).to be_nil
     expect(activity.at_css('#activity-heading').text.strip).to eq(labels.fetch(:activity))
     expect(activity.css('button').map { |button| button['id'] }).to eq(['retry-activity'])
-    total = activity.at_css('#log-result-total[hidden]')
+    total = activity.at_css('#log-result-total:not([hidden])')
+    expect(total.text).to eq(labels.fetch(:count_updating))
     expect(total['data-updating']).to eq(labels.fetch(:count_updating))
     expect(total['data-unavailable']).to eq(labels.fetch(:count_unavailable))
     true
@@ -468,7 +470,8 @@ RSpec::Matchers.define :show_time_and_severity_controls do
     expect(document.at_css('#log-activity #retry-activity[hidden]').text).to eq('Retry')
     expect(document.at_css('#activity-heading + #activity-interval').text).to be_empty
     snapshot = document.at_css('#log-activity .activity-header [role=status]')
-    expect(snapshot.at_css('#log-result-total[hidden]')).not_to be_nil
+    expect(snapshot.at_css('#log-result-total:not([hidden])').text).to eq('Updating count…')
+    expect(document.at_css('#log-activity #activity-content')['aria-busy']).to eq('true')
     expect(document.at_css('#results > .activity-partial-range')).to be_nil
     expect(document.css('#severity option').map(&:text)).to eq(['All severities', 'Debug', 'Info', 'Warn', 'Error', 'Fatal'])
   end

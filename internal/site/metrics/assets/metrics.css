@@ -45,6 +45,7 @@
 
 .metrics-chart {
   --metrics-plot-height: 13.5rem;
+  --metrics-axis-height: 23px;
   --metrics-primary-series: 0;
   --metrics-dashed-series: -1;
   --series-1: #266ade;
@@ -122,11 +123,21 @@
 
 .metrics-axis {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
-  gap: .15rem .5rem;
+  align-items: center;
+  block-size: var(--metrics-axis-height);
+  gap: .5rem;
   font-variant-numeric: tabular-nums;
 }
+
+.metrics-axis time {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.metrics-axis time:last-child { text-align: end; }
 
 .metrics-values {
   display: grid;
@@ -172,7 +183,7 @@
 .metrics-buckets {
   display: flex;
   align-items: stretch;
-  height: var(--metrics-plot-height);
+  height: calc(var(--metrics-plot-height) - var(--metrics-axis-height));
   border-bottom: var(--border) solid var(--color-base-300);
   background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--color-base-300) 0 25%);
 }
@@ -224,17 +235,37 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
 
 .metrics-series-legend li {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: .4rem;
+  gap: .2rem;
   max-width: 100%;
-  padding: .15rem .45rem;
-  border-radius: .25rem;
   color: var(--muted);
   font: .78rem/1.5 ui-monospace, Menlo, monospace;
   overflow-wrap: anywhere;
 }
 
-.metrics-series-legend li:is(:hover, :focus-visible) {
+.metrics-series-entry, .metrics-instance-copy {
+  padding: .15rem .35rem;
+  border-radius: .25rem;
+}
+
+.metrics-series-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-width: 0;
+}
+
+a.metrics-series-entry { text-decoration: underline; }
+
+.metrics-instance-copy {
+  flex: none;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  cursor: pointer;
+}
+
+.metrics-series-entry:is(:hover, :focus-visible), .metrics-instance-copy:is(:hover, :focus-visible) {
   background: var(--primary-tint);
   color: var(--color-base-content);
 }
@@ -252,16 +283,22 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
   .metrics-series-panel { --instance-lightness: 68%; }
 }
 
-.metrics-canvas.plot-ready {
+.metrics-canvas {
+  position: absolute;
+  inset-block-start: 0;
   width: 100%;
   height: var(--metrics-plot-height);
 }
+
+.metrics-canvas.plot-ready { position: static; }
+
+.metrics-canvas:not(.plot-ready) { pointer-events: none; }
 
 .metrics-canvas .u-over { cursor: crosshair; }
 
 .metrics-plot:has(.plot-ready) .metrics-buckets {
   position: absolute;
-  inset: 0 .5rem 23px 39px;
+  inset: 0 .5rem var(--metrics-axis-height) 39px;
   height: auto;
   border: 0;
   background: transparent;

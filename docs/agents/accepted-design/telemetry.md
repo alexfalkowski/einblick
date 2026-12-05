@@ -37,6 +37,10 @@ colors and a numbered legend across the four charts. List instances once in
 that legend and show their readings in the chart only while hovering or
 focusing a bucket. Use the legend's series numbers in bucket labels and carry
 an exact instance filter in a shared GET form.
+Make the Go runtime and Filesystem legend entries link to the exact instance
+filter for the current selection. Prefer a reported pod name, then a host name,
+then the instance ID as the display label. Keep the full ID available in the
+tooltip when the label differs, and offer copying where the browser permits it.
 Show Filesystem when the selection contains mount readings from go-service’s
 Linux collector. Read utilization, available space, used space and total
 capacity per instance and mountpoint, with one shared legend for that panel.
@@ -54,7 +58,8 @@ over or focusing a bucket on any Metrics chart. Keep final-bucket coverage
 visible. Mark partial readings with a pill next to the chart title and give it
 a short tooltip. Use the same indicator when inspecting a bucket. Keep the current
 charts visible during Search and update compatible plots in place when
-the results arrive.
+the results arrive. Reserve the same chart height for the HTML chart and the
+interactive plot so loading uPlot leaves the dashboard in place.
 [Metrics template](../../../internal/site/metrics/view/metrics.tmpl)
 
 Einblick code uses [its internal logger package](../../../internal/telemetry/logger).

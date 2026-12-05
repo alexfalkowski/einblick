@@ -24,6 +24,22 @@ Given('the first instance reports only reserved space and overflow, and another 
   publish_filesystems_with_incomplete_instance
 end
 
+Given('workers report filesystem metrics with pod and host names') do
+  publish_named_filesystem_instances
+end
+
+When('I select {string} from the Filesystem legend on a {word}-range Metrics page') do |name, range|
+  select_filesystem_instance(name, range)
+end
+
+Then('the legend should identify {string} as {string} and {string} as {string}') do |host, host_id, pod, pod_id|
+  expect(@unfiltered_metrics).to identify_metric_instances(host => host_id, pod => pod_id)
+end
+
+Then('Metrics should show only {string} for the selected protocol and interval') do |instance|
+  expect(@response).to show_metric_instance_selection(instance, @unfiltered_metrics)
+end
+
 When('I open Metrics with a result limit of {int}') do |limit|
   open_service_metrics('fixed', transports: [], max_results: limit)
 end

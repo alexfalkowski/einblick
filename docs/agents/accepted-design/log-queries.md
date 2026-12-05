@@ -116,11 +116,13 @@ the enclosing minutes. Round finer buckets to the nearest second, respecting
 UTC offset changes.
 Searches from the chart use exact bounds. On page entry, show **Updating
 count…** while activity loads. Replace that message with the total or **Match
-count unavailable** when the activity request finishes. Offer a chart retry
-if its initial load fails. Cancel any pending standalone chart request when a
-successful refresh replaces the displayed results. Use `queries.timeout` as
-the browser deadline for standalone activity requests, including the response
-body. Show the existing chart timeout feedback when that deadline expires.
+count unavailable** when the activity request finishes. Render the pending
+activity panel with the first results so loading the chart keeps the rows in
+place. Offer a chart retry if its initial load fails. Cancel any pending
+standalone chart request when a successful refresh replaces the displayed
+results. Use `queries.timeout` as the browser deadline for standalone activity
+requests, including the response body. Show the existing chart timeout feedback
+when that deadline expires.
 Offer **Clear filters** in the filtered empty state and keep the applied range.
 
 Keep the chart, match count and search status areas in the layout while their
