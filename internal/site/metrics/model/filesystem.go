@@ -4,7 +4,7 @@ import "github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 
 const bytesPerGibibyte = 1024 * 1024 * 1024
 
-func filesystemPanel(filters Filters, readings storage.FilesystemMetrics) SeriesPanel {
+func filesystemPanel(filters Filters, readings storage.FilesystemMetrics, resources map[string]storage.InstanceResource) SeriesPanel {
 	mounts := readings.Series
 	labels := make([]SeriesLabel, len(mounts))
 	utilization := make([][]storage.MetricBucket, len(mounts))
@@ -12,7 +12,8 @@ func filesystemPanel(filters Filters, readings storage.FilesystemMetrics) Series
 	used := make([][]storage.MetricBucket, len(mounts))
 	capacity := make([][]storage.MetricBucket, len(mounts))
 	for i, mount := range mounts {
-		labels[i] = SeriesLabel{Instance: mount.Instance, Mountpoint: mount.Mountpoint}
+		labels[i] = newSeriesLabel(filters, mount.Instance, resources[mount.Instance])
+		labels[i].Mountpoint = mount.Mountpoint
 		utilization[i] = mount.Utilization
 		available[i] = mount.Available
 		used[i] = mount.Used

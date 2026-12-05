@@ -53,7 +53,8 @@
 {{end}}
 
 {{define "activity-panel"}}
-      <section id="log-activity" class="log-activity" aria-labelledby="activity-heading" hidden
+      {{$updating := .Localizer.Text "logs.count_updating"}}
+      <section id="log-activity" class="log-activity" aria-labelledby="activity-heading"{{if .Hidden}} hidden{{end}}
                data-request-timeout-ms="{{.TimeoutMS}}"
                data-unavailable="{{.Localizer.Text "logs.activity_unavailable"}}"
                data-timeout="{{.Localizer.Text "logs.activity_timeout"}}">
@@ -66,12 +67,12 @@
             <span id="activity-range"></span>
           </div>
           <p class="activity-snapshot" role="status">
-            <strong id="log-result-total" hidden data-updating="{{.Localizer.Text "logs.count_updating"}}"
-                    data-unavailable="{{.Localizer.Text "logs.count_unavailable"}}"></strong>
+            <strong id="log-result-total" data-updating="{{$updating}}"
+                    data-unavailable="{{.Localizer.Text "logs.count_unavailable"}}"{{if .Hidden}} hidden{{end}}>{{if not .Hidden}}{{$updating}}{{end}}</strong>
           </p>
         </header>
         <div class="activity-frame">
-          <div id="activity-content"></div>
+          <div id="activity-content"{{if not .Hidden}} aria-busy="true"{{end}}></div>
           <div class="activity-feedback" id="activity-feedback" hidden>
             <p id="activity-status" role="status"></p>
             <button id="retry-activity" class="retry-link" type="button" hidden>{{.Localizer.Text "logs.activity_retry"}}</button>

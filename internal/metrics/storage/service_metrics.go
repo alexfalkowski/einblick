@@ -91,6 +91,14 @@ type RuntimeSeries struct {
 	Buckets []MetricBucket
 }
 
+// InstanceResource contains the names reported in an instance's telemetry resources.
+type InstanceResource struct {
+	// PodName is the reported k8s.pod.name, when present.
+	PodName string
+	// HostName is the reported host.name, when present.
+	HostName string
+}
+
 func (r *repository) ServiceMetrics(ctx context.Context, filters ServiceQuery) (*ServiceMetrics, error) {
 	if err := r.config.ValidateRange(filters.StartTime, filters.EndTime); err != nil {
 		return nil, err
@@ -121,7 +129,7 @@ func (r *repository) ServiceMetrics(ctx context.Context, filters ServiceQuery) (
 		}
 		defer rows.Close()
 
-		result = &ServiceMetrics{RetentionStart: cutoff}
+		result = &ServiceMetrics{RetentionStart: cutoff, Instances: make(map[string]InstanceResource)}
 		return result.read(rows, activity.Buckets, r.config.MaxResults)
 	})
 	return result, err
@@ -131,6 +139,8 @@ func (r *repository) ServiceMetrics(ctx context.Context, filters ServiceQuery) (
 type ServiceMetrics struct {
 	// RetentionStart is the cutoff applied during query admission.
 	RetentionStart time.Time
+	// Instances holds available resource names by exact service.instance.id for the selected series.
+	Instances map[string]InstanceResource
 	// HTTP contains the aggregate HTTP server observations.
 	HTTP []RequestBucket
 	// GRPC contains the aggregate gRPC server observations.
@@ -158,6 +168,9 @@ func (s *ServiceMetrics) read(rows *sql.Rows, periods []query.ActivityBucket, ma
 	cutoff := query.UnixNanoseconds(s.RetentionStart).Uint64()
 	var filesystems filesystemMounts
 	for point != nil {
+		if !strings.IsEmpty(point.resource.PodName) || !strings.IsEmpty(point.resource.HostName) {
+			s.Instances[point.instance] = point.resource
+		}
 		if point.isFilesystem() {
 			filesystems.add(point, len(periods))
 			point, err = nextServicePoint(rows)

@@ -160,6 +160,9 @@ Metrics opens on the first configured service. Logs and Traces default to
 **All services**, including unconfigured and unnamed sources. Service,
 protocol and instance filters apply server-side. All protocols includes
 records without a recognized protocol.
+In Metrics, select a Go runtime or Filesystem legend entry to filter by its
+full instance ID. Use a reported pod or host name when available, and expose
+the exact ID for inspection and copying.
 
 The [initial interactive prototype](../prototype/index.html) preserves the
 visual reference for iterating on the live MVC pages. It uses synthetic data
@@ -185,7 +188,9 @@ respect local lookback and maximum interval length.
 Update the rows, activity chart and count together on Search and refresh
 in Logs and Traces. Keep the previous result if the update fails and offer a
 retry. Initial chart failure leaves the rows available. Paging retains the
-chart and count. Auto-refresh starts at Off and offers 5s, 10s and 15s.
+chart and count. Auto-refresh defaults to Off and offers 5s, 10s and 15s.
+Remember the selected interval across navigation and reloads in the same
+browser tab.
 Refresh the applied query in place, prioritize the latest explicit search
 and keep the controls available throughout. [Browser query workflows](queries.md)
 

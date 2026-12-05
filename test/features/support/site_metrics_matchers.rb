@@ -190,10 +190,41 @@ end
 
 RSpec::Matchers.define :identify_shortened_metric_instance do |instance|
   match(notify_expectation_failures: true) do |response|
-    entry = Nokogiri::HTML5(response.body).at_css('.metrics-series-legend li')
+    entry = Nokogiri::HTML5(response.body).at_css('.metrics-series-legend .metrics-series-entry')
     expect(entry.at_css('.metrics-series-label').text).to include('…')
     expect(entry['title']).to eq(instance)
     expect(entry['aria-description']).to eq(instance)
+    true
+  end
+end
+
+RSpec::Matchers.define :identify_metric_instances do |instances|
+  match(notify_expectation_failures: true) do |response|
+    legend = Nokogiri::HTML5(response.body).at_css('.metrics-filesystem .metrics-series-legend')
+    instances.each do |name, id|
+      entry = legend.css('li').find { |row| row.at_css('.metrics-series-label').text == "/data · #{name}" }
+      expect(entry).not_to be_nil, "Expected a legend entry for #{name}"
+      expect(entry.at_css('.metrics-series-entry')['aria-description']).to eq(id)
+      expect(entry.at_css('button[data-copy-instance]')['data-copy-instance']).to eq(id)
+    end
+    true
+  end
+end
+
+RSpec::Matchers.define :show_metric_instance_selection do |id, previous|
+  match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(200)
+    selected = Nokogiri::HTML5(response.body)
+    unfiltered = Nokogiri::HTML5(previous.body)
+    expect(selected.at_css('#instance')['value']).to eq(id)
+    expect(selected.at_css('#service option[selected]')['value'])
+      .to eq(unfiltered.at_css('#service option[selected]')['value'])
+    expect(selected.at_css('#protocol option[selected]')['value']).to eq('http')
+    expect(selected.at_css('#search-window')['value']).to eq(unfiltered.at_css('#search-window')['value'])
+    %w[data-start-time data-end-time].each do |bound|
+      expect(selected.at_css('#results')[bound]).to eq(unfiltered.at_css('#results')[bound])
+    end
+    expect(selected.css('.metrics-filesystem button[data-copy-instance]').map { |button| button['data-copy-instance'] }).to eq([id])
     true
   end
 end

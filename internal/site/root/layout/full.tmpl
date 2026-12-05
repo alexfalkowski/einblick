@@ -7,6 +7,9 @@
     <meta name="htmx-config" content='{"history":"reload","includeIndicatorCSS":false}'>
     <title>{{block "title" .}}{{.Localizer.Text "site.title"}}{{end}}</title>
     <link rel="icon" href="/favicon.ico" type="image/png" sizes="64x64">
+    <style media="(prefers-reduced-motion: no-preference)">
+      @view-transition { navigation: auto; }
+    </style>
 
     {{/* Load the component styles before the Einblick theme and page styles. */}}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.8.0/components/button.css"

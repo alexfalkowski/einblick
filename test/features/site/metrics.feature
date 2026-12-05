@@ -59,6 +59,17 @@ Feature: Open the Metrics page for a configured service
     When I open Metrics for filesystem instance "worker-b"
     Then Filesystem should show only the mounts for "worker-b"
 
+  Scenario Outline: Select a reporting instance by name from the Filesystem legend
+    Given workers report filesystem metrics with pod and host names
+    When I select "worker-pod" from the Filesystem legend on a <range>-range Metrics page
+    Then the legend should identify "worker-host" as "worker-a" and "worker-pod" as "worker-b"
+    And Metrics should show only "worker-b" for the selected protocol and interval
+
+    Examples:
+      | range   |
+      | fixed   |
+      | rolling |
+
   Scenario: Keep chartable mounts visible within a one-result limit
     Given the first instance reports only reserved space and overflow, and another reports mount capacity and usage
     When I open Metrics with a result limit of 1

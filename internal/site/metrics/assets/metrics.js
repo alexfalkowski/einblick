@@ -28,6 +28,7 @@ function renderMetricsPlot(element, language, instanceColors) {
   const style = getComputedStyle(element);
   const muted = style.getPropertyValue("--muted").trim();
   const grid = style.getPropertyValue("--color-base-300").trim();
+  const axisHeight = Number.parseFloat(style.getPropertyValue("--metrics-axis-height"));
   const colors = instanceColors ?? [1, 2, 3].map((i) => style.getPropertyValue(`--series-${i}`).trim());
   const comparingSeries = Boolean(instanceColors) && seriesCount > 1;
   const primarySeries = seriesCount === 1 ? 0 : Number(style.getPropertyValue("--metrics-primary-series"));
@@ -36,7 +37,6 @@ function renderMetricsPlot(element, language, instanceColors) {
   let focusedInstance = null;
   let selectedRange = false;
 
-  surface.classList.add("plot-ready");
   const chart = new window.uPlot({
     width: surface.clientWidth,
     height: surface.clientHeight,
@@ -52,7 +52,7 @@ function renderMetricsPlot(element, language, instanceColors) {
     },
     axes: [
       {
-        size: 23, space: 50, font: "10px system-ui", stroke: muted,
+        size: axisHeight, space: 50, font: "10px system-ui", stroke: muted,
         grid: { show: false }, ticks: { show: false },
         values: (_, ticks) => ticks.map((tick) => {
           const seconds = useTime ? tick : readings.times[Math.round(tick)];
@@ -113,6 +113,7 @@ function renderMetricsPlot(element, language, instanceColors) {
       }],
     },
   }, readings.data, surface);
+  surface.classList.add("plot-ready");
 
   chart.over.addEventListener("pointerdown", () => { selectedRange = false; });
   chart.over.addEventListener("click", () => {
@@ -265,6 +266,9 @@ function setupMetrics(form) {
     for (const entry of results.querySelectorAll(".metrics-series-legend [aria-description][title]")) {
       entry.removeAttribute("title");
     }
+    if (navigator.clipboard?.writeText) {
+      for (const button of results.querySelectorAll("[data-copy-instance]")) button.hidden = false;
+    }
     for (const link of results.querySelectorAll(".metrics-bucket")) {
       const { start, end } = link.dataset;
       link.dataset.previewTime = previewTime.format(logDate(end));
@@ -292,6 +296,19 @@ function setupMetrics(form) {
   function isMetricsRequest({ sourceElement }) {
     return sourceElement === form || sourceElement === refresh || sourceElement === retry;
   }
+
+  workspace.addEventListener("click", async ({ target }) => {
+    const button = target.closest("[data-copy-instance]");
+    if (!button) return;
+
+    const status = button.nextElementSibling;
+    try {
+      await navigator.clipboard.writeText(button.dataset.copyInstance);
+      status.textContent = results.dataset.instanceCopied;
+    } catch {
+      status.textContent = results.dataset.instanceCopyFailed;
+    }
+  });
 
   workspace.addEventListener("focusin", ({ target }) => {
     if (target.matches(".metrics-bucket")) showMetricsBucket(target.closest(".metrics-plot"), target);

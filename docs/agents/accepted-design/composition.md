@@ -28,6 +28,12 @@ and fragments can use the same named templates from the embedded filesystem.
 Use the shared query heading and form for Metrics, Logs, and Traces. Each
 view supplies its signal-specific fields and search route. The heading uses
 the shared Auto-refresh control and the views share its browser timer.
+Remember the Auto-refresh interval in browser-tab session storage so it
+carries over between views and on reload. Default to Off before a choice is saved.
+Use the browser's cross-document transition for full-page navigation when the
+browser supports it and the user allows motion. Keep the shared header steady
+while the page content crossfades. Reserve space for icons and Auto-refresh
+while the browser loads their assets and initializes the controls.
 Use Lucide outline icons in the navigation, headings and detail sections of
 all three views. Keep the text labels and reuse the browser favicon beside
 the Einblick wordmark. Load the pinned Lucide icon font stylesheet from

@@ -36,10 +36,15 @@ are worth investigating.
 Hover over or focus a chart bucket to see its readings in a popup, including
 gaps. Units appear beside chart titles and in readings, such as `0 req/s`
 and `2.3×` for latency spread. In each System panel, hover or focus a legend
-entry to highlight its lines across the four charts. Hover a line for its
-reading or focus a bucket to see all series. Press Escape to
-close the popup. With JavaScript unavailable, hover over a bucket for its UTC
-interval and readings, or over a shortened legend label for the full instance ID.
+entry to highlight its lines across the four charts. Select the entry to
+filter Metrics to that instance with the current service, protocol and time
+selection. The legend uses the reported pod name or host name when available,
+and falls back to the instance ID. Hover or focus a name or shortened ID to
+see the full ID. Use **Copy instance ID** when available, or select the entry
+and copy the value from the **Instance ID** filter.
+Hover a line for its reading or focus a bucket to see all series. Press Escape
+to close the popup. With JavaScript unavailable, hover over a bucket for its
+UTC interval and readings.
 A **Partial** pill marks a
 usable reading with incomplete coverage. On a System chart it also marks
 a bucket where one series has a reading and another series that reported
@@ -195,10 +200,12 @@ local times and uses the earlier occurrence of a repeated time. Reapplying
 unchanged saved fields preserves their original instants. Without JavaScript
 the page uses UTC.
 
-**Auto-refresh** starts at **Off**. Choose **5s**, **10s**, or **15s** to update
-the applied search in place. Logs and Traces refresh the rows, chart and count
-together. Updates pause during searches, while editing Custom dates or while
-focus is in the results. Open log and trace drawers also pause updates.
+**Auto-refresh** defaults to **Off**. Choose **5s**, **10s**, or **15s** to
+update the applied search in place. Your choice carries over when you switch
+between Logs, Metrics and Traces or reload in the same browser tab. Logs and
+Traces refresh the rows, chart and count together. Updates pause during
+searches, while editing Custom dates or while focus is in the results. Open
+log and trace drawers also pause updates.
 **Search** applies new filters and takes priority over a timed update.
 Metrics and Traces keep the last results visible after a failed timed update.
 Auto-refresh retries timeouts and rate limits reported in an HTTP response, and
@@ -209,6 +216,8 @@ for the entire browser request. If the request times out, retry the chart or
 submit a new search.
 On Metrics, existing charts stay visible until the new results are ready.
 With the CDN unavailable, full-page searches and paging remain available.
+Switching views uses a brief fade in browsers that support page transitions
+when your system allows motion. The chart areas keep their space as they load.
 
 All three pages follow the browser’s light or dark preference and support
 English, German and Spanish with English fallback. Anyone who can reach the
