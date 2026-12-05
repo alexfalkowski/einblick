@@ -2,12 +2,10 @@ package storage
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/database/query"
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage/internal/otlp"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/net/http"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	semconv "go.opentelemetry.io/otel/semconv/v1.24.0"
-	common "go.opentelemetry.io/proto/otlp/common/v1"
 )
 
 type responseStatus int
@@ -16,7 +14,7 @@ const (
 	unknownStatus responseStatus = iota
 	otherStatus
 	clientError
-	serverError
+	failedStatus
 	statusCount
 )
 
@@ -115,55 +113,59 @@ func (g *instrumentGroup) requestBuckets() []RequestBucket {
 	for i, rate := range traffic {
 		status, coverage := g.statuses[i], rate.Coverage
 		if rate.DoubleValue != nil && status[unknownStatus] > 0 {
-			if status[otherStatus]+status[clientError]+status[serverError] > 0 {
+			if status[otherStatus]+status[clientError]+status[failedStatus] > 0 {
 				coverage = Partial
 			} else {
 				coverage = Unavailable
 			}
 		}
 		buckets[i] = RequestBucket{
-			Traffic: rate, Latency: latency[i], ClientErrors: status[clientError], Errors: status[serverError], StatusCoverage: coverage,
+			Traffic: rate, Latency: latency[i], ClientErrors: status[clientError], Errors: status[failedStatus], StatusCoverage: coverage,
 		}
 	}
 	return buckets
 }
 
 func (p *servicePoint) responseStatus() responseStatus {
-	attrs := p.histogram.GetAttributes()
+	outcome := p.outcome
 	switch p.name {
 	case dbClientOperationDurationName:
-		return sqlResponseStatus(attrs)
+		return outcome.sqlStatus()
 	case semconv.DBClientConnectionsUseTimeName:
-		return redisResponseStatus(otlp.StringAttribute(attrs, "status"))
-	case rpcServerCallDurationName:
-		code := otlp.StringAttribute(attrs, "rpc.response.status_code")
-		switch {
-		case code == "OK":
-			return otherStatus
-		case !strings.IsEmpty(code):
-			return serverError
-		default:
-			return unknownStatus
+		return redisResponseStatus(outcome.redisStatus)
+	case rpcServerCallDurationName, rpcClientCallDurationName:
+		return grpcResponseStatus(outcome.rpcCode)
+	case semconv.HTTPServerRequestDurationName:
+		return httpResponseStatus(outcome.httpCode)
+	case semconv.HTTPClientRequestDurationName:
+		status := httpResponseStatus(outcome.httpCode)
+		if status == clientError || (status == unknownStatus && !strings.IsEmpty(outcome.errorType)) {
+			return failedStatus
 		}
-	}
-	for _, attr := range attrs {
-		if attr.GetKey() == "http.response.status_code" {
-			return httpResponseStatus(attr.GetValue().GetIntValue())
-		}
+		return status
 	}
 	return unknownStatus
 }
 
-func sqlResponseStatus(attrs []*common.KeyValue) responseStatus {
-	for _, attr := range attrs {
-		if attr.GetKey() == "otel.metric.overflow" && attr.GetValue().GetBoolValue() {
-			return unknownStatus
-		}
+func (o serviceOutcome) sqlStatus() responseStatus {
+	if o.overflow {
+		return unknownStatus
 	}
-	if !strings.IsEmpty(otlp.StringAttribute(attrs, "error.type")) {
-		return serverError
+	if !strings.IsEmpty(o.errorType) {
+		return failedStatus
 	}
 	return otherStatus
+}
+
+func grpcResponseStatus(code string) responseStatus {
+	switch {
+	case code == "OK":
+		return otherStatus
+	case !strings.IsEmpty(code):
+		return failedStatus
+	default:
+		return unknownStatus
+	}
 }
 
 func redisResponseStatus(status string) responseStatus {
@@ -171,7 +173,7 @@ func redisResponseStatus(status string) responseStatus {
 	case "ok", "nil":
 		return otherStatus
 	case "error":
-		return serverError
+		return failedStatus
 	default:
 		return unknownStatus
 	}
@@ -185,7 +187,7 @@ func httpResponseStatus(code int64) responseStatus {
 	case code >= http.StatusBadRequest && code < http.StatusInternalServerError:
 		return clientError
 	case code >= http.StatusInternalServerError && code <= lastServerError:
-		return serverError
+		return failedStatus
 	default:
 		return unknownStatus
 	}

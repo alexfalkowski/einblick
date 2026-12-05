@@ -16,12 +16,13 @@ module Einblick
         end
       end
 
-      def open_service_metrics(range, resource_instance = nil, instance: nil)
-        entry = { 'id' => @metric_service, 'transports' => %w[http grpc], 'display_name' => 'Dashboard fixture' }
+      def open_service_metrics(range, resource_instance = nil, instance: nil, protocol: nil, transports: %w[http grpc])
+        entry = { 'id' => @metric_service, 'transports' => transports, 'display_name' => 'Dashboard fixture' }
         entry['resource_attributes'] = { 'service.instance.id' => resource_instance } if resource_instance
         form = range == 'fixed' ? @metric_range : { 'window' => '7d' }
         filters = form.merge('service' => @metric_service)
         filters['instance'] = instance if instance
+        filters['protocol'] = protocol if protocol
         with_service_choices([entry]) do
           @response = site_client.open("/metrics?#{URI.encode_www_form(filters)}", 'en')
           yield if block_given?

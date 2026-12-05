@@ -14,11 +14,15 @@ to the first entry in that list.
 
 Load uPlot on Metrics from jsDelivr using the same pinned asset and
 integrity pattern as htmx. Keep full-page queries and bucket navigation available
-when the CDN is unavailable. Use the shared search controls followed by one
-chart panel each for HTTP server, gRPC server, and Go runtime. Show SQL and Redis
-client panels when the selected range contains their metrics. Put Traffic first
-in HTTP and gRPC and Operations first in SQL and Redis. Follow with latency
-and error readings so users can compare them with changes in activity.
+when the CDN is unavailable. After the shared search controls, group HTTP and
+gRPC server panels under Inbound. Group HTTP client, gRPC client, SQL and Redis
+under Outbound, followed by Go runtime. Show each outbound panel when the selected
+range contains its metrics, including for services without server transports.
+Honor the service, instance and time selection for all charts. Apply the Protocol
+control to Inbound. Put Traffic, Latency, Errors and Latency spread in that order
+in the HTTP and gRPC client panels. Use instrumented HTTP 4xx, 5xx and transport
+failures and gRPC non-OK statuses for client error rates. Keep Operations first
+in SQL and Redis.
 Search Metrics by exact
 `service.instance.id` within a service. Show memory, goroutines, allocation
 rate, and the garbage collector's heap goal under Go runtime. Share instance
@@ -26,12 +30,13 @@ colors and a numbered legend across the four charts. List instances once in
 that legend and show their readings in the chart only while hovering or
 focusing a bucket. Use the legend's series numbers in bucket labels and carry
 an exact instance filter in a shared GET form.
-Put the unit beside each chart title and after numeric readings. Show the
-latency spread as a multiplier and explain the queueing proxy on its ratio
-label. Show numeric readings in a popup when hovering over or focusing a
-bucket on any Metrics chart. Keep final-bucket coverage visible. Mark partial
-readings with a pill next to the chart title and give the pill a short
-tooltip. Use the same indicator when inspecting a bucket. Keep the current
+Put the unit beside each chart title and after numeric readings. Use the shared
+tooltip on chart headings to explain what each chart measures and what to look
+for. Show latency spread as a multiplier and explain its use as a queueing
+proxy in the heading tooltip. Show numeric readings in a popup when hovering
+over or focusing a bucket on any Metrics chart. Keep final-bucket coverage
+visible. Mark partial readings with a pill next to the chart title and give it
+a short tooltip. Use the same indicator when inspecting a bucket. Keep the current
 charts visible during Search and update compatible plots in place when
 the results arrive.
 [Metrics template](../../../internal/site/metrics/view/metrics.tmpl)
@@ -146,6 +151,9 @@ buckets for one of them through `QueryMetrics`. Both operations use the
 versioned gRPC and HTTP RPC service and paginate their results. Return typed
 OTLP context for each series and allow callers to request a combined result.
 Metrics decides which instruments to use and how to display the results.
+The Metrics dashboard projects typed numbers, flags and histogram buckets
+from retained points. Read outcome attributes once per stream and run the
+same interval, lookback and histogram calculations over the projected readings.
 Each bucket uses an enum to distinguish missing, observed, partial, unavailable
 and explicitly stale values. [Metric series queries](../../queries.md#-query-metric-series-through-the-api)
 

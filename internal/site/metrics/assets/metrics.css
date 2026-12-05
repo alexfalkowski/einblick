@@ -3,6 +3,16 @@
   font-size: .78rem;
 }
 
+.metrics-direction { margin-block-end: 1rem; }
+
+.metrics-direction-title {
+  margin-block-end: .5rem;
+  padding-block-end: .25rem;
+  border-bottom: var(--border) solid var(--color-base-300);
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
 .metrics-charts {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -51,17 +61,32 @@
 }
 
 .metrics-chart[data-chart="metrics.spread"] { --series-1: #b87422; }
-.metrics-chart[data-chart="metrics.operation_errors"] { --series-1: var(--color-error); }
+.metrics-chart:is([data-chart="metrics.operation_errors"], [data-chart="metrics.outbound_errors"]) { --series-1: var(--color-error); }
 .metrics-chart[data-chart="metrics.open_connections"] { --series-1: var(--color-primary); }
 
 .metrics-chart h3 {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: .2rem .5rem;
+  gap: .5rem;
   margin: 0;
   font-size: var(--text-body);
 }
+
+.metrics-chart-heading {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: help;
+}
+
+.metrics-chart-status {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.metrics-chart-status > span { grid-area: 1 / 1; }
 
 .metrics-unit {
   display: inline-block;
@@ -72,7 +97,6 @@
 }
 
 .metrics-unit::before { content: "·"; margin-inline: 0 .35rem; }
-.metrics-unit[aria-description] { cursor: help; }
 .metrics-chart figcaption { margin-bottom: .55rem; }
 
 .metrics-axis {
@@ -110,7 +134,13 @@
 
 .metrics-value strong { font-size: .95rem; font-weight: 700; }
 .metrics-reading-unit { font-size: .78rem; font-weight: 600; }
-.metrics-partial { --reading-color: var(--severity-warn); cursor: help; white-space: nowrap; }
+.metrics-partial { --reading-color: var(--severity-warn); cursor: help; }
+.metrics-no-samples { --reading-color: var(--muted); }
+.metrics-no-samples[hidden], .metrics-partial:not([hidden]) + .metrics-no-samples {
+  /* Reserve the pill width so the chart title wraps consistently. */
+  display: block;
+  visibility: hidden;
+}
 .metrics-coverage { margin: .25rem 0; }
 
 .metrics-plot {
@@ -234,11 +264,7 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
 }
 
 .metrics-empty-plot {
-  display: grid;
   min-height: var(--metrics-plot-height);
   margin: auto 0 0;
-  place-items: center;
   border-top: var(--border) solid var(--color-base-300);
-  color: var(--muted);
-  font-size: .8rem;
 }

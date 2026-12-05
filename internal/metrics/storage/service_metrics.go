@@ -24,6 +24,7 @@ var GoMemoryAllocationsName = goconv.MemoryAllocations{}.Name()
 
 var (
 	rpcServerCallDurationName     = rpcconv.ServerCallDuration{}.Name()
+	rpcClientCallDurationName     = rpcconv.ClientCallDuration{}.Name()
 	dbClientOperationDurationName = dbconv.ClientOperationDuration{}.Name()
 )
 
@@ -43,7 +44,7 @@ type ServiceQuery struct {
 	Transports []string
 }
 
-// ServiceMetrics contains server request, database client and runtime measurements for one service.
+// ServiceMetrics contains server request, client and runtime measurements for one service.
 type ServiceMetrics struct {
 	// RetentionStart is the cutoff applied during query admission.
 	RetentionStart time.Time
@@ -51,6 +52,10 @@ type ServiceMetrics struct {
 	HTTP []RequestBucket
 	// GRPC contains the aggregate gRPC server observations.
 	GRPC []RequestBucket
+	// HTTPClient contains the aggregate outbound HTTP observations.
+	HTTPClient []RequestBucket
+	// GRPCClient contains the aggregate outbound gRPC observations.
+	GRPCClient []RequestBucket
 	// SQL contains the aggregate SQL driver observations.
 	SQL ClientMetrics
 	// Redis contains the aggregate Redis client observations.
@@ -77,9 +82,9 @@ type RequestBucket struct {
 	Latency MetricBucket
 	// StatusCoverage describes the available response status information.
 	StatusCoverage Coverage
-	// ClientErrors is the HTTP 4xx rate when available.
+	// ClientErrors is the inbound HTTP 4xx rate when available.
 	ClientErrors float64
-	// Errors is the HTTP 5xx, gRPC non-OK, or database operation error rate when available.
+	// Errors is the inbound HTTP 5xx, gRPC non-OK, or outbound HTTP or database failure rate when available.
 	Errors float64
 }
 
@@ -129,20 +134,6 @@ func (r *repository) ServiceMetrics(ctx context.Context, filters ServiceQuery) (
 	return result, err
 }
 
-func resourceSelector(attrs map[string]string) (*string, error) {
-	if len(attrs) == 0 {
-		return nil, nil
-	}
-
-	data, err := json.Marshal(attrs)
-	if err != nil {
-		return nil, err
-	}
-
-	resource := string(data)
-	return &resource, nil
-}
-
 func (s *ServiceMetrics) read(rows *sql.Rows, periods []query.ActivityBucket, maxInstances int) error {
 	point, err := nextServicePoint(rows)
 	if err != nil {
@@ -172,6 +163,10 @@ func (s *ServiceMetrics) addGroup(name, instance string, group *instrumentGroup)
 		s.HTTP = group.requestBuckets()
 	case rpcServerCallDurationName:
 		s.GRPC = group.requestBuckets()
+	case semconv.HTTPClientRequestDurationName:
+		s.HTTPClient = group.requestBuckets()
+	case rpcClientCallDurationName:
+		s.GRPCClient = group.requestBuckets()
 	case dbClientOperationDurationName:
 		s.SQL.Operations = group.requestBuckets()
 	case semconv.DBClientConnectionsUseTimeName:
@@ -199,30 +194,16 @@ func (s *ServiceMetrics) limitInstances(maxInstances int) {
 	s.MoreInstances = true
 }
 
-func nextServicePoint(rows *sql.Rows) (*servicePoint, error) {
-	if !rows.Next() {
-		return nil, rows.Err()
+func resourceSelector(attrs map[string]string) (*string, error) {
+	if len(attrs) == 0 {
+		return nil, nil
 	}
 
-	var point servicePoint
-	var kind string
-	var content []byte
-	err := rows.Scan(&point.seriesKey, &point.startNS, &point.endNS, &point.temporality,
-		&content, &point.bucket, &point.ambiguous, &point.name, &kind, &point.instanceKey, &point.instance)
+	data, err := json.Marshal(attrs)
 	if err != nil {
 		return nil, err
 	}
 
-	return &point, point.decode(content, kind)
-}
-
-type servicePoint struct {
-	// name identifies the native instrument.
-	name string
-	// instance holds service.instance.id on the first row of the instrument group.
-	instance string
-	// storedPoint carries the native observation and interval metadata.
-	storedPoint
-	// instanceKey groups observations from the same runtime instance.
-	instanceKey int64
+	resource := string(data)
+	return &resource, nil
 }
