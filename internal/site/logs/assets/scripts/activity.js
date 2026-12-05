@@ -196,6 +196,7 @@ function setupActivity(panel, activityView, currentURL, selectRange) {
   const interval = panel.querySelector("#activity-interval");
   const total = panel.querySelector("#log-result-total");
   const content = panel.querySelector("#activity-content");
+  const timeoutMS = Number(panel.dataset.requestTimeoutMs);
   let requestedURL;
   let suspendedURL;
   let pending;
@@ -257,19 +258,36 @@ function setupActivity(panel, activityView, currentURL, selectRange) {
     panel.hidden = false;
     content.setAttribute("aria-busy", "true");
     showCount(total.dataset.updating);
+    const deadline = performance.now() + timeoutMS;
+    let timer;
+    let timedOut = false;
+    function expire() {
+      const remaining = Math.ceil(deadline - performance.now());
+      if (remaining > 0) {
+        // Browser timers accept a signed 32-bit delay.
+        timer = setTimeout(expire, Math.min(remaining, 2 ** 31 - 1));
+        return;
+      }
+      timedOut = true;
+      controller.abort();
+    }
+
     try {
+      expire();
       const chart = await prepare(url, controller.signal);
-      if (!controller.signal.aborted) {
-        if (chart.error) {
-          showCount(total.dataset.unavailable);
-          feedback.hidden = false;
-          status.textContent = chart.error;
-          retry.hidden = false;
-        } else {
-          show(chart.summary, url);
-        }
+      if (pending !== controller || suspendedURL) return;
+
+      const error = timedOut ? panel.dataset.timeout : chart.error;
+      if (error) {
+        showCount(total.dataset.unavailable);
+        feedback.hidden = false;
+        status.textContent = error;
+        retry.hidden = false;
+      } else {
+        show(chart.summary, url);
       }
     } finally {
+      clearTimeout(timer);
       if (pending === controller) {
         pending = undefined;
         content.removeAttribute("aria-busy");

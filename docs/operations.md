@@ -88,9 +88,10 @@ the prefix and selects the newest completed snapshot by capture time. A
 completed snapshot has both the database object and its verification marker.
 Recovery includes completed snapshots dated ahead of the replacement host's
 clock.
-When R2 confirms there are no completed snapshots, Einblick initializes an
-empty database. If the configured local database exists, Einblick opens it
-directly and the backup worker checks R2 in the background.
+When R2 confirms there are no completed snapshots, Einblick logs
+`No completed DuckDB snapshot found in R2` and initializes an empty database.
+If the configured local database exists, Einblick opens it directly and the
+backup worker checks R2 in the background.
 
 Allow space on the data volume for the full download. Einblick streams the
 snapshot beside the live path, verifies its SHA-256 and R2 ETag, and checks the

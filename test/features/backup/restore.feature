@@ -6,6 +6,7 @@ Feature: Recover a missing database at startup
     When the operator starts from R2 with older completed and newer unfinished snapshots present
     Then the restored service serves the acknowledged logs
     And the intact database still serves those logs when R2 is unavailable on restart
+    And the restart omits the R2 absence notice
     And the recovered service accepts another log export
 
   Scenario: Restored spans retain their content and replay identity
@@ -26,6 +27,7 @@ Feature: Recover a missing database at startup
     Given the replacement data volume is empty
     When the operator starts with an unused backup prefix
     Then the service is ready with an empty database
+    And startup reports that R2 has no completed snapshot
 
   Scenario: A replacement volume can recover a completed snapshot ahead of its clock
     Given the service has acknowledged a log export for backup

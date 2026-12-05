@@ -62,6 +62,8 @@ type Results struct {
 	Spans []SpanRow
 	// Filters are the applied filter values and time controls.
 	Filters Filters
+	// ActivityTimeoutMS bounds the browser's standalone activity request in milliseconds.
+	ActivityTimeoutMS int64
 }
 
 // TraceRow adds a browser detail link to the matching span summary.

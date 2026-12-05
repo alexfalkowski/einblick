@@ -46,6 +46,10 @@ Then('the intact database still serves those logs when R2 is unavailable on rest
   expect(restore_response_logs(@reopened_response)).to match_array(log_query_records(@request))
 end
 
+Then('the restart omits the R2 absence notice') do
+  expect(@reopened_backup_log).not_to include('No completed DuckDB snapshot found in R2')
+end
+
 Then('the recovered service accepts another log export') do
   expect(@recovered_export).to be_a(Einblick::OTLP.response_type('logs'))
   expect(@recovered_export.partial_success).to be_nil
@@ -54,6 +58,10 @@ end
 Then('the service is ready with an empty database') do
   expect(@initial_backup_keys).to be_empty
   expect(@restored_rows).to be_empty
+end
+
+Then('startup reports that R2 has no completed snapshot') do
+  expect(@backup_log.lines).to include(a_string_including('level=info', 'No completed DuckDB snapshot found in R2', 'component=backup'))
 end
 
 Then('there was no live database or readiness during the interrupted download') do
@@ -66,6 +74,7 @@ Then('startup fails without installing a database and reports {string}') do |dia
   expect(@startup_status).to be_a(Process::Status)
   expect(@startup_status).not_to be_success
   expect(@startup_output).to include('DuckDB restore failed', diagnostic)
+  expect(@startup_output).not_to include('No completed DuckDB snapshot found in R2')
   expect(@live_file_after_failure).to be(false)
   expect(@staged_restore_files).to be_empty
 end

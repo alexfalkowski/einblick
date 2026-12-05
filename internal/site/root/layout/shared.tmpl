@@ -42,6 +42,7 @@
 
 {{define "activity-panel"}}
       <section id="log-activity" class="log-activity" aria-labelledby="activity-heading" hidden
+               data-request-timeout-ms="{{.TimeoutMS}}"
                data-unavailable="{{.Localizer.Text "logs.activity_unavailable"}}"
                data-timeout="{{.Localizer.Text "logs.activity_timeout"}}">
         <header class="activity-header">

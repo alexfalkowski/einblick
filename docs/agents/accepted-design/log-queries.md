@@ -118,7 +118,9 @@ Searches from the chart use exact bounds. On page entry, show **Updating
 count…** while activity loads. Replace that message with the total or **Match
 count unavailable** when the activity request finishes. Offer a chart retry
 if its initial load fails. Cancel any pending standalone chart request when a
-successful refresh replaces the displayed results.
+successful refresh replaces the displayed results. Use `queries.timeout` as
+the browser deadline for standalone activity requests, including the response
+body. Show the existing chart timeout feedback when that deadline expires.
 Offer **Clear filters** in the filtered empty state and keep the applied range.
 
 Keep the chart, match count and search status areas in the layout while their
@@ -128,6 +130,10 @@ request is active. Turning Auto-refresh off discards any timed update waiting
 to be displayed. If either query fails during an update, keep the last
 displayed rows and chart. Keep the failure banner to the error reason and
 **Try again**, which reruns the search and chart queries for the update.
+Metrics and Traces retry completed HTTP timeouts and rate-limit responses
+on a later tick, waiting for a valid `Retry-After` deadline. Connection loss,
+other failures, and failed manual requests pause timed updates until a
+manual search or retry succeeds.
 
 ## Search sources
 

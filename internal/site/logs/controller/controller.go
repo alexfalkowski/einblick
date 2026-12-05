@@ -18,7 +18,12 @@ import (
 
 // NewLogs creates the controller shared by the log routes.
 func NewLogs(repo storage.Repository, cfg *database.Config, configured services.Config) *Logs {
-	return &Logs{repo: repo, services: configured.IDs(), maxRange: cfg.RecentRange()}
+	return &Logs{
+		repo:              repo,
+		services:          configured.IDs(),
+		maxRange:          cfg.RecentRange(),
+		activityTimeoutMS: cfg.Timeout.Duration().Milliseconds(),
+	}
 }
 
 // Logs serves log results and activity using shared query dependencies.
@@ -26,6 +31,8 @@ type Logs struct {
 	repo     storage.Repository
 	services []string
 	maxRange time.Duration
+	// activityTimeoutMS bounds the standalone browser chart request.
+	activityTimeoutMS int64
 }
 
 // Controller binds a full or partial logs view and its localized error view.
@@ -56,6 +63,7 @@ func (l *Logs) Controller(view, errorView *mvc.View) mvc.Controller[model.Result
 		}
 
 		results.Services = l.services
+		results.ActivityTimeoutMS = l.activityTimeoutMS
 		return view, results, nil
 	}
 }
