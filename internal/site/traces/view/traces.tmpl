@@ -20,7 +20,7 @@
           <button type="button" class="btn btn-outline btn-sm" hx-sync="#main:replace">{{.Localizer.Text "logs.retry"}}</button>
         </div>
       </div>
-      {{template "activity-panel" (dict "Localizer" .Localizer "Label" "traces.activity")}}
+      {{template "activity-panel" (dict "Localizer" .Localizer "Label" "traces.activity" "TimeoutMS" .Model.ActivityTimeoutMS)}}
       <div aria-live="polite">
         {{template "results" .}}
       </div>

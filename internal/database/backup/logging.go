@@ -8,17 +8,23 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-// Run restores a missing database before DuckDB opens the live file. On success
-// it returns the capture time, or zero when no restore was needed or available.
-func (r *Restore) Run(ctx context.Context) (time.Time, error) {
-	captured, err := r.snapshots.Run(ctx)
-	if err == nil && !captured.IsZero() {
+// Run reports successful restore outcomes before DuckDB opens the live file.
+func (r *Restore) Run(ctx context.Context) (RestoreOutcome, error) {
+	outcome, err := r.snapshots.Run(ctx)
+	if err != nil {
+		return outcome, err
+	}
+
+	switch {
+	case outcome.NoCompletedSnapshot:
+		r.logger.Report(ctx, logger.NewText("No completed DuckDB snapshot found in R2"), logger.String("component", "backup"))
+	case !outcome.CapturedAt.IsZero():
 		r.logger.Report(ctx, logger.NewText("DuckDB snapshot restored"),
 			logger.String("component", "backup"),
-			logger.String("captured_at", captured.Format(time.RFC3339Nano)),
+			logger.String("captured_at", outcome.CapturedAt.Format(time.RFC3339Nano)),
 		)
 	}
-	return captured, err
+	return outcome, nil
 }
 
 // PublishDue traces snapshot publication, reports its outcome and returns the

@@ -19,7 +19,7 @@
                   hx-target="#results" hx-sync="#main:queue last">{{.Localizer.Text "logs.retry"}}</button>
         </div>
       </div>
-      {{template "activity-panel" (dict "Localizer" .Localizer "Label" "logs.activity")}}
+      {{template "activity-panel" (dict "Localizer" .Localizer "Label" "logs.activity" "TimeoutMS" .Model.ActivityTimeoutMS)}}
       <div aria-live="polite">
         {{template "results" .}}
       </div>

@@ -40,12 +40,21 @@ module Einblick
           target = File.expand_path('linked.duckdb', BACKUP_WORKSPACE)
           File.binwrite(target, @floci.download(@restore_key))
           File.symlink(target, @restore_path)
-          @floci.reject_requests
-          with_server_config(@restore_config) { @reopened_response = query_logs }
+          reopen_backup_database
         end
       end
 
       private
+
+      def reopen_backup_database
+        @floci.reject_requests
+        offset = File.size('reports/server.log')
+        with_server_config(@restore_config) do
+          @reopened_response = query_logs
+          yield if block_given?
+          @reopened_backup_log = File.read('reports/server.log', nil, offset)
+        end
+      end
 
       def attempt_restore
         with_stopped_server do

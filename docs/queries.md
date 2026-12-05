@@ -189,6 +189,13 @@ the applied search in place. Logs and Traces refresh the rows, chart and count
 together. Updates pause during searches, while editing Custom dates or while
 focus is in the results. Open log and trace drawers also pause updates.
 **Search** applies new filters and takes priority over a timed update.
+Metrics and Traces keep the last results visible after a failed timed update.
+Auto-refresh retries timeouts and rate limits reported in an HTTP response, and
+honors any valid `Retry-After` delay. After a connection loss or another failed
+update, use **Search** or **Try again** to resume timed updates.
+The initial Logs and Traces activity chart and its retries use `queries.timeout`
+for the entire browser request. If the request times out, retry the chart or
+submit a new search.
 On Metrics, existing charts stay visible until the new results are ready.
 With the CDN unavailable, full-page searches and paging remain available.
 

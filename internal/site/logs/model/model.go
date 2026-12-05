@@ -15,6 +15,8 @@ type Results struct {
 	Activity *activity.Activity
 	// Services contains the names available in the service filter.
 	Services []string
+	// ActivityTimeoutMS bounds the browser's standalone activity request in milliseconds.
+	ActivityTimeoutMS int64
 }
 
 // Logs contains the filters and results for the full and partial views.

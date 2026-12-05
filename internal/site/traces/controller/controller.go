@@ -18,7 +18,12 @@ import (
 
 // NewTraces creates the controller shared by the trace routes.
 func NewTraces(repo storage.Repository, cfg *query.Config, configured services.Config) *Traces {
-	return &Traces{repo: repo, services: configured.IDs(), maxRange: cfg.RecentRange()}
+	return &Traces{
+		repo:              repo,
+		services:          configured.IDs(),
+		maxRange:          cfg.RecentRange(),
+		activityTimeoutMS: cfg.Timeout.Duration().Milliseconds(),
+	}
 }
 
 // Traces serves trace search and lookup using shared query dependencies.
@@ -26,6 +31,8 @@ type Traces struct {
 	repo     storage.Repository
 	services []string
 	maxRange time.Duration
+	// activityTimeoutMS bounds the standalone browser chart request.
+	activityTimeoutMS int64
 }
 
 // Controller binds a full or partial traces view and its localized error view.
@@ -61,6 +68,7 @@ func (t *Traces) Controller(view, errorView *mvc.View) mvc.Controller[model.Resu
 			res.Header().Set("Hx-Push-Url", results.QueryURL)
 		}
 		results.Services = t.services
+		results.ActivityTimeoutMS = t.activityTimeoutMS
 		return view, results, nil
 	}
 }

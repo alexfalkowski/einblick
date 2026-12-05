@@ -3,6 +3,7 @@ function setupTraceSearch(form) {
   const timeFilters = setupTimeFilters(form);
   const progress = document.querySelector("#query-progress");
   const failure = document.querySelector("#trace-failure");
+  const failureMessage = failure.querySelector("p");
   const retry = failure.querySelector("button");
   const refresh = document.querySelector("#refresh-interval");
   const workspace = form.closest(".workspace");
@@ -17,6 +18,7 @@ function setupTraceSearch(form) {
   });
   let active;
   let failed;
+  let refreshAfter = 0;
   let refreshVersion = 0;
 
   function displayActivity() {
@@ -40,9 +42,10 @@ function setupTraceSearch(form) {
       panel.contains(focused) || timeFilters.isEditingCustom();
   }
 
-  function showFailure(ctx, message) {
+  function showFailure(ctx, message, retryAt = Infinity) {
     failed = ctx;
-    failure.querySelector("p").textContent = message;
+    refreshAfter = retryAt;
+    if (failureMessage.textContent !== message) failureMessage.textContent = message;
     failure.hidden = false;
   }
 
@@ -81,7 +84,7 @@ function setupTraceSearch(form) {
   }
 
   bindQueryRefresh(refresh, () => {
-    if (!active && !failed && !activity.isLoading() && !refreshPaused()) {
+    if (!active && performance.now() >= refreshAfter && !activity.isLoading() && !refreshPaused()) {
       htmx.ajax("PUT", results.dataset.queryUrl, { source: refresh, swap: "outerHTML settle:0" });
     }
   }, () => {
@@ -106,8 +109,8 @@ function setupTraceSearch(form) {
       if (!ctx.tracePaging) {
         activity.suspend();
       }
-      failure.hidden = true;
       if (!ctx.traceAutomatic) {
+        failure.hidden = true;
         progress.textContent = progress.dataset.message;
       }
     }
@@ -133,7 +136,8 @@ function setupTraceSearch(form) {
     const message = fragment && !reason
       ? new DOMParser().parseFromString(text, "text/html").querySelector(".query-alert p")?.textContent
       : null;
-    showFailure(ctx, message || failure.dataset[reason ?? "request"]);
+    const retryAt = ctx.traceAutomatic ? queryRefreshRetryAt(response) : Infinity;
+    showFailure(ctx, message || failure.dataset[reason ?? "request"], retryAt);
   });
   document.addEventListener("htmx:error", ({ detail: { ctx } }) => {
     if (ctx !== active) {
@@ -161,6 +165,11 @@ function setupTraceSearch(form) {
     if (ctx === active) {
       results = document.querySelector("#results");
       failed = undefined;
+      refreshAfter = 0;
+      if (document.activeElement === retry) {
+        form.querySelector("button[data-search-submit]").focus({ preventScroll: true });
+      }
+      failure.hidden = true;
       const pickerChanged = ctx.tracePickerVersion !== timeFilters.version();
       const preservePicker = timeFilters.isCustomOpen() && (ctx.tracePaging || pickerChanged);
       timeFilters.apply(results.dataset, { preservePicker });

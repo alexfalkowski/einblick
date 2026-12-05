@@ -205,6 +205,7 @@ function setupMetrics(form) {
   setupLogTooltips();
   const progress = document.querySelector("#query-progress");
   const feedback = document.querySelector("#metrics-feedback");
+  const failureMessage = feedback.querySelector("p");
   const retry = feedback.querySelector("button");
   const refresh = document.querySelector("#refresh-interval");
   const timeFilters = setupTimeFilters(form);
@@ -218,6 +219,7 @@ function setupMetrics(form) {
   const plots = new Map();
   let active;
   let failed;
+  let refreshAfter = 0;
 
   function drawPlots(recreate = false) {
     if (typeof window.uPlot !== "function") return;
@@ -278,9 +280,10 @@ function setupMetrics(form) {
     return results.contains(document.activeElement) || timeFilters.isEditingCustom();
   }
 
-  function showFailure(ctx, message) {
+  function showFailure(ctx, message, retryAt = Infinity) {
     failed = ctx;
-    feedback.querySelector("p").textContent = message;
+    refreshAfter = retryAt;
+    if (failureMessage.textContent !== message) failureMessage.textContent = message;
     feedback.hidden = false;
   }
 
@@ -352,7 +355,7 @@ function setupMetrics(form) {
   const swap = form.getAttribute("hx-swap");
   refresh.closest(".refresh-control").hidden = false;
   bindQueryRefresh(refresh, () => {
-    if (!active && !failed && !refreshPaused()) {
+    if (!active && performance.now() >= refreshAfter && !refreshPaused()) {
       htmx.ajax("PUT", results.dataset.queryUrl, { source: refresh, swap });
     }
   }, () => {
@@ -390,7 +393,8 @@ function setupMetrics(form) {
     const message = isFragment && !reason
       ? new DOMParser().parseFromString(text, "text/html").querySelector("p[role=alert]")?.textContent
       : undefined;
-    showFailure(ctx, message || feedback.dataset[reason ?? "request"]);
+    const retryAt = ctx.metricsAutomatic ? queryRefreshRetryAt(response) : Infinity;
+    showFailure(ctx, message || feedback.dataset[reason ?? "request"], retryAt);
   });
   document.addEventListener("htmx:error", ({ detail: { ctx } }) => {
     if (ctx !== active) return;
@@ -415,6 +419,10 @@ function setupMetrics(form) {
     if (ctx !== active) return;
     results = document.querySelector("#results");
     failed = undefined;
+    refreshAfter = 0;
+    if (document.activeElement === retry) {
+      form.querySelector("button[data-search-submit]").focus({ preventScroll: true });
+    }
     feedback.hidden = true;
     const preservePicker = timeFilters.isCustomOpen() && ctx.metricsPickerVersion !== timeFilters.version();
     showResults(preservePicker);

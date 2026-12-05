@@ -15,7 +15,9 @@ The owner selected automatic restore when the local database file is missing.
 Startup checks for the file before opening DuckDB. It opens an existing file
 locally or restores the latest verified snapshot before serving traffic. A
 new installation can initialize a database after R2 confirms there is no
-completed snapshot. An R2 access error or failed restore keeps startup unready.
+completed snapshot. The restore logger reports that confirmation at INFO before
+DuckDB opens the database. An R2 access error or failed restore keeps startup
+unready.
 Restore considers completed snapshots ahead of the replacement host's clock.
 A dangling database symlink keeps startup unready and requires operator repair.
 

@@ -100,6 +100,10 @@ OTLP receivers share [gRPC export failure mapping](../../../internal/transport/g
 for cancellation, deadlines and retryable local writes. Each receiver owns
 validation and partial-success responses for its signal.
 
+Einblick reports rejected input in the OTLP response. Senders use their
+exporter diagnostics to monitor rejections and correct subsequent exports.
+[OTLP responses](../../ingestion.md#-responses)
+
 ## Trace ingestion
 
 Use span start as event time and keep exact start, end and receipt nanoseconds.

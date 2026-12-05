@@ -34,7 +34,7 @@ func NewRestore(snapshots *SnapshotRestore, log *logger.Logger) *Restore {
 	return &Restore{snapshots: snapshots, logger: log}
 }
 
-// Restore recovers a missing DuckDB file and reports a successful installation.
+// Restore recovers a missing DuckDB file and reports the startup outcome.
 type Restore struct {
 	snapshots *SnapshotRestore
 	logger    *logger.Logger
@@ -57,33 +57,44 @@ type SnapshotRestore struct {
 	migrator migrate.Migrator
 }
 
+// RestoreOutcome describes a successful startup recovery check.
+// A zero outcome means the local database already exists.
+type RestoreOutcome struct {
+	// CapturedAt is the capture time of the installed snapshot, when present.
+	CapturedAt time.Time
+	// NoCompletedSnapshot means discovery succeeded and found no completed snapshot.
+	NoCompletedSnapshot bool
+}
+
 // Run restores the latest completed snapshot before DuckDB opens the live database.
-// It returns the capture time, or zero if the database exists or no snapshot is available.
-func (r *SnapshotRestore) Run(ctx context.Context) (_ time.Time, err error) {
+func (r *SnapshotRestore) Run(ctx context.Context) (_ RestoreOutcome, err error) {
 	target, err := OpenRestoreTarget(r.fs, r.cfg.Path)
 	if err != nil || target == nil {
-		return time.Time{}, err
+		return RestoreOutcome{}, err
 	}
 	defer func() {
 		err = errors.Join(err, target.Close())
 	}()
 
 	latest, err := r.latest(ctx)
-	if err != nil || latest.captured.IsZero() {
-		return time.Time{}, err
+	if err != nil {
+		return RestoreOutcome{}, err
+	}
+	if latest.captured.IsZero() {
+		return RestoreOutcome{NoCompletedSnapshot: true}, nil
 	}
 
 	key := r.stores.prefix + latest.Name()
 
 	if err := r.fetch(ctx, key, latest.checksum, target); err != nil {
-		return time.Time{}, errors.Prefix(key, err)
+		return RestoreOutcome{}, errors.Prefix(key, err)
 	}
 
 	if err := r.validate(ctx, target.stagedPath()); err != nil {
-		return time.Time{}, errors.Prefix(key, err)
+		return RestoreOutcome{}, errors.Prefix(key, err)
 	}
 
-	return latest.captured, target.install(ctx)
+	return RestoreOutcome{CapturedAt: latest.captured}, target.install(ctx)
 }
 
 func (r *SnapshotRestore) validate(ctx context.Context, path string) (err error) {
