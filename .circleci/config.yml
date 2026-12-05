@@ -97,25 +97,16 @@ jobs:
       runtime:
         type: executor
         default: go
-      partition:
-        type: enum
-        enum:
-          - storage
-          - backup-publication
-          - backup-restore
-          - backup-staging
-          - backup-verification
-          - queries
-          - site
-          - service
+      group:
+        type: string
     executor: << parameters.runtime >>
     working_directory: ~/einblick
     steps:
       - prepare-service
-      - run: make features-<< parameters.partition >>
+      - run: make features-<< parameters.group >>
       - when:
           condition:
-            equal: [service, << parameters.partition >>]
+            equal: [service, << parameters.group >>]
           steps:
             - run: make benchmarks
             - run: make analyse
@@ -123,11 +114,11 @@ jobs:
           path: test/reports
       - store_artifacts:
           path: test/reports
-      - run: make coverage-workspace-stage partition=<< parameters.partition >>
+      - run: make coverage-workspace-stage partition=<< parameters.group >>
       - persist_to_workspace:
           root: /tmp/einblick-reports
           paths:
-            - << parameters.partition >>
+            - << parameters.group >>
     resource_class: arm.large
   coverage:
     executor: go
@@ -261,20 +252,35 @@ workflows:
       - build-service
       - build-features
       - features:
-          name: features-<< matrix.partition >>
+          name: features-<< matrix.group >>
           matrix:
             alias: feature-groups
             parameters:
-              partition: [storage, queries, site, service]
+              group:
+                - storage-logs
+                - storage-metrics
+                - storage-traces
+                - storage-migrations
+                - queries-logs
+                - queries-metrics
+                - queries-traces
+                - site-logs
+                - site-metrics
+                - site-traces
+                - service
           requires:
             - build-features
       - features:
-          name: features-<< matrix.partition >>
+          name: features-<< matrix.group >>
           runtime: go-backup
           matrix:
             alias: backup-feature-groups
             parameters:
-              partition: [backup-publication, backup-restore, backup-staging, backup-verification]
+              group:
+                - backup-publication
+                - backup-restore
+                - backup-staging
+                - backup-verification
           requires:
             - build-features
       - coverage:

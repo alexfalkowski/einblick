@@ -1,4 +1,4 @@
-@queries
+@queries @traces
 Feature: Query a retained distributed trace
   An investigator can find an exported trace and inspect its retained spans across services.
 

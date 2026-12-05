@@ -1,4 +1,4 @@
-@site
+@site @metrics
 Feature: Open the Metrics page for a configured service
 
   Scenario: Show the panels for each configured service

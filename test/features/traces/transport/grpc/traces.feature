@@ -1,4 +1,4 @@
-@storage
+@storage @traces
 Feature: Durable trace ingestion
   Local clients receive acknowledgement after their accepted spans commit.
 
