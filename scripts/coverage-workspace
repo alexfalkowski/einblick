@@ -9,10 +9,12 @@ readonly workspace_directory="/tmp/einblick-reports"
 case "${1:-}" in
   stage)
     case "${2:-}" in
-      storage | backup | backup-publication | backup-restore | backup-staging | backup-verification | queries | site | service) ;;
+      storage | storage-logs | storage-metrics | storage-traces | storage-migrations) ;;
+      backup | backup-publication | backup-restore | backup-staging | backup-verification) ;;
+      queries | queries-logs | queries-metrics | queries-traces) ;;
+      site | site-logs | site-metrics | site-traces | service) ;;
       *)
-        printf '%s %s\n' 'partition must be storage, backup, backup-publication, backup-restore,' \
-          'backup-staging, backup-verification, queries, site, or service' >&2
+        printf 'unknown coverage partition: %s\n' "${2:-}" >&2
         exit 1
         ;;
     esac

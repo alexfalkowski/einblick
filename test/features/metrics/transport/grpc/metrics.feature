@@ -1,4 +1,4 @@
-@storage
+@storage @metrics
 Feature: Durable metric ingestion
   Clients receive acknowledgement after their accepted metric points commit.
 

@@ -1,4 +1,4 @@
-@queries
+@queries @metrics
 Feature: Discover and query committed metric series
 
   Background:

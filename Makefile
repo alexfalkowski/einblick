@@ -7,8 +7,10 @@ include bin/build/make/git.mak
 include bin/build/make/claude.mak
 include bin/build/make/codex.mak
 
-.PHONY: features-storage features-backup features-backup-publication features-backup-restore \
-	features-backup-staging features-backup-verification features-queries features-site features-service \
+.PHONY: features-storage features-storage-logs features-storage-metrics features-storage-traces features-storage-migrations \
+	features-backup features-backup-publication features-backup-restore features-backup-staging features-backup-verification \
+	features-queries features-queries-logs features-queries-metrics features-queries-traces \
+	features-site features-site-logs features-site-metrics features-site-traces features-service \
 	coverage-workspace-stage coverage-workspace-restore
 
 override export partition := $(value partition)
@@ -16,6 +18,22 @@ override export partition := $(value partition)
 # Run durable telemetry storage and schema migration features.
 features-storage:
 	@$(MAKE) features tags="@storage"
+
+# Run durable log ingestion features.
+features-storage-logs:
+	@$(MAKE) features tags="@storage and not (@metrics or @traces or @migration)"
+
+# Run durable metric ingestion features.
+features-storage-metrics:
+	@$(MAKE) features tags="@storage and @metrics"
+
+# Run durable trace ingestion features.
+features-storage-traces:
+	@$(MAKE) features tags="@storage and @traces"
+
+# Run local schema migration features.
+features-storage-migrations:
+	@$(MAKE) features tags="@storage and @migration"
 
 # Run DuckDB snapshot features with Floci.
 features-backup:
@@ -37,13 +55,37 @@ features-backup-staging:
 features-backup-verification:
 	@$(MAKE) features tags="@backup and @backup_verification"
 
-# Run recent log query features.
+# Run log, metric, and trace query features.
 features-queries:
 	@$(MAKE) features tags="@queries"
 
-# Run Logs site features.
+# Run recent log query features.
+features-queries-logs:
+	@$(MAKE) features tags="@queries and not (@metrics or @traces)"
+
+# Run metric query features.
+features-queries-metrics:
+	@$(MAKE) features tags="@queries and @metrics"
+
+# Run trace query features.
+features-queries-traces:
+	@$(MAKE) features tags="@queries and @traces"
+
+# Run Logs, Metrics, and Traces site features.
 features-site:
 	@$(MAKE) features tags="@site"
+
+# Run Logs site features.
+features-site-logs:
+	@$(MAKE) features tags="@site and not (@metrics or @traces)"
+
+# Run Metrics site features.
+features-site-metrics:
+	@$(MAKE) features tags="@site and @metrics"
+
+# Run Traces site features.
+features-site-traces:
+	@$(MAKE) features tags="@site and @traces"
 
 # Run health and other features outside the four tagged groups.
 features-service:

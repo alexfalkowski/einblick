@@ -46,8 +46,10 @@ test relay on `4567`. Set `EINBLICK_FLOCI_PORT` if the emulator listens on a
 different port. The tests create and remove a disposable bucket. The
 [backup executor](../.circleci/config.yml) pins the CI image.
 
-CircleCI runs the backup scenarios in four parallel Floci jobs. Use their
-Make targets to run one group locally.
+CircleCI runs named feature groups in parallel. Use the same Make targets to
+rerun a group locally, for example `make features-storage-migrations`,
+`make features-queries-logs`, or `make features-site-metrics`. Find the other
+targets with `make help`. The four backup groups use Floci.
 
 | Make target | Scenarios |
 | --- | --- |
@@ -57,7 +59,11 @@ Make targets to run one group locally.
 | `make features-backup-verification` | Verification failures and object changes (`@backup_verification`) |
 
 Put new scenarios in at most one of `@storage`, `@backup`, `@queries`, and
-`@site`. Give backup scenarios at most one of `@backup_restore`,
+`@site`. Within storage, queries, or site, use at most one more specific tag.
+Use `@metrics` or `@traces` for the corresponding signal and `@migration` for
+storage schema tests. Scenarios without a more specific tag run with logs in
+those three areas.
+Give backup scenarios at most one of `@backup_restore`,
 `@backup_staging`, and `@backup_verification`. The publication group covers the
 other backup scenarios. The service group covers scenarios outside the four
 main tags.
@@ -67,9 +73,9 @@ to narrow a local run. Run groups one at a time locally because they share ports
 and the test database. Run `make coverage` to merge the profiles in `test/reports/`
 and write `coverage.html` in that directory.
 
-In [CircleCI](../.circleci/config.yml) the groups run in separate jobs. Each job
-stores its test reports and passes its raw Go coverage profiles to the coverage
-job. The coverage job merges the profiles for a single Codecov upload.
+Each feature job stores its test reports and passes its raw Go coverage profiles
+to the coverage job, which merges them for a single Codecov upload.
+[CircleCI configuration](../.circleci/config.yml)
 
 Shared actions live in `test/lib`; [fixtures](../test/fixtures/README.md) provide
 synthetic OTLP payloads. Storage scenarios stop the server before inspecting its

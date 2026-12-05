@@ -1,4 +1,4 @@
-@site
+@site @traces
 Feature: Investigate a distributed trace in the browser
 
   Scenario Outline: Read the trace in the browser's language
