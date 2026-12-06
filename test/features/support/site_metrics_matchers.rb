@@ -78,7 +78,6 @@ RSpec::Matchers.define :show_metrics_protocols do |*protocols|
     expect(results.at_css('[aria-labelledby="metrics.system-heading"] > h2').text).to eq('System')
     expect(results.at_css('.metrics-runtime > h3').text).to eq('Go runtime')
     expect(results.at_css('.metrics-filesystem')).to be_nil
-    expect(results.css('figcaption .metrics-no-samples:not([hidden])').map(&:text)).to include('No samples')
     expect(results.css('.metrics-unit').map(&:text)).to include('MiB', 'count', 'alloc/s')
     true
   end
@@ -363,7 +362,37 @@ RSpec::Matchers.define :show_metrics_goroutine_coverage do
     chart = Nokogiri::HTML5(response.body).at_css("[data-chart='metrics.goroutines']")
     expect(chart.css('a.metrics-bucket').map { |bucket| bucket['aria-label'] }).to include(a_string_including('0 goroutines'))
     expect(chart.css('.metrics-bucket').map { |bucket| bucket['data-note'] }).to include('Stale sample')
-    expect(chart.at_css('figcaption .metrics-no-samples:not([hidden])').text).to eq('No samples')
+    expect(chart.css('.metrics-bucket').last['data-note']).to eq('No samples')
+    expect(chart.text).not_to include('No samples')
+    true
+  end
+end
+
+RSpec::Matchers.define :show_inspectable_metric_gaps do
+  match(notify_expectation_failures: true) do |response|
+    results = Nokogiri::HTML5(response.body).at_css('#results')
+    expect(results.text).not_to include('No samples')
+    allocations = results.at_css("[data-chart='metrics.allocations']")
+    expect(allocations.css('.metrics-bucket [data-value]:not([hidden])')).not_to be_empty
+    memory = results.at_css("[data-chart='metrics.memory']")
+    expect(memory.css('.metrics-bucket [data-value]:not([hidden])')).to be_empty
+    [allocations, memory].each do |chart|
+      gap = chart.css('.metrics-bucket').last
+      expect(gap['aria-label']).to eq("#{gap['data-start']} – #{gap['data-end']} · No samples")
+      expect(gap['title']).to eq(gap['aria-label'])
+    end
+    true
+  end
+end
+
+RSpec::Matchers.define :show_empty_metrics_selection do
+  match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(200)
+    page = Nokogiri::HTML5(response.body)
+    expect(page.at_css('#metrics-filters select[name=service]')).not_to be_nil
+    results = page.at_css('#results')
+    expect(results.css('[role=status]').map { |status| status.text.strip }).to eq(['No metrics for this service and time range.'])
+    expect(results.css('figure')).to be_empty
     true
   end
 end

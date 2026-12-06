@@ -2,11 +2,13 @@
 Feature: Open the Metrics page for a configured service
 
   Scenario: Show the panels for each configured service
+    Given runtime metrics have been reported by "web, grpc-only, bezeichner, worker"
     When I open Metrics for the configured services
     Then each service should show the configured server panels and runtime context
     And the service picker should follow configuration order and select the first service by default
 
   Scenario: Open a gRPC investigation for an HTTP-only service
+    Given runtime metrics have been reported by "web"
     When I open a Metrics link for "web" with protocol "grpc"
     Then the dashboard should offer runtime context without a server panel
 
@@ -26,6 +28,16 @@ Feature: Open the Metrics page for a configured service
     When I open its fixed-range Metrics page
     Then Metrics should show pooled latency, traffic and non-success rates in their display units
     And the goroutine chart should show zero and stale as distinct states
+
+  Scenario: Inspect an empty bucket in a rolling range
+    Given a worker reported allocations a few minutes ago
+    When I view the worker's last 15 minutes of Metrics
+    Then the charts should leave gaps unlabeled and identify empty buckets on inspection
+
+  Scenario: View a range without any dashboard readings
+    Given an uncatalogued service reports runtime, request and custom metrics
+    When I view its Metrics before the first reading
+    Then I should see one empty result beneath the Metrics filters
 
   Scenario: Narrow the dashboard through a catalog resource selector
     Given an uncatalogued service reports runtime, request and custom metrics
@@ -156,6 +168,7 @@ Feature: Open the Metrics page for a configured service
     Then each chart should use at most 60 buckets for the long range
 
   Scenario Outline: Read a localized Metrics page
+    Given runtime metrics have been reported by "web"
     When I open the "<layout>" Metrics with browser languages "<preferences>"
     Then the Metrics "<layout>" should render in "<language>" with matching language metadata
 

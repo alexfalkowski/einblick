@@ -4,6 +4,10 @@ module Einblick
   module Site
     # Opens the service catalog and dashboard through the existing MVC client.
     module World
+      def publish_catalog_runtime_metrics(services)
+        services.split(', ').each { |service| publish_metric_query_fixture('metric_runtime_precision', service: service) }
+      end
+
       def open_catalog_metrics
         grpc = { 'id' => 'grpc-only', 'transports' => ['grpc'] }
         worker = { 'id' => 'worker', 'transports' => [] }

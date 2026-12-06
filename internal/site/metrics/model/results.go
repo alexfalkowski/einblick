@@ -56,37 +56,45 @@ type Results struct {
 // SetMetrics builds charts for the configured transports, observed clients and system measurements.
 func (r *Results) SetMetrics(service *services.Service, readings *storage.ServiceMetrics) {
 	r.RetentionStart = readings.RetentionStart
-	transports := r.Filters.transports(service)
+	filters := r.Filters
+	if filters.StartTime.Before(r.RetentionStart) {
+		filters.StartTime = r.RetentionStart
+	}
+	r.setOutbound(filters, readings)
+	r.HasSamples = len(readings.HTTP) > 0 || len(readings.GRPC) > 0 || len(readings.Runtime) > 0 ||
+		len(r.Outbound) > 0 || len(readings.Filesystems) > 0
+	if !r.HasSamples {
+		return
+	}
+
+	transports := filters.transports(service)
 	if slices.Contains(transports, "http") {
-		charts := serverRequestCharts(r.Filters, "http", readings.HTTP)
+		charts := serverRequestCharts(filters, "http", readings.HTTP)
 		r.Inbound = append(r.Inbound, Panel{Label: "metrics.http", Protocol: "http", Charts: charts})
 	}
 	if slices.Contains(transports, "grpc") {
-		charts := serverRequestCharts(r.Filters, "grpc", readings.GRPC)
+		charts := serverRequestCharts(filters, "grpc", readings.GRPC)
 		r.Inbound = append(r.Inbound, Panel{Label: "metrics.grpc", Protocol: "grpc", Charts: charts})
 	}
-	r.setOutbound(readings)
-	r.HasSamples = len(readings.HTTP) > 0 || len(readings.GRPC) > 0 || len(readings.Runtime) > 0 ||
-		len(r.Outbound) > 0 || len(readings.Filesystems) > 0
-	r.System = append(r.System, runtimePanel(r.Filters, readings.Runtime))
+	r.System = append(r.System, runtimePanel(filters, readings.Runtime))
 	if len(readings.Filesystems) > 0 {
-		r.System = append(r.System, filesystemPanel(r.Filters, readings.Filesystems))
+		r.System = append(r.System, filesystemPanel(filters, readings.Filesystems))
 	}
 }
 
-func (r *Results) setOutbound(readings *storage.ServiceMetrics) {
+func (r *Results) setOutbound(filters Filters, readings *storage.ServiceMetrics) {
 	if len(readings.HTTPClient) > 0 {
-		charts := outboundRequestCharts(r.Filters, "metrics.requests_per_second", readings.HTTPClient)
+		charts := outboundRequestCharts(filters, "metrics.requests_per_second", readings.HTTPClient)
 		r.Outbound = append(r.Outbound, Panel{Label: "metrics.http_client", Charts: charts})
 	}
 	if len(readings.GRPCClient) > 0 {
-		charts := outboundRequestCharts(r.Filters, "metrics.calls_per_second", readings.GRPCClient)
+		charts := outboundRequestCharts(filters, "metrics.calls_per_second", readings.GRPCClient)
 		r.Outbound = append(r.Outbound, Panel{Label: "metrics.grpc_client", Charts: charts})
 	}
-	if charts := databaseClientCharts(r.Filters, readings.SQL, millisecondsPerSecond); len(charts) > 0 {
+	if charts := databaseClientCharts(filters, readings.SQL, millisecondsPerSecond); len(charts) > 0 {
 		r.Outbound = append(r.Outbound, Panel{Label: "metrics.sql", Charts: charts})
 	}
-	if charts := databaseClientCharts(r.Filters, readings.Redis, 1); len(charts) > 0 {
+	if charts := databaseClientCharts(filters, readings.Redis, 1); len(charts) > 0 {
 		r.Outbound = append(r.Outbound, Panel{Label: "metrics.redis", Charts: charts})
 	}
 }

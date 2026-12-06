@@ -65,12 +65,17 @@ Put the unit beside each chart title and after numeric readings. Use the shared
 tooltip on chart headings to explain what each chart measures and what to look
 for. Show latency spread as a multiplier and explain its use as a queueing
 proxy in the heading tooltip. Show numeric readings in a popup when hovering
-over or focusing a bucket on any Metrics chart. Keep final-bucket coverage
-visible. Mark partial readings with a pill next to the chart title and give it
-a short tooltip. Use the same indicator when inspecting a bucket. Keep the current
-charts visible during Search and update compatible plots in place when
-the results arrive. Reserve the same chart height for the HTML chart and the
-interactive plot so loading uPlot leaves the dashboard in place.
+over or focusing a bucket on any Metrics chart. Leave empty buckets as gaps,
+including the newest bucket in a rolling range. On hover or keyboard focus,
+show **No samples** once with the bucket's exact interval. When the entire
+selection has no dashboard readings, show **No metrics for this service and
+time range.** once beneath the filters and omit the chart grid.
+Mark partial readings with a pill next to the chart title and give it a short
+tooltip. Use the same indicator when inspecting a
+bucket. Keep the current charts visible during Search and update compatible
+plots in place when the results arrive. Reserve the same chart height for the
+HTML chart and the interactive plot so loading uPlot leaves the dashboard in
+place.
 [Metrics template](../../../internal/site/metrics/view/metrics.tmpl)
 
 Einblick code uses [its internal logger package](../../../internal/telemetry/logger).
