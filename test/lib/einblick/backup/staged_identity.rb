@@ -7,7 +7,7 @@ module Einblick
       def recover_after_transient_staged_read
         with_floci do
           prepare_committed_upload
-          @floci.reject_download(@interrupted_snapshot_keys.fetch(0), once: true)
+          @floci.reject_request(@interrupted_snapshot_keys.fetch(0), once: true)
           run_snapshot(backup_breaker_config, message: 'DuckDB backup failed')
           @retained_staging = Dir.glob('snapshots/**/*.duckdb', base: BACKUP_WORKSPACE)
           inspect_snapshot

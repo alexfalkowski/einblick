@@ -16,8 +16,8 @@ module Einblick
         @download_fault = [key, action]
       end
 
-      def reject_download(key, once: false)
-        @rejected_download = [key, once]
+      def reject_request(key, method: 'GET', once: false)
+        @rejected_request = [key, method, once]
       end
 
       def lose_acknowledgement
@@ -31,7 +31,7 @@ module Einblick
       def restore
         [@acknowledgement, @listing, @part, @marker, @download].compact.each(&:close)
         @acknowledgement = @listing = @part = @marker = @download = @held_download_key = nil
-        @download_fault = @rejected_download = @corrupt_verification = nil
+        @download_fault = @rejected_request = @corrupt_verification = nil
         @reject_upload = @reject_listing = @unavailable = false
       end
 
@@ -88,9 +88,9 @@ module Einblick
       end
 
       def rejected_transfer(incoming)
-        key, once = @rejected_download
-        if key && incoming.get? && incoming.path_info == "#{BUCKET}/#{key}"
-          @rejected_download = nil if once
+        key, method, once = @rejected_request
+        if key && incoming.request_method == method && incoming.path_info == "#{BUCKET}/#{key}"
+          @rejected_request = nil if once
           return [503, {}, []]
         end
 

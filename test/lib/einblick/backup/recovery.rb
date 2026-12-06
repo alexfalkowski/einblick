@@ -4,19 +4,6 @@ module Einblick
   module Backup
     # Exercises snapshot recovery after failures at the filesystem and object store.
     module World
-      def prepare_multipart_snapshot
-        prepare_snapshot
-        path = File.join(BACKUP_WORKSPACE, 'multipart.duckdb')
-        with_log_database do |connection|
-          connection.query('CHECKPOINT')
-          FileUtils.cp(Einblick.config.duckdb.path, path)
-        end
-        add_multipart_payload(path)
-        config = YAML.safe_load_file(BACKUP_CONFIG)
-        config.fetch('duckdb').merge!('path' => path, 'memory_limit' => '256MiB')
-        @backup_config_path = write_backup_config('multipart', config)
-      end
-
       def replace_damaged_snapshot
         with_floci do
           @floci.reject_upload
@@ -38,18 +25,6 @@ module Einblick
             @backup_query_response = query_logs
             @backup_site_response = investigate_logs('full', 'en')
           end
-        end
-      end
-
-      def stop_and_retry_multipart_upload
-        with_floci do
-          stop_during_multipart_upload
-          @uploads_after_stop = @floci.multipart_uploads
-          @objects_after_stop = @floci.keys
-          @retained_staging = Dir.glob('snapshots/**/*.duckdb', base: BACKUP_WORKSPACE)
-          @floci.restore
-          run_snapshot
-          inspect_snapshot
         end
       end
 
@@ -88,28 +63,9 @@ module Einblick
 
       private
 
-      def stop_during_multipart_upload
-        @floci.hold_parts
-        with_server_config(backup_config_path) do
-          wait(timeout: 25).for { @floci.part_waiting? }.to be(true)
-          @uploads_before_stop = @floci.multipart_uploads
-        end
-      end
-
       def damage_staged_snapshot
         path = Dir.glob('snapshots/**/*.duckdb', base: BACKUP_WORKSPACE).fetch(0)
         File.truncate(File.join(BACKUP_WORKSPACE, path), 1)
-      end
-
-      def add_multipart_payload(path)
-        random = Random.new(1)
-        DuckDB::Database.open(path) do |database|
-          database.connect do |connection|
-            connection.query('CREATE TABLE snapshot_payload (content BLOB)')
-            # Incompressible bytes keep the copy above the S3 client's multipart threshold.
-            68.times { connection.query('INSERT INTO snapshot_payload VALUES (unhex(?))', random.bytes(1024 * 1024).unpack1('H*')) }
-          end
-        end
       end
     end
   end

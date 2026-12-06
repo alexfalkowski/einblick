@@ -73,7 +73,7 @@ module Einblick
         bytes = @floci.download(older)
         marker = "#{older}.sha256"
         @floci.seed_marker(older, bytes)
-        @floci.reject_download(marker)
+        @floci.reject_request(marker)
         captured = Time.now.utc
         newer = seed_upload(captured, bytes)
         @newer_capture_time = captured.iso8601(9).sub(/0+Z\z/, 'Z').sub('.Z', 'Z')

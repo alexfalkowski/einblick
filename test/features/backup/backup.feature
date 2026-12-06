@@ -178,6 +178,13 @@ Feature: Daily database backups
     And the verified backup contains the acknowledged logs
 
   @backup_staging
+  Scenario: A temporary R2 failure does not leave an interrupted multipart upload behind
+    Given the service has acknowledged logs in a database large enough for multipart backup
+    When the service restarts after R2 temporarily rejects canceling an interrupted upload
+    Then the unfinished upload was aborted before a marker could appear
+    And the verified backup contains the acknowledged logs
+
+  @backup_staging
   Scenario: A newer committed upload can be recovered after staging is lost
     Given the service has acknowledged a log export for backup
     When the staged database is lost and an older backup marker is unreadable on restart

@@ -71,13 +71,17 @@ recovery. It defaults to `1m`. The worker caps the delay at `15m`, including as
 backoff grows on consecutive failures.
 
 Set `backup.r2.client.timeout` to allow a full snapshot download in one HTTP
-request at the available throughput. Size the data volume for the startup
-download beside the live path as well as for the database, WAL and spill.
-Apply R2 object expiration to the backup prefix in Infraops. The worker stages
-snapshots under `snapshots/` in the workspace, in a separate directory for each
-R2 endpoint, bucket and prefix.
+request at the available throughput. When `backup.r2.client.retry` enables
+retries, they cover reads and multipart aborts with a known upload ID.
+Size the data volume for the startup download beside the live path as well as
+for the database, WAL and spill. The worker stages snapshots under `snapshots/`
+in the workspace, in a separate directory for each R2 endpoint, bucket and prefix.
 [Backup operations](operations.md#-duckdb-snapshot-publication)
 [Startup restore](operations.md#-restore-a-missing-duckdb-file)
+
+Infraops applies object expiration and incomplete multipart upload cleanup to
+the entire R2 bucket. Use a dedicated bucket if other prefixes need different
+retention. [Configure the Infraops lifecycle rule](https://github.com/alexfalkowski/infraops/blob/master/docs/providers.md#-r2-object-expiration)
 
 ## 🩺 Health checks
 
