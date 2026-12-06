@@ -115,19 +115,18 @@ module Einblick
         incoming.GET.key?('uploadId') ? incoming.post? : incoming.put?
       end
 
-      def interrupted_request(incoming)
-        if listing_request?(incoming)
-          @listing&.pop
-          return [503, {}, []] if @reject_listing
-        end
-        return unless @part && incoming.put? && incoming.GET.key?('partNumber')
+      def request_fault(incoming, requested_at)
+        return listing_fault(requested_at) if incoming.get? && incoming.GET['list-type'] == '2'
+        return rejected_transfer(incoming) unless @part && incoming.put? && incoming.GET.key?('partNumber')
 
         @part.pop
         [503, {}, []]
       end
 
-      def listing_request?(incoming)
-        incoming.get? && incoming.GET['list-type'] == '2'
+      def listing_fault(requested_at)
+        @listing_observer&.call(requested_at)
+        @listing&.pop
+        [503, {}, []] if @reject_listing
       end
 
       def hold_marker_response(incoming, response)

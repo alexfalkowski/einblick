@@ -50,11 +50,12 @@ telemetry. [Startup restore](#-restore-a-missing-duckdb-file)
 With backups enabled, the worker checks R2 after startup and daily. It
 captures the database if no verified snapshot exists or the newest capture
 is at least 24 hours old. It resumes staged uploads to the same R2 endpoint,
-bucket and prefix. After verifying a staged copy, the worker schedules any
-already-due fresh capture in a separate pass one minute later. Failed attempts
-retry after one minute. The delay doubles on consecutive failures up to 15
-minutes and resets after a successful pass. Restart still triggers an
-immediate check. [Backup configuration](configuration.md#-daily-duckdb-backups)
+bucket and prefix. After verifying a staged copy, the worker waits
+`backup.retry_delay` before starting any overdue fresh capture in a separate
+pass. The same delay applies after the first failure. It defaults to one minute,
+doubles on consecutive failures up to 15 minutes, and resets after a successful
+pass. Restart still triggers an immediate check.
+[Backup configuration](configuration.md#-daily-duckdb-backups)
 
 A snapshot key contains its UTC capture time and SHA-256. The
 `.duckdb.sha256` marker records the verified checksum and R2 ETag. The

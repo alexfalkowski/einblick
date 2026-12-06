@@ -50,6 +50,8 @@ CircleCI runs named feature groups in parallel. Use the same Make targets to
 rerun a group locally, for example `make features-storage-migrations`,
 `make features-queries-logs`, or `make features-site-metrics`. Find the other
 targets with `make help`. The four backup groups use Floci.
+The [backup test configuration](../test/.config/backup.yaml) uses a short retry
+delay so staging scenarios can exercise consecutive passes in one service run.
 
 | Make target | Scenarios |
 | --- | --- |

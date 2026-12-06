@@ -23,12 +23,7 @@ type Server struct {
 	// UnimplementedServiceServer preserves generated forward compatibility.
 	v1.UnimplementedServiceServer
 
-	// logs serves committed log queries.
-	logs *logs.Service
-
-	// traces serves trace searches and retained trace lookups.
-	traces *traces.Service
-
-	// metrics serves instrument discovery and series queries.
+	logs    *logs.Service
+	traces  *traces.Service
 	metrics *metrics.Service
 }

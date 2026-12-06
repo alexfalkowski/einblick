@@ -15,6 +15,8 @@ verifies, schedule any overdue fresh capture in a later pass. The same
 staged copy becoming eligible as the clock advances cannot satisfy that
 capture. Retain the last verified recovery point for failure reporting when
 discovery is incomplete. Use bounded backoff for failed passes.
+Use `backup.retry_delay` for the first retry and the pause before an overdue
+follow-up capture. The default is one minute, and the cap is 15 minutes.
 [Snapshot publication](../../operations.md#-duckdb-snapshot-publication)
 
 ## Startup restore for DuckDB snapshots

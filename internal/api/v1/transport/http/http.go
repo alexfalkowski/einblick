@@ -24,13 +24,8 @@ func NewServer(server *rpc.Server, logs *logs.Service, traces *traces.Service, m
 
 // Server adapts the query operation to HTTP RPC requests and safe errors.
 type Server struct {
-	// logs serves committed log queries.
-	logs *logs.Service
-
-	// traces serves trace searches and retained trace lookups.
-	traces *traces.Service
-
-	// metrics serves instrument discovery and series queries.
+	logs    *logs.Service
+	traces  *traces.Service
 	metrics *metrics.Service
 
 	// Server supplies shared routing, decoding and content negotiation.

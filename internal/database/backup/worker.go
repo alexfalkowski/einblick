@@ -9,16 +9,12 @@ import (
 	"github.com/alexfalkowski/go-sync"
 )
 
-const (
-	backupInterval      = 24 * time.Hour
-	backupRetryDelay    = time.Minute
-	maxBackupRetryDelay = 15 * time.Minute
-)
+const backupInterval = 24 * time.Hour
 
 // NewWorker prepares a worker for one service run. Start it after DuckDB startup and migrations.
 // Pass the value from NewRetention and a nil publisher to schedule local expiration only.
-func NewWorker(r *Retention, publisher *Publisher) *Worker {
-	return &Worker{retention: r, publisher: publisher}
+func NewWorker(r *Retention, publisher *Publisher, cfg *Config) *Worker {
+	return &Worker{retention: r, publisher: publisher, retryDelay: cfg.GetRetryDelay()}
 }
 
 // Worker owns scheduled snapshot publication and local expiration.
@@ -27,6 +23,10 @@ type Worker struct {
 	cancel    context.CancelFunc
 	task      *sync.Task
 	retention *Retention
+
+	// retryDelay is the initial backoff and the pause after staged recovery
+	// when a fresh capture is already due.
+	retryDelay time.Duration
 }
 
 // Start launches background work that runs until Stop is called.
@@ -55,7 +55,7 @@ func (w *Worker) Run(ctx context.Context) (err error) {
 
 	delay := time.Duration(0)
 	var failures uint64
-	backoff := retry.WithCappedDuration(maxBackupRetryDelay, retry.NewBackoff("exponential", backupRetryDelay))
+	backoff := retry.WithCappedDuration(maxBackupRetryDelay, retry.NewBackoff("exponential", w.retryDelay))
 	for {
 		select {
 		case <-ctx.Done():
@@ -80,7 +80,7 @@ func (w *Worker) Run(ctx context.Context) (err error) {
 			delay = min(backupInterval, time.Until(nextCapture))
 			if delay <= 0 {
 				// Leave a gap before capturing again after verifying an overdue staged copy.
-				delay = backupRetryDelay
+				delay = w.retryDelay
 			}
 		}
 	}

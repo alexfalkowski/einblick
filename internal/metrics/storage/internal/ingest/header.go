@@ -19,7 +19,6 @@ type resourceHeader struct {
 
 // scopeHeader holds the instrumentation scope columns shared by its metrics.
 type scopeHeader struct {
-	// resource identifies the resource that reported this scope.
 	resource *resourceHeader
 
 	// group supplies the original instrumentation scope and schema URL.
@@ -34,13 +33,11 @@ type scopeHeader struct {
 
 // metricHeader contains the descriptor columns shared by all points in one OTLP Metric.
 type metricHeader struct {
-	// scope identifies the instrumentation scope that reported the metric.
 	scope *scopeHeader
 
 	// kind identifies gauge, sum or explicit histogram data.
 	kind string
 
-	// metric supplies the original instrument metadata for stored points.
 	metric *metrics.Metric
 
 	// identity caches the shared part of the series key across points.

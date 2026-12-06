@@ -15,7 +15,6 @@ func NewTracer() Tracer {
 type Tracer tracer.Tracer
 
 type traceMigrator struct {
-	// migrator applies schema changes and validates staged snapshots.
 	migrator Migrator
 
 	// tracer starts the span that groups the startup migration's DuckDB operations.

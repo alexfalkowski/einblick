@@ -53,8 +53,11 @@ an exported error contract; otherwise create it at the failure site.
 Extract small helpers for genuinely shared behavior. Do not add abstractions
 for hypothetical future requirements.
 
-Give each field its own comment directly above the declaration when writing
-protobuf messages or Go structs.
+Give every exported Go struct field its own comment, including exported fields
+on unexported structs. Comment unexported fields when the comment adds
+information the name and type do not convey, such as units, defaults, valid
+values or lifecycle. Put each comment directly above the field. Give each
+protobuf field its own comment directly above the declaration.
 
 When a function declaration or call needs to wrap, review its responsibilities
 and inputs. Derive values where they are used and group inputs when they form

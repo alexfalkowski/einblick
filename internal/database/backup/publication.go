@@ -29,7 +29,6 @@ type Publisher struct {
 	// snapshots owns the workspace and publication state.
 	snapshots *SnapshotPublisher
 
-	// logger reports publication outcomes.
 	logger *logger.Logger
 
 	// tracer starts a root span for each publication pass.
@@ -53,11 +52,8 @@ func NewSnapshotPublisher(workspace *Workspace, stores *Stores, retention *Reten
 
 // SnapshotPublisher publishes staged DuckDB copies and expires covered rows after verification.
 type SnapshotPublisher struct {
-	// workspace stages and retires consistent DuckDB copies.
 	workspace *Workspace
-	// stores provide publication and discovery connections to R2.
-	stores *Stores
-	// retention expires rows covered by a verified copy.
+	stores    *Stores
 	retention *Retention
 	// lastVerified is the last known recovery point, including a verified staged copy ahead of the clock.
 	lastVerified time.Time

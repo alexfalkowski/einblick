@@ -52,7 +52,8 @@ the same constructors.
 
 The backup module and direct callers use `NewRetention` to share telemetry
 expiration between the worker and publisher. Both use `Retention.Expire`.
-`NewWorker` takes a `*Retention` and an optional `*Publisher`. It owns
+`NewWorker` takes a `*Retention`, an optional `*Publisher` and a `*Config`
+for the retry delay. A nil config uses the default delay. The worker owns
 scheduling and cancellation.
 `NewSnapshotPublisher` takes the workspace, the stores shared with restore,
 and retention. The [R2 adapter](../../../internal/storage/r2) provides

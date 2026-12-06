@@ -62,10 +62,7 @@ func (p *storedPoint) markGap(previous *storedPoint, calculation Calculation, pe
 
 // seriesBucket accumulates one metric series within one time bucket.
 type seriesBucket struct {
-	// latestInt preserves an exact integer reading.
-	latestInt *int64
-
-	// latestDouble preserves a floating-point reading.
+	latestInt    *int64
 	latestDouble *float64
 
 	// index selects the active UTC bucket in the overall query.
@@ -77,7 +74,6 @@ type seriesBucket struct {
 	// duration is the number of seconds covered by usable rate intervals.
 	duration float64
 
-	// coverage describes this series's contribution to the bucket.
 	coverage Coverage
 }
 

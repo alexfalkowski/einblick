@@ -33,9 +33,6 @@ type Logs struct {
 	// ActivityURL counts matching logs over the applied filters and exact interval.
 	ActivityURL string
 
-	// ClearFiltersURL opens the same interval without log filters, when any are applied.
-	ClearFiltersURL string
-
 	// RetentionStart is the oldest selectable local time at the last search.
 	RetentionStart time.Time
 

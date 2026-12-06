@@ -183,7 +183,7 @@ applied interval, choose **×** or **Clear search**.
   the same search as the result rows. Paging keeps the chart and exact bounds.
 - **Recover a view.** If initial activity fails, use the chart’s **Retry**.
   If an updated search fails, the last results remain visible. Use **Try again**
-  or change the filters. **Clear filters** keeps the applied dates.
+  or change the filters.
 
 ## 🗓️ Time ranges and refresh in the browser
 

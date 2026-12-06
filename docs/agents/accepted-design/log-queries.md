@@ -123,7 +123,7 @@ standalone chart request when a successful refresh replaces the displayed
 results. Use `queries.timeout` as the browser deadline for standalone activity
 requests, including the response body. Show the existing chart timeout feedback
 when that deadline expires.
-Offer **Clear filters** in the filtered empty state and keep the applied range.
+Show **No matches** and a wider-range hint in the Logs empty state.
 
 Keep the chart, match count and search status areas in the layout while their
 contents update. Keep Search and Auto-refresh available, give the latest

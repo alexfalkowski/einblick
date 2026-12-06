@@ -65,6 +65,11 @@ discovery, download and verification at startup. It defaults to `15s`. Restore
 honors the deadline where operations support cancellation. A blocked filesystem
 sync or native DuckDB open can outlast it.
 
+Set `backup.retry_delay` to a positive duration to change the first retry after
+a failed publication pass and the pause before an overdue capture after staged
+recovery. It defaults to `1m`. The worker caps the delay at `15m`, including as
+backoff grows on consecutive failures.
+
 Set `backup.r2.client.timeout` to allow a full snapshot download in one HTTP
 request at the available throughput. Size the data volume for the startup
 download beside the live path as well as for the database, WAL and spill.

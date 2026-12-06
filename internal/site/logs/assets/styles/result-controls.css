@@ -26,7 +26,3 @@
   color: var(--muted);
   font-size: .875rem;
 }
-
-.empty-state .btn {
-  margin-top: .65rem;
-}

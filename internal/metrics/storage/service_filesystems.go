@@ -27,12 +27,9 @@ type FilesystemSeries struct {
 }
 
 type filesystemMount struct {
-	// instance identifies the reporting process.
-	instance string
-	// mountpoint identifies the directory seen by that process.
+	instance   string
 	mountpoint string
-	// buckets contain the readings for this mount.
-	buckets []filesystemBucket
+	buckets    []filesystemBucket
 }
 
 type filesystemMounts struct {
@@ -43,8 +40,7 @@ type filesystemMounts struct {
 	// instanceKey identifies the instance currently being read.
 	instanceKey int64
 	// mountKey identifies the mount currently being read.
-	mountKey int64
-	// hasMoreMounts reports whether the query omitted additional mount series.
+	mountKey      int64
 	hasMoreMounts bool
 }
 
@@ -121,7 +117,6 @@ func (b *filesystemBucket) utilization() filesystemReading {
 }
 
 type filesystemSample struct {
-	// reading records the value and its coverage.
 	reading filesystemReading
 	// deviceKey identifies the source for matching measurements.
 	deviceKey int64
@@ -151,8 +146,7 @@ func (s *filesystemSample) update(point *servicePoint) {
 
 type filesystemReading struct {
 	// value holds the byte count or utilization fraction when usable.
-	value *float64
-	// coverage describes the state of the measurement.
+	value    *float64
 	coverage Coverage
 }
 

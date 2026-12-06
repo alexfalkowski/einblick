@@ -76,7 +76,6 @@ logs.blank_value: Cadena en blanco
 logs.empty_value: Sin valor
 logs.next: Página siguiente
 logs.empty: 'Sin coincidencias'
-logs.clear_filters: 'Quitar filtros'
 logs.empty_hint: 'Amplía el intervalo.'
 logs.invalid_link: No se pudo abrir este enlace de búsqueda.
 logs.open: Abrir registros

@@ -60,7 +60,6 @@ type servicePoint struct {
 	filesystemMeasurement string
 	// outcome holds the status attributes on the first row of a histogram stream.
 	outcome serviceOutcome
-	// storedPoint carries the projected measurement and interval metadata.
 	storedPoint
 	// instanceKey groups observations from the same instance within a panel.
 	instanceKey int64

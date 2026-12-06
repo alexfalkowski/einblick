@@ -26,8 +26,7 @@ func NewMetrics(repo storage.Repository, cfg *query.Config, configured services.
 type Metrics struct {
 	// config supplies the limits and retention cutoff for the time picker.
 	config *query.Config
-	// repo reads the dashboard's native metric buckets.
-	repo storage.Repository
+	repo   storage.Repository
 	// services supplies the available dashboards in display order.
 	services services.Config
 }
