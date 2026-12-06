@@ -33,7 +33,7 @@ func (r *repository) List(ctx context.Context, filters Query) (*LogRecords, erro
 	return records, nil
 }
 
-func (r *repository) readRecords(ctx context.Context, db logQueryer, filters Query, retentionStart time.Time) (*LogRecords, error) {
+func (r *repository) readRecords(ctx context.Context, db query.Reader, filters Query, retentionStart time.Time) (*LogRecords, error) {
 	position, err := queryCursor(filters)
 	if err != nil {
 		return nil, err
@@ -41,6 +41,14 @@ func (r *repository) readRecords(ctx context.Context, db logQueryer, filters Que
 
 	if filters.StartTime.Before(retentionStart) {
 		filters.StartTime = retentionStart
+	}
+
+	var ids []string
+	if filters.IncludeInstanceIDs {
+		ids, err = r.statements.InstanceIDs(ctx, db, filters.StartTime, filters.EndTime, filters.Service)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	// Give DuckDB an explicit time bound before the composite cursor filter.
@@ -67,6 +75,7 @@ func (r *repository) readRecords(ctx context.Context, db logQueryer, filters Que
 	}
 
 	records.RetentionStart = retentionStart
+	records.InstanceIDs = ids
 	return records, nil
 }
 
@@ -83,10 +92,6 @@ func (r *repository) search(ctx context.Context, filters Query, run logSearch) e
 	return r.admission.Run(ctx, filters.EndTime, func(ctx context.Context, retentionStart time.Time) error {
 		return run(ctx, filters, retentionStart)
 	})
-}
-
-type logQueryer interface {
-	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
 
 func (r *repository) logStatement(path string, filters Query, args ...any) (string, []any) {

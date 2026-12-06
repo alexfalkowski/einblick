@@ -97,7 +97,7 @@ The exact SQL schema and typed-attribute representation are implementation desig
 - **QRY-011 — Controlled query surface.** Serve the fixed browser workflows through server-owned parameterized queries. A public arbitrary-SQL endpoint is outside scope.
 - **QRY-012 — Local history.** Execute searches, activity counts and dashboard queries for retained data in local DuckDB. Limit new browser searches to the configured local lookback.
 - **QRY-013 — Built-in go-service metric queries.** Define and verify the native metric names, resource/scope attributes, units, temporality, and dimensions used by each standard panel against supported go-service payloads. Convert units for display and aggregate compatible histogram buckets before calculating percentiles. Do not infer all-request rates or error percentages from sampled traces.
-- **QRY-014 — Investigation context.** Preserve service, instance, protocol, and absolute time context when moving between views or following a chart selection. A distributed-trace lookup may include other services in that trace; keep the originating investigation context for return navigation and show the lookup scope.
+- **QRY-014 — Investigation context.** Offer exact instance entry and a picker on Metrics, Logs and Traces. List every instance reporting that page’s signal for the applied service and time range. Selecting or clearing an instance preserves the other applied search filters. Preserve service, instance, protocol, and absolute time context when moving between views or following a chart selection. A distributed-trace lookup may include other services in that trace; keep the originating investigation context for return navigation and show the lookup scope.
 
 ### 8.4 Local persistence and backups
 
@@ -153,16 +153,19 @@ The [service catalog](configuration.md#-service-catalog) defines the configured 
 - **CAT-002 — Selection meaning.** Match native OTel service.name by default, with optional documented exact resource filters. Do not assume a Prometheus job label or the presence of service.namespace/Kubernetes attributes that clients do not emit.
 - **CAT-003 — Startup validation.** Reject duplicate IDs, duplicate or unknown transport entries, conflicting identity filters, and malformed selectors with actionable configuration errors. Use existing go-service config conventions rather than introducing a config engine.
 - **CAT-004 — Transport-driven metrics.** Show HTTP and gRPC server groups only when configured. Each group contains latency p50/p95/p99, traffic, non-success requests, and latency spread. A worker with an empty transports list still has runtime context, Logs, and Traces. Missing samples display no data, not zero or an inferred healthy state.
-- **CAT-005 — Shared standard profile.** Ship one server-owned go-service metric profile so adding a service with the same instrumentation needs no custom queries. Group server panels under Inbound. Show HTTP, gRPC, SQL and Redis client panels under Outbound when matching telemetry is present in the selected range. HTTP and gRPC clients show traffic, latency, errors and latency spread. SQL and Redis show operation latency, operation and error rates, and open connections. Put Go runtime and Filesystem under System after the request panels. Show Filesystem only when the selection contains matching telemetry, with utilization, available space, used space and total capacity per instance and mountpoint.
+- **CAT-005 — Shared standard profile.** Ship one server-owned go-service metric profile so adding a service with the same instrumentation needs no custom queries. Group server panels under Inbound. Show HTTP, gRPC, SQL and Redis client panels under Outbound when matching telemetry is present in the selected range. HTTP and gRPC clients show traffic, latency, errors and latency spread. SQL and Redis show operation latency, operation and error rates, and open connections. Put Go runtime and Filesystem under System after the request panels. Show Filesystem only when the selection contains matching telemetry, with utilization, available space, used space and total capacity per mount path across the selected instances. Use one reporting instance and device per mount path and bucket.
 - **CAT-006 — Presentation scope.** Catalog membership determines navigation and standard panel groups, not ingestion acceptance. Retain otherwise supported telemetry from unconfigured services; it remains queryable through supported service/time query operations. The catalog is not an authorization boundary.
 
 Metrics opens on the first configured service. Logs and Traces default to
 **All services**, including unconfigured and unnamed sources. Service,
 protocol and instance filters apply server-side. All protocols includes
 records without a recognized protocol.
-In Metrics, select a Go runtime or Filesystem legend entry to filter by its
-full instance ID. Use a reported pod or host name when available, and expose
-the exact ID for inspection and copying.
+Go runtime shows a service overview when Instance ID is blank. For each bucket,
+show the highest per-instance memory, goroutine count and GC heap goal, and the
+sum of per-instance allocation rates. Offer every reporting instance's exact ID
+in the Instance ID field for the applied service and time range.
+Selecting an ID filters the Metrics page. Clearing it restores the overview.
+Explain the overview and exact-instance readings in the chart tooltips.
 
 The [initial interactive prototype](../prototype/index.html) preserves the
 visual reference for iterating on the live MVC pages. It uses synthetic data

@@ -51,14 +51,6 @@ type ServiceQuery struct {
 	Transports []string
 }
 
-// InstanceSeries contains readings grouped by reporting instance.
-type InstanceSeries[T any] struct {
-	// Series contains the selected readings.
-	Series []T
-	// HasMoreInstances reports whether the query omitted additional instances.
-	HasMoreInstances bool
-}
-
 // ClientMetrics contains activity and connection readings from a database client.
 type ClientMetrics struct {
 	// Operations contains the aggregate client operation observations.
@@ -81,24 +73,6 @@ type RequestBucket struct {
 	Errors float64
 }
 
-// RuntimeSeries contains one runtime instrument for an observed instance.
-type RuntimeSeries struct {
-	// Instance is the original service.instance.id, which can be empty.
-	Instance string
-	// Name identifies the native instrument.
-	Name string
-	// Buckets hold the latest runtime values or an allocation rate.
-	Buckets []MetricBucket
-}
-
-// InstanceResource contains the names reported in an instance's telemetry resources.
-type InstanceResource struct {
-	// PodName is the reported k8s.pod.name, when present.
-	PodName string
-	// HostName is the reported host.name, when present.
-	HostName string
-}
-
 func (r *repository) ServiceMetrics(ctx context.Context, filters ServiceQuery) (*ServiceMetrics, error) {
 	if err := r.config.ValidateRange(filters.StartTime, filters.EndTime); err != nil {
 		return nil, err
@@ -111,36 +85,57 @@ func (r *repository) ServiceMetrics(ctx context.Context, filters ServiceQuery) (
 
 	var result *ServiceMetrics
 	err = r.admission.Run(ctx, filters.EndTime, func(ctx context.Context, cutoff time.Time) error {
-		start := filters.StartTime
-		if cutoff.After(start) {
-			start = cutoff
+		if cutoff.After(filters.StartTime) {
+			filters.StartTime = cutoff
 		}
-		activity := query.NewActivity(start, filters.EndTime)
-		last := query.UnixNanoseconds(filters.EndTime.Add(-time.Nanosecond.Duration())).String()
-		args := activity.Arguments()
-		statement := r.statements.MustLookup("queries/service_points.sql")
-		transports := strings.Join(",", filters.Transports...)
 
-		rows, err := r.db.QueryContext(ctx, statement, query.UnixNanoseconds(cutoff).String(), args[0], last,
-			args[1], args[2], filters.Service, filters.Instance, transports, attrs,
-			metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE, r.config.MaxResults+1)
+		tx, err := r.db.BeginTx(ctx, nil)
 		if err != nil {
 			return err
 		}
-		defer rows.Close()
+		defer tx.Rollback()
 
-		result = &ServiceMetrics{RetentionStart: cutoff, Instances: make(map[string]InstanceResource)}
-		return result.read(rows, activity.Buckets, r.config.MaxResults)
+		instanceIDs, err := r.statements.InstanceIDs(ctx, tx, filters.StartTime, filters.EndTime, filters.Service, attrs)
+		if err != nil {
+			return err
+		}
+
+		result = &ServiceMetrics{RetentionStart: cutoff, InstanceIDs: instanceIDs}
+		if err := r.readServiceCharts(ctx, tx, filters, attrs, result); err != nil {
+			return err
+		}
+
+		return tx.Commit()
 	})
 	return result, err
+}
+
+func (r *repository) readServiceCharts(ctx context.Context, tx *sql.Tx, filters ServiceQuery, attrs *string, result *ServiceMetrics) error {
+	activity := query.NewActivity(filters.StartTime, filters.EndTime)
+	args := activity.Arguments()
+	last := query.UnixNanoseconds(filters.EndTime.Add(-time.Nanosecond.Duration())).String()
+	statement := r.statements.MustLookup("queries/service_points.sql")
+	transports := strings.Join(",", filters.Transports...)
+
+	rows, err := tx.QueryContext(ctx, statement, query.UnixNanoseconds(result.RetentionStart).String(), args[0], last,
+		args[1], args[2], filters.Service, filters.Instance, transports, attrs,
+		metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	return result.read(rows, activity.Buckets)
 }
 
 // ServiceMetrics contains server request, client, runtime and filesystem measurements for one service.
 type ServiceMetrics struct {
 	// RetentionStart is the cutoff applied during query admission.
 	RetentionStart time.Time
-	// Instances holds available resource names by exact service.instance.id for the selected series.
-	Instances map[string]InstanceResource
+	// Runtime holds service-level or exact-instance runtime readings by instrument.
+	Runtime map[string][]MetricBucket
+	// InstanceIDs lists reporting instance IDs independently of the selected instance.
+	InstanceIDs []string
 	// HTTP contains the aggregate HTTP server observations.
 	HTTP []RequestBucket
 	// GRPC contains the aggregate gRPC server observations.
@@ -153,13 +148,11 @@ type ServiceMetrics struct {
 	SQL ClientMetrics
 	// Redis contains the aggregate Redis client observations.
 	Redis ClientMetrics
-	// Runtime contains the per-instance runtime series.
-	Runtime InstanceSeries[RuntimeSeries]
-	// Filesystems contains the observed filesystems by instance and mountpoint.
-	Filesystems FilesystemMetrics
+	// Filesystems contains the observed filesystems by mountpoint.
+	Filesystems []FilesystemSeries
 }
 
-func (s *ServiceMetrics) read(rows *sql.Rows, periods []query.ActivityBucket, maxInstances int) error {
+func (s *ServiceMetrics) read(rows *sql.Rows, periods []query.ActivityBucket) error {
 	point, err := nextServicePoint(rows)
 	if err != nil {
 		return err
@@ -168,38 +161,37 @@ func (s *ServiceMetrics) read(rows *sql.Rows, periods []query.ActivityBucket, ma
 	cutoff := query.UnixNanoseconds(s.RetentionStart).Uint64()
 	var filesystems filesystemMounts
 	for point != nil {
-		if !strings.IsEmpty(point.resource.PodName) || !strings.IsEmpty(point.resource.HostName) {
-			s.Instances[point.instance] = point.resource
-		}
 		if point.isFilesystem() {
 			filesystems.add(point, len(periods))
+
 			point, err = nextServicePoint(rows)
 			if err != nil {
 				return err
 			}
+
 			continue
 		}
 
-		name, instance, instanceKey := point.name, point.instance, point.instanceKey
-		group := newInstrumentGroup(name, periods, point.histogram != nil)
+		group := newInstrumentGroup(point.name, periods, point.histogram != nil)
 
-		point, err = group.read(rows, point, cutoff)
+		next, err := group.read(rows, point, cutoff)
 		if err != nil {
 			return err
 		}
 
-		if instanceKey > int64(maxInstances) {
-			s.Runtime.HasMoreInstances = true
-			continue
+		if point.instanceKey == 0 {
+			s.addGroup(point.name, &group)
+		} else {
+			s.addRuntime(point.name, group.metricBuckets())
 		}
-		s.addGroup(name, instance, &group)
+		point = next
 	}
 
 	s.Filesystems = filesystems.series(periods)
 	return nil
 }
 
-func (s *ServiceMetrics) addGroup(name, instance string, group *instrumentGroup) {
+func (s *ServiceMetrics) addGroup(name string, group *instrumentGroup) {
 	switch name {
 	case httpServerRequestDurationName:
 		s.HTTP = group.requestBuckets()
@@ -217,8 +209,6 @@ func (s *ServiceMetrics) addGroup(name, instance string, group *instrumentGroup)
 		s.SQL.Connections = group.metricBuckets()
 	case redisConnectionsUsageName:
 		s.Redis.Connections = group.metricBuckets()
-	default:
-		s.Runtime.Series = append(s.Runtime.Series, RuntimeSeries{Instance: instance, Name: name, Buckets: group.metricBuckets()})
 	}
 }
 

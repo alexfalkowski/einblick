@@ -42,12 +42,10 @@ module Einblick
         end
       end
 
-      def select_filesystem_instance(name, range)
+      def select_and_clear_metric_instance(id, range)
         open_service_metrics(range, filters: { 'protocol' => 'http' }, transports: []) do
           @unfiltered_metrics = @response
-          legend = Nokogiri::HTML5(@response.body).at_css('.metrics-filesystem .metrics-series-legend')
-          link = legend.css('a.metrics-series-entry').find { |entry| entry.at_css('.metrics-series-label').text == "/data · #{name}" }
-          @response = site_client.open(link['href'], 'en')
+          @instance_metrics, @response = select_and_clear_instance(@response, id)
         end
       end
 

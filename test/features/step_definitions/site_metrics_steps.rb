@@ -16,6 +16,18 @@ Given('a service reports large allocation counts as integers and doubles') do
   publish_metric_query_fixture('metric_runtime_precision')
 end
 
+Given('two workers report Go runtime levels and allocation rates') do
+  publish_runtime_overview
+end
+
+Given('two hosts report runtime levels without instance IDs') do
+  publish_anonymous_runtime
+end
+
+Given('a worker reports an allocation at the last OTLP timestamp') do
+  publish_last_timestamp_allocation
+end
+
 Given('a worker reports filesystem capacity and usage') do
   publish_metric_query_fixture('metric_filesystems')
 end
@@ -24,28 +36,49 @@ Given('the first instance reports only reserved space and overflow, and another 
   publish_filesystems_with_incomplete_instance
 end
 
-Given('workers report filesystem metrics with pod and host names') do
-  publish_named_filesystem_instances
+Given('workers report metrics now and at an earlier time') do
+  publish_runtime_instances_at_different_times
 end
 
-When('I select {string} from the Filesystem legend on a {word}-range Metrics page') do |name, range|
-  select_filesystem_instance(name, range)
+Given('two pods report the same persistent mount before and after a rollout handoff') do
+  publish_metric_query_fixture('metric_filesystems')
 end
 
-Then('the legend should identify {string} as {string} and {string} as {string}') do |host, host_id, pod, pod_id|
-  expect(@unfiltered_metrics).to identify_metric_instances(host => host_id, pod => pod_id)
+Given('two hosts without instance IDs report the same mount and device name during a handoff') do
+  publish_anonymous_filesystems
 end
 
-Then('Metrics should show only {string} for the selected protocol and interval') do |instance|
-  expect(@response).to show_metric_instance_selection(instance, @unfiltered_metrics)
+When('I select and clear the suggestion for {string} on a {word}-range Metrics page') do |id, range|
+  select_and_clear_metric_instance(id, range)
+end
+
+Then('the suggestions should show the instances that reported in the {word} range') do |range|
+  expect(@unfiltered_metrics).to suggest_reporting_instances(range)
+  expect(@instance_metrics).to suggest_reporting_instances(range)
+end
+
+Then('selecting the suggestion should filter Metrics to {string} for the selected protocol and interval') do |instance|
+  expect(@instance_metrics).to show_metric_instance_selection(instance, @unfiltered_metrics)
+end
+
+Then('clearing the instance should restore the service overview for the same selection') do
+  expect(@response).to show_cleared_metric_instance(@unfiltered_metrics)
+end
+
+Then('one bucket should show {int}, {int} and {int} allocations per second across those selections') do |before, selected, after|
+  bucket = metric_time(2)
+  expect(@unfiltered_metrics).to show_runtime_reading('allocations', bucket, "#{before} alloc/s")
+  expect(@instance_metrics).to show_runtime_reading('allocations', bucket, "#{selected} alloc/s")
+  expect(@response).to show_runtime_reading('allocations', bucket, "#{after} alloc/s")
+end
+
+Then('the goroutine overview should show the busiest host and offer no instance IDs') do
+  expect(@response).to show_runtime_reading('goroutines', metric_time(2), '12 goroutines')
+  expect(@response).to suggest_instances([])
 end
 
 When('I open Metrics with a result limit of {int}') do |limit|
   open_service_metrics('fixed', transports: [], max_results: limit)
-end
-
-When('I open Metrics for filesystem instance {string} with a result limit of {int}') do |instance, limit|
-  open_service_metrics('fixed', filters: { 'instance' => instance }, transports: [], max_results: limit)
 end
 
 When('I open Metrics for filesystem instance {string}') do |instance|
@@ -87,6 +120,10 @@ When('I open its {word}-range Metrics page') do |range|
   open_service_metrics(range)
 end
 
+When('I open its Metrics page for runtime instance {string}') do |instance|
+  open_service_metrics('fixed', filters: { 'instance' => instance })
+end
+
 When('I open its Metrics page with catalog resource attribute service.instance.id set to {string}') do |instance|
   open_service_metrics('fixed', instance)
 end
@@ -103,16 +140,29 @@ Then('Metrics should show the rates for only the selected resource') do
   expect(@response).to show_resource_request_metrics
 end
 
-Then('the runtime charts should show instance readings only when inspecting a bucket') do
+Then('the allocation chart should show readings and gaps when inspecting a bucket') do
   expect(@response).to show_allocation_coverage
+end
+
+Then('the chart tooltips should explain the readings by instance') do
+  expect(@response).to explain_runtime_readings(:instance)
+end
+
+Then('the chart tooltips should explain the service overview') do
+  expect(@response).to explain_runtime_readings(:overview)
+end
+
+Then('the Go runtime overview should show the largest levels and the total allocation rate with its coverage') do
+  expect(@response).to show_runtime_overview
+  expect(@response).to show_runtime_reading('memory', metric_time(3), '300 MiB · Partial coverage')
 end
 
 Then('the allocation chart should show the small increases and the measured zero') do
   expect(@response).to show_precise_allocation_rates
 end
 
-Then('the shortened legend label should reveal the full instance ID {string}') do |instance|
-  expect(@response).to identify_shortened_metric_instance(instance)
+Then('the instance suggestions should include the full ID {string}') do |instance|
+  expect(@response).to suggest_exact_metric_instance(instance)
 end
 
 Then('Filesystem should identify the mounts and show these bucket readings') do |table|
@@ -131,8 +181,8 @@ Then('Filesystem should show {string} with {string} total capacity') do |legend,
   expect(@response).to show_only_filesystem_mount(legend, capacity)
 end
 
-Then('Filesystem should report omitted mounts') do
-  expect(@response).to report_omitted_filesystem_mounts
+Then('Filesystem should show one series for {string} across the rollout') do |mount|
+  expect(@response).to show_filesystem_rollout(mount, metric_time(3))
 end
 
 Then('the client panels should show these readings') do |table|

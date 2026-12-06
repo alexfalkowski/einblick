@@ -34,63 +34,78 @@ Feature: Open the Metrics page for a configured service
 
   Scenario: Distinguish allocation readings from buckets without a usable rate
     Given an uncatalogued service reports runtime, request and custom metrics
-    When I open its fixed-range Metrics page
-    Then the runtime charts should show instance readings only when inspecting a bucket
+    When I open its Metrics page for runtime instance "worker-a"
+    Then the allocation chart should show readings and gaps when inspecting a bucket
+    And the chart tooltips should explain the readings by instance
 
   Scenario: Read small allocation changes for a runtime instance without JavaScript
     Given a service reports large allocation counts as integers and doubles
-    When I open its fixed-range Metrics page
+    When I open its Metrics page for runtime instance "worker-allocations-0001"
     Then the allocation chart should show the small increases and the measured zero
-    And the shortened legend label should reveal the full instance ID "worker-allocations-0001"
+    And the instance suggestions should include the full ID "worker-allocations-0001"
 
-  Scenario: Compare writable space across instances and mounts
-    Given a worker reports filesystem capacity and usage
+  Scenario: Include every reporting instance when the result limit is one
+    Given two workers report Go runtime levels and allocation rates
+    When I open Metrics with a result limit of 1
+    Then the Go runtime overview should show the largest levels and the total allocation rate with its coverage
+    And the chart tooltips should explain the service overview
+
+  Scenario: Distinguish runtime reporters without an instance ID
+    Given two hosts report runtime levels without instance IDs
     When I open its fixed-range Metrics page
+    Then the goroutine overview should show the busiest host and offer no instance IDs
+
+  Scenario: Find an instance reporting at the last OTLP timestamp
+    Given a worker reports an allocation at the last OTLP timestamp
+    When I open its Metrics page for runtime instance "worker-allocations-0001"
+    Then the instance suggestions should include the full ID "worker-allocations-0001"
+
+  Scenario: Compare every observed mount when the result limit is one
+    Given a worker reports filesystem capacity and usage
+    When I open Metrics with a result limit of 1
     Then Filesystem should identify the mounts and show these bucket readings
-      | chart           | worker-a /data | worker-a /work | worker-b /data |
-      | Utilization     | 75 %           | 20 %           | 75 %           |
-      | Available space | 5 GiB          | 8 GiB          | 10 GiB         |
-      | Used space      | 15 GiB         | 2 GiB          | 30 GiB         |
-      | Total capacity  | 22 GiB         | 12 GiB         | 42 GiB         |
+      | chart           | /data  | /work  |
+      | Utilization     | 75 %   | 20 %   |
+      | Available space | 5 GiB  | 8 GiB  |
+      | Used space      | 15 GiB | 2 GiB  |
+      | Total capacity  | 22 GiB | 12 GiB |
     And a used-space sample without available space should leave utilization unavailable
+
+  Scenario: Follow a persistent volume across a rollout
+    Given two pods report the same persistent mount before and after a rollout handoff
+    When I open Metrics with a result limit of 2
+    Then Filesystem should show one series for "/data" across the rollout
+    And a used-space sample without available space should leave utilization unavailable
+
+  Scenario: Keep volumes from different hosts separate when instance IDs are absent
+    Given two hosts without instance IDs report the same mount and device name during a handoff
+    When I open its fixed-range Metrics page
+    Then Filesystem should show one series for "/data" across the rollout
 
   Scenario: Narrow filesystem charts to one instance
     Given a worker reports filesystem capacity and usage
     When I open Metrics for filesystem instance "worker-b"
     Then Filesystem should show only the mounts for "worker-b"
 
-  Scenario Outline: Select a reporting instance by name from the Filesystem legend
-    Given workers report filesystem metrics with pod and host names
-    When I select "worker-pod" from the Filesystem legend on a <range>-range Metrics page
-    Then the legend should identify "worker-host" as "worker-a" and "worker-pod" as "worker-b"
-    And Metrics should show only "worker-b" for the selected protocol and interval
+  Scenario: Compare a worker to the overview in one bucket
+    Given workers report metrics now and at an earlier time
+    When I select and clear the suggestion for "worker-b" on a fixed-range Metrics page
+    Then the suggestions should show the instances that reported in the fixed range
+    And selecting the suggestion should filter Metrics to "worker-b" for the selected protocol and interval
+    And clearing the instance should restore the service overview for the same selection
+    And one bucket should show 5, 3 and 5 allocations per second across those selections
 
-    Examples:
-      | range   |
-      | fixed   |
-      | rolling |
+  Scenario: Select an instance from a rolling time range
+    Given workers report metrics now and at an earlier time
+    When I select and clear the suggestion for "worker-b" on a rolling-range Metrics page
+    Then the suggestions should show the instances that reported in the rolling range
+    And selecting the suggestion should filter Metrics to "worker-b" for the selected protocol and interval
+    And clearing the instance should restore the service overview for the same selection
 
-  Scenario: Keep chartable mounts visible within a one-result limit
+  Scenario: Show mounts with capacity or usage measurements
     Given the first instance reports only reserved space and overflow, and another reports mount capacity and usage
-    When I open Metrics with a result limit of 1
-    Then Filesystem should show "/data · worker-b" with "42 GiB" total capacity
-
-  Scenario: Limit the displayed mounts for one instance
-    Given a worker reports filesystem capacity and usage
-    When I open Metrics for filesystem instance "worker-a" with a result limit of 1
-    Then Filesystem should show "/data · worker-a" with "22 GiB" total capacity
-    And Filesystem should report omitted mounts
-
-  Scenario: Compare reporting instances when some mounts exceed the result limit
-    Given a worker reports filesystem capacity and usage
-    When I open Metrics with a result limit of 2
-    Then Filesystem should identify the mounts and show these bucket readings
-      | chart           | worker-a /data | worker-b /data |
-      | Utilization     | 75 %           | 75 %           |
-      | Available space | 5 GiB          | 10 GiB         |
-      | Used space      | 15 GiB         | 30 GiB         |
-      | Total capacity  | 22 GiB         | 42 GiB         |
-    And Filesystem should report omitted mounts
+    When I open its fixed-range Metrics page
+    Then Filesystem should show "/data" with "42 GiB" total capacity
 
   Scenario: Compare SQL and Redis operation latency, error rates and connection counts
     Given a service reports SQL and Redis client metrics

@@ -126,11 +126,14 @@ func (f Filters) NextURL(token string) string {
 	return tracesURL(values)
 }
 
-func (f Filters) navigation() timerange.Navigation {
-	selection := timerange.Selection{
+func (f Filters) selection() timerange.Selection {
+	return timerange.Selection{
 		StartTime: f.StartTime, EndTime: f.EndTime, SearchWindow: f.RecentWindow,
 	}
-	return selection.Navigation(f.Service, f.Protocol, f.Instance)
+}
+
+func (f Filters) navigation() timerange.Navigation {
+	return f.selection().Navigation(f.Service, f.Protocol, f.Instance)
 }
 
 // ActivityURL preserves the exact bounds and filters used by the chart.

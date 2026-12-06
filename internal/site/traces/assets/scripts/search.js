@@ -1,6 +1,7 @@
 function setupTraceSearch(form) {
   let results = document.querySelector("#results");
   const timeFilters = setupTimeFilters(form);
+  const instancePicker = setupInstancePicker(form, () => results, timeFilters);
   const progress = document.querySelector("#query-progress");
   const failure = document.querySelector("#trace-failure");
   const failureMessage = failure.querySelector("p");
@@ -39,7 +40,7 @@ function setupTraceSearch(form) {
   function refreshPaused() {
     const focused = document.activeElement;
     return !results.dataset.activityUrl || drawer.open || results.contains(focused) ||
-      panel.contains(focused) || timeFilters.isEditingCustom();
+      panel.contains(focused) || timeFilters.isEditingCustom() || instancePicker.isOpen();
   }
 
   function showFailure(ctx, message, retryAt = Infinity) {
@@ -51,7 +52,7 @@ function setupTraceSearch(form) {
 
   function isTraceRequest({ sourceElement }) {
     return sourceElement === form || sourceElement === retry || sourceElement === refresh ||
-      sourceElement?.matches("#results a.next");
+      sourceElement?.matches("#results a.next, [data-instance-options]");
   }
 
   const reload = results.dataset.queryUrl;
@@ -104,6 +105,7 @@ function setupTraceSearch(form) {
       ctx.traceAutomatic = ctx.sourceElement === refresh;
       ctx.traceRefreshVersion = refreshVersion;
       const retried = ctx.sourceElement === retry ? failed : undefined;
+      ctx.traceInstanceSelection = retried?.traceInstanceSelection ?? ctx.sourceElement.matches("[data-instance-options]");
       ctx.tracePaging = retried?.tracePaging ?? ctx.sourceElement.matches("#results a.next");
       ctx.tracePickerVersion = retried?.tracePickerVersion ?? timeFilters.version();
       if (!ctx.tracePaging) {
@@ -163,6 +165,7 @@ function setupTraceSearch(form) {
   });
   document.addEventListener("htmx:after:swap", ({ detail: { ctx } }) => {
     if (ctx === active) {
+      instancePicker.close();
       results = document.querySelector("#results");
       failed = undefined;
       refreshAfter = 0;
@@ -171,7 +174,7 @@ function setupTraceSearch(form) {
       }
       failure.hidden = true;
       const pickerChanged = ctx.tracePickerVersion !== timeFilters.version();
-      const preservePicker = timeFilters.isCustomOpen() && (ctx.tracePaging || pickerChanged);
+      const preservePicker = timeFilters.isCustomOpen() && (ctx.tracePaging || ctx.traceInstanceSelection || pickerChanged);
       timeFilters.apply(results.dataset, { preservePicker });
       displayActivity();
       updateQueryNavigation(results);

@@ -15,33 +15,40 @@ System panels keep the selected service, instance and time range.
 | Inbound · HTTP and gRPC server | Traffic, latency, non-success requests, and p99/p50 latency spread. HTTP separates 4xx and 5xx. gRPC shows non-OK. |
 | Outbound · HTTP and gRPC client | Traffic, latency, errors, and p99/p50 latency spread. HTTP errors include 4xx, 5xx and recorded transport failures. gRPC errors include every non-OK status. |
 | Outbound · SQL and Redis | Operations per second, latency, errors per second, and open connections. SQL counts instrumented driver operations. Redis counts commands and pipelines, treats a missing key as normal and sums idle and in-use connections across selected pools. |
-| System · Go runtime | Memory used and GC heap goal in MiB, goroutine count, and heap allocations per second. |
-| System · Filesystem | Utilization of writable space, available space, used space and total capacity. The last three are in GiB. Each mount is shown separately for each reporting instance. |
+| System · Go runtime | Memory used and GC heap goal in MiB, goroutine count, and heap allocations per second. Use **Instance ID** to inspect one instance. |
+| System · Filesystem | Utilization of writable space, available space, used space and total capacity. The last three are in GiB. Each mount path has one series across the selected instances. |
 
 Each Outbound panel appears when matching telemetry is present in the selected
 range. Traffic and latency include calls whose outcome was unavailable. Errors
 marks incomplete coverage when only some calls have a known outcome.
+
+With **Instance ID** blank, Go runtime shows the service overview. Each bucket
+takes the latest memory, goroutine count and GC heap goal from each selected
+instance and shows the highest value for each metric. The allocation chart sums
+rates calculated separately for each instance. When an instance ID is absent,
+Runtime and Filesystem distinguish reporters by their resource attributes and
+resource schema URL. Reporters with identical resource metadata appear together.
+
+Select a reporting worker in **Instance ID** to filter the entire Metrics page.
 
 Filesystem appears when the selected range has mount readings. Go-service
 reports writable Linux directory mounts backed by a `/dev/` source, excluding
 FUSE. Available space is what an unprivileged process can write. Utilization
 is used space divided by used plus available space from the same sample.
 Total capacity includes the reserved space.
-The query result limit counts filesystem series by instance and mountpoint.
-Einblick selects one mount per reporting instance before selecting additional
-mounts. Filesystem shows a notice when the limit leaves out mounts.
+Each mount path keeps one line across pod replacements. In each bucket, Einblick
+uses the latest capacity and usage samples from the same instance and device.
+The newest reading determines which instance and device to use. Missing
+measurements leave gaps. If pods use separate volumes at the same path, apply
+**Instance ID** to inspect the storage of one pod. Filesystem shows each mount
+path with capacity, used-space or free-space observations.
 
 Hover over or focus a chart heading to see what it measures and which patterns
 are worth investigating.
 Hover over or focus a chart bucket to see its readings in a popup, including
 gaps. Units appear beside chart titles and in readings, such as `0 req/s`
-and `2.3×` for latency spread. In each System panel, hover or focus a legend
-entry to highlight its lines across the four charts. Select the entry to
-filter Metrics to that instance with the current service, protocol and time
-selection. The legend uses the reported pod name or host name when available,
-and falls back to the instance ID. Hover or focus a name or shortened ID to
-see the full ID. To copy it, select the entry and copy the value from the
-**Instance ID** filter.
+and `2.3×` for latency spread. In the Filesystem legend, hover or focus an entry
+to highlight its lines across the four charts.
 Hover a line for its reading or focus a bucket to see all series. Press Escape
 to close the popup. With JavaScript unavailable, hover over a bucket for its
 UTC interval and readings.
@@ -50,13 +57,12 @@ usable reading with incomplete coverage. On a System chart it also marks
 a bucket where one series has a reading and another series that reported
 the same instrument has no sample. A bucket with no sample remains a
 gap, and stale or unusable readings have their own labels. The current charts
-stay visible while **Search** runs.
+stay visible while **Search** runs, including when you select or clear an instance.
 
 Drag a chart to search a narrower interval, or click a bucket for its exact
 bounds. Use the arrow keys and Enter to select a bucket with the keyboard.
 A server chart selection also applies its protocol. Charts use up to 60
-UTC-aligned buckets. The configured query result limit bounds the number
-of runtime instances displayed.
+UTC-aligned buckets.
 
 Einblick merges compatible duration histograms before estimating
 percentiles. Rates use elapsed time within each stream. The first duration
@@ -66,6 +72,20 @@ observations contribute to latency and traffic, with partial or unavailable
 error coverage. Runtime and Redis connection levels use cumulative sums.
 
 ## 🔗 Investigate a request across signals
+
+Open **Instance ID** on any of the three pages to find workers in the applied
+service and time range. Metrics lists workers that sent metric points, Logs
+lists workers that sent log records, and Traces lists workers that sent spans.
+The most recent reporters appear first. The list covers the entire interval,
+including workers outside the current results page or other search filters.
+With **All services** on Logs or Traces, it includes reporters across services.
+
+Select an ID to apply it immediately, or type an exact ID and select **Search**.
+Use the clear button to remove the instance filter. Selecting and clearing
+preserve the applied time range and other filters. Apply a new service or time
+range to update the suggestions. With JavaScript disabled, open **Reported in
+this time range** above the results to follow an instance link. Use **Clear
+instance filter** there to return to the same interval.
 
 1. In **Metrics**, select the service and, if known, enter its exact **Instance ID**.
    Open a bucket or drag across the part of the HTTP or gRPC chart you want to

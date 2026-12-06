@@ -37,11 +37,13 @@
   {{$filters := .Model.Filters}}
   {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
   <section id="results" class="metrics-results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "metrics.heading"}}"
+           data-service="{{$filters.Service}}" data-instance="{{$filters.Instance}}" data-protocol="{{$filters.Protocol}}"
            data-query-url="{{$filters.ReloadURL}}" data-metrics-url="{{.Model.Navigation.Metrics}}" data-logs-url="{{.Model.Navigation.Logs}}"
            data-traces-url="{{.Model.Navigation.Traces}}" data-start-time="{{$filters.StartTime.Format $exact}}"
            data-end-time="{{$filters.EndTime.Format $exact}}" data-retention-start="{{.Model.RetentionStart.Format $exact}}"
            data-keep-exact-bounds="{{$filters.KeepExactBounds}}" data-window="{{$filters.SelectedWindow}}" data-recent-window="{{$filters.RecentWindow}}">
     <template data-metric-value>{{template "metric-value" (dict "Label" "" "Text" "" "Suffix" "")}}</template>
+    {{template "instance-options" .}}
     {{if not .Model.Services}}
       <p class="site-icon-label">{{template "site-icon" "search-x"}}{{.Localizer.Text "metrics.empty_catalog"}}</p>
     {{else if not (has $filters.Service .Model.Services)}}
@@ -107,27 +109,17 @@
 
 {{define "metric-series-panel"}}
   {{$heading := printf "%s-heading" .Panel.Label}}
-  <section class="log-activity metrics-panel metrics-series-panel {{if eq .Panel.Label "metrics.runtime"}}metrics-runtime{{else}}metrics-filesystem{{end}}"
+  <section class="log-activity metrics-panel {{if eq .Panel.Label "metrics.runtime"}}metrics-runtime{{else}}metrics-filesystem metrics-series-panel{{end}}"
            aria-labelledby="{{$heading}}">
     {{template "metric-panel-title" (dict "ID" $heading "Label" .Panel.Label "Localizer" .Localizer)}}
-    {{with .Panel.OmittedSeriesNotice}}<p>{{$.Localizer.Text .}}</p>{{end}}
     {{with .Panel.Series}}
       <ul class="metrics-series-legend" aria-labelledby="{{$heading}}">
-        {{range $i, $series := .}}
-          {{$instance := $series.Instance}}
-          {{$shortID := regexReplaceAll "(?s)^(.{8}).{5,}(.{4})$" "$1…$2" $instance}}
-          {{$label := or $series.Name $shortID ($.Localizer.Text "metrics.unknown_instance")}}
-          {{$description := ""}}
-          {{if and $instance (ne $label $instance)}}{{$description = $instance}}{{end}}
-          {{$entry := dict "Number" (add1 $i) "Mountpoint" $series.Mountpoint "Label" $label}}
+        {{range $i, $label := .}}
           <li style="--instance-index: {{$i}}">
-            {{if $series.URL}}
-              <a class="metrics-series-entry" href="{{$series.URL}}" data-instance-index="{{$i}}"
-                 {{with $description}}aria-description="{{.}}" title="{{.}}"{{end}}>{{template "metric-series-entry" $entry}}</a>
-            {{else}}
-              <span class="metrics-series-entry" tabindex="0" data-instance-index="{{$i}}"
-                    {{with $description}}aria-description="{{.}}" title="{{.}}"{{end}}>{{template "metric-series-entry" $entry}}</span>
-            {{end}}
+            <span class="metrics-series-entry" tabindex="0" data-instance-index="{{$i}}">
+              <span class="metrics-series-swatch" aria-hidden="true"></span>
+              #{{add1 $i}} <span class="metrics-series-label">{{$label}}</span>
+            </span>
           </li>
         {{end}}
       </ul>
@@ -135,11 +127,6 @@
     {{template "metric-charts" (dict "Charts" .Panel.Charts "Panel" .Panel.Label "Localizer" .Localizer
         "SeriesLabels" .Panel.Series "BucketForm" "metrics-bucket-filters")}}
   </section>
-{{end}}
-
-{{define "metric-series-entry"}}
-  <span class="metrics-series-swatch" aria-hidden="true"></span>
-  #{{.Number}} <span class="metrics-series-label">{{with .Mountpoint}}{{.}} · {{end}}{{.Label}}</span>
 {{end}}
 
 {{define "metric-panel-title"}}
@@ -183,7 +170,7 @@
           data-coverage="{{$coverage}}"{{if eq $chart.Unit "metrics.percent"}} data-y-max="100"{{end}}>
     <figcaption>
       <h4 class="metrics-chart-title">
-        <span class="metrics-chart-heading site-icon-label" tabindex="0" aria-description="{{.Localizer.Text (printf "%s_hint" $chart.Label)}}">
+        <span class="metrics-chart-heading site-icon-label" tabindex="0" aria-description="{{.Localizer.Text (or $chart.Hint (printf "%s_hint" $chart.Label))}}">
           {{template "site-icon" .Icon}}<span>{{$label}} <small class="metrics-unit">{{$unit}}</small></span>
         </span>
         <span class="metrics-chart-status">
@@ -228,10 +215,11 @@
 
 {{define "metric-bucket-label" -}}
   {{.Bucket.Start.Format "15:04:05"}}–{{.Bucket.End.Format "15:04:05"}} UTC{{range $j, $value := .Bucket.Values -}}
-    {{if or $.SeriesLabels .Text .Coverage}} · {{if $.SeriesLabels}}#{{add1 $j}} {{else if .Label}}{{$.Localizer.Text .Label}} {{end -}}
-      {{if .Text}}{{.Text}}{{$.Suffix}}{{end}}{{if .Coverage}}{{if .Text}} ({{end}}{{$.Localizer.Text .Coverage}}{{if .Text}}){{end}}{{end}}{{end -}}
-      {{if and (not .Text) (not .Coverage)}}{{$.Localizer.Text "metrics.no_samples"}}{{end -}}
-    {{end}}{{if and .Bucket.Coverage (not .SeriesLabels)}} · {{.Localizer.Text .Bucket.Coverage}}{{end -}}
+    {{if or $.SeriesLabels .Text}} · {{if $.SeriesLabels}}#{{add1 $j}} {{else if .Label}}{{$.Localizer.Text .Label}} {{end -}}
+      {{if .Text}}{{.Text}}{{$.Suffix}}{{end -}}
+      {{if $.SeriesLabels}}{{if .Coverage}}{{if .Text}} ({{end}}{{$.Localizer.Text .Coverage}}{{if .Text}}){{end}}{{else if not .Text}}{{$.Localizer.Text "metrics.no_samples"}}{{end}}{{end -}}
+    {{end -}}
+  {{end}}{{if and .Bucket.Coverage (not .SeriesLabels)}} · {{.Localizer.Text .Bucket.Coverage}}{{end -}}
 {{end}}
 
 {{define "metric-value"}}

@@ -30,27 +30,37 @@ Use OpenTelemetry semantic conventions `v1.45.0` for Einblick's direct imports,
 with `v1.24.0` for the Redis connection metric names emitted by the pinned
 `redisotel` instrumentation.
 
-Search Metrics by exact
-`service.instance.id` within a service. Show memory, goroutines, allocation
-rate, and the garbage collector's heap goal under Go runtime. Share instance
-colors and a numbered legend across the four charts. List instances once in
-that legend and show their readings in the chart only while hovering or
-focusing a bucket. Use the legend's series numbers in bucket labels and carry
-an exact instance filter in a shared GET form.
-Make the Go runtime and Filesystem legend entries link to the exact instance
-filter for the current selection. Prefer a reported pod name, then a host name,
-then the instance ID as the display label. Keep the full ID available in the
-tooltip when the label differs. Selecting the entry puts the exact ID in the
-Instance ID filter, where it can be copied.
+Use the same Instance ID picker on Metrics, Logs and Traces. Populate it from
+the current signal's retained metric points, log records or spans for the
+applied service and interval, newest reporter first. On Logs and Traces,
+**All services** includes reporters across services. Include every reporting
+ID regardless of pagination or other search filters. Support exact entry and
+server-rendered links. Selecting or clearing an ID preserves the applied
+interval and other filters and starts at the first page.
+
+Search Metrics by exact `service.instance.id` within a service. Show memory,
+goroutines, allocation rate, and the garbage collector's heap goal under Go
+runtime. Default to Service overview with one series per chart. For each
+bucket, take the highest reported per-instance memory, goroutine count and
+heap goal, and sum allocation rates after calculating them per instance.
+Include all matching instances in the overview. Go runtime shows
+one series when an instance is selected. Show readings on bucket hover or
+focus and explain both kinds of readings in chart heading tooltips.
 Show Filesystem when the selection contains mount readings from go-service’s
 Linux collector. Read utilization, available space, used space and total
-capacity per instance and mountpoint, with one shared legend for that panel.
-Calculate utilization from used and available readings from the same sample
-and device. Keep a gap when that pair is unavailable. Apply the existing query
-result limit separately to Go runtime instances and Filesystem instance and
-mountpoint pairs. Admit only mounts with capacity, used-space or free-space
-observations, and select one mount per reporting instance before admitting
-additional mounts. Show a notice when the limit omits mount series.
+capacity, with one legend entry per mount path across the selected instances.
+Choose one instance and device per path and bucket using the newest reading.
+Use its latest capacity and usage samples. Calculate utilization from used
+and available readings from the same usage sample and keep a gap when the
+pair is unavailable. The exact instance filter lets the operator isolate
+volumes mounted at the same path by separate pods. Include all paths with
+capacity, used-space or free-space observations.
+
+The dashboard includes these mount paths and reporting instance IDs independently
+of the `queries.max_results` pagination limit. Chart memory grows with the
+number of mounts. Service-wide ID discovery shares the chart query deadline,
+including when one instance is selected.
+
 Put the unit beside each chart title and after numeric readings. Use the shared
 tooltip on chart headings to explain what each chart measures and what to look
 for. Show latency spread as a multiplier and explain its use as a queueing

@@ -76,9 +76,9 @@ func (o *Metrics) read(ctx context.Context, form url.Values) (*model.Results, er
 		return nil, status.BadRequestError(query.ErrInvalidQuery)
 	}
 	filters := model.NewFilters(selection, keepExactBounds, maxRange, id, protocol, form.Get("instance"))
-	results := model.NewResults(filters, o.services)
 	service := o.services.Service(id)
 	if service == nil {
+		results := model.NewResults(filters, o.services, nil)
 		results.RetentionStart = o.config.RetentionStart(now)
 		return results, nil
 	}
@@ -88,6 +88,7 @@ func (o *Metrics) read(ctx context.Context, form url.Values) (*model.Results, er
 		return nil, queryError(err)
 	}
 
+	results := model.NewResults(filters, o.services, readings.InstanceIDs)
 	results.SetMetrics(service, readings)
 	return results, nil
 }

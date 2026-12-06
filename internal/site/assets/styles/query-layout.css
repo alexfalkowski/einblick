@@ -180,3 +180,62 @@
 .refresh-control label {
   white-space: nowrap;
 }
+
+.instance-field {
+  position: relative;
+  min-width: 0;
+}
+
+.instance-field:has(.clear-instance:not([hidden])) input {
+  padding-inline-end: 2.5rem;
+}
+
+.instance-field:has(.clear-instance:not([hidden])) input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clear-instance {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: .175rem;
+  transform: translateY(-50%);
+}
+
+.clear-instance[hidden] { display: none; }
+
+.workspace:has(#instance[role=combobox]) :is([data-instance-options], [data-clear-instance]) { display: none; }
+
+.instance-suggestions {
+  position: absolute;
+  z-index: 8;
+  inset: calc(100% + .25rem) 0 auto;
+  padding-block: .2rem;
+  border: var(--border) solid var(--color-base-300);
+  border-radius: .45rem;
+  background: var(--color-base-100);
+  box-shadow: 0 .25rem .85rem #19393426;
+}
+
+.instance-caption {
+  padding: .35rem .65rem;
+  color: var(--muted);
+  font-size: .78rem;
+}
+
+.instance-suggestions [role=listbox] {
+  max-height: 15rem;
+  overflow-y: auto;
+}
+
+.instance-suggestions a {
+  display: block;
+  padding: .4rem .65rem;
+  color: var(--color-base-content);
+  font: .83rem/1.35 ui-monospace, Menlo, monospace;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.instance-suggestions a:is(:hover, [aria-selected="true"]) {
+  background: var(--primary-tint);
+}

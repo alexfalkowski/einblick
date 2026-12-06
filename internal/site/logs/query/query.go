@@ -6,6 +6,7 @@ import (
 
 	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/site/instances"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/url"
@@ -67,6 +68,11 @@ func (s Search) ReloadURL(maxRange time.Duration) string {
 	values := s.filterValues()
 	values.Set("window", s.Time.ReloadWindow(maxRange))
 	return "/logs?" + values.Encode()
+}
+
+// InstancePicker offers IDs that logged during this search interval.
+func (s Search) InstancePicker(ids []string) instances.Picker {
+	return instances.New(ids, "/logs", s.filterValues(), s.Time)
 }
 
 // NextURL continues the current date range and filters with the repository's token.

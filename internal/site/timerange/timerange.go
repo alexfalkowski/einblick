@@ -44,15 +44,19 @@ type Navigation struct {
 	Traces string
 }
 
-// Navigation links each view to the displayed interval and investigation selectors.
-func (s Selection) Navigation(service, protocol, instance string) Navigation {
-	values := url.Values{
-		"start_time": {s.StartTime.Format(time.RFC3339Nano)},
-		"end_time":   {s.EndTime.Format(time.RFC3339Nano)},
-	}
+// SetBounds preserves the displayed interval and rolling preset in an investigation link.
+func (s Selection) SetBounds(values url.Values) {
+	values.Set("start_time", s.StartTime.Format(time.RFC3339Nano))
+	values.Set("end_time", s.EndTime.Format(time.RFC3339Nano))
 	if !strings.IsEmpty(s.SearchWindow) {
 		values.Set("search_window", s.SearchWindow)
 	}
+}
+
+// Navigation links each view to the displayed interval and investigation selectors.
+func (s Selection) Navigation(service, protocol, instance string) Navigation {
+	values := url.Values{}
+	s.SetBounds(values)
 	for name, value := range map[string]string{"service": service, "protocol": protocol, "instance": instance} {
 		if !strings.IsEmpty(value) {
 			values.Set(name, value)

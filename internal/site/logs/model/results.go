@@ -30,6 +30,7 @@ func NewLogs(ctx context.Context, search query.Search, results *storage.LogRecor
 	filters := search.Query()
 	windows, selectedWindow := search.Time.Presets(maxRange)
 	viewModel := &Logs{
+		Instances:      search.InstancePicker(results.InstanceIDs),
 		Navigation:     search.Time.Navigation(filters.Service, filters.Protocol, filters.Instance),
 		QueryURL:       search.ReloadURL(maxRange),
 		ActivityURL:    search.ActivityURL(),

@@ -4,7 +4,7 @@
     <section class="workspace" aria-labelledby="logs-heading" hx-swap:inherited="outerHTML settle:0">
       {{template "query-heading" (dict "Localizer" .Localizer "Page" "logs")}}
       {{template "query-form" (dict "Localizer" .Localizer "Model" .Model "FormID" "log-filters" "Path" "/logs"
-          "Sync" "#main:queue last" "Service" .Model.Filters.ServiceName "Services" .Model.Services
+          "Sync" "#main:queue last" "Swap" "outerHTML settle:0" "Service" .Model.Filters.ServiceName "Services" .Model.Services
           "Filters" .Model.Filters "RetentionStart" .Model.RetentionStart "ExpiredLabel" "logs.expired_range")}}
 
       {{/* Keep request feedback and activity outside the results swap target. */}}
@@ -34,6 +34,7 @@
 
   {{/* This fragment carries the applied query back to the browser after each swap. */}}
   <section id="results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "logs.results"}}"
+           data-service="{{.Model.Filters.ServiceName}}" data-instance="{{.Model.Filters.Instance}}" data-protocol="{{.Model.Filters.Protocol}}"
            data-query-url="{{.Model.QueryURL}}"
            data-metrics-url="{{.Model.Navigation.Metrics}}"
            data-logs-url="{{.Model.Navigation.Logs}}" data-traces-url="{{.Model.Navigation.Traces}}"
@@ -44,6 +45,7 @@
            data-keep-exact-bounds="{{.Model.Filters.KeepExactBounds}}"
            data-window="{{.Model.Filters.SelectedWindow}}"
            data-recent-window="{{.Model.Filters.RecentWindow}}">
+    {{template "instance-options" .}}
     {{if .Model.Activity}}
       <template data-log-activity>
         {{template "activity-chart" (dict "Activity" .Model.Activity "Localizer" .Localizer "BucketLabel" "logs.activity_bucket")}}

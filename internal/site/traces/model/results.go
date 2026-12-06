@@ -4,6 +4,7 @@ import (
 	"path"
 
 	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
+	"github.com/alexfalkowski/einblick/v2/internal/site/instances"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
 	"github.com/alexfalkowski/go-service/v3/strings"
@@ -14,6 +15,7 @@ import (
 func NewSearchResults(filters Filters, summaries *storage.TraceSummaries, maxRange time.Duration) *Results {
 	results := &Results{
 		Navigation: filters.navigation(),
+		Instances:  instances.New(summaries.InstanceIDs, "/traces", filters.values(), filters.selection()),
 		Filters:    filters, QueryURL: filters.ReloadURL(maxRange),
 		NextURL: filters.NextURL(summaries.NextPageToken), RetentionStart: summaries.RetentionStart,
 	}
@@ -26,6 +28,8 @@ func NewSearchResults(filters Filters, summaries *storage.TraceSummaries, maxRan
 
 // Results contains one search page or a retained trace.
 type Results struct {
+	// Instances offers reporting IDs for the applied service and interval.
+	Instances instances.Picker
 	// OpenTrace is the lookup opened over the search results by a full-page trace link.
 	OpenTrace *Results
 

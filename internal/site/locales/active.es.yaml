@@ -163,6 +163,20 @@ metrics.sql: "SQL"
 metrics.redis: "Redis"
 metrics.system: "Sistema"
 metrics.runtime: "Entorno de Go"
+site.instance_suggestions: "Con datos en este intervalo"
+site.clear_instance: "Quitar filtro de instancia"
+metrics.memory_overview_hint: >-
+  Muestra el mayor de los últimos valores de uso de memoria de Go de cada instancia en el intervalo.
+  Si el uso habitual sigue subiendo cuando baja el tráfico, puede indicar memoria retenida.
+metrics.goroutines_overview_hint: >-
+  Muestra el mayor de los últimos recuentos de goroutines activas de cada instancia en el intervalo.
+  Si sigue alto cuando baja el tráfico, puede indicar trabajo bloqueado.
+metrics.allocations_overview_hint: >-
+  Suma las tasas de asignación calculadas por separado para cada instancia. Busca aumentos sostenidos.
+  El cálculo por instancia evita picos debidos al reinicio de contadores al reemplazar un pod.
+metrics.heap_goal_overview_hint: >-
+  Muestra el mayor de los últimos objetivos de tamaño del heap del GC de cada instancia en el intervalo.
+  Si sube, compáralo con la memoria usada por Go y la tasa de asignación en el heap.
 metrics.filesystem: "Sistema de archivos"
 metrics.filesystem_utilization: "Utilización"
 metrics.filesystem_utilization_hint: >-
@@ -176,9 +190,6 @@ metrics.filesystem_used_hint: >-
 metrics.filesystem_capacity: "Capacidad total"
 metrics.filesystem_capacity_hint: >-
   Muestra el tamaño total de cada punto de montaje, incluido el espacio reservado. Un salto puede indicar un cambio de tamaño del volumen.
-metrics.unknown_instance: "Instancia sin ID"
-metrics.more_instances: "Se muestran las instancias dentro del límite de resultados configurado."
-metrics.more_mounts: "El límite de resultados configurado deja fuera algunos puntos de montaje."
 metrics.latency: "Latencia"
 metrics.latency_hint: >-
   p50 es la duración mediana. p95 y p99 estiman el tiempo en que se completa el 95 % y el 99 % de las llamadas.
@@ -264,6 +275,6 @@ metrics.unknown_service: "Este servicio no tiene métricas configuradas"
 metrics.expired: "Este intervalo está fuera de la retención local"
 metrics.cancelled: "Se canceló la consulta de métricas"
 metrics.timed_out: "La consulta de métricas agotó el tiempo de espera"
-metrics.instance_id: "ID de instancia"
-metrics.instance_placeholder: "Buscar por ID de instancia exacto"
-metrics.no_instance_samples: "No hay métricas para esta instancia en el intervalo seleccionado"
+site.instance_id: "ID de instancia"
+site.instance_placeholder: "Buscar por ID de instancia exacto"
+metrics.no_instance_samples: "No hay lecturas del panel para esta instancia en el intervalo seleccionado"
