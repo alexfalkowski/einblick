@@ -93,8 +93,8 @@ module Einblick
         end
       end
 
-      def wait_for_backup_log(offset, message)
-        wait(timeout: 25).for { File.read('reports/server.log', nil, offset) }.to include(message)
+      def wait_for_backup_log(offset, message, timeout: 25)
+        wait(timeout: timeout).for { File.read('reports/server.log', nil, offset) }.to include(message)
         @backup_log = File.read('reports/server.log', nil, offset)
       end
 

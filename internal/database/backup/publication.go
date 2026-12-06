@@ -53,16 +53,23 @@ func NewSnapshotPublisher(workspace *Workspace, stores *Stores, retention *Reten
 
 // SnapshotPublisher publishes staged DuckDB copies and expires covered rows after verification.
 type SnapshotPublisher struct {
-	workspace    *Workspace
-	stores       *Stores
-	retention    *Retention
+	// workspace stages and retires consistent DuckDB copies.
+	workspace *Workspace
+	// stores provide publication and discovery connections to R2.
+	stores *Stores
+	// retention expires rows covered by a verified copy.
+	retention *Retention
+	// lastVerified is the last known recovery point, including a verified staged copy ahead of the clock.
 	lastVerified time.Time
+	// deferredAfter is the staged snapshot that left a fresh capture due.
+	deferredAfter Snapshot
 }
 
-// PublishDue retries pending work, verifies remote snapshots and publishes a new copy
-// when due. It returns the last known verified capture time, including after a failure,
-// or zero when no verified capture is known. Call it serially and close the workspace
-// after the last call.
+// PublishDue reconciles staged and remote snapshots. A pass that verifies a staged
+// copy leaves any fresh capture for a later call. On success it returns the latest
+// capture time eligible for the daily schedule, or zero if none qualifies. On failure
+// it returns the last known verified capture time. Call it serially and close the
+// workspace after the last call.
 func (s *SnapshotPublisher) PublishDue(ctx context.Context) (time.Time, error) {
 	return s.publishDue(ctx, s.expireCoveredRows)
 }
@@ -72,13 +79,19 @@ func (s *SnapshotPublisher) publishDue(ctx context.Context, expire func(context.
 		return s.lastVerified, err
 	}
 
-	if err := s.reconcile(ctx, expire); err != nil {
+	eligible, resumed, err := s.reconcile(ctx, expire)
+	if err != nil {
 		return s.lastVerified, err
 	}
 
-	nextCapture := s.lastVerified.Add(backupInterval.Duration())
+	nextCapture := eligible.Add(backupInterval.Duration())
 	if time.Now().UTC().Before(nextCapture) {
-		return s.lastVerified, nil
+		s.deferredAfter = Snapshot{}
+		return eligible, nil
+	}
+	if !resumed.captured.IsZero() {
+		s.deferredAfter = resumed
+		return eligible, nil
 	}
 
 	staged, err := s.workspace.Capture(ctx)
@@ -91,16 +104,19 @@ func (s *SnapshotPublisher) publishDue(ctx context.Context, expire func(context.
 	}
 
 	s.lastVerified = staged.captured
+	s.deferredAfter = Snapshot{}
 	return s.lastVerified, s.retireSnapshot(ctx, staged, expire)
 }
 
-func (s *SnapshotPublisher) reconcile(ctx context.Context, expire func(context.Context, Snapshot) error) error {
+// reconcile records the verified recovery point and returns the capture time for
+// daily scheduling along with any staged snapshot verified in this pass.
+func (s *SnapshotPublisher) reconcile(ctx context.Context, expire func(context.Context, Snapshot) error) (time.Time, Snapshot, error) {
 	pending, stagingErr := s.workspace.Pending()
 	if stagingErr == nil {
 		stagingErr = s.workspace.reclaimWorking(ctx)
 	}
 
-	var resumed time.Time
+	var resumed Snapshot
 	var excluded Snapshot
 	var retryErr error
 	if !pending.captured.IsZero() {
@@ -112,22 +128,31 @@ func (s *SnapshotPublisher) reconcile(ctx context.Context, expire func(context.C
 		case err != nil:
 			retryErr = err
 		default:
-			resumed = pending.captured
+			resumed = pending
 			stagingErr = errors.Join(stagingErr, s.retireSnapshot(ctx, pending, expire))
 		}
 	}
 
 	latest, discoveryErr := s.discoverLatest(ctx, excluded)
-	if discoveryErr != nil && resumed.After(latest) {
-		latest = resumed
+	var verifiedAt time.Time
+	if resumed.captured.After(latest.captured) {
+		verifiedAt = resumed.captured
+	} else {
+		verifiedAt = latest.captured
 	}
 
 	remoteErr := errors.Join(retryErr, discoveryErr)
 	// Incomplete discovery can only advance the known recovery point.
-	if remoteErr == nil || latest.After(s.lastVerified) {
-		s.lastVerified = latest
+	if remoteErr == nil || verifiedAt.After(s.lastVerified) {
+		s.lastVerified = verifiedAt
 	}
-	return errors.Join(stagingErr, remoteErr)
+
+	// Only a different snapshot can satisfy the fresh capture deferred by a staged copy.
+	var eligible time.Time
+	if latest != s.deferredAfter {
+		eligible = latest.captured
+	}
+	return eligible, resumed, errors.Join(stagingErr, remoteErr)
 }
 
 func (s *SnapshotPublisher) retireSnapshot(ctx context.Context, captured Snapshot, expire func(context.Context, Snapshot) error) error {
@@ -159,7 +184,7 @@ func (s *SnapshotPublisher) expireCoveredRows(ctx context.Context, captured Snap
 	return nil
 }
 
-func (s *SnapshotPublisher) discoverLatest(ctx context.Context, excluded Snapshot) (time.Time, error) {
+func (s *SnapshotPublisher) discoverLatest(ctx context.Context, excluded Snapshot) (Snapshot, error) {
 	now := time.Now().UTC()
 	files, markers, listingErr := listSnapshots(ctx, s.stores.discovery, s.stores.prefix)
 	maps.DeleteFunc(files, func(candidate Snapshot, _ struct{}) bool {
@@ -168,7 +193,7 @@ func (s *SnapshotPublisher) discoverLatest(ctx context.Context, excluded Snapsho
 	return s.verifyLatest(ctx, files, markers, listingErr)
 }
 
-func (s *SnapshotPublisher) verifyLatest(ctx context.Context, files, markers map[Snapshot]struct{}, listingErr error) (time.Time, error) {
+func (s *SnapshotPublisher) verifyLatest(ctx context.Context, files, markers map[Snapshot]struct{}, listingErr error) (Snapshot, error) {
 	captures := slices.SortedFunc(maps.Keys(files), func(a, b Snapshot) int {
 		return b.captured.Compare(a.captured)
 	})
@@ -202,10 +227,10 @@ func (s *SnapshotPublisher) verifyLatest(ctx context.Context, files, markers map
 			continue
 		}
 		if verified {
-			return candidate.captured, errors.Join(failures...)
+			return candidate, errors.Join(failures...)
 		}
 	}
-	return time.Time{}, errors.Join(failures...)
+	return Snapshot{}, errors.Join(failures...)
 }
 
 func (s *SnapshotPublisher) publishSnapshot(ctx context.Context, snapshot Snapshot) error {

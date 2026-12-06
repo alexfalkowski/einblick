@@ -50,18 +50,26 @@ telemetry. [Startup restore](#-restore-a-missing-duckdb-file)
 With backups enabled, the worker checks R2 after startup and daily. It
 captures the database if no verified snapshot exists or the newest capture
 is at least 24 hours old. It resumes staged uploads to the same R2 endpoint,
-bucket and prefix. Failed attempts retry on the next daily run or after
-restart. [Backup configuration](configuration.md#-daily-duckdb-backups)
+bucket and prefix. After verifying a staged copy, the worker schedules any
+already-due fresh capture in a separate pass one minute later. Failed attempts
+retry after one minute. The delay doubles on consecutive failures up to 15
+minutes and resets after a successful pass. Restart still triggers an
+immediate check. [Backup configuration](configuration.md#-daily-duckdb-backups)
 
 A snapshot key contains its UTC capture time and SHA-256. The
 `.duckdb.sha256` marker records the verified checksum and R2 ETag. The
 publisher checks newer candidates first, skips invalid or changed objects,
 and can verify an intact upload even if staging is unavailable. Only
 verified captures at or before the current time count toward the daily schedule.
+A negative `age` in the verification log means the staged copy's capture time
+is ahead of the worker's clock. If a fresh capture was due, the worker still
+takes it on the follow-up pass even if the clock catches up to the staged copy.
+If R2 listing fails, the failure log reports the capture time and current age
+of the last known verified backup, when the worker has verified one during this run.
 
 | Situation | What to check or do |
 | --- | --- |
-| Backup failed | Check `component=backup` for the latest verified capture age and error. Search Traces for `sql.duckdb.backup` to inspect a publication pass. Repair R2 access, staging or capacity before the next attempt, or restart for an immediate retry. |
+| Backup failed | Check `component=backup` for the latest verified capture age and error. Search Traces for `sql.duckdb.backup` to inspect a publication pass. Repair R2 access, staging or capacity and look for `DuckDB backup verified` after the next retry. |
 | Confirmed corrupt unmarked object | Retain the staged copy. Have a trusted backup operator remove the bad object after a separate read confirms its bytes differ from the key’s SHA-256. The worker can then retry at the same key. |
 | Intentional reset | Use a fresh database file and an empty R2 prefix. Previous backups follow their lifecycle policy. Old staged copies can occupy space. Move them off staging while Einblick is stopped or allow room for both copies. |
 | Staging replacement or shutdown | Stop Einblick before replacing staging. Confirm the next publication in the backup logs. A multipart abort during graceful shutdown can consume the shutdown budget. |

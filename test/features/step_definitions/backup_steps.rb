@@ -91,6 +91,18 @@ When('the service restarts after an interrupted snapshot upload') do
   reconcile_interrupted_snapshot
 end
 
+When('R2 recovers while an overdue staged backup is waiting to retry') do
+  recover_overdue_snapshot
+end
+
+When('the service restarts with a staged backup captured {int} seconds ahead of its clock') do |seconds|
+  recover_future_staged_snapshot(seconds)
+end
+
+When('R2 listing fails on the pass after a future-dated staged backup verifies') do
+  observe_failed_followup_listing
+end
+
 When('the operator resets the database and backup prefix after an interrupted upload') do
   reset_after_interrupted_snapshot
 end
@@ -199,6 +211,24 @@ Then('the verified backup contains the acknowledged logs') do
   expect(@snapshot_rows).to eq(@stored_logs)
   expect(@snapshot_marker).to eq(@expected_snapshot_marker)
   expect(@snapshot_keys).to contain_exactly(@snapshot_key, "#{@snapshot_key}.sha256")
+end
+
+Then('the staged backup is verified on its own without another restart') do
+  expect(@resumed_snapshot_keys).to contain_exactly(@staged_snapshot_key, "#{@staged_snapshot_key}.sha256")
+end
+
+Then("the verification reports the staged backup's capture time") do
+  captured = "captured_at=#{@staged_capture_time.iso8601}"
+  expect(@staged_verification_log.lines).to include(a_string_including('DuckDB backup verified', captured, 'age=-'))
+end
+
+Then("the failure reports that backup's capture time and age") do
+  captured = "last_verified_at=#{@staged_capture_time.iso8601}"
+  expect(@backup_log.lines).to include(a_string_including('DuckDB backup failed', '(503)', captured, 'last_verified_age=-'))
+end
+
+Then('the next backup is dated within the current service run') do
+  expect(@fresh_capture_window).to cover(@fresh_capture_time)
 end
 
 Then('the restart reuses the completed backup') do

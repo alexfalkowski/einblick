@@ -29,6 +29,34 @@ Feature: Daily database backups
     Then the object uploaded before the interruption had no verification marker
     And the verified backup contains the acknowledged logs
 
+  @backup_staging
+  Scenario: An overdue staged backup is retried before a fresh capture
+    Given the service has acknowledged a log export for backup
+    When R2 recovers while an overdue staged backup is waiting to retry
+    Then the staged backup is verified on its own without another restart
+    And the verified backup contains the acknowledged logs
+
+  @backup_staging
+  Scenario Outline: A staged backup captured ahead of the clock leaves the current backup due
+    Given the service has acknowledged a log export for backup
+    When the service restarts with a staged backup captured <seconds> seconds ahead of its clock
+    Then the staged backup is verified on its own without another restart
+    And the verification reports the staged backup's capture time
+    And the next backup is dated within the current service run
+    And the verified backup contains the acknowledged logs
+
+    Examples:
+      | seconds |
+      | 30      |
+      | 172800  |
+
+  @backup_staging
+  Scenario: A failed R2 listing leaves the last verified staged backup visible
+    Given the service has acknowledged a log export for backup
+    When R2 listing fails on the pass after a future-dated staged backup verifies
+    Then the verification reports the staged backup's capture time
+    And the failure reports that backup's capture time and age
+
   Scenario: A late expired export stays until its own backup is verified
     Given acknowledged logs outside the configured local retention window
     When another expired export arrives during an interrupted backup and verification fails before succeeding on retry
