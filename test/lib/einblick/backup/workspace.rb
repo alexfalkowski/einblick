@@ -74,7 +74,7 @@ module Einblick
       end
 
       def seed_upload(captured, bytes)
-        key = "snapshots/v1/#{captured.strftime('%Y%m%dT%H%M%S.%9NZ')}-#{Digest::SHA256.hexdigest(bytes)}.duckdb"
+        key = snapshot_key(captured, Digest::SHA256.hexdigest(bytes))
         @floci.seed(key, bytes)
         key
       end

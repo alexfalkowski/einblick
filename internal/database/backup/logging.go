@@ -27,8 +27,8 @@ func (r *Restore) Run(ctx context.Context) (RestoreOutcome, error) {
 	return outcome, nil
 }
 
-// PublishDue traces snapshot publication, reports its outcome and returns the
-// last known verified capture time, even on failure. Call it serially and close
+// PublishDue traces and reports snapshot publication. It returns the capture time
+// from [SnapshotPublisher.PublishDue] for scheduling. Call it serially and close
 // the publisher after the last call, or let a Worker own its lifecycle.
 func (p *Publisher) PublishDue(ctx context.Context) (time.Time, error) {
 	ctx, span := p.tracer.Start(ctx, "sql.duckdb.backup", tracer.WithNewRoot())
@@ -60,10 +60,11 @@ func (p *Publisher) PublishDue(ctx context.Context) (time.Time, error) {
 		return captured, err
 	}
 
+	verifiedAt := p.snapshots.lastVerified
 	p.logger.Report(ctx, logger.NewText("DuckDB backup verified"),
 		logger.String("component", "backup"),
-		logger.String("captured_at", captured.Format(time.RFC3339Nano)),
-		logger.String("age", time.Since(captured).String()),
+		logger.String("captured_at", verifiedAt.Format(time.RFC3339Nano)),
+		logger.String("age", time.Since(verifiedAt).String()),
 	)
 	return captured, nil
 }

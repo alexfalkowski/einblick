@@ -103,7 +103,7 @@ The exact SQL schema and typed-attribute representation are implementation desig
 
 - **STO-001 — Persistent local path.** Place the DuckDB database and its engine-managed recovery files on a writable persistent volume.
 - **STO-002 — Stable snapshot identity.** Give each completed snapshot an immutable R2 object identity. Reconcile retries for the same snapshot against the expected bytes.
-- **STO-003 — Backup scheduling.** When R2 backups are configured, publish a snapshot at least daily during healthy operation. Track the capture time of the newest verified backup across restarts. Retry interrupted work safely.
+- **STO-003 — Backup scheduling.** When R2 backups are configured, publish a snapshot at least daily during healthy operation. Track the capture time of the newest verified backup across restarts. Retry interrupted work with bounded backoff. After a staged copy verifies, schedule any overdue fresh capture in a separate pass.
 - **STO-004 — Consistent snapshot.** Use DuckDB to create a self-contained database file at a consistent committed view. Close the copy before it becomes eligible for upload.
 - **STO-005 — Upload confirmation.** Make a completed snapshot eligible for restore once R2 has confirmed publication and its bytes have been verified.
 - **STO-006 — Safe expiration.** Expire records outside local retention once they are covered by a verified snapshot when backup is configured. Determine coverage from the captured database so writes committed during upload remain protected by a later backup.

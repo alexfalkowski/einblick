@@ -9,6 +9,14 @@ verified snapshot in R2 at least daily. Store capture and migration timestamps
 in UTC. The backup transfer uses the existing go-service HTTPS endpoint
 validation. A local emulator can use a numeric loopback HTTP endpoint.
 
+Keep the daily capture schedule separate from failure recovery. Resume a staged
+snapshot before allocating and uploading a fresh copy. Once the staged snapshot
+verifies, schedule any overdue fresh capture in a later pass. The same
+staged copy becoming eligible as the clock advances cannot satisfy that
+capture. Retain the last verified recovery point for failure reporting when
+discovery is incomplete. Use bounded backoff for failed passes.
+[Snapshot publication](../../operations.md#-duckdb-snapshot-publication)
+
 ## Startup restore for DuckDB snapshots
 
 The owner selected automatic restore when the local database file is missing.

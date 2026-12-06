@@ -3,12 +3,17 @@ package backup
 import (
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
+	"github.com/alexfalkowski/go-service/v3/retry"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 	"github.com/alexfalkowski/go-sync"
 )
 
-const backupInterval = 24 * time.Hour
+const (
+	backupInterval      = 24 * time.Hour
+	backupRetryDelay    = time.Minute
+	maxBackupRetryDelay = 15 * time.Minute
+)
 
 // NewWorker prepares a worker for one service run. Start it after DuckDB startup and migrations.
 // Pass the value from NewRetention and a nil publisher to schedule local expiration only.
@@ -49,6 +54,8 @@ func (w *Worker) Run(ctx context.Context) (err error) {
 	}
 
 	delay := time.Duration(0)
+	var failures uint64
+	backoff := retry.WithCappedDuration(maxBackupRetryDelay, retry.NewBackoff("exponential", backupRetryDelay))
 	for {
 		select {
 		case <-ctx.Done():
@@ -62,10 +69,18 @@ func (w *Worker) Run(ctx context.Context) (err error) {
 
 			captured, err := w.publisher.PublishDue(ctx)
 			if err != nil {
-				delay = backupInterval
-			} else {
-				nextCapture := captured.Add(backupInterval.Duration())
-				delay = min(backupInterval, time.Until(nextCapture))
+				wait, _ := backoff(failures)
+				delay = time.Duration(wait)
+				failures++
+				continue
+			}
+
+			failures = 0
+			nextCapture := captured.Add(backupInterval.Duration())
+			delay = min(backupInterval, time.Until(nextCapture))
+			if delay <= 0 {
+				// Leave a gap before capturing again after verifying an overdue staged copy.
+				delay = backupRetryDelay
 			}
 		}
 	}
