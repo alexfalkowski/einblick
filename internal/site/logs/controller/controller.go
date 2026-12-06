@@ -70,6 +70,7 @@ func (l *Logs) Controller(view, errorView *mvc.View) mvc.Controller[model.Result
 
 func (l *Logs) readLogs(ctx context.Context, search query.Search) (*model.Results, error) {
 	filters := search.Query()
+	filters.IncludeInstanceIDs = true
 	var (
 		records *storage.LogRecords
 		buckets *database.Activity

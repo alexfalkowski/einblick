@@ -163,6 +163,20 @@ metrics.sql: "SQL"
 metrics.redis: "Redis"
 metrics.system: "System"
 metrics.runtime: "Go-Laufzeit"
+site.instance_suggestions: "In diesem Zeitraum gemeldet"
+site.clear_instance: "Instanzfilter löschen"
+metrics.memory_overview_hint: >-
+  Zeigt pro Zeitabschnitt den höchsten der jeweils letzten Go-Speicherwerte der Instanzen.
+  Steigt der Grundverbrauch nach dem Abklingen des Datenverkehrs weiter, kann das auf zurückgehaltenen Speicher hinweisen.
+metrics.goroutines_overview_hint: >-
+  Zeigt pro Zeitabschnitt den höchsten der jeweils letzten Goroutinen-Zählwerte der Instanzen.
+  Bleibt die Anzahl nach dem Abklingen des Datenverkehrs hoch, kann das auf blockierte Arbeit hindeuten.
+metrics.allocations_overview_hint: >-
+  Addiert die separat berechneten Allokationsraten der einzelnen Instanzen.
+  Achte auf anhaltende Zunahmen. Die Berechnung pro Instanz vermeidet Spitzen durch Zählerrücksetzungen bei Pod-Wechseln.
+metrics.heap_goal_overview_hint: >-
+  Zeigt pro Zeitabschnitt den höchsten der jeweils letzten GC-Heap-Zielwerte der Instanzen.
+  Vergleiche einen Anstieg mit dem Go-Speicherverbrauch und der Heap-Allokationsrate.
 metrics.filesystem: "Dateisystem"
 metrics.filesystem_utilization: "Auslastung"
 metrics.filesystem_utilization_hint: >-
@@ -176,9 +190,6 @@ metrics.filesystem_used_hint: >-
 metrics.filesystem_capacity: "Gesamtkapazität"
 metrics.filesystem_capacity_hint: >-
   Zeigt die gemeldete Größe je Einhängepunkt einschließlich des reservierten Speichers. Ein Sprung kann auf eine Größenänderung des Volumes hinweisen.
-metrics.unknown_instance: "Instanz ohne ID"
-metrics.more_instances: "Die Anzeige der Instanzen folgt dem konfigurierten Ergebnislimit."
-metrics.more_mounts: "Das konfigurierte Ergebnislimit blendet weitere Einhängepunkte aus."
 metrics.latency: "Latenz"
 metrics.latency_hint: >-
   p50 ist der Median der Dauer. p95 und p99 schätzen, innerhalb welcher Zeit 95 % und 99 % der Aufrufe enden.
@@ -264,6 +275,6 @@ metrics.unknown_service: "Für diesen Dienst ist keine Metrikansicht konfigurier
 metrics.expired: "Dieser Zeitraum liegt außerhalb der lokalen Aufbewahrung"
 metrics.cancelled: "Die Metrikabfrage wurde abgebrochen"
 metrics.timed_out: "Zeitüberschreitung bei der Metrikabfrage"
-metrics.instance_id: "Instanz-ID"
-metrics.instance_placeholder: "Nach exakter Instanz-ID suchen"
-metrics.no_instance_samples: "Keine Metriken für diese Instanz im ausgewählten Zeitraum"
+site.instance_id: "Instanz-ID"
+site.instance_placeholder: "Nach exakter Instanz-ID suchen"
+metrics.no_instance_samples: "Keine Dashboard-Messwerte für diese Instanz im ausgewählten Zeitraum"

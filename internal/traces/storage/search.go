@@ -51,6 +51,8 @@ type Search struct {
 	SearchBounds
 	// MinDurationNS selects spans lasting at least this many nanoseconds.
 	MinDurationNS uint64
+	// IncludeInstanceIDs requests the service-wide reporting IDs for the selected interval.
+	IncludeInstanceIDs bool `json:"-"`
 }
 
 // Summary describes the latest matching span of one trace.
@@ -73,6 +75,8 @@ type Summary struct {
 
 // TraceSummaries contains the latest matching span from each selected trace.
 type TraceSummaries struct {
+	// InstanceIDs lists the requested reporting IDs, most recent first.
+	InstanceIDs []string
 	// RetentionStart is the inclusive retention cutoff used for this search.
 	RetentionStart time.Time
 	// NextPageToken continues this query; empty means no further rows.
@@ -140,13 +144,27 @@ func (r *repository) list(
 		args = append(args, dst.Arguments()...)
 	}
 
+	summaries := &TraceSummaries{RetentionStart: cutoff}
+	if search.IncludeInstanceIDs {
+		ids, err := r.statements.InstanceIDs(ctx, r.db, search.effectiveStart(cutoff), search.EndTime, search.Service)
+		if err != nil {
+			return nil, err
+		}
+		summaries.InstanceIDs = ids
+	}
 	rows, err := r.db.QueryContext(ctx, statement+r.statements.MustLookup(path), args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	summaries := &TraceSummaries{RetentionStart: cutoff}
+	if err := summaries.read(rows, search.PageSize, cursor, dst); err != nil {
+		return nil, err
+	}
+	return summaries, nil
+}
+
+func (summaries *TraceSummaries) read(rows *sql.Rows, size int, cursor *query.Cursor, dst *query.Activity) error {
 	var lastID int64
 	for rows.Next() {
 		var row Summary
@@ -158,16 +176,17 @@ func (r *repository) list(
 			&id, &row.TraceID, &row.Service, &row.Operation, &row.Scope, &status,
 			&timestamp, &row.DurationNS, &bucket, &count,
 		); err != nil {
-			return nil, err
+			return err
 		}
 		if bucket.Valid {
 			dst.Buckets[bucket.V].Count = count
 			continue
 		}
-		if len(summaries.Rows) == search.PageSize {
+		if len(summaries.Rows) == size {
 			last := summaries.Rows[len(summaries.Rows)-1]
-			summaries.NextPageToken, err = cursor.Token(last.StartTime, lastID)
-			break
+			token, err := cursor.Token(last.StartTime, lastID)
+			summaries.NextPageToken = token
+			return err
 		}
 
 		lastID = id
@@ -177,7 +196,7 @@ func (r *repository) list(
 			// Protobuf JSON represents an unrecognized enum value by its number.
 			value, err := strconv.ParseInt(status, 10, 32)
 			if err != nil {
-				return nil, err
+				return err
 			}
 
 			code = int32(value)
@@ -185,10 +204,7 @@ func (r *repository) list(
 		row.Status = trace.Status_StatusCode(code)
 		summaries.Rows = append(summaries.Rows, row)
 	}
-	if err != nil {
-		return nil, err
-	}
-	return summaries, rows.Err()
+	return rows.Err()
 }
 
 func (r *repository) traceStatement(path string, search Search, cutoff time.Time, extra ...any) (string, []any) {

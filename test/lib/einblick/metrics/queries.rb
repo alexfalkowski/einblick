@@ -23,17 +23,53 @@ module Einblick
         @metric_range = { 'start_time' => metric_time(1), 'end_time' => metric_time(6) }
       end
 
-      def publish_named_filesystem_instances
-        publish_metric_query_fixture('metric_filesystems') do |request|
-          host, pod = request.resource_metrics.map { |metrics| metrics.resource.attributes }
-          key_value = Opentelemetry::Proto::Common::V1::KeyValue
-          host << key_value.new(key: 'host.name', value: { string_value: 'worker-host' })
-          pod << key_value.new(key: 'host.name', value: { string_value: 'worker-node' })
-          pod << key_value.new(key: 'k8s.pod.name', value: { string_value: 'worker-pod' })
+      def publish_runtime_instances_at_different_times
+        publish_metric_query_fixture
+        earlier = metric_query_fixture('metric_runtime_precision', @metric_base - 60_000_000_000)
+        expect(send_metric_export(earlier).partial_success).to be_nil
+      end
+
+      def publish_last_timestamp_allocation
+        last = (2**64) - 1
+        publish_metric_query_fixture('metric_runtime_precision') do |request|
+          metric_points(request).last.time_unix_nano = last
+        end
+        @metric_range = { 'start_time' => query_time(last), 'end_time' => query_time(last + 1) }
+      end
+
+      def publish_anonymous_filesystems
+        publish_metric_query_fixture('metric_filesystems') do |usage|
+          capacity = metric_query_fixture('metric_filesystems')
+          keep_host_measurement(capacity, 'system.filesystem.limit')
+          keep_host_measurement(usage, 'system.filesystem.usage')
+          usage.resource_metrics.each do |resource|
+            attributes = resource.resource.attributes
+            attributes.replace(attributes.reverse)
+          end
+          expect(send_metric_export(capacity).partial_success).to be_nil
         end
       end
 
       private
+
+      def keep_host_measurement(request, name)
+        request.resource_metrics.each do |resource|
+          identify_host(resource)
+          metrics = resource.scope_metrics.first.metrics
+          metrics.replace(metrics.select { |metric| metric.name == name })
+        end
+        metric_points(request).each { |point| use_shared_device_name(point) }
+      end
+
+      def use_shared_device_name(point)
+        device = point.attributes.find { |attr| attr.key == 'system.device.name' }
+        device.value.string_value = '/dev/data' if device&.value&.string_value == '/dev/replacement'
+      end
+
+      def identify_host(resource)
+        id = resource.resource.attributes.find { |attr| attr.key == 'service.instance.id' }
+        id.key = 'host.name'
+      end
 
       def metric_query_fixture(name = 'metric_charts', first_sample = @metric_base)
         fixture = File.read("fixtures/#{name}.json").gsub('fixture-service', @metric_service)

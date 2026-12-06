@@ -58,7 +58,7 @@ func (r *repository) ListWithActivity(ctx context.Context, filters Query) (*LogR
 	return records, activity, nil
 }
 
-func (r *repository) readActivity(ctx context.Context, db logQueryer, filters Query, retentionStart time.Time) (*query.Activity, error) {
+func (r *repository) readActivity(ctx context.Context, db query.Reader, filters Query, retentionStart time.Time) (*query.Activity, error) {
 	if filters.StartTime.Before(retentionStart) {
 		filters.StartTime = retentionStart
 	}

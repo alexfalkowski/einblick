@@ -24,11 +24,10 @@ func nextServicePoint(rows *sql.Rows) (*servicePoint, error) {
 		counts      duckdb.Composite[[]uint64]
 	)
 	err := rows.Scan(&point.seriesKey, &point.startNS, &point.endNS, &point.temporality,
-		&point.bucket, &point.ambiguous, &point.name, &kind, &point.instanceKey, &point.instance,
-		&point.resource.PodName, &point.resource.HostName,
+		&point.bucket, &point.ambiguous, &point.name, &kind, &point.instanceKey,
 		&flags, &intValue, &doubleValue, &count, &bounds, &counts,
 		&point.outcome.httpCode, &point.outcome.rpcCode, &point.outcome.redisStatus, &point.outcome.errorType, &point.outcome.overflow,
-		&point.mountKey, &point.deviceKey, &point.mountpoint, &point.filesystemMeasurement, &point.hasMoreMounts)
+		&point.mountKey, &point.mountpoint, &point.filesystemMeasurement)
 	if err != nil {
 		return nil, err
 	}
@@ -50,10 +49,6 @@ func nextServicePoint(rows *sql.Rows) (*servicePoint, error) {
 type servicePoint struct {
 	// name identifies the native instrument.
 	name string
-	// instance holds service.instance.id on the first row of a filesystem instance or runtime instrument group.
-	instance string
-	// resource holds names reported by this instance when its ID is present.
-	resource InstanceResource
 	// mountpoint holds the mounted directory on the first row of each filesystem series.
 	mountpoint string
 	// filesystemMeasurement distinguishes total capacity, free space and used space.
@@ -65,10 +60,6 @@ type servicePoint struct {
 	instanceKey int64
 	// mountKey groups observations for a selected mount and is zero for other instruments.
 	mountKey int64
-	// deviceKey identifies the backing device within the mount's readings.
-	deviceKey int64
-	// hasMoreMounts reports whether the query omitted mount series, on the first row of each selected mount.
-	hasMoreMounts bool
 }
 
 func (p *servicePoint) isFilesystem() bool {

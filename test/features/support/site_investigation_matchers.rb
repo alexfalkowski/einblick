@@ -39,3 +39,21 @@ RSpec::Matchers.define :show_uncatalogued_service do |service|
     true
   end
 end
+
+RSpec::Matchers.define :suggest_instances do |ids|
+  match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(200)
+    links = Nokogiri::HTML5(response.body).css('details[data-instance-options]:not([hidden]) a[href]')
+    expect(links.map(&:text)).to match_array(ids)
+    true
+  end
+end
+
+RSpec::Matchers.define :show_cleared_instance_selection do |filters|
+  match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(200)
+    results = Nokogiri::HTML5(response.body).at_css('#results')
+    expect(URI.decode_www_form(URI(results['data-query-url']).query).to_h).to eq(filters)
+    true
+  end
+end

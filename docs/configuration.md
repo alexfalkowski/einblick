@@ -183,8 +183,6 @@ queries:
   and metric queries. Log and trace searches reject larger values. Metric
   discovery and series queries cap them. Trace ID lookups return all retained
   spans for the ID in one response.
-  The Metrics dashboard applies the same limit separately to Go runtime
-  instances and to Filesystem series, each identified by instance and mountpoint.
 - `max_range` bounds explicit intervals. `timeout` covers queue waits and
   database work. All three signals share one active query slot. Set positive
   durations and align the query budget with the transport deadlines. The

@@ -16,10 +16,30 @@
     </select>
   </div>
   <div class="signal-filter">
-    <label for="instance">{{.Localizer.Text "metrics.instance_id"}}</label>
-    <input id="instance" class="input input-sm" type="search" name="instance" spellcheck="false"
-           placeholder="{{.Localizer.Text "metrics.instance_placeholder"}}" value="{{.Instance}}">
+    <label for="instance">{{.Localizer.Text "site.instance_id"}}</label>
+    <div class="instance-field">
+      <input id="instance" class="input input-sm" type="search" name="instance" spellcheck="false"
+             placeholder="{{.Localizer.Text "site.instance_placeholder"}}" value="{{.Instance}}">
+      <button type="button" class="btn btn-ghost btn-sm clear-instance" aria-label="{{.Localizer.Text "site.clear_instance"}}" hidden>
+        ×
+      </button>
+      <div class="instance-suggestions" hidden>
+        <div class="instance-caption" id="instance-caption">{{.Localizer.Text "site.instance_suggestions"}}</div>
+        <div id="instance-options" role="listbox" aria-labelledby="instance-caption"></div>
+      </div>
+    </div>
   </div>
+{{end}}
+
+{{define "instance-options"}}
+  {{if and .Model.Filters.Instance .Model.Instances.ClearURL}}
+    <a data-clear-instance href="{{.Model.Instances.ClearURL}}">{{.Localizer.Text "site.clear_instance"}}</a>
+  {{end}}
+  <details data-instance-options data-clear-instance-url="{{.Model.Instances.ClearURL}}" hx-sync="#main:replace"
+           {{if not .Model.Instances.Options}}hidden{{end}}>
+    <summary>{{.Localizer.Text "site.instance_suggestions"}}</summary>
+    <ul>{{range .Model.Instances.Options}}<li><a href="{{.URL}}">{{.ID}}</a></li>{{end}}</ul>
+  </details>
 {{end}}
 
 {{define "query-heading"}}

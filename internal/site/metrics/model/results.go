@@ -3,14 +3,15 @@ package model
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/services"
+	"github.com/alexfalkowski/einblick/v2/internal/site/instances"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/go-service/v3/slices"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-// NewResults builds the service picker and navigation before loading data.
-func NewResults(filters Filters, configured services.Config) *Results {
+// NewResults builds the service and instance pickers and cross-signal navigation.
+func NewResults(filters Filters, configured services.Config, ids []string) *Results {
 	labels := make(map[string]string, len(configured))
 	instance := filters.Instance
 	for _, service := range configured {
@@ -24,11 +25,14 @@ func NewResults(filters Filters, configured services.Config) *Results {
 	return &Results{
 		Filters: filters, Services: configured.IDs(), ServiceLabels: labels,
 		Navigation: filters.Navigation(filters.Service, filters.Protocol, instance),
+		Instances:  instances.New(ids, "/metrics", filters.queryValues(), filters.Selection),
 	}
 }
 
 // Results contains the visible service navigation and metric chart groups.
 type Results struct {
+	// Instances offers reporting IDs for the applied service and interval.
+	Instances instances.Picker
 	// RetentionStart is the cutoff used by the query.
 	RetentionStart time.Time
 	// Navigation links to signal searches for the displayed interval and service.
@@ -62,11 +66,11 @@ func (r *Results) SetMetrics(service *services.Service, readings *storage.Servic
 		r.Inbound = append(r.Inbound, Panel{Label: "metrics.grpc", Protocol: "grpc", Charts: charts})
 	}
 	r.setOutbound(readings)
-	r.HasSamples = len(readings.HTTP) > 0 || len(readings.GRPC) > 0 || len(readings.Runtime.Series) > 0 ||
-		len(r.Outbound) > 0 || len(readings.Filesystems.Series) > 0
-	r.System = append(r.System, runtimePanel(r.Filters, readings))
-	if len(readings.Filesystems.Series) > 0 {
-		r.System = append(r.System, filesystemPanel(r.Filters, readings.Filesystems, readings.Instances))
+	r.HasSamples = len(readings.HTTP) > 0 || len(readings.GRPC) > 0 || len(readings.Runtime) > 0 ||
+		len(r.Outbound) > 0 || len(readings.Filesystems) > 0
+	r.System = append(r.System, runtimePanel(r.Filters, readings.Runtime))
+	if len(readings.Filesystems) > 0 {
+		r.System = append(r.System, filesystemPanel(r.Filters, readings.Filesystems))
 	}
 }
 
@@ -87,20 +91,6 @@ func (r *Results) setOutbound(readings *storage.ServiceMetrics) {
 	}
 }
 
-func newSeriesLabel(filters Filters, instance string, resource storage.InstanceResource) SeriesLabel {
-	var name string
-	if !strings.IsEmpty(resource.PodName) {
-		name = resource.PodName
-	} else {
-		name = resource.HostName
-	}
-	series := SeriesLabel{Instance: instance, Name: name}
-	if !strings.IsEmpty(instance) && filters.Instance != instance {
-		series.URL = filters.Navigation(filters.Service, filters.Protocol, instance).Metrics
-	}
-	return series
-}
-
 // Panel contains charts for one server or client protocol.
 type Panel struct {
 	// Label identifies the localized heading.
@@ -115,22 +105,8 @@ type Panel struct {
 type SeriesPanel struct {
 	// Label identifies the localized heading.
 	Label string
-	// OmittedSeriesNotice identifies the localized notice shown when the query clips the series.
-	OmittedSeriesNotice string
 	// Charts are ordered as they appear in the panel.
 	Charts []Chart
 	// Series lists legend entries in the order shared by all charts.
-	Series []SeriesLabel
-}
-
-// SeriesLabel identifies a plotted series in the legend.
-type SeriesLabel struct {
-	// Instance is the original service.instance.id.
-	Instance string
-	// Name is the pod or host name shown when telemetry reports one.
-	Name string
-	// URL applies the instance filter to the current Metrics selection.
-	URL string
-	// Mountpoint identifies the mounted directory for filesystem series.
-	Mountpoint string
+	Series []string
 }

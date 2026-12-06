@@ -2,18 +2,8 @@ package storage
 
 import "github.com/alexfalkowski/einblick/v2/internal/database/query"
 
-// FilesystemMetrics contains the selected filesystem mount series for a service.
-type FilesystemMetrics struct {
-	// Series contains readings for each selected instance and mountpoint.
-	Series []FilesystemSeries
-	// HasMoreMounts reports whether the query omitted additional mount series.
-	HasMoreMounts bool
-}
-
-// FilesystemSeries holds measurements for a mount as seen by one service instance.
+// FilesystemSeries holds measurements for a mountpoint across the selected instances.
 type FilesystemSeries struct {
-	// Instance is the original service.instance.id, which can be empty.
-	Instance string
 	// Mountpoint is the path reported by the collector.
 	Mountpoint string
 	// Used holds the latest occupied space in bytes in each bucket.
@@ -27,31 +17,22 @@ type FilesystemSeries struct {
 }
 
 type filesystemMount struct {
-	instance   string
 	mountpoint string
 	buckets    []filesystemBucket
 }
 
 type filesystemMounts struct {
-	// instance holds the label sent on the first row of the current instance.
-	instance string
 	// mounts carries the selected mounts in query order.
 	mounts []filesystemMount
-	// instanceKey identifies the instance currently being read.
-	instanceKey int64
 	// mountKey identifies the mount currently being read.
-	mountKey      int64
-	hasMoreMounts bool
+	mountKey int64
 }
 
 func (m *filesystemMounts) add(point *servicePoint, periodCount int) {
-	if point.instanceKey != m.instanceKey {
-		m.instanceKey, m.instance = point.instanceKey, point.instance
-	}
 	if point.mountKey != m.mountKey {
-		m.mountKey, m.hasMoreMounts = point.mountKey, point.hasMoreMounts
+		m.mountKey = point.mountKey
 		m.mounts = append(m.mounts, filesystemMount{
-			instance: m.instance, mountpoint: point.mountpoint, buckets: make([]filesystemBucket, periodCount),
+			mountpoint: point.mountpoint, buckets: make([]filesystemBucket, periodCount),
 		})
 	}
 
@@ -59,33 +40,32 @@ func (m *filesystemMounts) add(point *servicePoint, periodCount int) {
 	mount.buckets[point.bucket].add(point)
 }
 
-func (m *filesystemMounts) series(periods []query.ActivityBucket) FilesystemMetrics {
+func (m *filesystemMounts) series(periods []query.ActivityBucket) []FilesystemSeries {
 	series := make([]FilesystemSeries, len(m.mounts))
 	for i, mount := range m.mounts {
 		values := FilesystemSeries{
-			Instance: mount.instance, Mountpoint: mount.mountpoint,
-			Used: make([]MetricBucket, len(periods)), Available: make([]MetricBucket, len(periods)),
+			Mountpoint: mount.mountpoint,
+			Used:       make([]MetricBucket, len(periods)), Available: make([]MetricBucket, len(periods)),
 			Capacity: make([]MetricBucket, len(periods)), Utilization: make([]MetricBucket, len(periods)),
 		}
 		for j, period := range periods {
 			bucket := &mount.buckets[j]
-			values.Used[j] = bucket.used.reading.bucket(period)
-			values.Available[j] = bucket.available.reading.bucket(period)
-			values.Capacity[j] = bucket.capacity.reading.bucket(period)
-			values.Utilization[j] = bucket.utilization().bucket(period)
+			values.Used[j] = bucket.used.bucket(period)
+			values.Available[j] = bucket.available.bucket(period)
+			values.Capacity[j] = bucket.capacity.bucket(period)
+			utilization := bucket.utilization()
+			values.Utilization[j] = utilization.bucket(period)
 		}
 		series[i] = values
 	}
-	return FilesystemMetrics{Series: series, HasMoreMounts: m.hasMoreMounts}
+	return series
 }
 
+// All readings in a filesystemBucket come from the same instance and device.
 type filesystemBucket struct {
-	// used holds the latest used-space sample.
-	used filesystemSample
-	// available holds the latest free-space sample.
-	available filesystemSample
-	// capacity holds the latest total-space sample.
-	capacity filesystemSample
+	used      filesystemReading
+	available filesystemReading
+	capacity  filesystemReading
 }
 
 func (b *filesystemBucket) add(point *servicePoint) {
@@ -100,12 +80,11 @@ func (b *filesystemBucket) add(point *servicePoint) {
 }
 
 func (b *filesystemBucket) utilization() filesystemReading {
-	used, available := b.used.reading, b.available.reading
+	used, available := b.used, b.available
 	if used.coverage == NoData && available.coverage == NoData {
 		return filesystemReading{}
 	}
-	sameSample := b.used.timestamp == b.available.timestamp && b.used.deviceKey == b.available.deviceKey
-	if !sameSample || used.value == nil || available.value == nil {
+	if used.value == nil || available.value == nil {
 		return filesystemReading{coverage: Unavailable}
 	}
 	total := *used.value + *available.value
@@ -116,40 +95,28 @@ func (b *filesystemBucket) utilization() filesystemReading {
 	return filesystemReading{value: &value, coverage: Observed}
 }
 
-type filesystemSample struct {
-	reading filesystemReading
-	// deviceKey identifies the source for matching measurements.
-	deviceKey int64
-	// timestamp is the sample's collection time in nanoseconds.
-	timestamp uint64
-}
-
-func (s *filesystemSample) update(point *servicePoint) {
-	if point.endNS < s.timestamp {
-		return
-	}
-	if point.endNS == s.timestamp && s.reading.coverage != NoData {
-		s.reading = filesystemReading{coverage: Unavailable}
-		return
-	}
-
-	reading := filesystemReading{coverage: Unavailable}
-	value, ok := numericValue(point.number)
-	switch {
-	case point.stale():
-		reading.coverage = Stale
-	case point.recorded() && ok && value >= 0:
-		reading = filesystemReading{value: &value, coverage: Observed}
-	}
-	*s = filesystemSample{reading: reading, timestamp: point.endNS, deviceKey: point.deviceKey}
-}
-
 type filesystemReading struct {
 	// value holds the byte count or utilization fraction when usable.
 	value    *float64
 	coverage Coverage
 }
 
-func (r filesystemReading) bucket(period query.ActivityBucket) MetricBucket {
+func (r *filesystemReading) update(point *servicePoint) {
+	if r.coverage != NoData {
+		*r = filesystemReading{coverage: Unavailable}
+		return
+	}
+	value, ok := numericValue(point.number)
+	switch {
+	case point.stale():
+		r.coverage = Stale
+	case point.recorded() && ok && value >= 0:
+		*r = filesystemReading{value: &value, coverage: Observed}
+	default:
+		r.coverage = Unavailable
+	}
+}
+
+func (r *filesystemReading) bucket(period query.ActivityBucket) MetricBucket {
 	return MetricBucket{StartTime: period.StartTime, EndTime: period.EndTime, DoubleValue: r.value, Coverage: r.coverage}
 }

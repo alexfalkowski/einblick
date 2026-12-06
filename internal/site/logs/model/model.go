@@ -2,6 +2,7 @@ package model
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
+	"github.com/alexfalkowski/einblick/v2/internal/site/instances"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
@@ -21,6 +22,8 @@ type Results struct {
 
 // Logs contains the filters and results for the full and partial views.
 type Logs struct {
+	// Instances offers reporting IDs for the applied service and interval.
+	Instances instances.Picker
 	// Navigation carries the service and applied time range between views.
 	Navigation timerange.Navigation
 

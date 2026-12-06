@@ -4,6 +4,22 @@ module Einblick
   module Metrics
     # Publishes interval and distribution cases and queries the resulting chart buckets.
     module World
+      def publish_runtime_overview
+        publish_metric_query_fixture do |request|
+          request.resource_metrics.each_with_index do |resource, index|
+            yield resource if block_given?
+            runtime = resource.scope_metrics.find { |scope| scope.scope.name.end_with?('/runtime') }
+            runtime.metrics.concat(runtime_levels(index + 1))
+          end
+        end
+      end
+
+      def publish_anonymous_runtime
+        publish_runtime_overview do |resource|
+          identify_host(resource)
+        end
+      end
+
       def publish_job_durations_with_gap(temporality)
         @metric_base = (Time.now.to_i.div(60) - 4) * 60 * 1_000_000_000
         expect(send_metric_export(job_duration_fixture(temporality)).partial_success).to be_nil
@@ -39,6 +55,26 @@ module Einblick
       end
 
       private
+
+      def runtime_levels(scale)
+        types = Opentelemetry::Proto::Metrics::V1
+        readings = [['go.memory.used', 'By', 150 << 20], ['go.goroutine.count', '{goroutine}', 6], ['go.memory.gc.goal', 'By', 200 << 20]]
+        readings.map do |name, unit, value|
+          points = runtime_samples(name, value, scale)
+          sum = types::Sum.new(aggregation_temporality: :AGGREGATION_TEMPORALITY_CUMULATIVE, data_points: points)
+          types::Metric.new(name: name, unit: unit, sum: sum)
+        end
+      end
+
+      def runtime_samples(name, value, scale)
+        type = Opentelemetry::Proto::Metrics::V1::NumberDataPoint
+        points = [type.new(time_unix_nano: @metric_base + 2_000_000_000, as_int: value * scale)]
+        if name == 'go.memory.used'
+          reading = scale == 1 ? Float::INFINITY : value * scale
+          points << type.new(time_unix_nano: @metric_base + 3_000_000_000, as_double: reading)
+        end
+        points
+      end
 
       def job_duration_fixture(temporality)
         request = metric_query_fixture('metric_gaps', @metric_base + 10_000_000_000)

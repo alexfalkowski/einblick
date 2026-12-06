@@ -11,6 +11,7 @@ function setupLogSearch(form) {
   setupTraceDrawer(workspace);
 
   let results = document.querySelector("#results");
+  const instancePicker = setupInstancePicker(form, () => results, timeFilters);
   let details = setupLogDetails(results);
   let queryURL = results.dataset.queryUrl;
   const activityPanel = document.querySelector("#log-activity");
@@ -31,7 +32,8 @@ function setupLogSearch(form) {
   // Pause timed swaps while someone is interacting with the chart, results, or picker.
   function refreshPaused() {
     const focused = document.activeElement;
-    return traceDrawer.open || details?.open || results.contains(focused) || activityPanel.contains(focused) || timeFilters.isEditingCustom();
+    return traceDrawer.open || details?.open || results.contains(focused) || activityPanel.contains(focused) ||
+      timeFilters.isEditingCustom() || instancePicker.isOpen();
   }
 
   function openActivityRange(activityURL, startTime, endTime) {
@@ -56,7 +58,7 @@ function setupLogSearch(form) {
       manualQueryFailed = true;
     }
     const { method, action, body } = ctx.request;
-    const { paging, refreshing, pickerVersion } = request;
+    const { paging, refreshing, pickerVersion, instanceSelection } = request;
     failedQuery = {
       method,
       action,
@@ -64,6 +66,7 @@ function setupLogSearch(form) {
       paging,
       refreshing,
       pickerVersion,
+      instanceSelection,
     };
     progress.textContent = "";
     failure.hidden = false;
@@ -77,7 +80,8 @@ function setupLogSearch(form) {
     const { sourceElement, logRetry } = ctx;
     const automatic = sourceElement === refreshInterval;
     const paging = logRetry?.paging ?? sourceElement.matches(".next");
-    if (sourceElement !== form && !automatic && !paging && !logRetry) {
+    const instanceSelection = sourceElement.matches("[data-instance-options]");
+    if (sourceElement !== form && !instanceSelection && !automatic && !paging && !logRetry) {
       return;
     }
 
@@ -86,6 +90,7 @@ function setupLogSearch(form) {
       automatic,
       paging,
       refreshing,
+      instanceSelection: logRetry?.instanceSelection ?? instanceSelection,
       refreshVersion,
       pickerVersion: logRetry?.pickerVersion ?? timeFilters.version(),
     });
@@ -199,6 +204,7 @@ function setupLogSearch(form) {
     if (!request) {
       return;
     }
+    instancePicker.close();
     results = document.querySelector("#results");
     details = setupLogDetails(results);
     updateQueryNavigation(results);
@@ -209,7 +215,7 @@ function setupLogSearch(form) {
 
     queryURL = results.dataset.queryUrl;
     // Preserve picker edits made while the request was in flight.
-    const preserveAppliedPicker = request.refreshing || request.paging;
+    const preserveAppliedPicker = request.refreshing || request.paging || request.instanceSelection;
     const pickerChanged = request.pickerVersion !== timeFilters.version();
     const preservePicker = timeFilters.isCustomOpen() && (pickerChanged || (preserveAppliedPicker && timeFilters.isEditingCustom()));
     timeFilters.apply(results.dataset, { preservePicker });

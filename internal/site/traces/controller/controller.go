@@ -120,6 +120,7 @@ func (t *Traces) readTraces(ctx context.Context, filters model.Filters) (*model.
 }
 
 func (t *Traces) readSearch(ctx context.Context, filters model.Filters) (*model.Results, error) {
+	filters.IncludeInstanceIDs = true
 	if meta.Request(ctx).Method == http.MethodPut && strings.IsEmpty(filters.PageToken) {
 		summaries, buckets, err := t.repo.ListWithActivity(ctx, filters.Search)
 		if err != nil {

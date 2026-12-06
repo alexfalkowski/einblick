@@ -218,6 +218,7 @@ function setupMetrics(form) {
   const zone = browserTimeZone();
   const workspace = form.closest(".workspace");
   let results = document.querySelector("#results");
+  const instancePicker = setupInstancePicker(form, () => results, timeFilters);
   const plots = new Map();
   let active;
   let failed;
@@ -238,7 +239,7 @@ function setupMetrics(form) {
       const colors = panel && Array.from(panel.querySelectorAll(".metrics-series-swatch"), (swatch) => {
         return getComputedStyle(swatch).backgroundColor;
       });
-      plots.set(element, renderMetricsPlot(element, results.lang, colors ?? undefined));
+      plots.set(element, renderMetricsPlot(element, results.lang, colors?.length ? colors : undefined));
     }
   }
 
@@ -263,9 +264,6 @@ function setupMetrics(form) {
     let previewTime = clock;
     if (span >= 86400000) previewTime = shortTime;
     else if (span < 60000) previewTime = secondsClock;
-    for (const entry of results.querySelectorAll(".metrics-series-legend [aria-description][title]")) {
-      entry.removeAttribute("title");
-    }
     for (const link of results.querySelectorAll(".metrics-bucket")) {
       const { start, end } = link.dataset;
       link.dataset.previewTime = previewTime.format(logDate(end));
@@ -280,7 +278,8 @@ function setupMetrics(form) {
   }
 
   function refreshPaused() {
-    return results.contains(document.activeElement) || timeFilters.isEditingCustom();
+    return results.contains(document.activeElement) || timeFilters.isEditingCustom() ||
+      instancePicker.isOpen();
   }
 
   function showFailure(ctx, message, retryAt = Infinity) {
@@ -291,7 +290,7 @@ function setupMetrics(form) {
   }
 
   function isMetricsRequest({ sourceElement }) {
-    return sourceElement === form || sourceElement === refresh || sourceElement === retry;
+    return sourceElement === form || sourceElement.matches("[data-instance-options]") || sourceElement === refresh || sourceElement === retry;
   }
 
   workspace.addEventListener("focusin", ({ target }) => {
@@ -374,7 +373,9 @@ function setupMetrics(form) {
     active = ctx;
     ctx.target = results;
     ctx.metricsAutomatic = ctx.sourceElement === refresh;
-    ctx.metricsPickerVersion = ctx.sourceElement === retry ? failed.metricsPickerVersion : timeFilters.version();
+    const retried = ctx.sourceElement === retry ? failed : undefined;
+    ctx.metricsInstanceSelection = retried?.metricsInstanceSelection ?? ctx.sourceElement.matches("[data-instance-options]");
+    ctx.metricsPickerVersion = retried?.metricsPickerVersion ?? timeFilters.version();
     if (!ctx.metricsAutomatic) {
       feedback.hidden = true;
       progress.textContent = progress.dataset.message;
@@ -420,6 +421,7 @@ function setupMetrics(form) {
   });
   document.addEventListener("htmx:after:swap", ({ detail: { ctx } }) => {
     if (ctx !== active) return;
+    instancePicker.close();
     results = document.querySelector("#results");
     failed = undefined;
     refreshAfter = 0;
@@ -427,7 +429,8 @@ function setupMetrics(form) {
       form.querySelector("button[data-search-submit]").focus({ preventScroll: true });
     }
     feedback.hidden = true;
-    const preservePicker = timeFilters.isCustomOpen() && ctx.metricsPickerVersion !== timeFilters.version();
+    const pickerChanged = ctx.metricsPickerVersion !== timeFilters.version();
+    const preservePicker = timeFilters.isCustomOpen() && (pickerChanged || ctx.metricsInstanceSelection);
     showResults(preservePicker);
     if (ctx.metricsScroll !== undefined) {
       window.scrollTo({ top: ctx.metricsScroll, behavior: "instant" });

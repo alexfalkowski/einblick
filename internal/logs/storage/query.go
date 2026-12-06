@@ -51,11 +51,15 @@ type Query struct {
 
 	// PageSize requests at most Config.MaxResults records; zero uses that maximum.
 	PageSize int `json:"page_size"`
+	// IncludeInstanceIDs requests the service-wide reporting IDs for the selected interval.
+	IncludeInstanceIDs bool `json:"-"`
 }
 
 // LogRecords contains complete records in descending event-time/ID order.
 // An empty Logs slice means no records matched the query.
 type LogRecords struct {
+	// InstanceIDs lists the requested reporting IDs, most recent first.
+	InstanceIDs []string
 	// RetentionStart is the inclusive local event-time cutoff used for the read.
 	RetentionStart time.Time
 

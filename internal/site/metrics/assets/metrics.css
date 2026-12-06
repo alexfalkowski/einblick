@@ -211,7 +211,7 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
 .metrics-bucket span:nth-child(3) { background: var(--series-3); }
 .metrics-bucket[data-coverage="metrics.partial"] span { opacity: .55; }
 
-.metrics-series-panel + .metrics-series-panel { margin-block-start: .75rem; }
+.metrics-runtime + .metrics-filesystem { margin-block-start: .75rem; }
 
 .metrics-series-panel {
   --instance-lightness: 41%;
@@ -252,8 +252,6 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
   padding: .15rem .35rem;
   border-radius: .25rem;
 }
-
-a.metrics-series-entry { text-decoration: underline; }
 
 .metrics-series-entry:is(:hover, :focus-visible) {
   background: var(--primary-tint);

@@ -165,6 +165,8 @@ metrics.sql: "SQL"
 metrics.redis: "Redis"
 metrics.system: "System"
 metrics.runtime: "Go runtime"
+site.instance_suggestions: "Reported in this time range"
+site.clear_instance: "Clear instance filter"
 metrics.filesystem: "Filesystem"
 metrics.filesystem_utilization: "Utilization"
 metrics.filesystem_utilization_hint: >-
@@ -178,9 +180,6 @@ metrics.filesystem_used_hint: >-
 metrics.filesystem_capacity: "Total capacity"
 metrics.filesystem_capacity_hint: >-
   Shows the full size reported for each mount, including reserved space. A step can indicate a volume resize.
-metrics.unknown_instance: "Unspecified instance"
-metrics.more_instances: "Showing instances within the configured result limit."
-metrics.more_mounts: "Some mounts are outside the configured result limit."
 metrics.latency: "Latency"
 metrics.latency_hint: >-
   p50 is the median duration. p95 and p99 estimate the time within which 95% and 99% of calls finish.
@@ -229,18 +228,30 @@ metrics.memory: "Go memory used"
 metrics.memory_hint: >-
   Shows memory held by the Go runtime for each instance. Compare instances and look for a baseline
   that keeps rising after traffic settles.
+metrics.memory_overview_hint: >-
+  In each bucket, shows the highest of the instances' latest Go memory readings.
+  A rising baseline after traffic settles can point to retained memory.
 metrics.goroutines: "Goroutines"
 metrics.goroutines_hint: >-
   Counts live goroutines per instance. A count that stays high after traffic subsides can point to
   blocked work or goroutines that never exit.
+metrics.goroutines_overview_hint: >-
+  In each bucket, shows the highest of the instances' latest live goroutine counts.
+  A count that stays high after traffic subsides can point to blocked work.
 metrics.allocations: "Heap allocation rate"
 metrics.allocations_hint: >-
   Shows how many heap objects Go allocates per second on each instance.
   Sustained increases can mean more garbage collection work. Compare with Traffic and the GC heap goal.
+metrics.allocations_overview_hint: >-
+  Adds the allocation rates calculated separately for each instance. Look for sustained increases in allocations per second.
+  Rates are calculated per instance so a pod replacement does not create a spike from a counter reset.
 metrics.heap_goal: "GC heap goal"
 metrics.heap_goal_hint: >-
   Shows the heap size target Go uses to pace garbage collection on each instance.
   Compare a rising target with Go memory used and the Heap allocation rate to see where memory demand is building.
+metrics.heap_goal_overview_hint: >-
+  In each bucket, shows the highest of the instances' latest GC heap size targets.
+  Compare a rising target with Go memory used and the Heap allocation rate.
 metrics.ms: "ms"
 metrics.mib: "MiB"
 metrics.gib: "GiB"
@@ -264,6 +275,6 @@ metrics.unknown_service: "This service has no configured metrics dashboard"
 metrics.expired: "This range is outside local retention"
 metrics.cancelled: "Metrics query was cancelled"
 metrics.timed_out: "Metrics query timed out"
-metrics.instance_id: "Instance ID"
-metrics.instance_placeholder: "Search by exact instance ID"
-metrics.no_instance_samples: "No metrics for this instance in the selected range"
+site.instance_id: "Instance ID"
+site.instance_placeholder: "Search by exact instance ID"
+metrics.no_instance_samples: "No dashboard readings for this instance in the selected range"

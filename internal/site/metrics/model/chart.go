@@ -19,6 +19,8 @@ type Chart struct {
 	Label string
 	// Unit identifies the localized display unit.
 	Unit string
+	// Hint optionally identifies mode-specific tooltip text.
+	Hint string
 	// Series identifies the localized value labels in each bucket.
 	Series []string
 	// Buckets contains time-ordered values and coverage.
