@@ -8,7 +8,7 @@ module Einblick
         with_floci do
           prepare_committed_upload(staging: 'lost')
           older_pair = seed_backup(Time.now.utc - 86_400)
-          @floci.reject_download(older_pair.last)
+          @floci.reject_request(older_pair.last)
           run_snapshot
           inspect_snapshot(@floci.keys - older_pair)
         end
@@ -54,7 +54,7 @@ module Einblick
           prepare_committed_upload(staging: 'lost')
           older = @interrupted_snapshot_keys.fetch(0)
           newer = seed_upload(Time.now.utc, @floci.download(older))
-          @floci.reject_download(newer)
+          @floci.reject_request(newer)
           run_snapshot(message: 'DuckDB backup failed')
           inspect_snapshot(@floci.keys - [newer])
         end
@@ -86,7 +86,7 @@ module Einblick
 
       def corrupt_snapshot_marker(key)
         @floci.seed("#{key}.sha256", @floci.marker_for(key, 'a different snapshot'))
-        @floci.reject_download(key)
+        @floci.reject_request(key)
         download_snapshot_pair(key)
       end
 

@@ -155,6 +155,10 @@ When('the service stops while uploading a part and then restarts') do
   stop_and_retry_multipart_upload
 end
 
+When('the service restarts after R2 temporarily rejects canceling an interrupted upload') do
+  stop_and_retry_multipart_upload(reject_abort: true)
+end
+
 When('the staged database is lost and an older backup marker is unreadable on restart') do
   reconcile_after_staging_loss
 end

@@ -81,8 +81,10 @@ live rows for retry. Rows committed after capture remain eligible for a later
 backup. Expiration with backup disabled uses the local event-time cutoff alone.
 [Snapshot publication](../../operations.md#-duckdb-snapshot-publication)
 
-## Multipart abort during shutdown
+## Multipart upload cleanup
 
 The owner accepts that the S3 client can continue a stalled multipart abort
 after the worker is cancelled. The abort can consume the service's shutdown
-budget. [Backup operations](../../operations.md#-duckdb-snapshot-publication)
+budget. Apply the configured R2 HTTP retries to aborts for a known upload ID
+within the existing abort deadline. The bucket lifecycle handles incomplete
+uploads whose IDs were never returned. [Backup operations](../../operations.md#-duckdb-snapshot-publication)

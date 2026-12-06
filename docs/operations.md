@@ -75,6 +75,10 @@ of the last known verified backup, when the worker has verified one during this 
 | Intentional reset | Use a fresh database file and an empty R2 prefix. Previous backups follow their lifecycle policy. Old staged copies can occupy space. Move them off staging while Einblick is stopped or allow room for both copies. |
 | Staging replacement or shutdown | Stop Einblick before replacing staging. Confirm the next publication in the backup logs. A multipart abort during graceful shutdown can consume the shutdown budget. |
 
+If R2 starts a multipart upload and the response with the upload ID is lost,
+the bucket lifecycle rule clears that incomplete upload. Einblick keeps the
+staged snapshot for retry.
+
 The search cutoff advances even when R2 is unavailable. With backup enabled,
 Einblick expires only rows covered by a verified staged copy. It verifies the
 remote bytes again before using an already-marked staged copy for expiration.
