@@ -15,6 +15,7 @@ var queries embed.FS
 
 // RepositoryParams supplies the database and shared dependencies for log storage.
 type RepositoryParams struct {
+	// In marks the fields as constructor dependencies for go-signal.
 	signal.In
 
 	// Config defines the local query bounds and retention.

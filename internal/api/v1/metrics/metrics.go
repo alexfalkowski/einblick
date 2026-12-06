@@ -52,7 +52,6 @@ func NewService(repo storage.Repository) *Service {
 
 // Service adapts instrument discovery and series reads for both query transports.
 type Service struct {
-	// repo discovers retained instruments and calculates their time series.
 	repo storage.Repository
 }
 

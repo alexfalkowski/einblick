@@ -6,14 +6,10 @@ import (
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
 
+// exportHeaders groups the headers referenced by newly inserted points.
 type exportHeaders struct {
-	// resources contains the resources referenced by new points.
-	resources []*resourceHeader
-
-	// scopes contains the scopes referenced by new points.
-	scopes []*scopeHeader
-
-	// descriptors contains the descriptors referenced by new points.
+	resources   []*resourceHeader
+	scopes      []*scopeHeader
 	descriptors []*metricHeader
 
 	// ids holds the destination of each generated ID in allocation order.

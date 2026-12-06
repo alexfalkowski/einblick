@@ -56,6 +56,7 @@ type Bar struct {
 	// TooltipEnd is the display boundary after or at the end of a minute bucket.
 	TooltipEnd time.Time
 
+	// ActivityBucket carries the exact event-time bounds and match count.
 	query.ActivityBucket
 
 	// Height is the percentage of the busiest bucket's count.

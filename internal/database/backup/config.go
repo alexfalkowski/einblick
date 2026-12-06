@@ -6,7 +6,11 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-const defaultRestoreTimeout = 15 * time.Second
+const (
+	defaultRestoreTimeout = 15 * time.Second
+	defaultRetryDelay     = time.Minute
+	maxBackupRetryDelay   = 15 * time.Minute
+)
 
 // Config enables daily database backups to R2.
 type Config struct {
@@ -15,6 +19,9 @@ type Config struct {
 
 	// RestoreTimeout bounds startup recovery. A nil value uses 15 seconds.
 	RestoreTimeout *time.Duration `yaml:"restore_timeout" json:"restore_timeout" toml:"restore_timeout" validate:"omitempty,gt=0"`
+
+	// RetryDelay sets the first retry and overdue follow-up delay, capped at 15 minutes. A nil value uses one minute.
+	RetryDelay *time.Duration `yaml:"retry_delay" json:"retry_delay" toml:"retry_delay" validate:"omitempty,gt=0"`
 
 	// Workspace is an existing writable directory with space for one database copy.
 	Workspace string `yaml:"workspace" json:"workspace" toml:"workspace" validate:"required"`
@@ -29,6 +36,15 @@ func (c *Config) GetRestoreTimeout() time.Duration {
 		return defaultRestoreTimeout
 	}
 	return *c.RestoreTimeout
+}
+
+// GetRetryDelay returns the initial and overdue follow-up delay, capped at 15 minutes.
+// A nil config or unset delay uses one minute.
+func (c *Config) GetRetryDelay() time.Duration {
+	if c == nil || c.RetryDelay == nil {
+		return defaultRetryDelay
+	}
+	return min(*c.RetryDelay, maxBackupRetryDelay)
 }
 
 // ObjectPrefix returns the R2 key prefix with exactly one trailing slash.

@@ -10,6 +10,7 @@ import (
 )
 
 type loggingRepository struct {
+	// Repository performs the operations whose outcomes are logged.
 	Repository
 	logger *logger.Logger
 }

@@ -21,10 +21,7 @@ func NewWriter(db *duck.DB, statements query.Set) *Writer {
 
 // Writer validates and persists trace exports.
 type Writer struct {
-	// db supplies the transaction for each export.
-	db *duck.DB
-
-	// statements contains the span write and replay SQL.
+	db         *duck.DB
 	statements query.Set
 }
 

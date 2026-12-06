@@ -8,6 +8,9 @@ module Einblick
 
       attr_reader :rejected_key, :completion_method
 
+      # Receives the arrival time of service listings, including after an outage ends.
+      attr_writer :listing_observer
+
       def start
         @server = Nonnative::HTTPServer.new(method(:forward), server_config)
         @server.start
@@ -92,7 +95,7 @@ module Einblick
         return [503, {}, []] if @unavailable
 
         incoming = Rack::Request.new(env)
-        rejection = interrupted_request(incoming) || rejected_transfer(incoming)
+        rejection = request_fault(incoming, Time.now)
         return rejection if rejection
 
         apply_download_fault(incoming)

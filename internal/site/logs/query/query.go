@@ -88,24 +88,6 @@ func (s Search) ActivityURL() string {
 	return "/logs/activity?" + s.snapshotValues().Encode()
 }
 
-// ClearFiltersURL keeps the applied time selection and page size while clearing all log filters.
-// It is empty when there are no log filters to clear.
-func (s Search) ClearFiltersURL() string {
-	filters := s.filters
-	if strings.IsEmpty(filters.Service) && strings.IsEmpty(filters.Instance) && strings.IsEmpty(filters.Protocol) &&
-		strings.IsEmpty(filters.Text) &&
-		strings.IsEmpty(filters.Severity) && strings.IsEmpty(filters.TraceID) {
-		return strings.Empty
-	}
-
-	s.filters = storage.Query{PageSize: filters.PageSize}
-	values := s.snapshotValues()
-	if !strings.IsEmpty(s.Time.SearchWindow) {
-		values.Set("search_window", s.Time.SearchWindow)
-	}
-	return "/logs?" + values.Encode()
-}
-
 // RelatedLogsURL searches the applied bounds with the row's trace ID. It returns
 // an empty URL when the row has no usable trace ID.
 func (s Search) RelatedLogsURL(traceID string) string {

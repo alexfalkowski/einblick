@@ -76,7 +76,6 @@ logs.blank_value: Leere Zeichenfolge
 logs.empty_value: Kein Wert
 logs.next: Nächste Seite
 logs.empty: 'Keine Treffer'
-logs.clear_filters: 'Filter löschen'
 logs.empty_hint: 'Wähle einen größeren Zeitraum.'
 logs.invalid_link: Dieser Suchlink konnte nicht geöffnet werden.
 logs.open: Protokolle öffnen

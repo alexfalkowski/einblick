@@ -31,20 +31,14 @@ func NewRepository(cfg *query.Config, admission *query.Admission, db *duck.DB, l
 }
 
 type repository struct {
-	// config supplies the shared range and page size limits.
 	config *query.Config
 
 	// admission shares query concurrency and deadlines across signals.
 	admission *query.Admission
 
-	// db is the live DuckDB database used for queries and expiration.
-	db *duck.DB
-
-	// statements holds the embedded SQL for trace storage.
+	db         *duck.DB
 	statements query.Set
-
-	// writer commits OTLP exports against the live database.
-	writer *ingest.Writer
+	writer     *ingest.Writer
 }
 
 func (r *repository) Add(ctx context.Context, req *v1.ExportTraceServiceRequest) (SpanCounts, error) {

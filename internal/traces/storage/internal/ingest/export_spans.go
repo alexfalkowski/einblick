@@ -21,17 +21,14 @@ type headerRow struct {
 	storedMatches map[int64]bool
 	// requestMatches records matches (true) and conflicts (false) by original header pointer in this export.
 	requestMatches map[*headerRow]bool
-	// rowID identifies the stored header.
-	rowID int64
+	rowID          int64
 }
 
 type exportSpan struct {
-	// resource carries the resource header for this occurrence.
 	resource *headerRow
 	// scope belongs to the resource above.
 	scope *headerRow
-	// span contains this occurrence's OTLP span.
-	span *trace.Span
+	span  *trace.Span
 }
 
 type spanGroup struct {
@@ -48,8 +45,7 @@ type exportTx struct {
 	tx *sql.Tx
 	// receivedNS is the shared receipt timestamp for new rows.
 	receivedNS int64
-	// counts records each occurrence's outcome.
-	counts Counts
+	counts     Counts
 }
 
 func collectSpans(ctx context.Context, req *v1.ExportTraceServiceRequest, counts *Counts) ([]spanGroup, error) {

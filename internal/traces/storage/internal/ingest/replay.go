@@ -11,10 +11,8 @@ import (
 
 // replaySpan holds the first valid or retained copy for one span identity.
 type replaySpan struct {
-	// resource identifies the original resource header.
 	resource *headerRow
-	// scope identifies the original scope header.
-	scope *headerRow
+	scope    *headerRow
 	// decoded is shared by copies whose resource and scope both match.
 	decoded *trace.Span
 	// content is the original ProtoJSON, decoded on the first header match.

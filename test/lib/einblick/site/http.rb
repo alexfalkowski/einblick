@@ -68,11 +68,6 @@ module Einblick
         get(results['data-activity-url'], options(languages))
       end
 
-      def open_clear_log_filters(page, languages)
-        link = Nokogiri::HTML5(page.body).at_css('#results .empty-state a[href]')
-        get(link['href'], options(languages))
-      end
-
       private
 
       def form_button(document, form, label)

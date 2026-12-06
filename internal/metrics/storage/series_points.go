@@ -66,7 +66,6 @@ type storedPoint struct {
 	// bucket indexes the output bucket, with a negative value for lookback.
 	bucket int
 
-	// temporality distinguishes cumulative observations from delta observations.
 	temporality metrics.AggregationTemporality
 
 	// ambiguous marks multiple intervals in the series with the same collection time.

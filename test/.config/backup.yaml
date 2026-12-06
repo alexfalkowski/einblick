@@ -2,6 +2,7 @@ environment: development
 backup:
   workspace: reports/backup
   prefix: snapshots/v1
+  retry_delay: 8s
   r2:
     client:
       endpoint: http://127.0.0.1:4567

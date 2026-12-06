@@ -85,17 +85,17 @@ module Einblick
         @floci.stop
       end
 
-      def run_snapshot(config = backup_config_path, message: 'DuckDB backup verified')
+      def run_snapshot(config = backup_config_path, message: 'DuckDB backup verified', before_start: nil)
         offset = File.size('reports/server.log')
-        with_server_config(config) do
+        with_server_config(config, before_start: before_start) do
           wait_for_backup_log(offset, message)
-          yield if block_given?
+          yield offset if block_given?
         end
       end
 
-      def wait_for_backup_log(offset, message, timeout: 25)
-        wait(timeout: timeout).for { File.read('reports/server.log', nil, offset) }.to include(message)
-        @backup_log = File.read('reports/server.log', nil, offset)
+      def wait_for_backup_log(offset, message, scheduled_delay: 0, occurrences: 1)
+        observation = wait(timeout: scheduled_delay + 25).for { @backup_log = File.read('reports/server.log', nil, offset) }
+        observation.to include(message).at_least(occurrences).times
       end
 
       def inspect_snapshot(keys = @floci.keys)

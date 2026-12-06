@@ -178,9 +178,8 @@ Feature: Investigate recent logs in the browser
   Scenario Outline: Clear a message search with no matches
     Given acknowledged logs for a configured service
     When I clear a message search with no matches in the "<layout>" view
-    Then I should see a short empty state with an option to clear all filters
+    Then I should see an empty result and be able to clear the message search
     And the "<layout>" view should show warnings in the same time range for the selected service
-    And clearing all filters should keep the same time range
 
     Examples:
       | layout  |

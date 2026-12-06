@@ -4,6 +4,10 @@ Given('the service has acknowledged a log export for backup') do
   prepare_snapshot
 end
 
+Given('the backup retry delay is {int}s') do |seconds|
+  configure_backup_retry_delay(seconds)
+end
+
 Given('acknowledged logs outside the configured local retention window') do
   prepare_expired_backup_logs
 end
@@ -217,9 +221,10 @@ Then('the staged backup is verified on its own without another restart') do
   expect(@resumed_snapshot_keys).to contain_exactly(@staged_snapshot_key, "#{@staged_snapshot_key}.sha256")
 end
 
-Then("the verification reports the staged backup's capture time") do
+Then('the service discovered the backup ahead of its clock and reported its capture time') do
+  expect(@staged_discovery_at).to be < @staged_capture_time
   captured = "captured_at=#{@staged_capture_time.iso8601}"
-  expect(@staged_verification_log.lines).to include(a_string_including('DuckDB backup verified', captured, 'age=-'))
+  expect(@staged_verification_log.lines).to include(a_string_including('DuckDB backup verified', captured, 'age='))
 end
 
 Then("the failure reports that backup's capture time and age") do
@@ -229,6 +234,14 @@ end
 
 Then('the next backup is dated within the current service run') do
   expect(@fresh_capture_window).to cover(@fresh_capture_time)
+end
+
+Then(/^the next backup is dated (before|after) the staged backup$/) do |order|
+  if order == 'after'
+    expect(@fresh_capture_time).to be > @staged_capture_time
+  else
+    expect(@fresh_capture_time).to be < @staged_capture_time
+  end
 end
 
 Then('the restart reuses the completed backup') do

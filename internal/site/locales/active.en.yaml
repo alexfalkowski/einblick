@@ -78,7 +78,6 @@ logs.blank_value: Blank string
 logs.empty_value: No value
 logs.next: Next page
 logs.empty: 'No matches'
-logs.clear_filters: 'Clear filters'
 logs.empty_hint: 'Try a wider range.'
 logs.invalid_link: This search link couldn’t be opened.
 logs.open: Open Logs

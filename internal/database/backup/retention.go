@@ -17,16 +17,9 @@ func NewRetention(logs logs.Repository, traces traces.Repository, metrics metric
 
 // Retention expires telemetry locally or against a verified snapshot.
 type Retention struct {
-	// logs expires log records under the shared retention cutoff.
-	logs logs.Repository
-
-	// traces expires spans under the shared retention cutoff.
-	traces traces.Repository
-
-	// metrics expires metric points under the shared retention cutoff.
+	logs    logs.Repository
+	traces  traces.Repository
 	metrics metrics.Repository
-
-	// queries supplies the retention window used to calculate the cutoff.
 	queries *query.Config
 }
 

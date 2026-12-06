@@ -12,7 +12,6 @@ type loggingRepository struct {
 	// Repository performs the operations whose outcomes are logged.
 	Repository
 
-	// logger emits metrics diagnostics outside the persistence code.
 	logger *logger.Logger
 }
 

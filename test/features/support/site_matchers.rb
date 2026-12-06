@@ -6,7 +6,7 @@ module LogView
       title: 'Logs · Einblick', heading: 'Logs', service: 'Service', submit: 'Search', reset: 'Reset', searching: 'Searching…',
       results: 'Log query results', message: 'Message', duration: 'Duration', empty: 'No matches',
       unavailable: 'Log storage is unavailable',
-      clear_filters: 'Clear filters', structured: 'Structured message', no_message: 'No message',
+      structured: 'Structured message', no_message: 'No message',
       timing: 'Timing and IDs', search: 'Search messages', time_range: 'Time range', retry: 'Try again',
       'broken link': 'This search link couldn’t be opened.', open_logs: 'Open Logs',
       related_logs: 'Find related logs', details: 'Log details', close_details: 'Close details',
@@ -21,7 +21,7 @@ module LogView
     'de' => {
       title: 'Protokolle · Einblick', heading: 'Protokolle', service: 'Dienst', submit: 'Suchen', reset: 'Zurücksetzen',
       searching: 'Suche läuft …', results: 'Ergebnisse der Protokollabfrage', message: 'Meldung', duration: 'Dauer',
-      empty: 'Keine Treffer', clear_filters: 'Filter löschen',
+      empty: 'Keine Treffer',
       unavailable: 'Der Protokollspeicher ist nicht verfügbar', structured: 'Strukturierte Meldung',
       no_message: 'Keine Meldung', timing: 'Zeitangaben und IDs',
       search: 'Meldungen durchsuchen', time_range: 'Zeitraum', retry: 'Erneut versuchen',
@@ -36,7 +36,7 @@ module LogView
     'es' => {
       title: 'Registros · Einblick', heading: 'Registros', service: 'Servicio', submit: 'Buscar', reset: 'Restablecer',
       searching: 'Buscando…', results: 'Resultados de la consulta de registros', message: 'Mensaje', duration: 'Duración',
-      empty: 'Sin coincidencias', clear_filters: 'Quitar filtros',
+      empty: 'Sin coincidencias',
       timeout: 'La consulta de registros agotó el tiempo de espera', structured: 'Mensaje estructurado',
       no_message: 'Sin mensaje', timing: 'Tiempos e identificadores',
       search: 'Buscar mensajes', time_range: 'Intervalo', retry: 'Volver a intentar',
@@ -346,11 +346,9 @@ end
 RSpec::Matchers.define :show_empty_message_search do
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
+    expect(response).to show_log_outcome('empty', 'en')
     document = Nokogiri::HTML5(response.body)
-    empty = document.at_css('#results .empty-state')
-    expect(empty.at_css('h2').text).to eq('No matches')
-    expect(empty.css('img')).to be_empty
-    expect(empty.at_css('a[href]').text).to eq('Clear filters')
+    expect(document.css('#results .empty-state img')).to be_empty
     expect(document.at_css('#clear-message:not([hidden])')['aria-label']).to eq('Clear search')
   end
 end
@@ -436,8 +434,9 @@ RSpec::Matchers.define :show_log_outcome do |outcome, language|
     expect(results.css('table')).to be_empty
     expect(results.css('.log-row time')).to be_empty
     if outcome == 'empty'
-      expect(results.at_css('.empty-state h2').text).to eq(labels.fetch(:empty))
-      expect(results.at_css('.empty-state a[href]').text).to eq(labels.fetch(:clear_filters))
+      empty = results.at_css('.empty-state')
+      expect(empty.at_css('h2').text).to eq(labels.fetch(:empty))
+      expect(empty.css('a[href], button')).to be_empty
     else
       expect(results).to show_log_alert(outcome, labels, document.at_css('main'))
     end

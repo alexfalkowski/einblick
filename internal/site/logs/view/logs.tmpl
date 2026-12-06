@@ -115,11 +115,7 @@
     {{else}}
       <div class="empty-state">
         <h2 class="site-icon-label">{{template "site-icon" "search-x"}}{{.Localizer.Text "logs.empty"}}</h2>
-        {{if .Model.ClearFiltersURL}}
-          <a class="btn btn-outline btn-sm" href="{{.Model.ClearFiltersURL}}">{{.Localizer.Text "logs.clear_filters"}}</a>
-        {{else}}
-          <p>{{.Localizer.Text "logs.empty_hint"}}</p>
-        {{end}}
+        <p>{{.Localizer.Text "logs.empty_hint"}}</p>
       </div>
     {{end}}
   </section>

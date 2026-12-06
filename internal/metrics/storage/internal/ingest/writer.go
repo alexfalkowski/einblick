@@ -20,10 +20,7 @@ func NewWriter(db *duck.DB, statements query.Set) *Writer {
 
 // Writer validates and persists metric exports.
 type Writer struct {
-	// db supplies the transaction for each export.
-	db *duck.DB
-
-	// statements contains the metric write and replay SQL.
+	db         *duck.DB
 	statements query.Set
 }
 
@@ -55,7 +52,6 @@ func (w *Writer) Add(ctx context.Context, req *collector.ExportMetricsServiceReq
 
 // exportTx writes one export atomically and counts its point outcomes.
 type exportTx struct {
-	// writer supplies the live database and metric statements.
 	writer *Writer
 
 	// tx looks up replays and writes new points and their headers atomically.
@@ -70,7 +66,6 @@ type exportTx struct {
 	// receivedNS is the server receipt timestamp shared by the export's points.
 	receivedNS int64
 
-	// counts records the disposition of points processed in the export.
 	counts Counts
 }
 

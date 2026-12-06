@@ -17,11 +17,12 @@ module Einblick
         end
       end
 
-      def with_server_config(path)
+      def with_server_config(path, before_start: nil)
         process = Nonnative.configuration.process_by_name('server')
         original = process.command
         Nonnative.stop
         process.command = -> { Nonnative.go_argv([], 'reports', '../einblick', 'server', "-config file:#{path}") }
+        before_start&.call
         yield start_server_and_measure
       ensure
         Nonnative.stop
