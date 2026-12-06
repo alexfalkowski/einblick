@@ -1,5 +1,9 @@
 # frozen_string_literal: true
 
+Given('runtime metrics have been reported by {string}') do |services|
+  publish_catalog_runtime_metrics(services)
+end
+
 Given('it reports a measured zero followed by a stale goroutine sample') do
   publish_metrics_goroutines
 end
@@ -46,6 +50,10 @@ end
 
 Given('two hosts without instance IDs report the same mount and device name during a handoff') do
   publish_anonymous_filesystems
+end
+
+Given('a worker reported allocations a few minutes ago') do
+  publish_metric_query_fixture('metric_runtime_precision', seconds_ago: 130)
 end
 
 When('I select and clear the suggestion for {string} on a {word}-range Metrics page') do |id, range|
@@ -120,6 +128,10 @@ When('I open its {word}-range Metrics page') do |range|
   open_service_metrics(range)
 end
 
+When("I view the worker's last 15 minutes of Metrics") do
+  open_service_metrics('rolling', filters: { 'window' => '15m' }, transports: [])
+end
+
 When('I open its Metrics page for runtime instance {string}') do |instance|
   open_service_metrics('fixed', filters: { 'instance' => instance })
 end
@@ -134,6 +146,18 @@ end
 
 Then('the goroutine chart should show zero and stale as distinct states') do
   expect(@response).to show_metrics_goroutine_coverage
+end
+
+Then('the charts should leave gaps unlabeled and identify empty buckets on inspection') do
+  expect(@response).to show_inspectable_metric_gaps
+end
+
+When('I view its Metrics before the first reading') do
+  open_service_metrics('fixed', filters: { 'start_time' => metric_time(-60), 'end_time' => metric_time(-30) })
+end
+
+Then('I should see one empty result beneath the Metrics filters') do
+  expect(@response).to show_empty_metrics_selection
 end
 
 Then('Metrics should show the rates for only the selected resource') do

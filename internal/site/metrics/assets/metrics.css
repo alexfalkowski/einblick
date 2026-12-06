@@ -100,16 +100,6 @@
   color: var(--muted);
 }
 
-.metrics-chart-status {
-  display: grid;
-  flex: none;
-  justify-items: end;
-  margin-inline-start: auto;
-  white-space: nowrap;
-}
-
-.metrics-chart-status > span { grid-area: 1 / 1; }
-
 .metrics-unit {
   display: inline-block;
   color: var(--muted);
@@ -166,9 +156,15 @@
 
 .metrics-value strong { font-size: .95rem; font-weight: 700; }
 .metrics-reading-unit { font-size: .78rem; font-weight: 600; }
-.metrics-partial { --reading-color: var(--severity-warn); cursor: help; }
-.metrics-no-samples { --reading-color: var(--muted); }
-.metrics-no-samples[hidden], .metrics-partial:not([hidden]) + .metrics-no-samples {
+.metrics-partial {
+  --reading-color: var(--severity-warn);
+  flex: none;
+  margin-inline-start: auto;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.metrics-partial[hidden] {
   /* Reserve the pill width so the chart title wraps consistently. */
   display: block;
   visibility: hidden;
@@ -311,10 +307,4 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
   box-shadow: 0 .3rem 1rem rgb(22 39 45 / .14);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
-}
-
-.metrics-empty-plot {
-  min-height: var(--metrics-plot-height);
-  margin: auto 0 0;
-  border-top: var(--border) solid var(--color-base-300);
 }

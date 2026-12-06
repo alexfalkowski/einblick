@@ -55,9 +55,13 @@ UTC interval and readings.
 A **Partial** pill marks a
 usable reading with incomplete coverage. On a System chart it also marks
 a bucket where one series has a reading and another series that reported
-the same instrument has no sample. A bucket with no sample remains a
-gap, and stale or unusable readings have their own labels. The current charts
-stay visible while **Search** runs, including when you select or clear an instance.
+the same instrument has no sample. Empty buckets leave a gap in the line,
+including at the right edge of a rolling range. Hover over or focus a gap
+to see **No samples** and its exact interval. When the selected service and
+filters have no dashboard readings in the range, **No metrics for this
+service and time range.** appears once beneath the filters. Stale or unusable
+readings have their own labels. The current charts stay visible while
+**Search** runs, including when you select or clear an instance.
 
 Drag a chart to search a narrower interval, or click a bucket for its exact
 bounds. Use the arrow keys and Enter to select a bucket with the keyboard.

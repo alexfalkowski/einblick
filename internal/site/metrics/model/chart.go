@@ -4,6 +4,7 @@ import (
 	"math"
 	"strconv"
 
+	"github.com/alexfalkowski/einblick/v2/internal/database/query"
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
@@ -13,8 +14,6 @@ const percentScale = 100
 
 // Chart presents one metric panel, with a shared time axis across all panels.
 type Chart struct {
-	// Current is the final bucket in the selected interval when the chart contains any readings.
-	Current *Bucket
 	// Label identifies the localized panel heading.
 	Label string
 	// Unit identifies the localized display unit.
@@ -36,13 +35,22 @@ func (chart *Chart) setHeights(top float64) {
 }
 
 func buildChart(filters Filters, chart Chart, count int, measure func(int) (storage.MetricBucket, []Value)) Chart {
+	// Instruments without observations use the same retained time axis as their siblings.
+	if count == 0 {
+		periods := query.NewActivity(filters.StartTime, filters.EndTime).Buckets
+		count = len(periods)
+		measure = func(i int) (storage.MetricBucket, []Value) {
+			period := periods[i]
+			bucket := storage.MetricBucket{StartTime: period.StartTime, EndTime: period.EndTime, Coverage: storage.NoData}
+			return bucket, make([]Value, max(1, len(chart.Series)))
+		}
+	}
 	chart.Buckets = make([]Bucket, count)
 
 	var top float64
 	if chart.Unit == "metrics.percent" {
 		top = percentScale
 	}
-	var hasReadings bool
 	for i := range chart.Buckets {
 		bucket, values := measure(i)
 		for j := range values {
@@ -57,12 +65,6 @@ func buildChart(filters Filters, chart Chart, count int, measure func(int) (stor
 		if strings.IsEmpty(filters.Instance) {
 			chart.Buckets[i].URL = filters.rangeURL(bucket.StartTime, bucket.EndTime)
 		}
-		if bucket.Coverage != storage.NoData {
-			hasReadings = true
-		}
-	}
-	if hasReadings {
-		chart.Current = &chart.Buckets[count-1]
 	}
 	if top > 0 {
 		chart.setHeights(top)

@@ -133,7 +133,7 @@ end
 Then('the Metrics service picker and selected dashboard should keep the original interval') do
   expect(@metrics_picker).to show_uncatalogued_service(@log_filters.fetch('service')).and apply_trace_range(@log_range)
   expect(@selected_dashboard).to show_query_tab('metrics', 'web').and apply_trace_range(@log_range)
-  expect(@selected_dashboard).to show_investigation_metrics('HTTP server')
+  expect(@selected_dashboard).to show_empty_metrics_selection
 end
 
 Then('both views should keep the selected service and exact time range') do

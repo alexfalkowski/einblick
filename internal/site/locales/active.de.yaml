@@ -1,182 +1,120 @@
+# Shared navigation and filters
 site.title: Protokolle · Einblick
 site.skip: Zu den Protokollen
-logs.heading: Protokolle
-logs.service: Dienst
-logs.all_services: Alle Dienste
-logs.time_range: Zeitraum
-logs.current_range: Aktueller Zeitraum
-logs.auto_refresh: Automatisch aktualisieren
-logs.refresh_off: Aus
+site.investigate: Telemetrie untersuchen
+site.protocol: Protokoll
+site.all_protocols: Alle Protokolle
+site.instance_id: "Instanz-ID"
+site.instance_placeholder: "Nach exakter Instanz-ID suchen"
+site.instance_suggestions: "In diesem Zeitraum gemeldet"
+site.clear_instance: "Instanzfilter löschen"
+
+# Time range
 time_range.recent: Letzte Einträge
 time_range.custom: Benutzerdefiniert
 time_range.from: Von (UTC)
 time_range.to: Bis (UTC)
 time_range.invalid_local_time: 'Diese Uhrzeit gibt es in deiner Zeitzone nicht.'
-logs.event_format: 02.01., 15:04:05
-logs.level.debug: Debug
-logs.level.info: Info
-logs.level.warn: Warnung
-logs.level.error: Fehler
-logs.level.fatal: Fatal
-logs.text: Meldungen durchsuchen
-logs.severity: Schweregrad
-logs.all_severities: Alle Schweregrade
-logs.trace_id: Trace-ID
-logs.related_logs: Zugehörige Protokolle finden
-logs.query: Suchen
-logs.clear_search: Suchtext löschen
-logs.reset: Zurücksetzen
-logs.loading: Suche läuft …
-logs.search_timed_out: Zeitlimit erreicht
-logs.request_failed: Protokolle konnten nicht geladen werden
-logs.retry: Erneut versuchen
-logs.results: Ergebnisse der Protokollabfrage
-logs.timestamp: Ereigniszeit
-logs.message: Meldung
-logs.details: Protokolldetails
-logs.close_details: Details schließen
-logs.no_service: Kein Dienstname
-logs.no_body: Keine Meldung
-logs.structured_body: Strukturierte Meldung
-logs.received: Empfangen
-logs.received_later: '{{.ReceiptOffset}} später'
-logs.received_earlier: '{{.ReceiptOffset}} früher'
-logs.received_same: Zur selben Zeit
-logs.observed: Beobachtungszeit
-logs.detail_time_format: 02.01.2006, 15:04:05,000
-logs.attributes: Attribute
-logs.source: Quelle
-logs.timing: Zeitangaben und IDs
-logs.environment: Umgebung
-logs.service_version: Dienstversion
-logs.instance_id: Instanz-ID
-logs.host_id: Host-ID
-logs.instrumentation: Instrumentierungsbereich
-logs.scope_name: Name des Bereichs
-logs.scope_version: Version des Bereichs
-logs.schema_url: Schema-URL
-logs.entity_refs: Entitätsreferenzen
-logs.entity_type: Typ
-logs.entity_id_keys: Identitätsschlüssel
-logs.entity_description_keys: Beschreibungsschlüssel
-logs.dropped_attributes: Verworfene Attribute
-logs.event_name: Ereignisname
-logs.span_id: Span-ID
-logs.flags: Flags
-logs.http_status: HTTP-Status
-logs.grpc_status: gRPC-Status
-logs.request_duration: Anfragedauer
-logs.duration: Dauer
-logs.duration_unavailable: Keine Anfragedauer aufgezeichnet
-logs.list: Liste
-logs.map: Schlüssel-Wert-Paare
-logs.bytes: Base64-kodierte Bytes
-logs.string_index: Zeichenfolgenindex
-logs.blank_value: Leere Zeichenfolge
-logs.empty_value: Kein Wert
-logs.next: Nächste Seite
-logs.empty: 'Keine Treffer'
-logs.empty_hint: 'Wähle einen größeren Zeitraum.'
-logs.invalid_link: Dieser Suchlink konnte nicht geöffnet werden.
-logs.open: Protokolle öffnen
-logs.invalid_filters: Prüfe die Suchfilter und versuche es erneut.
-logs.date_order: Das Ende muss nach dem Beginn liegen.
-logs.date_range_too_wide: Dieser Zeitraum überschreitet das Suchlimit.
-logs.invalid_dates: Gib einen gültigen Beginn und ein gültiges Ende ein.
-logs.expired_range: Dieser Zeitraum liegt außerhalb der lokalen Protokollaufbewahrung.
-logs.partial_range: Teilzeitraum
-logs.partial_range_detail: Ein Teil des Suchzeitraums liegt außerhalb der lokalen Aufbewahrungsdauer.
-logs.activity: Protokollaktivität
-logs.count_updating: Treffer werden gezählt …
-logs.count_unavailable: Trefferzahl nicht verfügbar
-logs.activity_through: 'Bis {{.End}}'
-logs.activity_unavailable: 'Diagramm nicht verfügbar'
-logs.activity_timeout: 'Zeitlimit für Diagramm erreicht'
-logs.activity_retry: 'Erneut versuchen'
-logs.matching_count: '{{.Count}} Treffer'
-logs.one_match: '1 Treffer'
-logs.activity_search: Suchen
-logs.activity_tick_format: 02.01. 15:04
-logs.activity_interval: '{{.Size}} {{.Unit}} pro Balken'
-logs.activity_interval_detail: Jeder Balken zählt Treffer. Ziehe, um einen Zeitraum zu wählen, oder nutze die Pfeiltasten. Mit Umschalt+Pfeiltaste erweiterst du die Auswahl, mit Eingabe startest du die Suche.
-logs.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} Protokolle'
-logs.activity_seconds: s
-logs.activity_minutes: min
-logs.activity_hours: h
-logs.activity_days: T
-logs.cancelled: Die Protokollabfrage wurde abgebrochen.
-logs.timed_out: Zeitlimit der Protokollabfrage überschritten. Einen kürzeren Zeitraum wählen.
-logs.unavailable: Der Protokollspeicher ist nicht verfügbar. Erneut versuchen.
-site.investigate: Telemetrie untersuchen
-traces.title: Traces · Einblick
-traces.heading: Traces
-traces.skip: Zu den Traces springen
-traces.open: Traces öffnen
-traces.open_trace: Trace öffnen
-traces.operation: Operation
-traces.min_duration: Min. Dauer
-traces.start: Span-Beginn
-traces.end: Span-Ende
-traces.duration: Span-Dauer
-traces.status: Span-Status
-traces.status_ok: OK
-traces.status_error: Fehler
-traces.status_unset: Nicht gesetzt
-traces.status_unset_hint: Standardstatus für Spans in OpenTelemetry. Bei erfolgreichen Vorgängen bleibt der Status häufig ungesetzt.
-traces.status_unknown: Unbekannt
-traces.results: Ergebnisse der Trace-Abfrage
-traces.sampling: Sampling
-traces.sampling_hint: Ergebnisse und Aktivität umfassen nur Traces, die Einblick empfangen hat. Durch Sampling in den sendenden Diensten können Anfragen fehlen.
-traces.details: Trace-Details
-traces.waterfall: Span-Zeitleiste
-traces.child_spans: Untergeordnete Spans von {{.Operation}}
-traces.selected_span: Span-Details
-traces.kind: Art
-traces.parent_id: ID des übergeordneten Spans
-traces.missing_parent: Übergeordneter Span in dieser Abfrage nicht verfügbar
-traces.retained_scope: Diese Ansicht zeigt gespeicherte Spans aller Dienste über den gesamten Aufbewahrungszeitraum.
-traces.back: Zurück zur Trace-Suche
-traces.empty: Keine passenden Traces
-traces.empty_lookup: Keine gespeicherten Spans für diese Trace-ID
-traces.partial_range: Die lokale Aufbewahrung begrenzt die Suche auf Spans ab
-traces.expired_range: Dieser Zeitraum liegt außerhalb der lokalen Aufbewahrung für Traces.
-traces.invalid: Prüfen Sie die Trace-Filter und den Zeitraum.
-traces.timed_out: Zeitlimit der Trace-Abfrage überschritten.
-traces.cancelled: Trace-Abfrage abgebrochen.
-traces.unavailable: Trace-Abfragen sind vorübergehend nicht verfügbar.
-traces.all_statuses: Alle Status
-traces.close: Trace-Details schließen
-traces.loading: Trace wird geladen…
-traces.events: Span-Ereignisse
-traces.activity: Trace-Aktivität
-traces.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} Traces'
+
+# Metrics dashboard
 metrics.heading: "Metriken"
 metrics.skip: "Zu den Metriken springen"
-metrics.empty_catalog: "Fügen Sie einen Dienst mit einer Transportliste hinzu, um seine Metriken anzuzeigen."
+metrics.inbound: "Eingehend"
 metrics.http: "HTTP-Server"
 metrics.grpc: "gRPC-Server"
-metrics.inbound: "Eingehend"
 metrics.outbound: "Ausgehend"
 metrics.http_client: "HTTP-Client"
 metrics.grpc_client: "gRPC-Client"
 metrics.sql: "SQL"
 metrics.redis: "Redis"
 metrics.system: "System"
+metrics.empty_catalog: "Fügen Sie einen Dienst mit einer Transportliste hinzu, um seine Metriken anzuzeigen."
+metrics.unknown_service: "Für diesen Dienst ist keine Metrikansicht konfiguriert"
+metrics.no_metrics: "Keine Metriken für diesen Dienst im ausgewählten Zeitraum."
+metrics.invalid_range: "Wählen Sie ein unterstütztes Protokoll und einen gültigen Zeitraum innerhalb des konfigurierten Limits"
+metrics.expired: "Dieser Zeitraum liegt außerhalb der lokalen Aufbewahrung"
+metrics.cancelled: "Die Metrikabfrage wurde abgebrochen"
+metrics.timed_out: "Zeitüberschreitung bei der Metrikabfrage"
+metrics.unavailable: "Metriken konnten nicht geladen werden"
+
+# Request charts
+metrics.traffic: "Anfragen"
+metrics.traffic_hint: >-
+  Zeigt abgeschlossene Anfragen pro Sekunde über die ausgewählten Instanzen hinweg.
+  Vergleichen Sie Spitzen und Einbrüche mit Latenz und fehlgeschlagenen Anfragen, um die Reaktion des Dienstes auf Laständerungen zu beurteilen.
+metrics.outbound_traffic: "Anfragen"
+metrics.outbound_traffic_hint: >-
+  Zeigt abgeschlossene ausgehende Anfragen oder Aufrufe pro Sekunde über die ausgewählten Instanzen hinweg.
+  Vergleichen Sie Anstiege mit eingehenden Anfragen und der Latenz, um zu sehen, ob der Dienst für die eingehende Last mehr Aufrufe ausführt.
+metrics.latency: "Latenz"
+metrics.latency_hint: >-
+  p50 ist der Median der Dauer. p95 und p99 schätzen, innerhalb welcher Zeit 95 % und 99 % der Aufrufe enden.
+  Steigen beide bei stabilem p50, prüfen Sie die langsamsten Traces im betroffenen Zeitintervall.
+metrics.p50: "p50"
+metrics.p95: "p95"
+metrics.p99: "p99"
+metrics.non_success: "Nicht erfolgreiche Anfragen"
+metrics.non_success_hint: >-
+  Zählt HTTP-Antworten mit 4xx oder 5xx beziehungsweise gRPC-Aufrufe mit einem anderen Status als OK.
+  Vergleichen Sie Spitzen mit der Anfragerate und prüfen Sie die zugehörigen Anfragen in Logs oder Traces.
+metrics.http_4xx: "HTTP 4xx"
+metrics.http_5xx: "HTTP 5xx"
+metrics.grpc_non_ok: "gRPC ohne OK"
+metrics.outbound_errors: "Fehler"
+metrics.outbound_errors_hint: >-
+  Zeigt HTTP-Antworten mit 4xx oder 5xx und Transportfehler beziehungsweise gRPC-Aufrufe mit einem anderen Status als OK pro Sekunde.
+  Vergleichen Sie die Fehlerrate mit der Anfragerate und prüfen Sie im selben Zeitintervall die fehlgeschlagenen Aufrufe in Traces.
+metrics.spread: "Latenzstreuung"
+metrics.spread_hint: >-
+  Teilt die p99-Latenz durch den Median. Steigt das Verhältnis, dauern besonders langsame Anfragen im Vergleich zu typischen Anfragen länger.
+  Prüfen Sie bei Verdacht auf Warteschlangen, ob zugleich die Anfragerate steigt.
+
+# Database charts
+metrics.operations: "Operationen"
+metrics.operations_hint: >-
+  Zeigt die Rate der erfassten SQL-Treiberoperationen oder Redis-Befehle und -Pipelines.
+  Vergleichen Sie einen Anstieg mit Latenz und Fehlern, um zu sehen, wie der Client die zusätzliche Last verarbeitet.
+metrics.operation_errors: "Fehler"
+metrics.operation_errors_hint: >-
+  Zeigt fehlgeschlagene Clientoperationen pro Sekunde. Fehlende Schlüssel in Redis zählen als normale Operationen.
+  Vergleichen Sie Fehler- und Operationsrate, um zu erkennen, ob ein größerer Anteil der Aufrufe fehlschlägt.
+metrics.open_connections: "Offene Verbindungen"
+metrics.open_connections_hint: >-
+  Zeigt freie und belegte Verbindungen über die ausgewählten Pools hinweg.
+  Vergleichen Sie die Zahl mit der Operationsrate, um zu sehen, ob die Pools bei sinkender Last groß bleiben.
+
+# Go runtime charts
 metrics.runtime: "Go-Laufzeit"
-site.instance_suggestions: "In diesem Zeitraum gemeldet"
-site.clear_instance: "Instanzfilter löschen"
+metrics.memory: "Go-Speichernutzung"
+metrics.memory_hint: >-
+  Zeigt den von der Go-Laufzeit belegten Speicher pro Instanz.
+  Vergleichen Sie die Instanzen und achten Sie auf einen Grundpegel, der auch nach Abklingen der Last weiter steigt.
 metrics.memory_overview_hint: >-
   Zeigt pro Zeitabschnitt den höchsten der jeweils letzten Go-Speicherwerte der Instanzen.
   Steigt der Grundverbrauch nach dem Abklingen des Datenverkehrs weiter, kann das auf zurückgehaltenen Speicher hinweisen.
+metrics.goroutines: "Goroutinen"
+metrics.goroutines_hint: >-
+  Zählt aktive Goroutinen pro Instanz. Bleibt die Zahl nach Abklingen der Last hoch, kann das auf blockierte Arbeit
+  oder Goroutinen hinweisen, die nicht beendet werden.
 metrics.goroutines_overview_hint: >-
   Zeigt pro Zeitabschnitt den höchsten der jeweils letzten Goroutinen-Zählwerte der Instanzen.
   Bleibt die Anzahl nach dem Abklingen des Datenverkehrs hoch, kann das auf blockierte Arbeit hindeuten.
+metrics.allocations: "Heap-Allokationsrate"
+metrics.allocations_hint: >-
+  Zeigt, wie viele Objekte Go pro Sekunde und Instanz auf dem Heap anlegt. Ein anhaltender Anstieg kann die Speicherbereinigung stärker belasten.
+  Vergleichen Sie ihn mit der Anfragerate und dem GC-Heap-Ziel.
 metrics.allocations_overview_hint: >-
   Addiert die separat berechneten Allokationsraten der einzelnen Instanzen.
   Achte auf anhaltende Zunahmen. Die Berechnung pro Instanz vermeidet Spitzen durch Zählerrücksetzungen bei Pod-Wechseln.
+metrics.heap_goal: "GC-Heap-Ziel"
+metrics.heap_goal_hint: >-
+  Zeigt die Heap-Zielgröße, anhand derer Go die Speicherbereinigung pro Instanz steuert.
+  Vergleichen Sie einen Anstieg mit der Go-Speichernutzung und der Heap-Allokationsrate, um wachsenden Speicherbedarf zu erkennen.
 metrics.heap_goal_overview_hint: >-
   Zeigt pro Zeitabschnitt den höchsten der jeweils letzten GC-Heap-Zielwerte der Instanzen.
   Vergleiche einen Anstieg mit dem Go-Speicherverbrauch und der Heap-Allokationsrate.
+
+# Filesystem charts
 metrics.filesystem: "Dateisystem"
 metrics.filesystem_utilization: "Auslastung"
 metrics.filesystem_utilization_hint: >-
@@ -190,66 +128,8 @@ metrics.filesystem_used_hint: >-
 metrics.filesystem_capacity: "Gesamtkapazität"
 metrics.filesystem_capacity_hint: >-
   Zeigt die gemeldete Größe je Einhängepunkt einschließlich des reservierten Speichers. Ein Sprung kann auf eine Größenänderung des Volumes hinweisen.
-metrics.latency: "Latenz"
-metrics.latency_hint: >-
-  p50 ist der Median der Dauer. p95 und p99 schätzen, innerhalb welcher Zeit 95 % und 99 % der Aufrufe enden.
-  Steigen beide bei stabilem p50, prüfen Sie die langsamsten Traces im betroffenen Zeitintervall.
-metrics.traffic: "Anfragen"
-metrics.traffic_hint: >-
-  Zeigt abgeschlossene Anfragen pro Sekunde über die ausgewählten Instanzen hinweg.
-  Vergleichen Sie Spitzen und Einbrüche mit Latenz und fehlgeschlagenen Anfragen, um die Reaktion des Dienstes auf Laständerungen zu beurteilen.
-metrics.outbound_traffic: "Anfragen"
-metrics.outbound_traffic_hint: >-
-  Zeigt abgeschlossene ausgehende Anfragen oder Aufrufe pro Sekunde über die ausgewählten Instanzen hinweg.
-  Vergleichen Sie Anstiege mit eingehenden Anfragen und der Latenz, um zu sehen, ob der Dienst für die eingehende Last mehr Aufrufe ausführt.
-metrics.outbound_errors: "Fehler"
-metrics.outbound_errors_hint: >-
-  Zeigt HTTP-Antworten mit 4xx oder 5xx und Transportfehler beziehungsweise gRPC-Aufrufe mit einem anderen Status als OK pro Sekunde.
-  Vergleichen Sie die Fehlerrate mit der Anfragerate und prüfen Sie im selben Zeitintervall die fehlgeschlagenen Aufrufe in Traces.
-metrics.non_success: "Nicht erfolgreiche Anfragen"
-metrics.non_success_hint: >-
-  Zählt HTTP-Antworten mit 4xx oder 5xx beziehungsweise gRPC-Aufrufe mit einem anderen Status als OK.
-  Vergleichen Sie Spitzen mit der Anfragerate und prüfen Sie die zugehörigen Anfragen in Logs oder Traces.
-metrics.operations: "Operationen"
-metrics.operations_hint: >-
-  Zeigt die Rate der erfassten SQL-Treiberoperationen oder Redis-Befehle und -Pipelines.
-  Vergleichen Sie einen Anstieg mit Latenz und Fehlern, um zu sehen, wie der Client die zusätzliche Last verarbeitet.
-metrics.operation_errors: "Fehler"
-metrics.operation_errors_hint: >-
-  Zeigt fehlgeschlagene Clientoperationen pro Sekunde. Fehlende Schlüssel in Redis zählen als normale Operationen.
-  Vergleichen Sie Fehler- und Operationsrate, um zu erkennen, ob ein größerer Anteil der Aufrufe fehlschlägt.
-metrics.open_connections: "Offene Verbindungen"
-metrics.open_connections_hint: >-
-  Zeigt freie und belegte Verbindungen über die ausgewählten Pools hinweg.
-  Vergleichen Sie die Zahl mit der Operationsrate, um zu sehen, ob die Pools bei sinkender Last groß bleiben.
-metrics.operations_per_second: "Ops/s"
-metrics.connection_count: "Verbindungen"
-metrics.spread: "Latenzstreuung"
-metrics.spread_hint: >-
-  Teilt die p99-Latenz durch den Median. Steigt das Verhältnis, dauern besonders langsame Anfragen im Vergleich zu typischen Anfragen länger.
-  Prüfen Sie bei Verdacht auf Warteschlangen, ob zugleich die Anfragerate steigt.
-metrics.p50: "p50"
-metrics.p95: "p95"
-metrics.p99: "p99"
-metrics.http_4xx: "HTTP 4xx"
-metrics.http_5xx: "HTTP 5xx"
-metrics.grpc_non_ok: "gRPC ohne OK"
-metrics.memory: "Go-Speichernutzung"
-metrics.memory_hint: >-
-  Zeigt den von der Go-Laufzeit belegten Speicher pro Instanz.
-  Vergleichen Sie die Instanzen und achten Sie auf einen Grundpegel, der auch nach Abklingen der Last weiter steigt.
-metrics.goroutines: "Goroutinen"
-metrics.goroutines_hint: >-
-  Zählt aktive Goroutinen pro Instanz. Bleibt die Zahl nach Abklingen der Last hoch, kann das auf blockierte Arbeit
-  oder Goroutinen hinweisen, die nicht beendet werden.
-metrics.allocations: "Heap-Allokationsrate"
-metrics.allocations_hint: >-
-  Zeigt, wie viele Objekte Go pro Sekunde und Instanz auf dem Heap anlegt. Ein anhaltender Anstieg kann die Speicherbereinigung stärker belasten.
-  Vergleichen Sie ihn mit der Anfragerate und dem GC-Heap-Ziel.
-metrics.heap_goal: "GC-Heap-Ziel"
-metrics.heap_goal_hint: >-
-  Zeigt die Heap-Zielgröße, anhand derer Go die Speicherbereinigung pro Instanz steuert.
-  Vergleichen Sie einen Anstieg mit der Go-Speichernutzung und der Heap-Allokationsrate, um wachsenden Speicherbedarf zu erkennen.
+
+# Chart units
 metrics.ms: "ms"
 metrics.mib: "MiB"
 metrics.gib: "GiB"
@@ -257,9 +137,13 @@ metrics.percent: "%"
 metrics.ratio: "p99/p50"
 metrics.requests_per_second: "Anfragen/s"
 metrics.calls_per_second: "Aufrufe/s"
+metrics.operations_per_second: "Ops/s"
+metrics.connection_count: "Verbindungen"
 metrics.allocations_per_second: "Allokationen/s"
 metrics.goroutine_unit: "Anzahl"
 metrics.goroutine_reading_unit: "Goroutinen"
+
+# Bucket navigation and coverage
 metrics.bucket_navigation: "Zeitintervalle. Mit den Pfeiltasten ein Intervall auswählen und mit der Eingabetaste öffnen. Durch Ziehen mehrere Intervalle auswählen."
 metrics.no_samples: "Keine Messwerte"
 metrics.partial: "Unvollständige Abdeckung"
@@ -267,14 +151,161 @@ metrics.partial_short: "Teilweise"
 metrics.partial_hint: "Einige Daten für diesen Messwert fehlten in diesem Zeitintervall oder waren unbrauchbar."
 metrics.stale: "Veralteter Messwert"
 metrics.unavailable_value: "Wert nicht verfügbar"
-metrics.unavailable: "Metriken konnten nicht geladen werden"
-site.protocol: Protokoll
-site.all_protocols: Alle Protokolle
-metrics.invalid_range: "Wählen Sie ein unterstütztes Protokoll und einen gültigen Zeitraum innerhalb des konfigurierten Limits"
-metrics.unknown_service: "Für diesen Dienst ist keine Metrikansicht konfiguriert"
-metrics.expired: "Dieser Zeitraum liegt außerhalb der lokalen Aufbewahrung"
-metrics.cancelled: "Die Metrikabfrage wurde abgebrochen"
-metrics.timed_out: "Zeitüberschreitung bei der Metrikabfrage"
-site.instance_id: "Instanz-ID"
-site.instance_placeholder: "Nach exakter Instanz-ID suchen"
-metrics.no_instance_samples: "Keine Dashboard-Messwerte für diese Instanz im ausgewählten Zeitraum"
+
+# Logs search
+logs.heading: Protokolle
+logs.open: Protokolle öffnen
+logs.service: Dienst
+logs.all_services: Alle Dienste
+logs.time_range: Zeitraum
+logs.current_range: Aktueller Zeitraum
+logs.auto_refresh: Automatisch aktualisieren
+logs.refresh_off: Aus
+logs.text: Meldungen durchsuchen
+logs.severity: Schweregrad
+logs.all_severities: Alle Schweregrade
+logs.level.debug: Debug
+logs.level.info: Info
+logs.level.warn: Warnung
+logs.level.error: Fehler
+logs.level.fatal: Fatal
+logs.trace_id: Trace-ID
+logs.query: Suchen
+logs.clear_search: Suchtext löschen
+logs.reset: Zurücksetzen
+logs.loading: Suche läuft …
+logs.retry: Erneut versuchen
+
+# Log results and activity
+logs.results: Ergebnisse der Protokollabfrage
+logs.next: Nächste Seite
+logs.empty: 'Keine Treffer'
+logs.empty_hint: 'Wähle einen größeren Zeitraum.'
+logs.matching_count: '{{.Count}} Treffer'
+logs.one_match: '1 Treffer'
+logs.count_updating: Treffer werden gezählt …
+logs.count_unavailable: Trefferzahl nicht verfügbar
+logs.activity: Protokollaktivität
+logs.activity_search: Suchen
+logs.activity_interval: '{{.Size}} {{.Unit}} pro Balken'
+logs.activity_interval_detail: Jeder Balken zählt Treffer. Ziehe, um einen Zeitraum zu wählen, oder nutze die Pfeiltasten. Mit Umschalt+Pfeiltaste erweiterst du die Auswahl, mit Eingabe startest du die Suche.
+logs.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} Protokolle'
+logs.activity_tick_format: 02.01. 15:04
+logs.activity_through: 'Bis {{.End}}'
+logs.activity_seconds: s
+logs.activity_minutes: min
+logs.activity_hours: h
+logs.activity_days: T
+logs.activity_unavailable: 'Diagramm nicht verfügbar'
+logs.activity_timeout: 'Zeitlimit für Diagramm erreicht'
+logs.activity_retry: 'Erneut versuchen'
+
+# Log details
+logs.details: Protokolldetails
+logs.close_details: Details schließen
+logs.timestamp: Ereigniszeit
+logs.event_format: 02.01., 15:04:05
+logs.message: Meldung
+logs.no_service: Kein Dienstname
+logs.no_body: Keine Meldung
+logs.structured_body: Strukturierte Meldung
+logs.timing: Zeitangaben und IDs
+logs.detail_time_format: 02.01.2006, 15:04:05,000
+logs.received: Empfangen
+logs.received_later: '{{.ReceiptOffset}} später'
+logs.received_earlier: '{{.ReceiptOffset}} früher'
+logs.received_same: Zur selben Zeit
+logs.observed: Beobachtungszeit
+logs.duration: Dauer
+logs.duration_unavailable: Keine Anfragedauer aufgezeichnet
+logs.request_duration: Anfragedauer
+logs.http_status: HTTP-Status
+logs.grpc_status: gRPC-Status
+logs.span_id: Span-ID
+logs.flags: Flags
+logs.related_logs: Zugehörige Protokolle finden
+logs.source: Quelle
+logs.environment: Umgebung
+logs.service_version: Dienstversion
+logs.instance_id: Instanz-ID
+logs.host_id: Host-ID
+logs.instrumentation: Instrumentierungsbereich
+logs.scope_name: Name des Bereichs
+logs.scope_version: Version des Bereichs
+logs.schema_url: Schema-URL
+logs.event_name: Ereignisname
+logs.attributes: Attribute
+logs.dropped_attributes: Verworfene Attribute
+logs.entity_refs: Entitätsreferenzen
+logs.entity_type: Typ
+logs.entity_id_keys: Identitätsschlüssel
+logs.entity_description_keys: Beschreibungsschlüssel
+logs.list: Liste
+logs.map: Schlüssel-Wert-Paare
+logs.bytes: Base64-kodierte Bytes
+logs.string_index: Zeichenfolgenindex
+logs.blank_value: Leere Zeichenfolge
+logs.empty_value: Kein Wert
+
+# Log query errors and retention
+logs.invalid_link: Dieser Suchlink konnte nicht geöffnet werden.
+logs.invalid_filters: Prüfe die Suchfilter und versuche es erneut.
+logs.invalid_dates: Gib einen gültigen Beginn und ein gültiges Ende ein.
+logs.date_order: Das Ende muss nach dem Beginn liegen.
+logs.date_range_too_wide: Dieser Zeitraum überschreitet das Suchlimit.
+logs.expired_range: Dieser Zeitraum liegt außerhalb der lokalen Protokollaufbewahrung.
+logs.partial_range: Teilzeitraum
+logs.partial_range_detail: Ein Teil des Suchzeitraums liegt außerhalb der lokalen Aufbewahrungsdauer.
+logs.search_timed_out: Zeitlimit erreicht
+logs.request_failed: Protokolle konnten nicht geladen werden
+logs.cancelled: Die Protokollabfrage wurde abgebrochen.
+logs.timed_out: Zeitlimit der Protokollabfrage überschritten. Einen kürzeren Zeitraum wählen.
+logs.unavailable: Der Protokollspeicher ist nicht verfügbar. Erneut versuchen.
+
+# Traces search and results
+traces.title: Traces · Einblick
+traces.heading: Traces
+traces.skip: Zu den Traces springen
+traces.open: Traces öffnen
+traces.operation: Operation
+traces.min_duration: Min. Dauer
+traces.status: Span-Status
+traces.all_statuses: Alle Status
+traces.status_ok: OK
+traces.status_error: Fehler
+traces.status_unset: Nicht gesetzt
+traces.status_unset_hint: Standardstatus für Spans in OpenTelemetry. Bei erfolgreichen Vorgängen bleibt der Status häufig ungesetzt.
+traces.status_unknown: Unbekannt
+traces.results: Ergebnisse der Trace-Abfrage
+traces.empty: Keine passenden Traces
+traces.sampling: Sampling
+traces.sampling_hint: Ergebnisse und Aktivität umfassen nur Traces, die Einblick empfangen hat. Durch Sampling in den sendenden Diensten können Anfragen fehlen.
+traces.activity: Trace-Aktivität
+traces.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} Traces'
+
+# Trace and span details
+traces.open_trace: Trace öffnen
+traces.loading: Trace wird geladen…
+traces.details: Trace-Details
+traces.close: Trace-Details schließen
+traces.back: Zurück zur Trace-Suche
+traces.waterfall: Span-Zeitleiste
+traces.child_spans: Untergeordnete Spans von {{.Operation}}
+traces.selected_span: Span-Details
+traces.start: Span-Beginn
+traces.end: Span-Ende
+traces.duration: Span-Dauer
+traces.kind: Art
+traces.parent_id: ID des übergeordneten Spans
+traces.missing_parent: Übergeordneter Span in dieser Abfrage nicht verfügbar
+traces.events: Span-Ereignisse
+traces.retained_scope: Diese Ansicht zeigt gespeicherte Spans aller Dienste über den gesamten Aufbewahrungszeitraum.
+traces.empty_lookup: Keine gespeicherten Spans für diese Trace-ID
+
+# Trace query errors and retention
+traces.invalid: Prüfen Sie die Trace-Filter und den Zeitraum.
+traces.expired_range: Dieser Zeitraum liegt außerhalb der lokalen Aufbewahrung für Traces.
+traces.partial_range: Die lokale Aufbewahrung begrenzt die Suche auf Spans ab
+traces.cancelled: Trace-Abfrage abgebrochen.
+traces.timed_out: Zeitlimit der Trace-Abfrage überschritten.
+traces.unavailable: Trace-Abfragen sind vorübergehend nicht verfügbar.

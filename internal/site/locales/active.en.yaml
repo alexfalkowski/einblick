@@ -1,189 +1,43 @@
+# Shared navigation and filters
 site.title: Logs · Einblick
 site.skip: Skip to logs
+site.investigate: Investigate telemetry
 site.protocol: Protocol
 site.all_protocols: All protocols
-logs.heading: Logs
-logs.service: Service
-logs.all_services: All services
-logs.time_range: Time range
-logs.current_range: Current range
-logs.auto_refresh: Auto-refresh
-logs.refresh_off: 'Off'
+site.instance_id: "Instance ID"
+site.instance_placeholder: "Search by exact instance ID"
+site.instance_suggestions: "Reported in this time range"
+site.clear_instance: "Clear instance filter"
+
+# Time range
 time_range.recent: Recent
 time_range.custom: Custom
 time_range.from: From (UTC)
 time_range.to: To (UTC)
 time_range.invalid_local_time: 'This time does not exist in your time zone.'
-logs.event_format: 02 Jan, 15:04:05
-logs.level.debug: Debug
-logs.level.info: Info
-logs.level.warn: Warn
-logs.level.error: Error
-logs.level.fatal: Fatal
-logs.text: Search messages
-logs.severity: Severity
-logs.all_severities: All severities
-logs.trace_id: Trace ID
-logs.related_logs: Find related logs
-logs.query: Search
-logs.clear_search: Clear search
-logs.reset: Reset
-logs.loading: Searching…
-logs.search_timed_out: Search timed out
-logs.request_failed: Couldn’t load logs
-logs.retry: Try again
-logs.results: Log query results
-logs.timestamp: Event time
-logs.message: Message
-logs.details: Log details
-logs.close_details: Close details
-logs.no_service: No service name
-logs.no_body: No message
-logs.structured_body: Structured message
-logs.received: Received
-logs.received_later: '{{.ReceiptOffset}} later'
-logs.received_earlier: '{{.ReceiptOffset}} earlier'
-logs.received_same: At the same time
-logs.observed: Observed time
-logs.detail_time_format: 02 Jan 2006, 15:04:05.000
-logs.attributes: Attributes
-logs.source: Source
-logs.timing: Timing and IDs
-logs.environment: Environment
-logs.service_version: Service version
-logs.instance_id: Instance ID
-logs.host_id: Host ID
-logs.instrumentation: Instrumentation scope
-logs.scope_name: Scope name
-logs.scope_version: Scope version
-logs.schema_url: Schema URL
-logs.entity_refs: Entity references
-logs.entity_type: Type
-logs.entity_id_keys: Identity keys
-logs.entity_description_keys: Description keys
-logs.dropped_attributes: Dropped attributes
-logs.event_name: Event name
-logs.span_id: Span ID
-logs.flags: Flags
-logs.http_status: HTTP status
-logs.grpc_status: gRPC status
-logs.request_duration: Request duration
-logs.duration: Duration
-logs.duration_unavailable: No request duration recorded
-logs.list: List
-logs.map: Key-value pairs
-logs.bytes: Base64 bytes
-logs.string_index: String index
-logs.blank_value: Blank string
-logs.empty_value: No value
-logs.next: Next page
-logs.empty: 'No matches'
-logs.empty_hint: 'Try a wider range.'
-logs.invalid_link: This search link couldn’t be opened.
-logs.open: Open Logs
-logs.invalid_filters: Check the search filters and try again.
-logs.date_order: End time must be after start time.
-logs.date_range_too_wide: This time range exceeds the search limit.
-logs.invalid_dates: Enter a valid start and end time.
-logs.expired_range: This time range is outside local log retention.
-logs.partial_range: Partial range
-logs.partial_range_detail: Part of this search is outside local log retention.
-logs.activity: Log activity
-logs.count_updating: Updating count…
-logs.count_unavailable: Match count unavailable
-logs.activity_through: 'Through {{.End}}'
-logs.activity_unavailable: 'Chart unavailable'
-logs.activity_timeout: 'Chart timed out'
-logs.activity_retry: 'Retry'
-logs.matching_count: '{{.Count}} matches'
-logs.one_match: '1 match'
-logs.activity_search: Search
-logs.activity_tick_format: 02 Jan 15:04
-logs.activity_interval: '{{.Size}}{{.Unit}} buckets'
-logs.activity_interval_detail: Each bar counts matches. Drag to search a range, or use the arrow keys to move, Shift+arrow to extend, and Enter to search.
-logs.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} logs'
-logs.activity_seconds: s
-logs.activity_minutes: min
-logs.activity_hours: h
-logs.activity_days: d
-logs.cancelled: The log query was cancelled.
-logs.timed_out: The log query timed out. Try a narrower time range.
-logs.unavailable: Log storage is unavailable. Try again.
-site.investigate: Investigate telemetry
-traces.title: Traces · Einblick
-traces.heading: Traces
-traces.skip: Skip to traces
-traces.open: Open Traces
-traces.open_trace: Open trace
-traces.operation: Operation
-traces.min_duration: Min. duration
-traces.start: Span start
-traces.end: Span end
-traces.duration: Span duration
-traces.status: Span status
-traces.status_ok: OK
-traces.status_error: Error
-traces.status_unset: UNSET
-traces.status_unset_hint: OpenTelemetry’s default span status. Instrumentation commonly leaves it unset on success.
-traces.status_unknown: Unknown
-traces.results: Trace query results
-traces.sampling: Sampling
-traces.sampling_hint: Results and activity include only traces Einblick received. Upstream sampling can omit requests.
-traces.details: Trace details
-traces.waterfall: Span timeline
-traces.child_spans: Child spans of {{.Operation}}
-traces.selected_span: Span details
-traces.kind: Kind
-traces.parent_id: Parent span ID
-traces.missing_parent: Parent span unavailable in this lookup
-traces.retained_scope: Showing retained spans across all services and dates.
-traces.back: Back to trace search
-traces.empty: No matching traces
-traces.empty_lookup: No retained spans for this trace
-traces.partial_range: Local retention limits this search to spans from
-traces.expired_range: This time range is outside local trace retention.
-traces.invalid: Check the trace filters and time range.
-traces.timed_out: Trace query timed out.
-traces.cancelled: Trace query cancelled.
-traces.unavailable: Trace queries are temporarily unavailable.
-traces.all_statuses: All statuses
-traces.close: Close trace details
-traces.loading: Loading trace…
-traces.events: Span events
-traces.activity: Trace activity
-traces.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} traces'
+
+# Metrics dashboard
 metrics.heading: "Metrics"
 metrics.skip: "Skip to metrics"
-metrics.empty_catalog: "Add a service with explicit transports to view its metrics."
+metrics.inbound: "Inbound"
 metrics.http: "HTTP server"
 metrics.grpc: "gRPC server"
-metrics.inbound: "Inbound"
 metrics.outbound: "Outbound"
 metrics.http_client: "HTTP client"
 metrics.grpc_client: "gRPC client"
 metrics.sql: "SQL"
 metrics.redis: "Redis"
 metrics.system: "System"
-metrics.runtime: "Go runtime"
-site.instance_suggestions: "Reported in this time range"
-site.clear_instance: "Clear instance filter"
-metrics.filesystem: "Filesystem"
-metrics.filesystem_utilization: "Utilization"
-metrics.filesystem_utilization_hint: >-
-  Shows the percentage of writable space in use. Look for a mount rising toward 100%, where the service can run out of space.
-metrics.filesystem_available: "Available space"
-metrics.filesystem_available_hint: >-
-  Shows space an unprivileged process can still write. A steady drop can indicate that the mount is filling.
-metrics.filesystem_used: "Used space"
-metrics.filesystem_used_hint: >-
-  Shows occupied space for each mount. Look for sudden jumps and sustained growth.
-metrics.filesystem_capacity: "Total capacity"
-metrics.filesystem_capacity_hint: >-
-  Shows the full size reported for each mount, including reserved space. A step can indicate a volume resize.
-metrics.latency: "Latency"
-metrics.latency_hint: >-
-  p50 is the median duration. p95 and p99 estimate the time within which 95% and 99% of calls finish.
-  If they rise while p50 stays steady, inspect the slowest traces in that interval.
+metrics.empty_catalog: "Add a service with explicit transports to view its metrics."
+metrics.unknown_service: "This service has no configured metrics dashboard"
+metrics.no_metrics: "No metrics for this service and time range."
+metrics.invalid_range: "Choose a supported protocol and a valid time range within the configured limit"
+metrics.expired: "This range is outside local retention"
+metrics.cancelled: "Metrics query was cancelled"
+metrics.timed_out: "Metrics query timed out"
+metrics.unavailable: "Couldn’t load metrics"
+
+# Request charts
 metrics.traffic: "Traffic"
 metrics.traffic_hint: >-
   Shows completed requests per second across the selected instances.
@@ -192,14 +46,30 @@ metrics.outbound_traffic: "Traffic"
 metrics.outbound_traffic_hint: >-
   Shows completed outbound requests or calls per second across the selected instances.
   Compare increases with Inbound and Latency to see whether the service is making more calls for the work it receives.
-metrics.outbound_errors: "Errors"
-metrics.outbound_errors_hint: >-
-  Shows HTTP 4xx, 5xx and transport failures, or gRPC calls with a non-OK status, per second.
-  Compare with Traffic, then open Traces for the interval to find the failing downstream calls.
+metrics.latency: "Latency"
+metrics.latency_hint: >-
+  p50 is the median duration. p95 and p99 estimate the time within which 95% and 99% of calls finish.
+  If they rise while p50 stays steady, inspect the slowest traces in that interval.
+metrics.p50: "p50"
+metrics.p95: "p95"
+metrics.p99: "p99"
 metrics.non_success: "Non-success requests"
 metrics.non_success_hint: >-
   Counts HTTP 4xx and 5xx responses or gRPC calls with a non-OK status.
   Compare a spike with Traffic, then inspect the matching requests in Logs or Traces.
+metrics.http_4xx: "HTTP 4xx"
+metrics.http_5xx: "HTTP 5xx"
+metrics.grpc_non_ok: "gRPC non-OK"
+metrics.outbound_errors: "Errors"
+metrics.outbound_errors_hint: >-
+  Shows HTTP 4xx, 5xx and transport failures, or gRPC calls with a non-OK status, per second.
+  Compare with Traffic, then open Traces for the interval to find the failing downstream calls.
+metrics.spread: "Latency spread"
+metrics.spread_hint: >-
+  Divides p99 latency by the median. A rising ratio means the slowest requests are taking longer relative to typical ones.
+  Check whether it rises with Traffic when investigating possible queueing.
+
+# Database charts
 metrics.operations: "Operations"
 metrics.operations_hint: >-
   Shows the rate of instrumented SQL driver operations or Redis commands and pipelines.
@@ -212,18 +82,9 @@ metrics.open_connections: "Open connections"
 metrics.open_connections_hint: >-
   Shows idle and in-use connections across the selected pools.
   Compare with Operations to see whether pools stay large after demand falls.
-metrics.operations_per_second: "ops/s"
-metrics.connection_count: "connections"
-metrics.spread: "Latency spread"
-metrics.spread_hint: >-
-  Divides p99 latency by the median. A rising ratio means the slowest requests are taking longer relative to typical ones.
-  Check whether it rises with Traffic when investigating possible queueing.
-metrics.p50: "p50"
-metrics.p95: "p95"
-metrics.p99: "p99"
-metrics.http_4xx: "HTTP 4xx"
-metrics.http_5xx: "HTTP 5xx"
-metrics.grpc_non_ok: "gRPC non-OK"
+
+# Go runtime charts
+metrics.runtime: "Go runtime"
 metrics.memory: "Go memory used"
 metrics.memory_hint: >-
   Shows memory held by the Go runtime for each instance. Compare instances and look for a baseline
@@ -252,6 +113,23 @@ metrics.heap_goal_hint: >-
 metrics.heap_goal_overview_hint: >-
   In each bucket, shows the highest of the instances' latest GC heap size targets.
   Compare a rising target with Go memory used and the Heap allocation rate.
+
+# Filesystem charts
+metrics.filesystem: "Filesystem"
+metrics.filesystem_utilization: "Utilization"
+metrics.filesystem_utilization_hint: >-
+  Shows the percentage of writable space in use. Look for a mount rising toward 100%, where the service can run out of space.
+metrics.filesystem_available: "Available space"
+metrics.filesystem_available_hint: >-
+  Shows space an unprivileged process can still write. A steady drop can indicate that the mount is filling.
+metrics.filesystem_used: "Used space"
+metrics.filesystem_used_hint: >-
+  Shows occupied space for each mount. Look for sudden jumps and sustained growth.
+metrics.filesystem_capacity: "Total capacity"
+metrics.filesystem_capacity_hint: >-
+  Shows the full size reported for each mount, including reserved space. A step can indicate a volume resize.
+
+# Chart units
 metrics.ms: "ms"
 metrics.mib: "MiB"
 metrics.gib: "GiB"
@@ -259,9 +137,13 @@ metrics.percent: "%"
 metrics.ratio: "p99/p50"
 metrics.requests_per_second: "req/s"
 metrics.calls_per_second: "calls/s"
+metrics.operations_per_second: "ops/s"
+metrics.connection_count: "connections"
 metrics.allocations_per_second: "alloc/s"
 metrics.goroutine_unit: "count"
 metrics.goroutine_reading_unit: "goroutines"
+
+# Bucket navigation and coverage
 metrics.bucket_navigation: "Time buckets. Use the arrow keys to inspect a bucket and Enter to open its range. Drag to select several buckets."
 metrics.no_samples: "No samples"
 metrics.partial: "Partial coverage"
@@ -269,12 +151,161 @@ metrics.partial_short: "Partial"
 metrics.partial_hint: "Some data for this reading was missing or unusable in this time bucket."
 metrics.stale: "Stale sample"
 metrics.unavailable_value: "Value unavailable"
-metrics.unavailable: "Couldn’t load metrics"
-metrics.invalid_range: "Choose a supported protocol and a valid time range within the configured limit"
-metrics.unknown_service: "This service has no configured metrics dashboard"
-metrics.expired: "This range is outside local retention"
-metrics.cancelled: "Metrics query was cancelled"
-metrics.timed_out: "Metrics query timed out"
-site.instance_id: "Instance ID"
-site.instance_placeholder: "Search by exact instance ID"
-metrics.no_instance_samples: "No dashboard readings for this instance in the selected range"
+
+# Logs search
+logs.heading: Logs
+logs.open: Open Logs
+logs.service: Service
+logs.all_services: All services
+logs.time_range: Time range
+logs.current_range: Current range
+logs.auto_refresh: Auto-refresh
+logs.refresh_off: 'Off'
+logs.text: Search messages
+logs.severity: Severity
+logs.all_severities: All severities
+logs.level.debug: Debug
+logs.level.info: Info
+logs.level.warn: Warn
+logs.level.error: Error
+logs.level.fatal: Fatal
+logs.trace_id: Trace ID
+logs.query: Search
+logs.clear_search: Clear search
+logs.reset: Reset
+logs.loading: Searching…
+logs.retry: Try again
+
+# Log results and activity
+logs.results: Log query results
+logs.next: Next page
+logs.empty: 'No matches'
+logs.empty_hint: 'Try a wider range.'
+logs.matching_count: '{{.Count}} matches'
+logs.one_match: '1 match'
+logs.count_updating: Updating count…
+logs.count_unavailable: Match count unavailable
+logs.activity: Log activity
+logs.activity_search: Search
+logs.activity_interval: '{{.Size}}{{.Unit}} buckets'
+logs.activity_interval_detail: Each bar counts matches. Drag to search a range, or use the arrow keys to move, Shift+arrow to extend, and Enter to search.
+logs.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} logs'
+logs.activity_tick_format: 02 Jan 15:04
+logs.activity_through: 'Through {{.End}}'
+logs.activity_seconds: s
+logs.activity_minutes: min
+logs.activity_hours: h
+logs.activity_days: d
+logs.activity_unavailable: 'Chart unavailable'
+logs.activity_timeout: 'Chart timed out'
+logs.activity_retry: 'Retry'
+
+# Log details
+logs.details: Log details
+logs.close_details: Close details
+logs.timestamp: Event time
+logs.event_format: 02 Jan, 15:04:05
+logs.message: Message
+logs.no_service: No service name
+logs.no_body: No message
+logs.structured_body: Structured message
+logs.timing: Timing and IDs
+logs.detail_time_format: 02 Jan 2006, 15:04:05.000
+logs.received: Received
+logs.received_later: '{{.ReceiptOffset}} later'
+logs.received_earlier: '{{.ReceiptOffset}} earlier'
+logs.received_same: At the same time
+logs.observed: Observed time
+logs.duration: Duration
+logs.duration_unavailable: No request duration recorded
+logs.request_duration: Request duration
+logs.http_status: HTTP status
+logs.grpc_status: gRPC status
+logs.span_id: Span ID
+logs.flags: Flags
+logs.related_logs: Find related logs
+logs.source: Source
+logs.environment: Environment
+logs.service_version: Service version
+logs.instance_id: Instance ID
+logs.host_id: Host ID
+logs.instrumentation: Instrumentation scope
+logs.scope_name: Scope name
+logs.scope_version: Scope version
+logs.schema_url: Schema URL
+logs.event_name: Event name
+logs.attributes: Attributes
+logs.dropped_attributes: Dropped attributes
+logs.entity_refs: Entity references
+logs.entity_type: Type
+logs.entity_id_keys: Identity keys
+logs.entity_description_keys: Description keys
+logs.list: List
+logs.map: Key-value pairs
+logs.bytes: Base64 bytes
+logs.string_index: String index
+logs.blank_value: Blank string
+logs.empty_value: No value
+
+# Log query errors and retention
+logs.invalid_link: This search link couldn’t be opened.
+logs.invalid_filters: Check the search filters and try again.
+logs.invalid_dates: Enter a valid start and end time.
+logs.date_order: End time must be after start time.
+logs.date_range_too_wide: This time range exceeds the search limit.
+logs.expired_range: This time range is outside local log retention.
+logs.partial_range: Partial range
+logs.partial_range_detail: Part of this search is outside local log retention.
+logs.search_timed_out: Search timed out
+logs.request_failed: Couldn’t load logs
+logs.cancelled: The log query was cancelled.
+logs.timed_out: The log query timed out. Try a narrower time range.
+logs.unavailable: Log storage is unavailable. Try again.
+
+# Traces search and results
+traces.title: Traces · Einblick
+traces.heading: Traces
+traces.skip: Skip to traces
+traces.open: Open Traces
+traces.operation: Operation
+traces.min_duration: Min. duration
+traces.status: Span status
+traces.all_statuses: All statuses
+traces.status_ok: OK
+traces.status_error: Error
+traces.status_unset: UNSET
+traces.status_unset_hint: OpenTelemetry’s default span status. Instrumentation commonly leaves it unset on success.
+traces.status_unknown: Unknown
+traces.results: Trace query results
+traces.empty: No matching traces
+traces.sampling: Sampling
+traces.sampling_hint: Results and activity include only traces Einblick received. Upstream sampling can omit requests.
+traces.activity: Trace activity
+traces.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} traces'
+
+# Trace and span details
+traces.open_trace: Open trace
+traces.loading: Loading trace…
+traces.details: Trace details
+traces.close: Close trace details
+traces.back: Back to trace search
+traces.waterfall: Span timeline
+traces.child_spans: Child spans of {{.Operation}}
+traces.selected_span: Span details
+traces.start: Span start
+traces.end: Span end
+traces.duration: Span duration
+traces.kind: Kind
+traces.parent_id: Parent span ID
+traces.missing_parent: Parent span unavailable in this lookup
+traces.events: Span events
+traces.retained_scope: Showing retained spans across all services and dates.
+traces.empty_lookup: No retained spans for this trace
+
+# Trace query errors and retention
+traces.invalid: Check the trace filters and time range.
+traces.expired_range: This time range is outside local trace retention.
+traces.partial_range: Local retention limits this search to spans from
+traces.cancelled: Trace query cancelled.
+traces.timed_out: Trace query timed out.
+traces.unavailable: Trace queries are temporarily unavailable.

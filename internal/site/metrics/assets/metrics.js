@@ -178,7 +178,8 @@ function showMetricsBucket(element, link, selectedSeries) {
   const panel = card.closest(".metrics-series-panel");
   const labels = panel?.querySelectorAll(".metrics-series-label");
   const template = card.closest(".metrics-results").querySelector("[data-metric-value]");
-  const values = Array.from(link.children).flatMap((point, i) => {
+  const points = link.dataset.coverage === "metrics.no_samples" ? [] : Array.from(link.children);
+  const values = points.flatMap((point, i) => {
     const value = point.dataset.value;
     if ((!panel && !value) || (selectedSeries !== undefined && selectedSeries !== i)) return [];
     const item = template.content.firstElementChild.cloneNode(true);
@@ -191,7 +192,8 @@ function showMetricsBucket(element, link, selectedSeries) {
     else item.style.setProperty("--reading-color", `var(--series-${i + 1})`);
     return [item];
   });
-  const coverage = panel && selectedSeries !== undefined ? link.children[selectedSeries].dataset.coverage : link.dataset.coverage;
+  const point = panel && points[selectedSeries];
+  const coverage = point ? point.dataset.coverage : link.dataset.coverage;
   partial.hidden = coverage !== "metrics.partial";
   const content = values.length ? values : [link.dataset.note || noSamples];
   output.querySelector(".metrics-values").replaceChildren(...content);
@@ -201,6 +203,18 @@ function showMetricsBucket(element, link, selectedSeries) {
   const plot = element.getBoundingClientRect();
   const left = bucket.left - plot.left + bucket.width / 2;
   output.style.left = `${Math.max(0, Math.min(left, plot.width - output.offsetWidth))}px`;
+}
+
+function metricGapInterval(start, end, clock, zone, fullInterval) {
+  const first = logDate(start);
+  const last = logDate(end);
+  if (first.toDateString() !== last.toDateString() || first.getTimezoneOffset() !== last.getTimezoneOffset()) {
+    return fullInterval;
+  }
+  // The UTC bucket bounds carry the original fraction beyond JavaScript's millisecond precision.
+  const startClock = clock.format(first) + start.slice(19, -1);
+  const endClock = clock.format(last) + end.slice(19, -1);
+  return `${startClock} – ${endClock} ${timeZoneAt(zone, last)}`;
 }
 
 function setupMetrics(form) {
@@ -266,11 +280,15 @@ function setupMetrics(form) {
     else if (span < 60000) previewTime = secondsClock;
     for (const link of results.querySelectorAll(".metrics-bucket")) {
       const { start, end } = link.dataset;
-      link.dataset.previewTime = previewTime.format(logDate(end));
       // An open tab can receive a title-only bucket after a server rollback.
       const label = link.getAttribute("aria-label") ?? link.title;
       const readings = label.split(" · ").slice(1);
       const interval = `${exactLocalTime(timeFormat, zone, start)} – ${exactLocalTime(timeFormat, zone, end)}`;
+      if (link.dataset.coverage === "metrics.no_samples") {
+        link.dataset.previewTime = span >= 86400000 ? interval : metricGapInterval(start, end, secondsClock, zone, interval);
+      } else {
+        link.dataset.previewTime = previewTime.format(logDate(end));
+      }
       link.setAttribute("aria-label", [interval, ...readings].join(" · "));
       link.removeAttribute("title");
     }
