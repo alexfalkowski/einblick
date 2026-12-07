@@ -128,11 +128,15 @@ When('I open its {word}-range Metrics page') do |range|
   open_service_metrics(range)
 end
 
+When('I open Metrics for the interval with only a SQL pool reading') do
+  open_service_metrics('fixed', filters: { 'start_time' => metric_time(0), 'end_time' => metric_time(1) })
+end
+
 When("I view the worker's last 15 minutes of Metrics") do
   open_service_metrics('rolling', filters: { 'window' => '15m' }, transports: [])
 end
 
-When('I open its Metrics page for runtime instance {string}') do |instance|
+When('I open its Metrics page for instance {string}') do |instance|
   open_service_metrics('fixed', filters: { 'instance' => instance })
 end
 
@@ -140,7 +144,7 @@ When('I open its Metrics page with catalog resource attribute service.instance.i
   open_service_metrics('fixed', instance)
 end
 
-Then('Metrics should show pooled latency, traffic and non-success rates in their display units') do
+Then('Metrics should show pooled duration, traffic, error percentages and failure volume in their display units') do
   expect(@response).to show_request_metrics
 end
 
@@ -213,6 +217,10 @@ Then('the client panels should show these readings') do |table|
   table.hashes.each { |readings| expect(@response).to show_client_metric_readings(readings) }
 end
 
+Then('SQL should show four empty request charts and a pool reading of {int} connections') do |connections|
+  expect(@response).to show_sql_pool_without_operations(connections)
+end
+
 Then('Outbound should show four charts for each client with these readings') do |table|
   expect(@response).to show_outbound_request_metrics(table.hashes)
 end
@@ -253,8 +261,12 @@ Then('HTTP and gRPC should show latency estimates within the first 5 ms bucket')
   end
 end
 
+Then('idle request charts should show zero traffic and failures with no failure percentage') do
+  expect(@response).to show_idle_request_metrics
+end
+
 Given('a service reports SQL operations with overflowed attributes') do
-  publish_metric_query_fixture('metric_clients')
+  publish_client_readings(end_second: 5)
 end
 
 Then('SQL traffic and latency should include overflow while error coverage distinguishes unknown and partial outcomes') do

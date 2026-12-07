@@ -73,10 +73,11 @@ RSpec::Matchers.define :show_metrics_protocols do |*protocols|
     panels.each do |panel|
       expect(panel.ancestors('[aria-labelledby="metrics.inbound-heading"]')).not_to be_empty
       labels = panel.css('figure').map { |chart| chart['aria-label'] }
-      expect(labels).to eq(['Traffic (req/s)', 'Latency (ms)', 'Non-success requests (req/s)', 'Latency spread (p99/p50)'])
+      unit = panel['data-protocol'] == 'http' ? 'req/s' : 'calls/s'
+      expect(labels).to eq(["Rate (#{unit})", 'Errors (%)', 'Duration (ms)', "Failure volume (#{unit})"])
     end
     expect(results.at_css('[aria-labelledby="metrics.system-heading"] > h2').text).to eq('System')
-    expect(results.at_css('.metrics-runtime > h3').text).to eq('Go runtime')
+    expect(results.at_css('.metrics-runtime h3').text).to eq('Go runtime')
     expect(results.at_css('.metrics-filesystem')).to be_nil
     expect(results.css('.metrics-unit').map(&:text)).to include('MiB', 'count', 'alloc/s')
     true
@@ -87,13 +88,18 @@ RSpec::Matchers.define :show_filesystem_metrics do |readings|
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
     system = Nokogiri::HTML5(response.body).at_css('[aria-labelledby="metrics.system-heading"]')
-    expect(system.css('.metrics-panel > h3').map(&:text)).to eq(['Go runtime', 'Filesystem'])
+    expect(system.css('.metrics-panel h3').map(&:text)).to eq(['Go runtime', 'Filesystem'])
     panel = system.at_css('.metrics-filesystem')
     mounts = panel.css('.metrics-series-label').map(&:text)
     expect(mounts).to eq(readings.first.keys.drop(1))
+    expect(panel.css('details[open]')).to be_empty
+    expect(panel.css('details figure').map { |chart| chart['data-chart'] }).to eq(%w[metrics.filesystem_used metrics.filesystem_capacity])
     charts = panel.css('figure')
     expect(charts.map { |chart| chart['aria-label'].split(' (').first }).to eq(readings.map { |row| row.fetch('chart') })
     expect(charts).to explain_metrics_charts
+    used = panel.at_css('[data-chart="metrics.filesystem_used"]')
+    expect(used.css('.metrics-bucket').last['data-note']).to eq('No samples')
+    expect(used.css('.metrics-current, .metrics-partial:not([hidden])')).to be_empty
     charts.zip(readings).each do |chart, row|
       series = mounts.map { |mount| row.fetch(mount) }
       readings_with_series = series.each_with_index.map { |reading, index| "##{index + 1} #{reading}" }
@@ -163,19 +169,21 @@ RSpec::Matchers.define :show_request_metrics do
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200), response.body
     %w[http grpc].each do |protocol|
-      latency = MetricsView.chart(response, protocol, 'latency')
-      expect(latency['aria-label']).to eq('Latency (ms)')
-      expect(latency.css('figcaption .metrics-value')).to be_empty
-      expect(MetricsView.bucket_labels(response, protocol, 'traffic')).to include(a_string_including('4 req/s'))
+      expect(MetricsView.chart(response, protocol, 'latency')['aria-label']).to eq('Duration (ms)')
+      unit = protocol == 'http' ? 'req/s' : 'calls/s'
+      expect(MetricsView.bucket_labels(response, protocol, 'traffic')).to include(a_string_including("4 #{unit}"))
       expect(MetricsView.bucket_labels(response, protocol, 'latency'))
         .to include(a_string_including('p50 100 ms', 'p95 190 ms', 'p99 198 ms'))
     end
     expect(MetricsView.bucket_labels(response, 'http', 'latency')).to include(a_string_including('Value unavailable'))
-    expect(MetricsView.bucket_labels(response, 'grpc', 'spread')).to include(a_string_including('1.98×'))
+    expect(MetricsView.bucket_labels(response, 'http', 'error_share')).to include(a_string_including('HTTP 4xx 0 %', 'HTTP 5xx 50 %'))
+    expect(MetricsView.bucket_labels(response, 'grpc', 'error_share')).to include(a_string_including('gRPC non-OK 50 %'))
     expect(MetricsView.bucket_labels(response, 'http', 'non_success')).to include(a_string_including('HTTP 4xx 0', 'HTTP 5xx 2'))
     expect(MetricsView.bucket_labels(response, 'grpc', 'non_success')).to include(a_string_including('gRPC non-OK 2'))
     runtime = Nokogiri::HTML5(response.body).at_css('section.metrics-runtime')
     expect(runtime.css('.metrics-series-legend')).to be_empty
+    expect(runtime.css('details[open]')).to be_empty
+    expect(runtime.css('details figure').map { |chart| chart['data-chart'] }).to eq(%w[metrics.allocations metrics.heap_goal])
     expect(runtime.css('figure').to_h { |chart| [chart['data-chart'], chart.at_css('.metrics-unit').text] })
       .to eq('metrics.memory' => 'MiB', 'metrics.goroutines' => 'count', 'metrics.allocations' => 'alloc/s', 'metrics.heap_goal' => 'MiB')
     allocations = runtime.at_css("[data-chart='metrics.allocations']")
@@ -189,7 +197,6 @@ RSpec::Matchers.define :show_allocation_coverage do
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
     runtime = Nokogiri::HTML5(response.body).at_css('.metrics-runtime')
-    expect(runtime.css('figcaption .metrics-value')).to be_empty
     allocations = runtime.at_css("[data-chart='metrics.allocations']")
     buckets = allocations.css('.metrics-bucket')
     expect(buckets.last['aria-label']).to include('8 alloc/s')
@@ -306,18 +313,41 @@ RSpec::Matchers.define :show_client_metric_readings do |expected|
     panel = panels.find { |section| section.at_css('h3').text == expected.fetch('client') }
     expect(panel).not_to be_nil
     expect(panel.css('figure')).to explain_metrics_charts
+    expect(panel.css('details:not([open]) > summary').map(&:text)).to eq(['Connection pool'])
+    expect(panel.css('details figure').map { |chart| chart['aria-label'] }).to eq(['Open connections (connections)'])
+    expect(panel.at_css('[data-chart="metrics.latency"] .metrics-current strong').text).to eq(expected.fetch('p95 ms'))
     charts = panel.css('figure').map do |chart|
-      expect(chart.css('figcaption .metrics-value')).to be_empty
       values = chart.css('.metrics-bucket').last['aria-label'].split(' · ').drop(1)
       [chart['aria-label'], values]
     end
     expected_charts = [
-      ['Operations (ops/s)', ["#{expected.fetch('ops/s')} ops/s"]],
-      ['Latency (ms)', %w[p50 p95 p99].map { |p| "#{p} #{expected.fetch("#{p} ms")} ms" }],
-      ['Errors (ops/s)', ["#{expected.fetch('errors/s')} ops/s"]],
+      ['Rate (ops/s)', ["#{expected.fetch('ops/s')} ops/s"]],
+      ['Errors (%)', [expected.fetch('error share')]],
+      ['Duration (ms)', %w[p50 p95 p99].map { |p| "#{p} #{expected.fetch("#{p} ms")} ms" }],
+      ['Failure volume (ops/s)', ["#{expected.fetch('failures/s')} ops/s"]],
       ['Open connections (connections)', ["#{expected.fetch('connections')} connections"]]
     ]
     expect(charts).to eq(expected_charts)
+    true
+  end
+end
+
+RSpec::Matchers.define :show_sql_pool_without_operations do |connections|
+  match(notify_expectation_failures: true) do |response|
+    sql = Nokogiri::HTML5(response.body).at_css('[aria-labelledby="metrics.sql-heading"]')
+    expect(sql).not_to be_nil
+    charts = sql.xpath('./div/figure')
+    expect(charts.map { |chart| chart['aria-label'] }).to eq(['Rate (ops/s)', 'Errors (%)', 'Duration (ms)', 'Failure volume (ops/s)'])
+    expect(charts).to explain_metrics_charts
+    charts.each do |chart|
+      expect(chart.text).not_to include('No samples')
+      bucket = chart.at_css('a.metrics-bucket[href]')
+      expect(bucket['aria-label']).to eq("#{bucket['data-start']} – #{bucket['data-end']} · No samples")
+      expect(bucket.css('[data-value]:not([hidden])')).to be_empty
+    end
+    pool = sql.at_css('details:not([open])')
+    expect(pool.at_css('summary').text).to eq('Connection pool')
+    expect(pool.at_css('.metrics-bucket')['aria-label']).to include("#{connections} connections")
     true
   end
 end
@@ -336,12 +366,30 @@ RSpec::Matchers.define :show_outbound_request_metrics do |readings|
       unit = row.fetch('unit')
       charts = panel.css('figure')
       expect(charts.map { |chart| chart['aria-label'] })
-        .to eq(["Traffic (#{unit})", 'Latency (ms)', "Errors (#{unit})", 'Latency spread (p99/p50)'])
+        .to eq(["Rate (#{unit})", 'Errors (%)', 'Duration (ms)', "Failure volume (#{unit})"])
       expect(charts).to explain_metrics_charts
-      charts.zip(%w[traffic latency errors spread]).each do |chart, measure|
+      charts.zip(['traffic', 'error share', 'duration', 'failure volume']).each do |chart, measure|
         buckets = chart.css('.metrics-bucket').map { |bucket| bucket['aria-label'].split(' · ').drop(1) }
         expect(buckets).to include(a_collection_including(*row.fetch(measure).split(' · ')))
       end
+    end
+    true
+  end
+end
+
+RSpec::Matchers.define :show_idle_request_metrics do
+  match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(200)
+    %w[http grpc].each do |protocol|
+      rate = MetricsView.chart(response, protocol, 'traffic').at_css('.metrics-bucket:has([data-value="0"])')
+      expect(rate).not_to be_nil
+      selector = %(.metrics-bucket[data-start="#{rate['data-start']}"])
+      failures = MetricsView.chart(response, protocol, 'non_success').at_css(selector)
+      zeroes = protocol == 'http' ? %w[0 0] : ['0']
+      expect(failures.css('span[data-value]').map { |reading| reading['data-value'] }).to eq(zeroes)
+      percentage = MetricsView.chart(response, protocol, 'error_share').at_css(selector)
+      expect(percentage['data-note']).to eq('Value unavailable')
+      expect(percentage.css('span[data-value]:not([hidden])')).to be_empty
     end
     true
   end
@@ -454,6 +502,19 @@ RSpec::Matchers.define :show_sql_overflow_coverage do
     expect(errors[2].at_css('span')['data-value']).to be_empty
     expect(errors[3]['data-note']).to eq('Partial coverage')
     expect(errors[3].at_css('span')['data-value']).to eq('0')
+    failure_chart = sql.at_css('[data-chart="metrics.operation_errors"]')
+    expect(failure_chart.at_css('.metrics-current strong').text).to eq('0')
+    expect(failure_chart.at_css('figcaption .metrics-partial:not([hidden])').text).to eq('Partial')
+    expect(errors[1]['aria-label']).to include('1 ops/s')
+    expect(errors[1]['aria-label']).not_to include('Partial coverage')
+    percentages = buckets.call('error_share')
+    expect(percentages[2]['data-note']).to eq('Value unavailable')
+    expect(percentages.last['data-note']).to eq('Partial coverage')
+    expect(percentages.to_a.values_at(2, 3).map { |bucket| bucket.at_css('span')['data-value'] }).to all(be_empty)
+    percentage_chart = sql.at_css('[data-chart="metrics.error_share"]')
+    expect(percentage_chart.at_css('.metrics-current strong').text).to eq('25')
+    expect(percentage_chart.at_css('.metrics-current time')['datetime']).to eq(percentages[1]['data-end'])
+    expect(percentage_chart.css('figcaption .metrics-partial:not([hidden])')).to be_empty
     expect(buckets.call('operations')[2].at_css('span')['data-value']).to eq('2')
     expect(buckets.call('latency')[2]['aria-label']).to include('p50 7.5 ms')
     true

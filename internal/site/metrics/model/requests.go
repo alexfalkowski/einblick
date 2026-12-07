@@ -9,27 +9,30 @@ const millisecondsPerSecond = float64(time.Second / time.Millisecond)
 
 func serverRequestCharts(filters Filters, protocol string, buckets []storage.RequestBucket) []Chart {
 	filters.Protocol = protocol
-	traffic := Chart{Label: "metrics.traffic", Unit: "metrics.requests_per_second"}
-	status := Chart{Label: "metrics.non_success", Unit: "metrics.requests_per_second", Series: []string{"metrics.grpc_non_ok"}}
+	failureVolume := Chart{Label: "metrics.non_success", Unit: "metrics.calls_per_second", Series: []string{"metrics.grpc_non_ok"}}
 	if protocol == "http" {
-		status.Series = []string{"metrics.http_4xx", "metrics.http_5xx"}
+		failureVolume.Unit = "metrics.requests_per_second"
+		failureVolume.Series = []string{"metrics.http_4xx", "metrics.http_5xx"}
+		failureVolume.Primary = 1
 	}
-	return []Chart{
-		trafficChart(filters, traffic, buckets),
-		latencyChart(filters, buckets, millisecondsPerSecond),
-		buildChart(filters, status, len(buckets), statusMeasurements(protocol, buckets)),
-		spreadChart(filters, buckets),
-	}
+	return requestCharts(filters, "metrics.traffic", failureVolume, buckets, millisecondsPerSecond)
 }
 
 func outboundRequestCharts(filters Filters, unit string, buckets []storage.RequestBucket) []Chart {
-	traffic := Chart{Label: "metrics.outbound_traffic", Unit: unit}
-	errors := Chart{Label: "metrics.outbound_errors", Unit: unit}
+	failureVolume := Chart{Label: "metrics.outbound_errors", Unit: unit}
+	return requestCharts(filters, "metrics.outbound_traffic", failureVolume, buckets, millisecondsPerSecond)
+}
+
+func requestCharts(filters Filters, rateLabel string, failureVolume Chart, buckets []storage.RequestBucket, milliseconds float64) []Chart {
+	traffic := Chart{Label: rateLabel, Unit: failureVolume.Unit}
+	errorShare := Chart{
+		Label: "metrics.error_share", Unit: "metrics.percent", Series: failureVolume.Series, Primary: failureVolume.Primary,
+	}
 	return []Chart{
 		trafficChart(filters, traffic, buckets),
-		latencyChart(filters, buckets, millisecondsPerSecond),
-		errorChart(filters, errors, buckets),
-		spreadChart(filters, buckets),
+		buildChart(filters, errorShare, len(buckets), errorPercentages(errorShare, buckets)),
+		latencyChart(filters, buckets, milliseconds),
+		buildChart(filters, failureVolume, len(buckets), failureRates(failureVolume, buckets)),
 	}
 }
 
@@ -41,7 +44,9 @@ func trafficChart(filters Filters, chart Chart, buckets []storage.RequestBucket)
 }
 
 func latencyChart(filters Filters, buckets []storage.RequestBucket, milliseconds float64) Chart {
-	chart := Chart{Label: "metrics.latency", Unit: "metrics.ms", Series: []string{"metrics.p50", "metrics.p95", "metrics.p99"}}
+	chart := Chart{
+		Label: "metrics.latency", Unit: "metrics.ms", Series: []string{"metrics.p50", "metrics.p95", "metrics.p99"}, Primary: 1,
+	}
 	return buildChart(filters, chart, len(buckets), func(i int) (storage.MetricBucket, []Value) {
 		bucket := buckets[i].Latency
 		if bucket.Percentiles == nil {
@@ -55,49 +60,37 @@ func latencyChart(filters Filters, buckets []storage.RequestBucket, milliseconds
 	})
 }
 
-func errorChart(filters Filters, chart Chart, buckets []storage.RequestBucket) Chart {
-	return buildChart(filters, chart, len(buckets), func(i int) (storage.MetricBucket, []Value) {
-		bucket, value := errorReading(&buckets[i])
-		return bucket, []Value{chartValue(value)}
-	})
-}
-
-func spreadChart(filters Filters, buckets []storage.RequestBucket) Chart {
-	chart := Chart{Label: "metrics.spread", Unit: "metrics.ratio"}
-	return buildChart(filters, chart, len(buckets), func(i int) (storage.MetricBucket, []Value) {
-		bucket := buckets[i].Latency
-		var value *float64
-		if p := bucket.Percentiles; p != nil {
-			if p.P50 != nil && p.P99 != nil && *p.P50 > 0 {
-				value = scale(p.P99, 1 / *p.P50)
-			} else {
-				bucket.Coverage = storage.Unavailable
-			}
-		}
-		return bucket, []Value{chartValue(value)}
-	})
-}
-
-func statusMeasurements(protocol string, buckets []storage.RequestBucket) func(int) (storage.MetricBucket, []Value) {
+func errorPercentages(chart Chart, buckets []storage.RequestBucket) func(int) (storage.MetricBucket, []Value) {
 	return func(i int) (storage.MetricBucket, []Value) {
 		request := &buckets[i]
-		bucket, errors := errorReading(request)
-		if protocol == "http" {
-			var client *float64
-			if errors != nil {
-				client = &request.ClientErrors
-			}
-			return bucket, []Value{chartValue(client), chartValue(errors)}
+		bucket := request.Traffic
+		bucket.Coverage = request.StatusCoverage
+		if bucket.Coverage == storage.Observed && bucket.DoubleValue != nil && *bucket.DoubleValue > 0 {
+			return bucket, outcomeValues(chart, request, percentScale / *bucket.DoubleValue)
 		}
-		return bucket, []Value{chartValue(errors)}
+		if bucket.Coverage == storage.Observed {
+			bucket.Coverage = storage.Unavailable
+		}
+		return bucket, make([]Value, max(1, len(chart.Series)))
 	}
 }
 
-func errorReading(request *storage.RequestBucket) (storage.MetricBucket, *float64) {
-	bucket := request.Traffic
-	bucket.Coverage = request.StatusCoverage
-	if bucket.Coverage == storage.Observed || bucket.Coverage == storage.Partial {
-		return bucket, &request.Errors
+func failureRates(chart Chart, buckets []storage.RequestBucket) func(int) (storage.MetricBucket, []Value) {
+	return func(i int) (storage.MetricBucket, []Value) {
+		request := &buckets[i]
+		bucket := request.Traffic
+		bucket.Coverage = request.StatusCoverage
+		if bucket.Coverage == storage.Observed || bucket.Coverage == storage.Partial {
+			return bucket, outcomeValues(chart, request, 1)
+		}
+		return bucket, make([]Value, max(1, len(chart.Series)))
 	}
-	return bucket, nil
+}
+
+func outcomeValues(chart Chart, request *storage.RequestBucket, multiplier float64) []Value {
+	failed := chartValue(scale(&request.Errors, multiplier))
+	if len(chart.Series) > 1 {
+		return []Value{chartValue(scale(&request.ClientErrors, multiplier)), failed}
+	}
+	return []Value{failed}
 }

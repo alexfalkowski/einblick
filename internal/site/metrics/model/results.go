@@ -46,7 +46,7 @@ type Results struct {
 	// Outbound contains client panels with observations in the selected range.
 	Outbound []Panel
 	// System contains Go runtime and any observed filesystem charts.
-	System []SeriesPanel
+	System []Panel
 	// Filters contains the exact selection and the browser presets.
 	Filters Filters
 	// HasSamples reports whether any configured metric matched the applied query.
@@ -91,30 +91,26 @@ func (r *Results) setOutbound(filters Filters, readings *storage.ServiceMetrics)
 		charts := outboundRequestCharts(filters, "metrics.calls_per_second", readings.GRPCClient)
 		r.Outbound = append(r.Outbound, Panel{Label: "metrics.grpc_client", Charts: charts})
 	}
-	if charts := databaseClientCharts(filters, readings.SQL, millisecondsPerSecond); len(charts) > 0 {
-		r.Outbound = append(r.Outbound, Panel{Label: "metrics.sql", Charts: charts})
+	if len(readings.SQL.Operations) > 0 || len(readings.SQL.Connections) > 0 {
+		r.Outbound = append(r.Outbound, databaseClientPanel(filters, "metrics.sql", readings.SQL, millisecondsPerSecond))
 	}
-	if charts := databaseClientCharts(filters, readings.Redis, 1); len(charts) > 0 {
-		r.Outbound = append(r.Outbound, Panel{Label: "metrics.redis", Charts: charts})
+	if len(readings.Redis.Operations) > 0 || len(readings.Redis.Connections) > 0 {
+		r.Outbound = append(r.Outbound, databaseClientPanel(filters, "metrics.redis", readings.Redis, 1))
 	}
 }
 
-// Panel contains charts for one server or client protocol.
+// Panel contains the main and optional diagnostic charts for one group.
 type Panel struct {
 	// Label identifies the localized heading.
 	Label string
 	// Protocol identifies an incoming server group, if applicable.
 	Protocol string
-	// Charts are the group's standard metric panels.
+	// DetailsLabel identifies the localized disclosure label.
+	DetailsLabel string
+	// Charts are visible by default.
 	Charts []Chart
-}
-
-// SeriesPanel presents charts with a shared legend.
-type SeriesPanel struct {
-	// Label identifies the localized heading.
-	Label string
-	// Charts are ordered as they appear in the panel.
-	Charts []Chart
-	// Series lists legend entries in the order shared by all charts.
+	// Details are available through a disclosure.
+	Details []Chart
+	// Series lists shared legend entries in chart series order.
 	Series []string
 }

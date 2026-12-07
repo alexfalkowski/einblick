@@ -21,10 +21,16 @@ Go runtime and Filesystem in System, after the request sections.
 Show each outbound panel when the selected range contains its metrics,
 including for services without server transports.
 Honor the service, instance and time selection for all charts. Apply the Protocol
-control to Inbound. Put Traffic, Latency, Errors and Latency spread in that order
-in the HTTP and gRPC client panels. Use instrumented HTTP 4xx, 5xx and transport
-failures and gRPC non-OK statuses for client error rates. Keep Operations first
-in SQL and Redis.
+control to Inbound. Order the request groups as Rate, Errors, Duration and Failure
+volume. Use the existing bucketed rates and histograms for all four charts. Errors
+shows a percentage only with positive traffic and complete outcome coverage.
+Failure volume shows recorded failures per second and identifies partial coverage.
+Separate HTTP 4xx and 5xx for inbound HTTP, include recorded transport failures
+for outbound HTTP, and use non-OK statuses for gRPC. Include command and pipeline
+observations in Redis, with missing keys treated as successful. Show open
+connections for SQL and Redis in a Connection pool disclosure when reported.
+If only connection counts are reported, keep all four request charts visible
+with gaps. Show **No samples** when a bucket is hovered or focused.
 
 Use OpenTelemetry semantic conventions `v1.45.0` for Einblick's direct imports,
 with `v1.24.0` for the Redis connection metric names emitted by the pinned
@@ -40,7 +46,8 @@ interval and other filters and starts at the first page.
 
 Search Metrics by exact `service.instance.id` within a service. Show memory,
 goroutines, allocation rate, and the garbage collector's heap goal under Go
-runtime. Default to Service overview with one series per chart. For each
+runtime. Feature memory and goroutines, and put allocation rate and heap goal
+under Runtime details. Default to Service overview with one series per chart. For each
 bucket, take the highest reported per-instance memory, goroutine count and
 heap goal, and sum allocation rates after calculating them per instance.
 Include all matching instances in the overview. Go runtime shows
@@ -54,7 +61,8 @@ Use its latest capacity and usage samples. Calculate utilization from used
 and available readings from the same usage sample and keep a gap when the
 pair is unavailable. The exact instance filter lets the operator isolate
 volumes mounted at the same path by separate pods. Include all paths with
-capacity, used-space or free-space observations.
+capacity, used-space or free-space observations. Feature utilization and
+available space in the System grid. Put used space and capacity under Filesystem details.
 
 The dashboard includes these mount paths and reporting instance IDs independently
 of the `queries.max_results` pagination limit. Chart memory grows with the
@@ -63,16 +71,19 @@ including when one instance is selected.
 
 Put the unit beside each chart title and after numeric readings. Use the shared
 tooltip on chart headings to explain what each chart measures and what to look
-for. Show latency spread as a multiplier and explain its use as a queueing
-proxy in the heading tooltip. Show numeric readings in a popup when hovering
+for. Highlight p95 in Duration. Show the most recent available featured reading,
+with its timestamp when it comes from an earlier bucket. Align four charts per
+row at wide widths and wrap them into pairs when space is limited. Create uPlot
+instances for disclosure charts only while their disclosure is open. The HTML
+fallback carries the same bucket controls. Show numeric readings in a popup when hovering
 over or focusing a bucket on any Metrics chart. Leave empty buckets as gaps,
 including the newest bucket in a rolling range. On hover or keyboard focus,
 show **No samples** once with the bucket's exact interval. When the entire
 selection has no dashboard readings, show **No metrics for this service and
 time range.** once beneath the filters and omit the chart grid.
-Mark partial readings with a pill next to the chart title and give it a short
-tooltip. Use the same indicator when inspecting a
-bucket. Keep the current charts visible during Search and update compatible
+Mark a partial featured reading with a pill next to the chart title and give it a short
+tooltip. Show the inspected bucket’s or mount’s coverage inside its popup.
+Keep the current charts visible during Search and update compatible
 plots in place when the results arrive. Reserve the same chart height for the
 HTML chart and the interactive plot so loading uPlot leaves the dashboard in
 place.

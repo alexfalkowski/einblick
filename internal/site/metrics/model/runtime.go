@@ -14,7 +14,7 @@ var (
 	goMemoryGCGoalName   = goconv.MemoryGCGoal{}.Name()
 )
 
-func runtimePanel(filters Filters, readings map[string][]storage.MetricBucket) SeriesPanel {
+func runtimePanel(filters Filters, readings map[string][]storage.MetricBucket) Panel {
 	memory := Chart{Label: "metrics.memory", Unit: "metrics.mib"}
 	goroutines := Chart{Label: "metrics.goroutines", Unit: "metrics.goroutine_unit"}
 	allocations := Chart{Label: "metrics.allocations", Unit: "metrics.allocations_per_second"}
@@ -31,5 +31,5 @@ func runtimePanel(filters Filters, readings map[string][]storage.MetricBucket) S
 			charts[i].Hint = charts[i].Label + "_overview_hint"
 		}
 	}
-	return SeriesPanel{Label: "metrics.runtime", Charts: charts}
+	return Panel{Label: "metrics.runtime", Charts: charts[:2], Details: charts[2:], DetailsLabel: "metrics.runtime_details"}
 }

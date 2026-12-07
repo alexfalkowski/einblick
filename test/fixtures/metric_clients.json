@@ -28,6 +28,15 @@
                   "attributes": [{"key": "error.type", "value": {"stringValue": "database/sql/driver.ErrBadConn"}}]
                 },
                 {
+                  "startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086002000000000",
+                  "count": "0", "explicitBounds": [0.005, 0.01], "bucketCounts": ["0", "0", "0"],
+                  "attributes": [{"key": "otel.metric.overflow", "value": {"boolValue": true}}]
+                },
+                {
+                  "startTimeUnixNano": "1795086002000000000", "timeUnixNano": "1795086003000000000",
+                  "count": "0", "explicitBounds": [0.005, 0.01], "bucketCounts": ["0", "0", "0"]
+                },
+                {
                   "startTimeUnixNano": "1795086002000000000", "timeUnixNano": "1795086003000000000",
                   "count": "2", "explicitBounds": [0.005, 0.01], "bucketCounts": ["0", "2", "0"],
                   "attributes": [{"key": "otel.metric.overflow", "value": {"boolValue": true}}]

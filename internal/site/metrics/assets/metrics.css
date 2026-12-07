@@ -22,11 +22,53 @@
   padding: .325rem;
 }
 
-.metrics-panel > h3 {
+.metrics-panel-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .125rem .65rem;
+}
+
+.metrics-panel-heading h3 {
   margin: 0;
   font-size: var(--text-body);
   font-weight: 700;
 }
+
+.metrics-panel-heading > span {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.metrics-system {
+  display: grid;
+  gap: .65rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.metrics-system .metrics-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@container log-activity (width > 63rem) {
+  .metrics-system:has(> .metrics-filesystem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metrics-system:has(> .metrics-filesystem) > .metrics-panel {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 3;
+  }
+}
+
+.metrics-details { margin-block-start: .45rem; }
+.metrics-details > summary {
+  width: fit-content;
+  padding-block: .25rem;
+  color: var(--color-primary);
+  font-size: var(--text-small);
+  font-weight: 650;
+  cursor: pointer;
+}
+.metrics-details .metrics-charts:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
 
 .metrics-charts {
   display: grid;
@@ -40,13 +82,12 @@
 }
 
 @container log-activity (max-width: 31rem) {
-  .metrics-charts { grid-template-columns: minmax(0, 1fr); }
+  .metrics-charts, .metrics-system .metrics-charts { grid-template-columns: minmax(0, 1fr); }
 }
 
 .metrics-chart {
-  --metrics-plot-height: 13.5rem;
+  --metrics-plot-height: 10rem;
   --metrics-axis-height: 23px;
-  --metrics-primary-series: 0;
   --metrics-dashed-series: -1;
   --series-1: #266ade;
   --series-2: #b84d63;
@@ -62,22 +103,22 @@
 }
 
 .metrics-chart[data-chart="metrics.latency"] {
-  --metrics-primary-series: 1;
   --metrics-dashed-series: 2;
   --series-1: var(--muted);
   --series-2: var(--color-primary);
   --series-3: var(--protocol-grpc);
 }
 
-.metrics-chart[data-chart="metrics.non_success"] {
-  --metrics-primary-series: 1;
-  --metrics-dashed-series: 0;
-  --series-1: #d28129;
-  --series-2: var(--color-error);
+.metrics-chart:is([data-chart="metrics.error_share"], [data-chart="metrics.non_success"],
+                  [data-chart="metrics.operation_errors"], [data-chart="metrics.outbound_errors"]) {
+  --series-1: var(--color-error);
 }
 
-.metrics-chart[data-chart="metrics.spread"] { --series-1: #b87422; }
-.metrics-chart:is([data-chart="metrics.operation_errors"], [data-chart="metrics.outbound_errors"]) { --series-1: var(--color-error); }
+.metrics-chart:is([data-chart="metrics.error_share"], [data-chart="metrics.non_success"])[data-primary="1"] {
+  --metrics-dashed-series: 0;
+  --series-1: var(--severity-warn);
+  --series-2: var(--color-error);
+}
 .metrics-chart[data-chart="metrics.open_connections"] { --series-1: var(--color-primary); }
 
 .metrics-chart-title {
@@ -109,7 +150,52 @@
 }
 
 .metrics-unit::before { content: "·"; margin-inline: 0 .35rem; }
-.metrics-chart figcaption { margin-bottom: .55rem; }
+.metrics-chart figcaption { margin-bottom: .4rem; }
+
+.metrics-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  min-height: 1.9rem;
+  gap: .1rem .35rem;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.metrics-current strong {
+  color: var(--color-base-content);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics-current time { font-size: .72rem; }
+
+.metrics-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .1rem .55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.metrics-chart-key {
+  display: flex;
+  align-items: baseline;
+  gap: .25rem;
+  color: var(--muted);
+  font-size: .72rem;
+  white-space: nowrap;
+}
+
+.metrics-chart-key::before {
+  content: "";
+  width: .55rem;
+  height: .15rem;
+  align-self: center;
+  background: var(--key-color);
+}
 
 .metrics-axis {
   display: flex;
@@ -206,8 +292,6 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
 .metrics-bucket span:nth-child(2) { background: var(--series-2); }
 .metrics-bucket span:nth-child(3) { background: var(--series-3); }
 .metrics-bucket[data-coverage="metrics.partial"] span { opacity: .55; }
-
-.metrics-runtime + .metrics-filesystem { margin-block-start: .75rem; }
 
 .metrics-series-panel {
   --instance-lightness: 41%;
