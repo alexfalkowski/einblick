@@ -1,4 +1,4 @@
-.metrics-hover time, .metrics-axis, .metrics-coverage {
+.metrics-hover time, .metrics-axis {
   color: var(--muted);
   font-size: .78rem;
 }
@@ -22,22 +22,18 @@
   padding: .325rem;
 }
 
-.metrics-panel-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: .125rem .65rem;
+.metrics-section-title .site-icon-label { gap: .6rem; }
+
+.metrics-section-title .site-icon-label,
+.metrics-panel-heading, .metrics-chart-heading {
+  cursor: help;
 }
 
-.metrics-panel-heading h3 {
+.metrics-panel-heading {
+  width: fit-content;
   margin: 0;
   font-size: var(--text-body);
   font-weight: 700;
-}
-
-.metrics-panel-heading > span {
-  color: var(--muted);
-  font-size: var(--text-small);
 }
 
 .metrics-system {
@@ -55,8 +51,14 @@
   .metrics-system:has(> .metrics-filesystem) > .metrics-panel {
     display: grid;
     grid-template-rows: subgrid;
-    grid-row: span 3;
+    grid-row: span 5;
   }
+  .metrics-system:has(> .metrics-filesystem) > .metrics-panel > .metrics-charts {
+    grid-template-rows: subgrid;
+    grid-row: 2 / span 2;
+  }
+  .metrics-system:has(> .metrics-filesystem) > .metrics-panel > .metrics-series-legend { grid-row: 4; }
+  .metrics-system:has(> .metrics-filesystem) > .metrics-panel > .metrics-details { grid-row: 5; }
 }
 
 .metrics-details { margin-block-start: .45rem; }
@@ -92,8 +94,10 @@
   --series-1: #266ade;
   --series-2: #b84d63;
   --series-3: #8a62c6;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+  row-gap: .4rem;
   min-width: 0;
   margin: 0;
   padding: .7rem;
@@ -134,7 +138,6 @@
   gap: .3rem;
   min-width: 0;
   overflow-wrap: anywhere;
-  cursor: help;
 }
 
 .metrics-chart-heading > .site-icon {
@@ -150,52 +153,6 @@
 }
 
 .metrics-unit::before { content: "·"; margin-inline: 0 .35rem; }
-.metrics-chart figcaption { margin-bottom: .4rem; }
-
-.metrics-current {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  min-height: 1.9rem;
-  gap: .1rem .35rem;
-  color: var(--muted);
-  font-size: var(--text-small);
-}
-
-.metrics-current strong {
-  color: var(--color-base-content);
-  font-size: 1.25rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.metrics-current time { font-size: .72rem; }
-
-.metrics-chart-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .1rem .55rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.metrics-chart-key {
-  display: flex;
-  align-items: baseline;
-  gap: .25rem;
-  color: var(--muted);
-  font-size: .72rem;
-  white-space: nowrap;
-}
-
-.metrics-chart-key::before {
-  content: "";
-  width: .55rem;
-  height: .15rem;
-  align-self: center;
-  background: var(--key-color);
-}
 
 .metrics-axis {
   display: flex;
@@ -244,22 +201,12 @@
 .metrics-reading-unit { font-size: .78rem; font-weight: 600; }
 .metrics-partial {
   --reading-color: var(--severity-warn);
-  flex: none;
-  margin-inline-start: auto;
   white-space: nowrap;
-  cursor: help;
 }
-
-.metrics-partial[hidden] {
-  /* Reserve the pill width so the chart title wraps consistently. */
-  display: block;
-  visibility: hidden;
-}
-.metrics-coverage { margin: .25rem 0; }
 
 .metrics-plot {
   position: relative;
-  margin-top: auto;
+  block-size: var(--metrics-plot-height);
 }
 
 .metrics-buckets {
@@ -358,8 +305,6 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
   height: var(--metrics-plot-height);
 }
 
-.metrics-canvas.plot-ready { position: static; }
-
 .metrics-canvas:not(.plot-ready) { pointer-events: none; }
 
 .metrics-canvas .u-over { cursor: crosshair; }
@@ -374,7 +319,7 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
 }
 
 .metrics-plot:has(.plot-ready) .metrics-bucket span,
-.metrics-plot:has(.plot-ready) + .metrics-axis { display: none; }
+.metrics-plot:has(.plot-ready) .metrics-axis { display: none; }
 
 .metrics-hover:not([hidden]) {
   display: grid;

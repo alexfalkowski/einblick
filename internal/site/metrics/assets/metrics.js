@@ -335,7 +335,8 @@ function setupMetrics(form) {
   });
   workspace.addEventListener("focusout", ({ target, relatedTarget }) => {
     const plot = target.closest(".metrics-plot");
-    if (plot && !plot.contains(relatedTarget) && !plot.querySelector(".u-over:hover, .metrics-buckets:hover")) {
+    if (plot && !plot.querySelector(".metrics-buckets").contains(relatedTarget) &&
+        !plot.querySelector(".u-over:hover, .metrics-buckets:hover")) {
       showMetricsBucket(plot);
     }
     if (target.matches("[data-instance-index]")) highlightInstance(workspace.querySelector("[data-instance-index]:hover"));

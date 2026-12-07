@@ -20,14 +20,23 @@ time_range.invalid_local_time: 'Esta hora no existe en tu zona horaria.'
 metrics.heading: "Métricas"
 metrics.skip: "Saltar a las métricas"
 metrics.inbound: "Entrante"
+metrics.inbound_hint: "Muestra las solicitudes y llamadas que procesa el servicio seleccionado."
 metrics.http: "Servidor HTTP"
+metrics.http_hint: "Muestra las solicitudes HTTP entrantes. Los fallos se dividen en respuestas 4xx y 5xx."
 metrics.grpc: "Servidor gRPC"
+metrics.grpc_hint: "Muestra las llamadas gRPC entrantes. Los estados distintos de OK cuentan como fallos."
 metrics.outbound: "Saliente"
+metrics.outbound_hint: "Muestra las llamadas que el servicio seleccionado hace a otros servicios y almacenes de datos."
 metrics.http_client: "Cliente HTTP"
+metrics.http_client_hint: "Muestra las solicitudes HTTP salientes, incluidos los fallos de transporte registrados."
 metrics.grpc_client: "Cliente gRPC"
+metrics.grpc_client_hint: "Muestra las llamadas gRPC salientes. Los estados distintos de OK cuentan como fallos."
 metrics.sql: "SQL"
+metrics.sql_hint: "Cuenta las llamadas instrumentadas al controlador SQL y muestra los grupos de conexiones registrados."
 metrics.redis: "Redis"
+metrics.redis_hint: "Cada comando o pipeline cuenta una vez. La ausencia de una clave cuenta como éxito."
 metrics.system: "Sistema"
+metrics.system_hint: "Muestra el uso de recursos del entorno de Go y de los sistemas de archivos registrados."
 metrics.empty_catalog: "Añade un servicio con una lista de transportes para ver sus métricas."
 metrics.unknown_service: "Este servicio no tiene métricas configuradas"
 metrics.no_metrics: "No hay métricas para este servicio en el intervalo seleccionado."
@@ -69,8 +78,6 @@ metrics.error_share_hint: >-
   Muestra el porcentaje de llamadas completadas que fallaron. Los fallos por segundo muestran el volumen. Cada intervalo necesita tráfico y datos completos de resultados para mostrar un porcentaje.
 
 # Database charts
-metrics.sql_description: "Operaciones del controlador"
-metrics.redis_description: "Cada comando o pipeline cuenta una vez. La ausencia de una clave cuenta como éxito."
 metrics.connection_pool: "Grupo de conexiones"
 metrics.operations: "Tasa"
 metrics.operations_hint: >-
@@ -86,9 +93,10 @@ metrics.open_connections_hint: >-
   Compara con la tasa para saber si los grupos mantienen muchas conexiones cuando baja la demanda.
 
 # Go runtime charts
-metrics.runtime_description: "Cada intervalo muestra el valor máximo entre las instancias para la memoria, el número de goroutines y el objetivo del heap. Las tasas de asignación se suman."
+metrics.runtime_overview_hint: "Cada intervalo muestra el valor máximo entre las instancias para la memoria, el número de goroutines y el objetivo del heap. Las tasas de asignación se suman."
 metrics.runtime_details: "Detalles del entorno de Go"
 metrics.runtime: "Entorno de Go"
+metrics.runtime_hint: "Muestra la memoria, las goroutines, la tasa de asignación y el objetivo del heap del GC de la instancia seleccionada."
 metrics.memory: "Memoria usada por Go"
 metrics.memory_hint: >-
   Muestra la memoria que mantiene ocupada el entorno de Go en cada instancia.
@@ -121,6 +129,7 @@ metrics.heap_goal_overview_hint: >-
 # Filesystem charts
 metrics.filesystem_details: "Detalles del sistema de archivos"
 metrics.filesystem: "Sistema de archivos"
+metrics.filesystem_hint: "Compara el espacio usado y disponible por punto de montaje. Pasa el puntero sobre una entrada de la leyenda o enfócala para resaltar su serie."
 metrics.filesystem_utilization: "Utilización"
 metrics.filesystem_utilization_hint: >-
   Muestra el porcentaje de espacio escribible que está ocupado. Si un punto de montaje se acerca al 100 %, el servicio puede quedarse sin espacio.
@@ -148,12 +157,9 @@ metrics.goroutine_unit: "cantidad"
 metrics.goroutine_reading_unit: "goroutines"
 
 # Bucket navigation and coverage
-metrics.last_reading: "Último valor disponible"
 metrics.bucket_navigation: "Intervalos de tiempo. Usa las flechas para seleccionar un intervalo y pulsa Intro para abrirlo. Arrastra para seleccionar varios intervalos."
 metrics.no_samples: "Sin muestras"
 metrics.partial: "Cobertura parcial"
-metrics.partial_short: "Parcial"
-metrics.partial_hint: "Algunos datos de esta lectura faltaban o no se podían usar en este intervalo."
 metrics.stale: "Muestra obsoleta"
 metrics.unavailable_value: "Valor no disponible"
 

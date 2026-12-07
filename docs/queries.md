@@ -25,7 +25,8 @@ Read both error charts to judge the share of traffic and how many calls it affec
 Each Outbound panel appears when matching telemetry is present in the selected
 range. Rate and Duration include calls with an unknown outcome. A failure
 percentage requires positive traffic and complete outcome coverage. Failure volume
-can still show the known failures with a **Partial** marker.
+can still show known failures. Hover over or focus an affected bucket to see
+**Partial coverage**.
 If SQL or Redis reports only a connection count, all four request charts show
 gaps. Hover over or focus a bucket to see **No samples**, or open **Connection
 pool** to see the reported count.
@@ -56,17 +57,15 @@ measurements leave gaps. If pods use separate volumes at the same path, apply
 **Instance ID** to inspect the storage of one pod. Filesystem shows each mount
 path with capacity, used-space or free-space observations.
 
-Hover over or focus a chart heading to see what it measures and which patterns
-are worth investigating.
+Hover over or focus a Metrics heading to learn what the section, panel or chart
+covers. Chart headings also explain which patterns are worth investigating.
 Hover over or focus a chart bucket to see its readings in a popup, including
 gaps. Units appear beside chart titles and in readings, such as `0 req/s`
-and `2.3 %`. When the latest available headline reading comes from an earlier
-bucket, its timestamp appears beside it. In the Filesystem legend, hover or
+and `2.3 %`. In the Filesystem legend below the primary plots, hover over or
 focus a mount to highlight its series.
 Hover a line for its reading or focus a bucket to see all series. Press Escape
 to close the popup. With JavaScript unavailable, hover over a bucket for its
 UTC interval and readings.
-A **Partial** pill beside the chart title describes the featured reading.
 The popup shows **Partial coverage** when the inspected bucket or mount has
 incomplete coverage. On a System chart, a bucket also has partial coverage
 when one series has a reading and another that reported the same instrument
