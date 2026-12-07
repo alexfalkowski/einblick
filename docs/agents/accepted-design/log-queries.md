@@ -9,6 +9,25 @@ Use the existing light palette by default. Apply the dark palette through CSS
 appearance preference. Set `color-scheme` so native controls match.
 [Frontend requirements](../../requirements.md#86-embedded-frontend)
 
+## Shared browser layout
+
+Use the shared query heading and form for Metrics, Logs and Traces. Each view
+supplies its signal-specific fields and search route. The heading uses the
+shared Auto-refresh control and the views share its browser timer. Remember
+the Auto-refresh interval in browser-tab session storage so it carries over
+between views and on reload. Default to Off before a choice is saved.
+
+Use the browser's cross-document transition for full-page navigation when the
+browser supports it and the user allows motion. Keep the shared header steady
+while the page content crossfades. Reserve space for icons and Auto-refresh
+while the browser loads their assets and initializes the controls.
+
+Use Lucide outline icons in the navigation, headings and detail sections of
+all three views. Keep the text labels and reuse the browser favicon beside
+the Einblick wordmark. Load the pinned Lucide icon font stylesheet from
+jsDelivr with Subresource Integrity. Full pages and refreshed results use
+the same icon classes.
+
 ## Shared Logs and Traces navigation
 
 Redirect the home URL (`/`) to `/logs` with HTTP 302. The first visit uses the
@@ -55,6 +74,11 @@ owning view and register them in the site-owned manifests. Both pages load
 [Browser trace queries](../../queries.md#-search-and-look-up-traces)
 
 ## Browser time selection and refresh
+
+Use `KeepExactBounds` for the applied time selection across all three views.
+The **Custom** picker produces links with exact start and end timestamps.
+Use `window` for rolling links, and keep `search_window` on exact continuations
+that need to remember a rolling preset.
 
 The Logs page opens on the last hour, capped by the configured query limit.
 For rolling selections, the address bar keeps the duration so reloads start
