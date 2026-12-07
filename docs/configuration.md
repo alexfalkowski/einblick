@@ -30,20 +30,20 @@ such as `32MiB`, or omit it to use DuckDB's default. Use the
 
 ## 💾 Daily DuckDB backups
 
-Add `backup` to publish closed database snapshots to R2 and recover a missing
-database file at startup. Use an existing workspace and allow only Einblick
-and trusted administrators access to the workspace and its parent directories.
+Add `backup` to publish Zstandard-compressed DuckDB snapshots to R2 and recover
+a missing database file at startup. Use an existing workspace and allow only
+Einblick and trusted administrators access to it and its parent directories.
 Assign a dedicated R2 bucket or prefix to this database, empty at cutover.
 Only Einblick and trusted backup operators may modify its objects. Give other
 consumers read-only access. Publication trusts capture timestamps and checksums
 written in this namespace.
 
-Mount a separate quota-limited volume at `/staging` in production and size it
-for one full database copy. Keep the live database, WAL and spill files on
-`/data`. A staged snapshot awaiting upload continues to occupy staging space
-during an R2 outage. Einblick creates private staging subdirectories by default
-and can use group access granted by the volume mount. Verify that Einblick can
-publish a snapshot after pod replacement.
+Mount a separate quota-limited volume at `/staging` in production. Allow space
+for one full database copy plus its compressed snapshot during capture and
+expiration. Keep the live database, WAL and spill files on `/data`. The staged
+compressed snapshot continues to occupy space during an R2 outage. Einblick
+creates private staging subdirectories by default and can use group access
+granted by the volume mount. Verify that it can publish after pod replacement.
 
 ```yaml
 backup:
@@ -61,9 +61,9 @@ backup:
 ```
 
 Set `backup.restore_timeout` to a positive duration that covers snapshot
-discovery, download and verification at startup. It defaults to `15s`. Restore
-honors the deadline where operations support cancellation. A blocked filesystem
-sync or native DuckDB open can outlast it.
+discovery, download, decompression and verification at startup. It defaults to
+`15s`. Restore honors the deadline where operations support cancellation. A
+blocked filesystem sync or native DuckDB open can outlast it.
 
 Set `backup.retry_delay` to a positive duration to change the first retry after
 a failed publication pass and the pause before an overdue capture after staged
@@ -73,7 +73,7 @@ backoff grows on consecutive failures.
 Set `backup.r2.client.timeout` to allow a full snapshot download in one HTTP
 request at the available throughput. When `backup.r2.client.retry` enables
 retries, they cover reads and multipart aborts with a known upload ID.
-Size the data volume for the startup download beside the live path as well as
+Size the data volume for the unpacked snapshot beside the live path as well as
 for the database, WAL and spill. The worker stages snapshots under `snapshots/`
 in the workspace, in a separate directory for each R2 endpoint, bucket and prefix.
 [Backup operations](operations.md#-duckdb-snapshot-publication)

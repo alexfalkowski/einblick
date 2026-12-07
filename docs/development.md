@@ -85,11 +85,6 @@ database. Some scenarios reset that database, so use only the disposable test
 configuration. Logs and reports go to `test/reports/`.
 
 Use `make lint` for Go, Ruby and protobuf checks and `make help` for other commands.
-After documentation edits, run:
-
-```sh
-python3 tools/check_handoff.py
-```
 
 ## 🪵 Logging
 

@@ -219,6 +219,7 @@ GEM
     unicode-display_width (3.3.0)
       unicode-emoji (~> 4.3)
     unicode-emoji (4.3.0)
+    zstd-ruby (2.0.10)
 
 PLATFORMS
   aarch64-linux
@@ -235,6 +236,7 @@ DEPENDENCIES
   opentelemetry-exporter-otlp-common
   rubocop
   ruby-lsp
+  zstd-ruby
 
 BUNDLED WITH
   4.1.1

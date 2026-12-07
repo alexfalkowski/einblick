@@ -1,44 +1,73 @@
 package backup
 
 import (
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 
 	"github.com/alexfalkowski/einblick/v2/internal/database/sql"
 	"github.com/alexfalkowski/go-service/v3/context"
+	"github.com/alexfalkowski/go-service/v3/crypto/rand"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/io"
 	"github.com/alexfalkowski/go-service/v3/os"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-signal/v2"
 )
 
 const (
 	workingDir    = ".working"
 	directoryMode = 0o700
+	// attemptNameLength matches the directory token length used by Go's crypto/rand.Text.
+	attemptNameLength = 26
 )
+
+// WorkspaceParams supplies the backup destination and dependencies for local staging.
+type WorkspaceParams struct {
+	// In marks the fields as constructor dependencies for go-signal.
+	signal.In
+
+	// Config identifies the staging directory and R2 destination. A nil value disables staging.
+	Config *Config
+	// DB creates a consistent copy of the live database.
+	DB *sql.DB
+	// FS resolves and validates paths within the staging workspace.
+	FS *os.FS
+	// Random supplies unpredictable names for working directories.
+	Random *rand.Generator
+	// Compressor encodes staged snapshots and decodes them for retention.
+	Compressor SnapshotCompressor
+}
 
 // NewWorkspace derives the staging directory for the configured R2 destination.
 // A nil config disables staging. The worker opens the directory on its first publication attempt.
-func NewWorkspace(cfg *Config, db *sql.DB, fs *os.FS) *Workspace {
+func NewWorkspace(params WorkspaceParams) *Workspace {
+	cfg := params.Config
 	if cfg == nil {
 		return nil
 	}
 
 	endpoint := strings.TrimSuffix(cfg.R2.Client.Endpoint, "/")
 	destination := sha256.Sum256([]byte(strings.Concat(endpoint, "\x00", cfg.R2.Bucket, "\x00", cfg.ObjectPrefix())))
-	path := fs.Join(cfg.Workspace, "snapshots", hex.EncodeToString(destination[:]))
-	return &Workspace{fs: fs, db: db, path: path}
+	path := params.FS.Join(cfg.Workspace, "snapshots", hex.EncodeToString(destination[:]))
+	return &Workspace{
+		fs:         params.FS,
+		db:         params.DB,
+		random:     params.Random,
+		compressor: params.Compressor,
+		path:       path,
+	}
 }
 
 // Workspace holds the staged DuckDB copy for one publication destination across retries.
 // Use its operations serially, including Close.
 type Workspace struct {
-	fs   *os.FS
-	db   *sql.DB
-	root *os.Root
-	path string
+	compressor SnapshotCompressor
+	fs         *os.FS
+	db         *sql.DB
+	random     *rand.Generator
+	root       *os.Root
+	path       string
 }
 
 // Close releases the staging directory handle after the last workspace operation.
@@ -82,13 +111,8 @@ func (w *Workspace) Capture(ctx context.Context) (_ Snapshot, err error) {
 		return Snapshot{}, err
 	}
 
-	// DuckDB needs a filesystem path. Create an unpredictable child in the pinned directory
-	// so a replacement workspace cannot already contain the destination parent.
-	attempt := w.fs.Join(workingDir, rand.Text())
-	if err := w.root.MkdirAll(attempt, directoryMode); err != nil {
-		return Snapshot{}, err
-	}
-	if err := w.checkDirectory(attempt); err != nil {
+	attempt, err := w.newAttempt()
+	if err != nil {
 		return Snapshot{}, err
 	}
 
@@ -105,15 +129,21 @@ func (w *Workspace) Capture(ctx context.Context) (_ Snapshot, err error) {
 		return Snapshot{}, err
 	}
 
-	checksum, err := w.seal(ctx, path)
+	compressed := w.fs.Join(attempt, "snapshot"+zstdSuffix)
+	if err := w.transform(ctx, path, compressed, w.compressor.Compress); err != nil {
+		return Snapshot{}, err
+	}
+
+	checksum, err := w.seal(ctx, compressed)
 	if err != nil {
 		return Snapshot{}, err
 	}
 
 	staged := Snapshot{captured: captured, checksum: checksum}
-	if err := w.root.Rename(path, staged.Name()); err != nil {
+	if err := w.root.Rename(compressed, staged.Name()); err != nil {
 		return Snapshot{}, err
 	}
+
 	return staged, syncDirectory(w.root)
 }
 
@@ -122,9 +152,11 @@ func (w *Workspace) Remove(s Snapshot) error {
 	if err := w.prepare(); err != nil {
 		return err
 	}
+
 	if err := w.root.Remove(s.Name()); err != nil {
 		return err
 	}
+
 	return syncDirectory(w.root)
 }
 
@@ -207,6 +239,43 @@ func (w *Workspace) reclaimWorking(ctx context.Context) error {
 	}
 
 	return w.root.RemoveAll(workingDir)
+}
+
+func (w *Workspace) newAttempt() (string, error) {
+	// DuckDB needs a filesystem path. An unpredictable child prevents a replacement
+	// workspace from already containing the destination parent.
+	name, err := w.random.GenerateText(attemptNameLength)
+	if err != nil {
+		return strings.Empty, err
+	}
+
+	attempt := w.fs.Join(workingDir, name)
+	if err := w.root.MkdirAll(attempt, directoryMode); err != nil {
+		return strings.Empty, err
+	}
+	return attempt, w.checkDirectory(attempt)
+}
+
+type snapshotCodec func(ctx context.Context, dst io.Writer, src io.Reader) error
+
+func (w *Workspace) transform(ctx context.Context, src, dst string, codec snapshotCodec) (err error) {
+	input, err := w.root.Open(src)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		err = errors.Join(err, input.Close())
+	}()
+
+	output, err := w.root.OpenFile(dst, os.OpenCreate|os.OpenExclusive|os.OpenWriteOnly, privateFileMode)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		err = errors.Join(err, output.Close())
+	}()
+
+	return codec(ctx, output, input)
 }
 
 func (w *Workspace) seal(ctx context.Context, path string) (_ string, err error) {

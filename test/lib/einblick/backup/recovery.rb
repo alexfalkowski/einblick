@@ -33,7 +33,7 @@ module Einblick
           @floci.corrupt_verification
           2.times { run_snapshot(message: 'remote object checksum verification failed') }
           @interrupted_snapshot_keys = @floci.keys
-          @retained_staging = Dir.glob('snapshots/**/*.duckdb', base: BACKUP_WORKSPACE)
+          @retained_staging = Dir.glob('snapshots/**/*.duckdb.zst', base: BACKUP_WORKSPACE)
           @floci.restore
           run_snapshot
           inspect_snapshot
@@ -43,7 +43,7 @@ module Einblick
       def replace_missing_snapshot
         with_floci do
           run_snapshot
-          @missing_snapshot_key = @floci.keys.find { |key| key.end_with?('.duckdb') }
+          @missing_snapshot_key = @floci.keys.find { |key| key.end_with?('.duckdb.zst') }
           @floci.delete(@missing_snapshot_key)
           run_snapshot
           inspect_snapshot(@floci.keys - ["#{@missing_snapshot_key}.sha256"])
@@ -61,10 +61,25 @@ module Einblick
         end
       end
 
+      def start_with_uncompressed_backup
+        with_floci do
+          run_snapshot(@restore_config, before_start: method(:seed_uncompressed_backup))
+          @restored_rows = restored_rows
+          inspect_snapshot
+        end
+      end
+
       private
 
+      def seed_uncompressed_backup
+        bytes = File.binread(Einblick.config.duckdb.path)
+        key = snapshot_key(Time.now.utc, Digest::SHA256.hexdigest(bytes)).delete_suffix('.zst')
+        @floci.seed(key, bytes)
+        @floci.seed_marker(key, bytes)
+      end
+
       def damage_staged_snapshot
-        path = Dir.glob('snapshots/**/*.duckdb', base: BACKUP_WORKSPACE).fetch(0)
+        path = Dir.glob('snapshots/**/*.duckdb.zst', base: BACKUP_WORKSPACE).fetch(0)
         File.truncate(File.join(BACKUP_WORKSPACE, path), 1)
       end
     end

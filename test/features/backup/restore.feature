@@ -29,6 +29,13 @@ Feature: Recover a missing database at startup
     Then the service is ready with an empty database
     And startup reports that R2 has no completed snapshot
 
+  Scenario: A prefix with only an uncompressed snapshot allows first boot
+    Given the service has acknowledged a log export for backup
+    And the replacement data volume is empty
+    When the operator starts with only an uncompressed snapshot
+    Then startup reports that R2 has no completed snapshot
+    And the service publishes the first compressed backup from an empty database
+
   Scenario: A replacement volume can recover a completed snapshot ahead of its clock
     Given the service has acknowledged a log export for backup
     And the replacement data volume is empty
@@ -65,6 +72,7 @@ Feature: Recover a missing database at startup
       | R2 is unavailable                      | (503)                                                  |
       | the restore deadline expires           | context deadline exceeded                              |
       | the download is damaged                | remote object checksum verification failed             |
+      | the compressed snapshot is invalid     | decompress snapshot                                    |
       | the marker disagrees with the database | object checksum differs from expected                  |
       | the snapshot changes before download   | remote object changed during verification              |
       | the snapshot uses a newer schema       | unsupported storage schema version 4                   |

@@ -43,7 +43,7 @@ module Einblick
       private
 
       def snapshot_key(captured, checksum)
-        "snapshots/v1/#{captured.strftime('%Y%m%dT%H%M%S.%9NZ')}-#{checksum}.duckdb"
+        "snapshots/v1/#{captured.strftime('%Y%m%dT%H%M%S.%9NZ')}-#{checksum}.duckdb.zst"
       end
 
       def with_verified_future_snapshot(seconds, on_followup: nil)
@@ -66,7 +66,7 @@ module Einblick
 
       def date_staged_snapshot(seconds)
         directory = staging_directory
-        path = Dir.glob(File.join(directory, '*.duckdb')).fetch(0)
+        path = Dir.glob(File.join(directory, '*.duckdb.zst')).fetch(0)
         checksum = Digest::SHA256.file(path).hexdigest
         @staged_capture_time = Time.now.utc.floor + seconds
         @staged_snapshot_key = snapshot_key(@staged_capture_time, checksum)

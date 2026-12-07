@@ -3,12 +3,16 @@ package backup
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/database/migrate"
 	"github.com/alexfalkowski/einblick/v2/internal/database/sql"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/r2"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
+	"github.com/alexfalkowski/go-service/v3/io"
 	"github.com/alexfalkowski/go-service/v3/os"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-signal/v2"
+	"github.com/alexfalkowski/go-sync"
 )
 
 // RestoreSnapshot runs startup recovery with the configured timeout before the live
@@ -40,21 +44,45 @@ type Restore struct {
 	logger    *logger.Logger
 }
 
-// NewSnapshotRestore prepares recovery using the discovery connection in stores.
+// SnapshotRestoreParams supplies the backup source and local recovery dependencies.
+type SnapshotRestoreParams struct {
+	// In marks the fields as constructor dependencies for go-signal.
+	signal.In
+
+	// Stores supplies the R2 discovery connection. A nil value disables recovery.
+	Stores *Stores
+	// Config identifies the live DuckDB file.
+	Config *sql.Config
+	// FS opens the recovery target and installs the validated database.
+	FS *os.FS
+	// Migrator checks the recovered database schema.
+	Migrator migrate.Migrator
+	// Compressor decodes the verified R2 snapshot.
+	Compressor SnapshotCompressor
+}
+
+// NewSnapshotRestore prepares recovery using the discovery connection in params.Stores.
 // Nil stores disable recovery. The live database is opened separately after Run.
-func NewSnapshotRestore(stores *Stores, cfg *sql.Config, fs *os.FS, migrator migrate.Migrator) *SnapshotRestore {
-	if stores == nil {
+func NewSnapshotRestore(params SnapshotRestoreParams) *SnapshotRestore {
+	if params.Stores == nil {
 		return nil
 	}
-	return &SnapshotRestore{stores: stores, cfg: cfg, fs: fs, migrator: migrator}
+	return &SnapshotRestore{
+		stores:     params.Stores,
+		cfg:        params.Config,
+		fs:         params.FS,
+		migrator:   params.Migrator,
+		compressor: params.Compressor,
+	}
 }
 
 // SnapshotRestore verifies a completed snapshot and installs it at the missing database's path.
 type SnapshotRestore struct {
-	stores   *Stores
-	cfg      *sql.Config
-	fs       *os.FS
-	migrator migrate.Migrator
+	compressor SnapshotCompressor
+	stores     *Stores
+	cfg        *sql.Config
+	fs         *os.FS
+	migrator   migrate.Migrator
 }
 
 // RestoreOutcome describes a successful startup recovery check.
@@ -86,7 +114,7 @@ func (r *SnapshotRestore) Run(ctx context.Context) (_ RestoreOutcome, err error)
 
 	key := r.stores.prefix + latest.Name()
 
-	if err := r.fetch(ctx, key, latest.checksum, target); err != nil {
+	if err := r.fetch(ctx, latest, target); err != nil {
 		return RestoreOutcome{}, errors.Prefix(key, err)
 	}
 
@@ -109,8 +137,9 @@ func (r *SnapshotRestore) validate(ctx context.Context, path string) (err error)
 	return r.migrator.ValidateSnapshot(ctx, db)
 }
 
-func (r *SnapshotRestore) fetch(ctx context.Context, key, checksum string, target *RestoreTarget) (err error) {
-	version, err := markedVersion(ctx, r.stores.discovery, key, checksum)
+func (r *SnapshotRestore) fetch(ctx context.Context, snapshot Snapshot, target *RestoreTarget) (err error) {
+	key := r.stores.prefix + snapshot.Name()
+	version, err := markedVersion(ctx, r.stores.discovery, key, snapshot.checksum)
 	if err != nil {
 		return err
 	}
@@ -126,11 +155,25 @@ func (r *SnapshotRestore) fetch(ctx context.Context, key, checksum string, targe
 		err = errors.Join(err, dst.Close())
 	}()
 
-	if err := r.stores.discovery.Download(ctx, key, version, dst); err != nil {
+	if err := r.download(ctx, key, version, dst); err != nil {
 		return err
 	}
 
 	return dst.Sync()
+}
+
+func (r *SnapshotRestore) download(ctx context.Context, key string, version r2.ObjectVersion, dst io.Writer) error {
+	src, sink := io.Pipe()
+	var transfer sync.ErrorGroup
+	transfer.Go(func() error {
+		err := r.stores.discovery.Download(ctx, key, version, sink)
+		_ = sink.CloseWithError(err)
+		return err
+	})
+
+	err := errors.Prefix("decompress snapshot", r.compressor.Decompress(ctx, dst, src))
+	_ = src.CloseWithError(err)
+	return errors.Join(err, transfer.Wait())
 }
 
 func (r *SnapshotRestore) latest(ctx context.Context) (Snapshot, error) {

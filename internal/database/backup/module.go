@@ -4,7 +4,7 @@ import "github.com/alexfalkowski/go-signal/v2"
 
 // Module restores the live database file and registers the publication worker.
 var Module = signal.Module(
-	signal.Constructor(NewStores, NewSnapshotRestore, NewRestore),
+	signal.Constructor(NewSnapshotCompressor, NewStores, NewSnapshotRestore, NewRestore),
 	signal.Constructor(NewRetention, NewWorkspace, NewSnapshotPublisher, NewTracer, NewPublisher, NewWorker),
 	signal.BeforeRegister(RestoreSnapshot),
 	signal.Register(RegisterWorker),

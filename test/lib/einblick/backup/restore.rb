@@ -55,6 +55,10 @@ module Einblick
 
       private
 
+      def unpack_snapshot(key, bytes = @floci.download(key))
+        Zstd::StreamingDecompress.new.decompress(bytes)
+      end
+
       def replace_restore_snapshot(bytes, captured_at)
         ["#{@restore_key}.sha256", @restore_key].each { |key| @floci.delete(key) }
         @restore_key = seed_upload(captured_at, bytes)
@@ -63,7 +67,7 @@ module Einblick
 
       def publish_restore_fixture
         run_snapshot
-        @restore_key = @floci.keys.find { |key| key.end_with?('.duckdb') }
+        @restore_key = @floci.keys.find { |key| key.end_with?('.duckdb.zst') }
         times = log_query_records(@request).map(&:time_unix_nano)
         @query = { 'start_time' => query_time(times.min), 'end_time' => query_time(times.max + 1) }
       end
@@ -75,7 +79,7 @@ module Einblick
       end
 
       def start_restored_service
-        @snapshot_size = @floci.download(@restore_key).bytesize
+        @snapshot_size = unpack_snapshot(@restore_key).bytesize
         with_server_config(@restore_config) do |elapsed|
           @restore_elapsed = elapsed
           @restored_response = query_logs

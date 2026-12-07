@@ -176,16 +176,35 @@ func (s *SnapshotPublisher) expireCoveredRows(ctx context.Context, captured Snap
 		return errors.New("staged snapshot checksum mismatch")
 	}
 
-	s.retention.Expire(ctx, work.fs.Join(work.path, captured.Name()))
+	attempt, err := work.newAttempt()
+	if err != nil {
+		return err
+	}
+	defer func() {
+		_ = work.root.RemoveAll(workingDir)
+	}()
+
+	path := work.fs.Join(attempt, "snapshot.duckdb")
+	if err := work.transform(ctx, captured.Name(), path, work.compressor.Decompress); err != nil {
+		return errors.Prefix("decompress snapshot", err)
+	}
+
+	if err := work.checkDirectory(attempt); err != nil {
+		return err
+	}
+
+	s.retention.Expire(ctx, work.fs.Join(work.path, path))
 	return nil
 }
 
 func (s *SnapshotPublisher) discoverLatest(ctx context.Context, excluded Snapshot) (Snapshot, error) {
 	now := time.Now().UTC()
 	files, markers, listingErr := listSnapshots(ctx, s.stores.discovery, s.stores.prefix)
+
 	maps.DeleteFunc(files, func(candidate Snapshot, _ struct{}) bool {
 		return candidate == excluded || candidate.captured.After(now)
 	})
+
 	return s.verifyLatest(ctx, files, markers, listingErr)
 }
 
@@ -193,6 +212,7 @@ func (s *SnapshotPublisher) verifyLatest(ctx context.Context, files, markers map
 	captures := slices.SortedFunc(maps.Keys(files), func(a, b Snapshot) int {
 		return b.captured.Compare(a.captured)
 	})
+
 	failures := []error{listingErr}
 	for _, candidate := range captures {
 		if err := ctx.Err(); err != nil {
@@ -247,6 +267,7 @@ func (s *SnapshotPublisher) publishSnapshot(ctx context.Context, snapshot Snapsh
 	if strings.IsEmpty(version.Checksum) {
 		return errSnapshotUnusable
 	}
+
 	if err := confirmSnapshot(ctx, s.stores.publication, key, version); err != nil {
 		return err
 	}
@@ -260,6 +281,7 @@ func (s *SnapshotPublisher) publishUnmarked(ctx context.Context, key string, sna
 	if err != nil {
 		return err
 	}
+
 	if strings.IsEmpty(version.Checksum) {
 		version, err = s.uploadSnapshot(ctx, key, snapshot)
 		if err != nil {
@@ -297,5 +319,6 @@ func (s *SnapshotPublisher) uploadSnapshot(ctx context.Context, key string, snap
 	if err := s.workspace.checkDirectory("."); err != nil {
 		return r2.ObjectVersion{}, err
 	}
+
 	return createVerified(ctx, s.stores.publication, key, checksum, file, size)
 }

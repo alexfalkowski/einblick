@@ -221,6 +221,10 @@ Then('the verified backup contains the acknowledged logs') do
   expect(@snapshot_keys).to contain_exactly(@snapshot_key, "#{@snapshot_key}.sha256")
 end
 
+Then('the verified backup is stored as a Zstandard file') do
+  expect(@snapshot_key).to end_with('.duckdb.zst')
+end
+
 Then('the staged backup is verified on its own without another restart') do
   expect(@resumed_snapshot_keys).to contain_exactly(@staged_snapshot_key, "#{@staged_snapshot_key}.sha256")
 end
@@ -267,7 +271,7 @@ Then('the new backup prefix contains a verified copy of the empty database') do
 end
 
 Then('the verified backup has a new identity') do
-  expect(@invalid_snapshot_key).to end_with('.duckdb')
+  expect(@invalid_snapshot_key).to end_with('.duckdb.zst')
   expect(@snapshot_key).not_to eq(@invalid_snapshot_key)
 end
 
