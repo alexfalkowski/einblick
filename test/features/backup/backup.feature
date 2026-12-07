@@ -20,6 +20,7 @@ Feature: Daily database backups
     Given the service has acknowledged a log export for backup
     When the service publishes a backup and restarts with group-accessible staging
     Then the verified backup contains the acknowledged logs
+    And the verified backup is stored as a Zstandard file
     And the restart reuses the completed backup
     And the backup workspace is clear
 

@@ -9,6 +9,13 @@ verified snapshot in R2 at least daily. Store capture and migration timestamps
 in UTC. The backup transfer uses the existing go-service HTTPS endpoint
 validation. A local emulator can use a numeric loopback HTTP endpoint.
 
+Publish new snapshots as Zstandard streams to fit more recovery points in the
+R2 Standard storage allowance. Use go-service's streaming Zstandard codec.
+Hash the stored bytes for publication and retry identity. The owner accepted
+the recovery gap during the switch to compressed snapshots. A missing database
+can initialize empty until the first compressed backup is verified.
+[Snapshot publication](../../operations.md#-duckdb-snapshot-publication)
+
 Keep the daily capture schedule separate from failure recovery. Resume a staged
 snapshot before allocating and uploading a fresh copy. Once the staged snapshot
 verifies, schedule any overdue fresh capture in a later pass. The same

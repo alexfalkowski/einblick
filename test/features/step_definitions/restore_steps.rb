@@ -12,6 +12,10 @@ When('the operator starts with an unused backup prefix') do
   start_without_previous_backup
 end
 
+When('the operator starts with only an uncompressed snapshot') do
+  start_with_uncompressed_backup
+end
+
 When("the operator starts with the only completed snapshot dated ahead of the replacement host's clock") do
   restore_future_backup
 end
@@ -58,6 +62,13 @@ end
 Then('the service is ready with an empty database') do
   expect(@initial_backup_keys).to be_empty
   expect(@restored_rows).to be_empty
+end
+
+Then('the service publishes the first compressed backup from an empty database') do
+  expect(@restored_rows).to be_empty
+  expect(@snapshot_key).to end_with('.duckdb.zst')
+  expect(@snapshot_marker).to eq(@expected_snapshot_marker)
+  expect(@snapshot_rows).to be_empty
 end
 
 Then('startup reports that R2 has no completed snapshot') do

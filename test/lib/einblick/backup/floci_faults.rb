@@ -8,7 +8,7 @@ module Einblick
         @reject_upload = true
       end
 
-      def corrupt_verification(suffix: '.duckdb')
+      def corrupt_verification(suffix: '.duckdb.zst')
         @corrupt_verification = suffix
       end
 
@@ -110,7 +110,7 @@ module Einblick
       end
 
       def snapshot_commit?(incoming)
-        return false unless incoming.path_info.end_with?('.duckdb')
+        return false unless incoming.path_info.end_with?('.duckdb.zst')
 
         incoming.GET.key?('uploadId') ? incoming.post? : incoming.put?
       end

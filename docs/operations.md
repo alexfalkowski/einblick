@@ -57,9 +57,11 @@ doubles on consecutive failures up to 15 minutes, and resets after a successful
 pass. Restart still triggers an immediate check.
 [Backup configuration](configuration.md#-daily-duckdb-backups)
 
-A snapshot key contains its UTC capture time and SHA-256. The
-`.duckdb.sha256` marker records the verified checksum and R2 ETag. The
-publisher checks newer candidates first, skips invalid or changed objects,
+A snapshot is a `.duckdb.zst` object. Its key contains the UTC capture time
+and SHA-256 of the compressed bytes. The adjacent `.sha256` marker records
+the verified checksum and R2 ETag. Older `.duckdb` objects and markers expire
+under the existing R2 lifecycle policy. The publisher checks newer candidates
+first, skips invalid or changed objects,
 and can verify an intact upload even if staging is unavailable. Only
 verified captures at or before the current time count toward the daily schedule.
 A negative `age` in the verification log means the staged copy's capture time
@@ -97,18 +99,25 @@ after checkpoints. Size the volume for the database high-water mark, WAL and spi
 
 When `backup` is configured, start Einblick with a missing DuckDB file on a
 writable data volume and the original R2 bucket and prefix. Einblick lists
-the prefix and selects the newest completed snapshot by capture time. A
-completed snapshot has both the database object and its verification marker.
+the prefix and selects the newest completed compressed snapshot by capture
+time. A completed snapshot has both the `.duckdb.zst` object and its
+verification marker.
 Recovery includes completed snapshots dated ahead of the replacement host's
 clock.
-When R2 confirms there are no completed snapshots, Einblick logs
+When R2 confirms there are no completed compressed snapshots, Einblick logs
 `No completed DuckDB snapshot found in R2` and initializes an empty database.
+This includes a prefix containing only older `.duckdb` snapshots. During the
+cutover, keep the live database volume available until Einblick verifies its
+first compressed backup. If a previous upload left a sealed `.duckdb` file
+on the staging volume, move it off that volume while Einblick is stopped so
+the worker has room for its first compressed capture.
 If the configured local database exists, Einblick opens it directly and the
 backup worker checks R2 in the background.
 
-Allow space on the data volume for the full download. Einblick streams the
-snapshot beside the live path, verifies its SHA-256 and R2 ETag, and checks the
-required DuckDB tables, columns, log ID defaults and migration history read-only.
+Allow space on the data volume for the unpacked database. Einblick streams the
+snapshot beside the live path and decompresses it during download.
+It verifies the stored object's SHA-256 and R2 ETag, then checks the required
+DuckDB tables, columns, log ID defaults and migration history read-only.
 It then installs the file atomically. The service applies pending migrations and
 becomes ready after recovery. `DuckDB snapshot restored` records the recovered
 capture time.
@@ -117,7 +126,8 @@ unrecoverable.
 
 `DuckDB restore failed` in the startup output identifies failures such as R2
 access errors, an invalid snapshot or an unsupported schema. Repair the
-reported cause and restart. Use a binary that supports the captured schema.
+reported cause and restart. Use a binary that supports the snapshot format and
+captured schema.
 If the configured path is a dangling symlink, repair the link to an existing
 database or configure a writable recovery path on the replacement volume.
 If a WAL remains beside a missing database, preserve it for investigation and
@@ -127,7 +137,7 @@ Einblick while it uses the data volume.
 
 ## 📏 Combined workload sizing
 
-A local Linux ARM64 Docker run used the release binary from `make build`,
+A local Linux ARM64 Docker run with uncompressed snapshots used the release binary from `make build`,
 500 mCPU, a 512 MiB container limit, one Go processor, and DuckDB at 256 MiB
 with one thread. The query deadline was five seconds and the S3 client
 timeout was 30 seconds. The bucket was disposable Floci with signatures
@@ -161,15 +171,18 @@ log-only run with the same CPU and memory settings produced a 163 MiB snapshot.
 An empty replacement volume used 262.26 MiB for the download and restored
 to readiness in 0.90 s. It recovered 241,300 logs, 60,260 spans, and 92,264
 metric points from the capture. All seven query probes succeeded after
-restore, including the negative text search in 0.33 s. Use these measurements
-to size a full staging copy and restore download for a comparable workload.
+restore, including the negative text search in 0.33 s. For compressed backups,
+size staging for the full DuckDB copy and its compressed output together.
+Size the restore volume for the unpacked database.
+[Backup configuration](configuration.md#-daily-duckdb-backups)
 
 ## ⬆️ Upgrade to v2
 
 **Wiping v1 storage deletes pre-cutover logs.** The v2 cutover uses empty
 `/data` and `/staging` volumes and a fresh R2 backup prefix. Remove the
 `archive` configuration. To enable `backup`, mount a separate quota-limited
-`/staging` volume large enough for a full copy. The new search window fills
+`/staging` volume large enough for the full DuckDB copy and its compressed
+output together. The new search window fills
 from exports received after cutover.
 
 Go clients upgrading the generated bindings import

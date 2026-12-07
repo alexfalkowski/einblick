@@ -100,12 +100,12 @@ module Einblick
 
       def inspect_snapshot(keys = @floci.keys)
         @snapshot_keys = keys
-        @snapshot_key = @snapshot_keys.find { |key| key.end_with?('.duckdb') }
+        @snapshot_key = @snapshot_keys.find { |key| key.end_with?('.duckdb.zst') }
         bytes = @floci.download(@snapshot_key)
         @snapshot_marker = @floci.download("#{@snapshot_key}.sha256")
         @expected_snapshot_marker = @floci.marker_for(@snapshot_key, bytes)
-        @snapshot_rows = read_snapshot_rows(bytes)
-        @staged_snapshots = Dir.glob('snapshots/**/{*.duckdb,.working}', base: BACKUP_WORKSPACE)
+        @snapshot_rows = read_snapshot_rows(unpack_snapshot(@snapshot_key, bytes))
+        @staged_snapshots = Dir.glob('snapshots/**/{*.duckdb.zst,.working}', base: BACKUP_WORKSPACE)
       end
 
       def read_snapshot_rows(bytes)

@@ -108,7 +108,7 @@ module Einblick
       def rack_response(incoming, response)
         headers = response.to_hash.slice('content-type', 'content-length', 'last-modified', 'etag', 'x-amz-meta-sha256')
         body = response.body.to_s
-        body.setbyte(0, body.getbyte(0) ^ 1) if corrupt_download?(incoming, response)
+        body.setbyte(-1, body.getbyte(-1) ^ 1) if corrupt_download?(incoming, response)
         transfer = paused_download(incoming, body) || [body]
         [response.code.to_i, headers.transform_values(&:first), transfer]
       end
@@ -117,7 +117,7 @@ module Einblick
         gate = @download
         return unless gate && incoming.get? && incoming.path_info == "#{BUCKET}/#{@held_download_key}"
 
-        split = 64 * 1024
+        split = 1024 * 1024
         Enumerator.new do |chunks|
           chunks << body.byteslice(0, split)
           gate.pop

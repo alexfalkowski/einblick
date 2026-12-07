@@ -38,7 +38,7 @@ module Einblick
         with_floci do
           publish_restore_fixture
           target = File.expand_path('linked.duckdb', BACKUP_WORKSPACE)
-          File.binwrite(target, @floci.download(@restore_key))
+          File.binwrite(target, unpack_snapshot(@restore_key))
           File.symlink(target, @restore_path)
           reopen_backup_database
         end
@@ -79,6 +79,7 @@ module Einblick
       def configure_snapshot_failure(failure)
         case failure
         when 'the download is damaged' then @floci.corrupt_verification
+        when 'the compressed snapshot is invalid' then publish_invalid_compressed_snapshot
         when 'the marker disagrees with the database' then replace_restore_marker
         when 'the snapshot changes before download'
           @floci.before_download(@restore_key) { @floci.seed(@restore_key, 'replacement snapshot') }
@@ -102,13 +103,19 @@ module Einblick
         @floci.seed_marker(seed_upload(Time.now.utc, bytes), bytes)
       end
 
+      def publish_invalid_compressed_snapshot
+        bytes = 'invalid zstd frame'
+        key = seed_upload(Time.now.utc, bytes)
+        @floci.seed_marker(key, bytes)
+      end
+
       def modify_snapshot(sql)
         path = File.join(BACKUP_WORKSPACE, 'modified.duckdb')
-        File.binwrite(path, @floci.download(@restore_key))
+        File.binwrite(path, unpack_snapshot(@restore_key))
         DuckDB::Database.open(path) do |database|
           database.connect { |connection| connection.query(sql) }
         end
-        File.binread(path)
+        Zstd.compress(File.binread(path))
       end
     end
   end

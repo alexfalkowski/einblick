@@ -18,6 +18,7 @@ require 'opentelemetry/proto/collector/logs/v1/logs_service_pb'
 require 'opentelemetry/proto/collector/metrics/v1/metrics_service_pb'
 require 'opentelemetry/proto/collector/trace/v1/trace_service_pb'
 require 'einblick/v1/service_services_pb'
+require 'zstd-ruby'
 
 module Einblick
   class << self

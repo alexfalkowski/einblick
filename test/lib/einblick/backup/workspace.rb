@@ -13,7 +13,7 @@ module Einblick
             @floci.restore
           end
           @snapshot_keys = @floci.keys
-          @staged_snapshots = Dir.glob('snapshots/**/{*.duckdb,.working}', base: BACKUP_WORKSPACE)
+          @staged_snapshots = Dir.glob('snapshots/**/{*.duckdb.zst,.working}', base: BACKUP_WORKSPACE)
         end
       end
 
@@ -80,7 +80,7 @@ module Einblick
       end
 
       def seed_backup(captured)
-        bytes = File.binread(Einblick.config.duckdb.path)
+        bytes = Zstd.compress(File.binread(Einblick.config.duckdb.path))
         key = seed_upload(captured, bytes)
         marker = "#{key}.sha256"
         @floci.seed_marker(key, bytes)

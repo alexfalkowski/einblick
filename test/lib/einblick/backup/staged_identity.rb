@@ -9,7 +9,7 @@ module Einblick
           prepare_committed_upload
           @floci.reject_request(@interrupted_snapshot_keys.fetch(0), once: true)
           run_snapshot(backup_breaker_config, message: 'DuckDB backup failed')
-          @retained_staging = Dir.glob('snapshots/**/*.duckdb', base: BACKUP_WORKSPACE)
+          @retained_staging = Dir.glob('snapshots/**/*.duckdb.zst', base: BACKUP_WORKSPACE)
           inspect_snapshot
         end
       end
@@ -20,7 +20,7 @@ module Einblick
           @floci.seed_marker(@interrupted_snapshot_keys.fetch(0))
           @floci.corrupt_verification(suffix: '.sha256')
           run_snapshot(message: 'remote object checksum verification failed')
-          @retained_staging = Dir.glob('snapshots/**/*.duckdb', base: BACKUP_WORKSPACE)
+          @retained_staging = Dir.glob('snapshots/**/*.duckdb.zst', base: BACKUP_WORKSPACE)
           @floci.restore
           run_snapshot
           inspect_snapshot
@@ -43,11 +43,11 @@ module Einblick
 
       def replace_with_earlier_database(key)
         path = File.join(BACKUP_WORKSPACE, 'earlier.duckdb')
-        File.binwrite(path, @floci.download(key))
+        File.binwrite(path, unpack_snapshot(key))
         DuckDB::Database.open(path) do |database|
           database.connect { |connection| connection.query('DELETE FROM logs') }
         end
-        @replacement_snapshot = File.binread(path)
+        @replacement_snapshot = Zstd.compress(File.binread(path))
         @floci.delete(key)
         @floci.seed(key, @replacement_snapshot)
       ensure
@@ -58,7 +58,7 @@ module Einblick
         refresh_expected_snapshot_rows
         @floci.reject_listing
         run_snapshot(message: 'DuckDB backup failed')
-        @discarded_staging = Dir.glob('snapshots/**/*.duckdb', base: BACKUP_WORKSPACE)
+        @discarded_staging = Dir.glob('snapshots/**/*.duckdb.zst', base: BACKUP_WORKSPACE)
         @floci.restore
         run_snapshot
       end
