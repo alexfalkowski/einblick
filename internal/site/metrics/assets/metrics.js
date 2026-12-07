@@ -31,9 +31,11 @@ function renderMetricsPlot(element, language, instanceColors) {
   const axisHeight = Number.parseFloat(style.getPropertyValue("--metrics-axis-height"));
   const colors = instanceColors ?? [1, 2, 3].map((i) => style.getPropertyValue(`--series-${i}`).trim());
   const comparingSeries = Boolean(instanceColors) && seriesCount > 1;
-  const primarySeries = seriesCount === 1 ? 0 : Number(style.getPropertyValue("--metrics-primary-series"));
+  const card = element.closest(".metrics-chart");
+  const primarySeries = Number(card.dataset.primary ?? 0);
   const dashedSeries = Number(style.getPropertyValue("--metrics-dashed-series"));
-  const scaleMaximum = Number(element.closest(".metrics-chart").dataset.yMax);
+  const scaleMaximum = Number(card.dataset.yMax);
+  const ceiling = card.hasAttribute("data-percentage") ? 100 : Infinity;
   let focusedInstance = null;
   let selectedRange = false;
 
@@ -48,7 +50,7 @@ function renderMetricsPlot(element, language, instanceColors) {
         time: useTime,
         range: () => useTime ? [readings.start, readings.end] : [-0.5, readings.links.length - 0.5],
       },
-      y: { range: (_, min, max) => [Math.min(0, min || 0), scaleMaximum || (max > 0 ? max * 1.12 : 1)] },
+      y: { range: (_, min, max) => [Math.min(0, min || 0), scaleMaximum || Math.min(ceiling, max > 0 ? max * 1.12 : 1)] },
     },
     axes: [
       {
@@ -166,11 +168,9 @@ function closestMetricSeries(plot, values) {
 
 function showMetricsBucket(element, link, selectedSeries) {
   const card = element.closest(".metrics-chart");
-  const partial = card.querySelector(".metrics-partial");
   const output = element.querySelector(".metrics-hover");
   if (!link) {
     output.hidden = true;
-    partial.hidden = card.dataset.coverage !== "metrics.partial";
     return;
   }
 
@@ -192,11 +192,16 @@ function showMetricsBucket(element, link, selectedSeries) {
     else item.style.setProperty("--reading-color", `var(--series-${i + 1})`);
     return [item];
   });
-  const point = panel && points[selectedSeries];
-  const coverage = point ? point.dataset.coverage : link.dataset.coverage;
-  partial.hidden = coverage !== "metrics.partial";
-  const content = values.length ? values : [link.dataset.note || noSamples];
-  output.querySelector(".metrics-values").replaceChildren(...content);
+  const inspected = (panel && points[selectedSeries]) || link;
+  if (inspected.dataset.coverage === "metrics.partial") {
+    const badge = document.createElement("span");
+    badge.className = "metrics-value-label metrics-partial";
+    badge.textContent = inspected.dataset.note;
+    values.push(badge);
+  } else if (!values.length) {
+    values.push(link.dataset.note || noSamples);
+  }
+  output.querySelector(".metrics-values").replaceChildren(...values);
   output.querySelector("time").textContent = link.dataset.previewTime;
   output.hidden = false;
   const bucket = link.getBoundingClientRect();
@@ -238,23 +243,25 @@ function setupMetrics(form) {
   let failed;
   let refreshAfter = 0;
 
+  function mountPlot(element) {
+    if (plots.has(element) || element.closest("details.metrics-details:not([open])")) return;
+    const panel = element.closest(".metrics-series-panel");
+    const colors = panel && Array.from(panel.querySelectorAll(".metrics-series-swatch"), (swatch) => {
+      return getComputedStyle(swatch).backgroundColor;
+    });
+    plots.set(element, renderMetricsPlot(element, results.lang, colors?.length ? colors : undefined));
+  }
+
   function drawPlots(recreate = false) {
     if (typeof window.uPlot !== "function") return;
     const elements = new Set(results.querySelectorAll(".metrics-plot"));
     // Morphing keeps existing canvas nodes mounted while their bucket controls are updated.
     for (const [element, plot] of plots) {
-      if (!recreate && elements.has(element) && plot.update()) continue;
+      if (!recreate && elements.has(element) && !element.closest("details.metrics-details:not([open])") && plot.update()) continue;
       plot.destroy();
       plots.delete(element);
     }
-    for (const element of elements) {
-      if (plots.has(element)) continue;
-      const panel = element.closest(".metrics-series-panel");
-      const colors = panel && Array.from(panel.querySelectorAll(".metrics-series-swatch"), (swatch) => {
-        return getComputedStyle(swatch).backgroundColor;
-      });
-      plots.set(element, renderMetricsPlot(element, results.lang, colors?.length ? colors : undefined));
-    }
+    for (const element of elements) mountPlot(element);
   }
 
   function highlightInstance(entry) {
@@ -311,6 +318,17 @@ function setupMetrics(form) {
     return sourceElement === form || sourceElement.matches("[data-instance-options]") || sourceElement === refresh || sourceElement === retry;
   }
 
+  workspace.addEventListener("toggle", ({ target }) => {
+    if (typeof window.uPlot !== "function" || !target.matches("details.metrics-details")) return;
+    for (const element of target.querySelectorAll(".metrics-plot")) {
+      if (target.open) {
+        mountPlot(element);
+      } else {
+        plots.get(element)?.destroy();
+        plots.delete(element);
+      }
+    }
+  }, true);
   workspace.addEventListener("focusin", ({ target }) => {
     if (target.matches(".metrics-bucket")) showMetricsBucket(target.closest(".metrics-plot"), target);
     if (target.matches("[data-instance-index]")) highlightInstance(target);
@@ -433,14 +451,17 @@ function setupMetrics(form) {
     }
   });
   document.addEventListener("htmx:before:swap", ({ detail: { ctx } }) => {
-    if (ctx === active && ctx.metricsAutomatic) {
-      ctx.metricsScroll = window.scrollY;
-    }
+    if (ctx !== active) return;
+    ctx.metricsDetails = new Map(Array.from(results.querySelectorAll(".metrics-details"), (detail) => [detail.id, detail.open]));
+    if (ctx.metricsAutomatic) ctx.metricsScroll = window.scrollY;
   });
   document.addEventListener("htmx:after:swap", ({ detail: { ctx } }) => {
     if (ctx !== active) return;
     instancePicker.close();
     results = document.querySelector("#results");
+    for (const detail of results.querySelectorAll(".metrics-details")) {
+      if (ctx.metricsDetails?.has(detail.id)) detail.open = ctx.metricsDetails.get(detail.id);
+    }
     failed = undefined;
     refreshAfter = 0;
     if (document.activeElement === retry) {

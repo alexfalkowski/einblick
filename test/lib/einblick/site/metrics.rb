@@ -31,9 +31,9 @@ module Einblick
         end
       end
 
-      def publish_client_readings
+      def publish_client_readings(end_second: 3)
         publish_metric_query_fixture('metric_clients')
-        @metric_range['end_time'] = metric_time(3)
+        @metric_range['end_time'] = metric_time(end_second)
       end
 
       def publish_filesystems_with_incomplete_instance

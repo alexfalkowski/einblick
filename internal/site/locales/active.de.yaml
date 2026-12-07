@@ -38,43 +38,45 @@ metrics.timed_out: "Zeitüberschreitung bei der Metrikabfrage"
 metrics.unavailable: "Metriken konnten nicht geladen werden"
 
 # Request charts
-metrics.traffic: "Anfragen"
+metrics.traffic: "Rate"
 metrics.traffic_hint: >-
   Zeigt abgeschlossene Anfragen pro Sekunde über die ausgewählten Instanzen hinweg.
-  Vergleichen Sie Spitzen und Einbrüche mit Latenz und fehlgeschlagenen Anfragen, um die Reaktion des Dienstes auf Laständerungen zu beurteilen.
-metrics.outbound_traffic: "Anfragen"
+  Vergleichen Sie Spitzen und Einbrüche mit Dauer und Fehleranteil, um die Reaktion auf Laständerungen zu beurteilen.
+metrics.outbound_traffic: "Rate"
 metrics.outbound_traffic_hint: >-
   Zeigt abgeschlossene ausgehende Anfragen oder Aufrufe pro Sekunde über die ausgewählten Instanzen hinweg.
-  Vergleichen Sie Anstiege mit eingehenden Anfragen und der Latenz, um zu sehen, ob der Dienst für die eingehende Last mehr Aufrufe ausführt.
-metrics.latency: "Latenz"
+  Vergleichen Sie Anstiege mit eingehenden Anfragen und der Dauer, um die Zahl ausgehender Aufrufe je Arbeitslast einzuordnen.
+metrics.latency: "Dauer"
 metrics.latency_hint: >-
   p50 ist der Median der Dauer. p95 und p99 schätzen, innerhalb welcher Zeit 95 % und 99 % der Aufrufe enden.
-  Steigen beide bei stabilem p50, prüfen Sie die langsamsten Traces im betroffenen Zeitintervall.
+  p95 ist der Hauptwert. Vergleichen Sie ihn mit p50 und p99 und prüfen Sie bei steigenden Werten langsame Traces.
 metrics.p50: "p50"
 metrics.p95: "p95"
 metrics.p99: "p99"
-metrics.non_success: "Nicht erfolgreiche Anfragen"
+metrics.non_success: "Fehler pro Sekunde"
 metrics.non_success_hint: >-
   Zählt HTTP-Antworten mit 4xx oder 5xx beziehungsweise gRPC-Aufrufe mit einem anderen Status als OK.
   Vergleichen Sie Spitzen mit der Anfragerate und prüfen Sie die zugehörigen Anfragen in Logs oder Traces.
 metrics.http_4xx: "HTTP 4xx"
 metrics.http_5xx: "HTTP 5xx"
 metrics.grpc_non_ok: "gRPC ohne OK"
-metrics.outbound_errors: "Fehler"
+metrics.outbound_errors: "Fehler pro Sekunde"
 metrics.outbound_errors_hint: >-
   Zeigt HTTP-Antworten mit 4xx oder 5xx und Transportfehler beziehungsweise gRPC-Aufrufe mit einem anderen Status als OK pro Sekunde.
   Vergleichen Sie die Fehlerrate mit der Anfragerate und prüfen Sie im selben Zeitintervall die fehlgeschlagenen Aufrufe in Traces.
-metrics.spread: "Latenzstreuung"
-metrics.spread_hint: >-
-  Teilt die p99-Latenz durch den Median. Steigt das Verhältnis, dauern besonders langsame Anfragen im Vergleich zu typischen Anfragen länger.
-  Prüfen Sie bei Verdacht auf Warteschlangen, ob zugleich die Anfragerate steigt.
+metrics.error_share: "Fehleranteil"
+metrics.error_share_hint: >-
+  Zeigt den Anteil fehlgeschlagener Aufrufe. Die Fehler pro Sekunde zeigen den Umfang. Ein Zeitabschnitt braucht Aufrufe und vollständige Statusdaten, damit ein Anteil angezeigt wird.
 
 # Database charts
-metrics.operations: "Operationen"
+metrics.sql_description: "Treiberoperationen"
+metrics.redis_description: "Jeder Befehl und jede Pipeline zählt einmal. Fehlende Schlüssel gelten als erfolgreiche Aufrufe."
+metrics.connection_pool: "Verbindungspool"
+metrics.operations: "Rate"
 metrics.operations_hint: >-
   Zeigt die Rate der erfassten SQL-Treiberoperationen oder Redis-Befehle und -Pipelines.
-  Vergleichen Sie einen Anstieg mit Latenz und Fehlern, um zu sehen, wie der Client die zusätzliche Last verarbeitet.
-metrics.operation_errors: "Fehler"
+  Vergleichen Sie Anstiege mit Dauer und Fehleranteil, um zu sehen, wie der Client zusätzliche Last verarbeitet.
+metrics.operation_errors: "Fehler pro Sekunde"
 metrics.operation_errors_hint: >-
   Zeigt fehlgeschlagene Clientoperationen pro Sekunde. Fehlende Schlüssel in Redis zählen als normale Operationen.
   Vergleichen Sie Fehler- und Operationsrate, um zu erkennen, ob ein größerer Anteil der Aufrufe fehlschlägt.
@@ -84,6 +86,8 @@ metrics.open_connections_hint: >-
   Vergleichen Sie die Zahl mit der Operationsrate, um zu sehen, ob die Pools bei sinkender Last groß bleiben.
 
 # Go runtime charts
+metrics.runtime_description: "Jedes Intervall zeigt für Speicherverbrauch, Goroutinen-Anzahl und Heap-Ziel jeweils den höchsten Instanzwert. Die Allokationsraten werden summiert."
+metrics.runtime_details: "Laufzeitdetails"
 metrics.runtime: "Go-Laufzeit"
 metrics.memory: "Go-Speichernutzung"
 metrics.memory_hint: >-
@@ -115,6 +119,7 @@ metrics.heap_goal_overview_hint: >-
   Vergleiche einen Anstieg mit dem Go-Speicherverbrauch und der Heap-Allokationsrate.
 
 # Filesystem charts
+metrics.filesystem_details: "Dateisystemdetails"
 metrics.filesystem: "Dateisystem"
 metrics.filesystem_utilization: "Auslastung"
 metrics.filesystem_utilization_hint: >-
@@ -134,7 +139,6 @@ metrics.ms: "ms"
 metrics.mib: "MiB"
 metrics.gib: "GiB"
 metrics.percent: "%"
-metrics.ratio: "p99/p50"
 metrics.requests_per_second: "Anfragen/s"
 metrics.calls_per_second: "Aufrufe/s"
 metrics.operations_per_second: "Ops/s"
@@ -144,6 +148,7 @@ metrics.goroutine_unit: "Anzahl"
 metrics.goroutine_reading_unit: "Goroutinen"
 
 # Bucket navigation and coverage
+metrics.last_reading: "Letzter verfügbarer Messwert"
 metrics.bucket_navigation: "Zeitintervalle. Mit den Pfeiltasten ein Intervall auswählen und mit der Eingabetaste öffnen. Durch Ziehen mehrere Intervalle auswählen."
 metrics.no_samples: "Keine Messwerte"
 metrics.partial: "Unvollständige Abdeckung"

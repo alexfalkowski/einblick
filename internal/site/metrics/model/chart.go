@@ -14,6 +14,8 @@ const percentScale = 100
 
 // Chart presents one metric panel, with a shared time axis across all panels.
 type Chart struct {
+	// Latest is the most recent bucket with a reading for the featured series.
+	Latest *Bucket
 	// Label identifies the localized panel heading.
 	Label string
 	// Unit identifies the localized display unit.
@@ -24,6 +26,10 @@ type Chart struct {
 	Series []string
 	// Buckets contains time-ordered values and coverage.
 	Buckets []Bucket
+	// Maximum optionally fixes the upper bound for the vertical scale.
+	Maximum float64
+	// Primary selects the featured series by its zero-based index.
+	Primary int
 }
 
 func (chart *Chart) setHeights(top float64) {
@@ -47,10 +53,7 @@ func buildChart(filters Filters, chart Chart, count int, measure func(int) (stor
 	}
 	chart.Buckets = make([]Bucket, count)
 
-	var top float64
-	if chart.Unit == "metrics.percent" {
-		top = percentScale
-	}
+	top := chart.Maximum
 	for i := range chart.Buckets {
 		bucket, values := measure(i)
 		for j := range values {
@@ -64,6 +67,9 @@ func buildChart(filters Filters, chart Chart, count int, measure func(int) (stor
 		}
 		if strings.IsEmpty(filters.Instance) {
 			chart.Buckets[i].URL = filters.rangeURL(bucket.StartTime, bucket.EndTime)
+		}
+		if !strings.IsEmpty(values[chart.Primary].Text) {
+			chart.Latest = &chart.Buckets[i]
 		}
 	}
 	if top > 0 {

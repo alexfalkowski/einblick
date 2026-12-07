@@ -26,7 +26,7 @@ Feature: Open the Metrics page for a configured service
     Given an uncatalogued service reports runtime, request and custom metrics
     And it reports a measured zero followed by a stale goroutine sample
     When I open its fixed-range Metrics page
-    Then Metrics should show pooled latency, traffic and non-success rates in their display units
+    Then Metrics should show pooled duration, traffic, error percentages and failure volume in their display units
     And the goroutine chart should show zero and stale as distinct states
 
   Scenario: Inspect an empty bucket in a rolling range
@@ -46,13 +46,13 @@ Feature: Open the Metrics page for a configured service
 
   Scenario: Distinguish allocation readings from buckets without a usable rate
     Given an uncatalogued service reports runtime, request and custom metrics
-    When I open its Metrics page for runtime instance "worker-a"
+    When I open its Metrics page for instance "worker-a"
     Then the allocation chart should show readings and gaps when inspecting a bucket
     And the chart tooltips should explain the readings by instance
 
   Scenario: Read small allocation changes for a runtime instance without JavaScript
     Given a service reports large allocation counts as integers and doubles
-    When I open its Metrics page for runtime instance "worker-allocations-0001"
+    When I open its Metrics page for instance "worker-allocations-0001"
     Then the allocation chart should show the small increases and the measured zero
     And the instance suggestions should include the full ID "worker-allocations-0001"
 
@@ -69,7 +69,7 @@ Feature: Open the Metrics page for a configured service
 
   Scenario: Find an instance reporting at the last OTLP timestamp
     Given a worker reports an allocation at the last OTLP timestamp
-    When I open its Metrics page for runtime instance "worker-allocations-0001"
+    When I open its Metrics page for instance "worker-allocations-0001"
     Then the instance suggestions should include the full ID "worker-allocations-0001"
 
   Scenario: Compare every observed mount when the result limit is one
@@ -123,22 +123,32 @@ Feature: Open the Metrics page for a configured service
     Given a service reports SQL and Redis client metrics
     When I open its fixed-range Metrics page
     Then the client panels should show these readings
-      | client | p50 ms | p95 ms | p99 ms | ops/s | errors/s | connections |
-      | SQL    | 7.5    | 9.75   | 9.95   | 4     | 1        | 3           |
-      | Redis  | 15     | 19.5   | 19.9   | 5     | 1        | 7           |
+      | client | p50 ms | p95 ms | p99 ms | ops/s | error share | failures/s | connections |
+      | SQL    | 7.5    | 9.75   | 9.95   | 4     | 25 %        | 1          | 3           |
+      | Redis  | 15     | 19.5   | 19.9   | 5     | 20 %        | 1          | 7           |
+
+  Scenario: Inspect a SQL pool before the first operation
+    Given a service reports SQL and Redis client metrics
+    When I open Metrics for the interval with only a SQL pool reading
+    Then SQL should show four empty request charts and a pool reading of 0 connections
 
   Scenario: Read fast requests while another instance reports no new requests
     Given a busy and an idle instance report request durations using different histogram boundaries
     When I open its fixed-range Metrics page
     Then HTTP and gRPC should show latency estimates within the first 5 ms bucket
 
+  Scenario: Display observed zero traffic for an idle instance
+    Given a busy and an idle instance report request durations using different histogram boundaries
+    When I open its Metrics page for instance "idle"
+    Then idle request charts should show zero traffic and failures with no failure percentage
+
   Scenario: Compare outbound calls for a worker without a server panel
     Given a worker reports outbound HTTP and gRPC metrics
     When I open HTTP-filtered Metrics for worker instance "worker-a"
     Then Outbound should show four charts for each client with these readings
-      | client      | unit    | traffic   | latency    | errors                     | spread |
-      | HTTP client | req/s   | 6 req/s   | p99 198 ms | 3 req/s · Partial coverage | 1.98×  |
-      | gRPC client | calls/s | 3 calls/s | p99 198 ms | 1 calls/s                  | 1.98×  |
+      | client      | unit    | traffic   | error share      | duration   | failure volume             |
+      | HTTP client | req/s   | 6 req/s   | Partial coverage | p99 198 ms | 3 req/s · Partial coverage |
+      | gRPC client | calls/s | 3 calls/s | 33.33 %          | p99 198 ms | 1 calls/s                  |
 
   Scenario: SQL operation totals include observations with unknown outcomes
     Given a service reports SQL operations with overflowed attributes

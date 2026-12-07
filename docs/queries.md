@@ -10,17 +10,30 @@ Leave **Instance ID** blank to include all instances, or enter an exact
 System panels keep the selected service, instance and time range.
 [Service catalog](configuration.md#-service-catalog)
 
-| Panel | What it shows |
+Each Inbound and Outbound group shows four charts in the same order.
+**Rate** shows completed calls per second. **Errors** shows the percentage of
+completed calls that failed. **Duration** highlights p95 in milliseconds
+alongside p50 and p99. **Failure volume** shows the number of failures per second.
+Read both error charts to judge the share of traffic and how many calls it affected.
+
+| Group | What counts as a failure |
 | --- | --- |
-| Inbound · HTTP and gRPC server | Traffic, latency, non-success requests, and p99/p50 latency spread. HTTP separates 4xx and 5xx. gRPC shows non-OK. |
-| Outbound · HTTP and gRPC client | Traffic, latency, errors, and p99/p50 latency spread. HTTP errors include 4xx, 5xx and recorded transport failures. gRPC errors include every non-OK status. |
-| Outbound · SQL and Redis | Operations per second, latency, errors per second, and open connections. SQL counts instrumented driver operations. Redis counts commands and pipelines, treats a missing key as normal and sums idle and in-use connections across selected pools. |
-| System · Go runtime | Memory used and GC heap goal in MiB, goroutine count, and heap allocations per second. Use **Instance ID** to inspect one instance. |
-| System · Filesystem | Utilization of writable space, available space, used space and total capacity. The last three are in GiB. Each mount path has one series across the selected instances. |
+| Inbound · HTTP and gRPC | HTTP shows separate 4xx and 5xx series. gRPC shows non-OK statuses. |
+| Outbound · HTTP and gRPC | HTTP includes 4xx, 5xx and recorded transport failures. gRPC includes non-OK statuses. |
+| Outbound · SQL and Redis | SQL counts instrumented driver operations. Redis counts each command or pipeline once and treats a missing key as a successful call. Open **Connection pool** to inspect the sum of idle and in-use connections. |
 
 Each Outbound panel appears when matching telemetry is present in the selected
-range. Traffic and latency include calls whose outcome was unavailable. Errors
-marks incomplete coverage when only some calls have a known outcome.
+range. Rate and Duration include calls with an unknown outcome. A failure
+percentage requires positive traffic and complete outcome coverage. Failure volume
+can still show the known failures with a **Partial** marker.
+If SQL or Redis reports only a connection count, all four request charts show
+gaps. Hover over or focus a bucket to see **No samples**, or open **Connection
+pool** to see the reported count.
+
+**System** shows Go memory and goroutines alongside filesystem utilization
+and available space when those readings exist. Open **Runtime details** for
+heap allocation rate and GC heap goal. Open **Filesystem details** for used
+space and total capacity.
 
 With **Instance ID** blank, Go runtime shows the service overview. Each bucket
 takes the latest memory, goroutine count and GC heap goal from each selected
@@ -47,15 +60,17 @@ Hover over or focus a chart heading to see what it measures and which patterns
 are worth investigating.
 Hover over or focus a chart bucket to see its readings in a popup, including
 gaps. Units appear beside chart titles and in readings, such as `0 req/s`
-and `2.3×` for latency spread. In the Filesystem legend, hover or focus an entry
-to highlight its lines across the four charts.
+and `2.3 %`. When the latest available headline reading comes from an earlier
+bucket, its timestamp appears beside it. In the Filesystem legend, hover or
+focus a mount to highlight its series.
 Hover a line for its reading or focus a bucket to see all series. Press Escape
 to close the popup. With JavaScript unavailable, hover over a bucket for its
 UTC interval and readings.
-A **Partial** pill marks a
-usable reading with incomplete coverage. On a System chart it also marks
-a bucket where one series has a reading and another series that reported
-the same instrument has no sample. Empty buckets leave a gap in the line,
+A **Partial** pill beside the chart title describes the featured reading.
+The popup shows **Partial coverage** when the inspected bucket or mount has
+incomplete coverage. On a System chart, a bucket also has partial coverage
+when one series has a reading and another that reported the same instrument
+has no sample. Empty buckets leave a gap in the line,
 including at the right edge of a rolling range. Hover over or focus a gap
 to see **No samples** and its exact interval. When the selected service and
 filters have no dashboard readings in the range, **No metrics for this
@@ -71,9 +86,9 @@ UTC-aligned buckets.
 Einblick merges compatible duration histograms before estimating
 percentiles. Rates use elapsed time within each stream. The first duration
 bucket starts at zero, and an idle instance contributes no latency
-observations. Latency spread requires a positive median. SQL overflow
-observations contribute to latency and traffic, with partial or unavailable
-error coverage. Runtime and Redis connection levels use cumulative sums.
+observations. SQL overflow contributes to Rate and Duration, with partial or
+unavailable failure coverage. Runtime and Redis connection levels use cumulative
+sums.
 
 ## 🔗 Investigate a request across signals
 

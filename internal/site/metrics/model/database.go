@@ -2,22 +2,20 @@ package model
 
 import "github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 
-func databaseClientCharts(filters Filters, client storage.ClientMetrics, milliseconds float64) []Chart {
-	if len(client.Operations) == 0 && len(client.Connections) == 0 {
-		return nil
+func databaseClientPanel(filters Filters, label string, client storage.ClientMetrics, milliseconds float64) Panel {
+	failureVolume := Chart{Label: "metrics.operation_errors", Unit: "metrics.operations_per_second"}
+	panel := Panel{
+		Label: label, DetailsLabel: "metrics.connection_pool",
+		Charts: requestCharts(filters, "metrics.operations", failureVolume, client.Operations, milliseconds),
 	}
-
-	traffic := Chart{Label: "metrics.operations", Unit: "metrics.operations_per_second"}
-	errors := Chart{Label: "metrics.operation_errors", Unit: "metrics.operations_per_second"}
-	connections := Chart{Label: "metrics.open_connections", Unit: "metrics.connection_count"}
-
-	return []Chart{
-		trafficChart(filters, traffic, client.Operations),
-		latencyChart(filters, client.Operations, milliseconds),
-		errorChart(filters, errors, client.Operations),
-		buildChart(filters, connections, len(client.Connections), func(i int) (storage.MetricBucket, []Value) {
-			bucket := client.Connections[i]
-			return bucket, []Value{chartValue(bucket.DoubleValue)}
-		}),
+	if len(client.Connections) > 0 {
+		connections := Chart{Label: "metrics.open_connections", Unit: "metrics.connection_count"}
+		panel.Details = []Chart{
+			buildChart(filters, connections, len(client.Connections), func(i int) (storage.MetricBucket, []Value) {
+				bucket := client.Connections[i]
+				return bucket, []Value{chartValue(bucket.DoubleValue)}
+			}),
+		}
 	}
+	return panel
 }

@@ -38,52 +38,56 @@ metrics.timed_out: "La consulta de métricas agotó el tiempo de espera"
 metrics.unavailable: "No se pudieron cargar las métricas"
 
 # Request charts
-metrics.traffic: "Tráfico"
+metrics.traffic: "Tasa"
 metrics.traffic_hint: >-
   Muestra las solicitudes completadas por segundo en las instancias seleccionadas.
-  Compara las subidas y bajadas con Latencia y Solicitudes no exitosas para ver cómo responde el servicio a los cambios de demanda.
-metrics.outbound_traffic: "Tráfico"
+  Compara las subidas y bajadas con la duración y los errores para ver cómo responde el servicio a los cambios de demanda.
+metrics.outbound_traffic: "Tasa"
 metrics.outbound_traffic_hint: >-
   Muestra las solicitudes o llamadas salientes completadas por segundo en las instancias seleccionadas.
-  Compara los aumentos con el tráfico entrante y Latencia para ver si el servicio hace más llamadas para atender la carga que recibe.
-metrics.latency: "Latencia"
+  Compara los aumentos con el tráfico entrante y la duración para ver cuántas llamadas hace el servicio para atender la carga.
+metrics.latency: "Duración"
 metrics.latency_hint: >-
   p50 es la duración mediana. p95 y p99 estiman el tiempo en que se completa el 95 % y el 99 % de las llamadas.
-  Si suben con un p50 estable, revisa las trazas más lentas del intervalo.
+  p95 es el valor principal. Compáralo con p50 y p99 y revisa las trazas lentas si aumenta la latencia de cola.
 metrics.p50: "p50"
 metrics.p95: "p95"
 metrics.p99: "p99"
-metrics.non_success: "Solicitudes no exitosas"
+metrics.non_success: "Fallos por segundo"
 metrics.non_success_hint: >-
   Cuenta las respuestas HTTP 4xx y 5xx o las llamadas gRPC con estado distinto de OK.
-  Compara los picos con Tráfico y revisa las solicitudes correspondientes en Registros o Trazas.
+  Compara los picos con la tasa y revisa las solicitudes correspondientes en Registros o Trazas.
 metrics.http_4xx: "HTTP 4xx"
 metrics.http_5xx: "HTTP 5xx"
 metrics.grpc_non_ok: "gRPC distinto de OK"
-metrics.outbound_errors: "Errores"
+metrics.outbound_errors: "Fallos por segundo"
 metrics.outbound_errors_hint: >-
   Muestra las respuestas HTTP 4xx y 5xx y los fallos de transporte, o las llamadas gRPC con estado distinto de OK, por segundo.
-  Compara con Tráfico y abre Trazas para buscar las llamadas fallidas a otros servicios en ese intervalo.
-metrics.spread: "Dispersión de latencia"
-metrics.spread_hint: >-
-  Divide la latencia p99 por la mediana. Si la relación aumenta, las solicitudes más lentas tardan más en comparación con las habituales.
-  Comprueba si también aumenta Tráfico cuando investigues posibles esperas en cola.
+  Compara con la tasa y abre Trazas para buscar las llamadas fallidas a otros servicios en ese intervalo.
+metrics.error_share: "Porcentaje de errores"
+metrics.error_share_hint: >-
+  Muestra el porcentaje de llamadas completadas que fallaron. Los fallos por segundo muestran el volumen. Cada intervalo necesita tráfico y datos completos de resultados para mostrar un porcentaje.
 
 # Database charts
-metrics.operations: "Operaciones"
+metrics.sql_description: "Operaciones del controlador"
+metrics.redis_description: "Cada comando o pipeline cuenta una vez. La ausencia de una clave cuenta como éxito."
+metrics.connection_pool: "Grupo de conexiones"
+metrics.operations: "Tasa"
 metrics.operations_hint: >-
   Muestra la frecuencia de las operaciones instrumentadas del controlador SQL o de los comandos y pipelines de Redis.
-  Compara los aumentos con Latencia y Errores para ver cómo responde el cliente al trabajo adicional.
-metrics.operation_errors: "Errores"
+  Compara los aumentos con la duración y los errores para ver cómo responde el cliente al trabajo adicional.
+metrics.operation_errors: "Fallos por segundo"
 metrics.operation_errors_hint: >-
   Muestra las operaciones del cliente que fallan por segundo. La ausencia de una clave en Redis cuenta como una operación normal.
-  Compara la tasa de errores con Operaciones para saber si falla una mayor proporción de las llamadas.
+  Compara la tasa de errores con la tasa para saber si falla una mayor proporción de las llamadas.
 metrics.open_connections: "Conexiones abiertas"
 metrics.open_connections_hint: >-
   Muestra las conexiones inactivas y en uso de los grupos seleccionados.
-  Compara con Operaciones para saber si los grupos mantienen muchas conexiones cuando baja la demanda.
+  Compara con la tasa para saber si los grupos mantienen muchas conexiones cuando baja la demanda.
 
 # Go runtime charts
+metrics.runtime_description: "Cada intervalo muestra el valor máximo entre las instancias para la memoria, el número de goroutines y el objetivo del heap. Las tasas de asignación se suman."
+metrics.runtime_details: "Detalles del entorno de Go"
 metrics.runtime: "Entorno de Go"
 metrics.memory: "Memoria usada por Go"
 metrics.memory_hint: >-
@@ -115,6 +119,7 @@ metrics.heap_goal_overview_hint: >-
   Si sube, compáralo con la memoria usada por Go y la tasa de asignación en el heap.
 
 # Filesystem charts
+metrics.filesystem_details: "Detalles del sistema de archivos"
 metrics.filesystem: "Sistema de archivos"
 metrics.filesystem_utilization: "Utilización"
 metrics.filesystem_utilization_hint: >-
@@ -134,7 +139,6 @@ metrics.ms: "ms"
 metrics.mib: "MiB"
 metrics.gib: "GiB"
 metrics.percent: "%"
-metrics.ratio: "p99/p50"
 metrics.requests_per_second: "solicitudes/s"
 metrics.calls_per_second: "llamadas/s"
 metrics.operations_per_second: "ops/s"
@@ -144,6 +148,7 @@ metrics.goroutine_unit: "cantidad"
 metrics.goroutine_reading_unit: "goroutines"
 
 # Bucket navigation and coverage
+metrics.last_reading: "Último valor disponible"
 metrics.bucket_navigation: "Intervalos de tiempo. Usa las flechas para seleccionar un intervalo y pulsa Intro para abrirlo. Arrastra para seleccionar varios intervalos."
 metrics.no_samples: "Sin muestras"
 metrics.partial: "Cobertura parcial"
