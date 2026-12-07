@@ -70,19 +70,18 @@ number of mounts. Service-wide ID discovery shares the chart query deadline,
 including when one instance is selected.
 
 Put the unit beside each chart title and after numeric readings. Use the shared
-tooltip on chart headings to explain what each chart measures and what to look
-for. Highlight p95 in Duration. Show the most recent available featured reading,
-with its timestamp when it comes from an earlier bucket. Align four charts per
-row at wide widths and wrap them into pairs when space is limited. Create uPlot
+tooltip on section, panel and chart headings to explain the scope, measures and
+patterns worth investigating. Highlight p95 in Duration. Align the tops of plots
+in each row and keep their height consistent across refreshes. Show four request
+charts per row at wide widths, wrapping into pairs or a single column as space
+narrows. Place the filesystem mount legend below its primary plots. Create uPlot
 instances for disclosure charts only while their disclosure is open. The HTML
-fallback carries the same bucket controls. Show numeric readings in a popup when hovering
-over or focusing a bucket on any Metrics chart. Leave empty buckets as gaps,
+fallback carries the same bucket controls. Show numeric readings and coverage in
+the popup when hovering over or focusing a bucket. Leave empty buckets as gaps,
 including the newest bucket in a rolling range. On hover or keyboard focus,
 show **No samples** once with the bucket's exact interval. When the entire
 selection has no dashboard readings, show **No metrics for this service and
 time range.** once beneath the filters and omit the chart grid.
-Mark a partial featured reading with a pill next to the chart title and give it a short
-tooltip. Show the inspected bucket’s or mount’s coverage inside its popup.
 Keep the current charts visible during Search and update compatible
 plots in place when the results arrive. Reserve the same chart height for the
 HTML chart and the interactive plot so loading uPlot leaves the dashboard in

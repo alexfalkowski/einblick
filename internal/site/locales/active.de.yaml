@@ -20,14 +20,23 @@ time_range.invalid_local_time: 'Diese Uhrzeit gibt es in deiner Zeitzone nicht.'
 metrics.heading: "Metriken"
 metrics.skip: "Zu den Metriken springen"
 metrics.inbound: "Eingehend"
+metrics.inbound_hint: "Zeigt Anfragen und Aufrufe, die der ausgewählte Dienst verarbeitet."
 metrics.http: "HTTP-Server"
+metrics.http_hint: "Zeigt eingehende HTTP-Anfragen. Fehler werden nach 4xx- und 5xx-Antworten aufgeteilt."
 metrics.grpc: "gRPC-Server"
+metrics.grpc_hint: "Zeigt eingehende gRPC-Aufrufe. Statuscodes außer OK gelten als Fehler."
 metrics.outbound: "Ausgehend"
+metrics.outbound_hint: "Zeigt Aufrufe des ausgewählten Dienstes an andere Dienste und Datenspeicher."
 metrics.http_client: "HTTP-Client"
+metrics.http_client_hint: "Zeigt ausgehende HTTP-Anfragen einschließlich erfasster Transportfehler."
 metrics.grpc_client: "gRPC-Client"
+metrics.grpc_client_hint: "Zeigt ausgehende gRPC-Aufrufe. Statuscodes außer OK gelten als Fehler."
 metrics.sql: "SQL"
+metrics.sql_hint: "Zählt instrumentierte Aufrufe des SQL-Treibers und zeigt gemeldete Verbindungspools."
 metrics.redis: "Redis"
+metrics.redis_hint: "Jeder Befehl und jede Pipeline zählt einmal. Fehlende Schlüssel gelten als erfolgreiche Aufrufe."
 metrics.system: "System"
+metrics.system_hint: "Zeigt die Ressourcennutzung der Go-Laufzeit und der gemeldeten Dateisysteme."
 metrics.empty_catalog: "Fügen Sie einen Dienst mit einer Transportliste hinzu, um seine Metriken anzuzeigen."
 metrics.unknown_service: "Für diesen Dienst ist keine Metrikansicht konfiguriert"
 metrics.no_metrics: "Keine Metriken für diesen Dienst im ausgewählten Zeitraum."
@@ -69,8 +78,6 @@ metrics.error_share_hint: >-
   Zeigt den Anteil fehlgeschlagener Aufrufe. Die Fehler pro Sekunde zeigen den Umfang. Ein Zeitabschnitt braucht Aufrufe und vollständige Statusdaten, damit ein Anteil angezeigt wird.
 
 # Database charts
-metrics.sql_description: "Treiberoperationen"
-metrics.redis_description: "Jeder Befehl und jede Pipeline zählt einmal. Fehlende Schlüssel gelten als erfolgreiche Aufrufe."
 metrics.connection_pool: "Verbindungspool"
 metrics.operations: "Rate"
 metrics.operations_hint: >-
@@ -86,9 +93,10 @@ metrics.open_connections_hint: >-
   Vergleichen Sie die Zahl mit der Operationsrate, um zu sehen, ob die Pools bei sinkender Last groß bleiben.
 
 # Go runtime charts
-metrics.runtime_description: "Jedes Intervall zeigt für Speicherverbrauch, Goroutinen-Anzahl und Heap-Ziel jeweils den höchsten Instanzwert. Die Allokationsraten werden summiert."
+metrics.runtime_overview_hint: "Jedes Intervall zeigt für Speicherverbrauch, Goroutinen-Anzahl und Heap-Ziel jeweils den höchsten Instanzwert. Die Allokationsraten werden summiert."
 metrics.runtime_details: "Laufzeitdetails"
 metrics.runtime: "Go-Laufzeit"
+metrics.runtime_hint: "Zeigt Speicherverbrauch, Goroutinen, Allokationsrate und das GC-Heap-Ziel für die ausgewählte Instanz."
 metrics.memory: "Go-Speichernutzung"
 metrics.memory_hint: >-
   Zeigt den von der Go-Laufzeit belegten Speicher pro Instanz.
@@ -121,6 +129,7 @@ metrics.heap_goal_overview_hint: >-
 # Filesystem charts
 metrics.filesystem_details: "Dateisystemdetails"
 metrics.filesystem: "Dateisystem"
+metrics.filesystem_hint: "Vergleicht belegten und verfügbaren Speicherplatz pro Einhängepfad. Zeigen Sie auf einen Eintrag in der Legende oder fokussieren Sie ihn, um seine Reihe hervorzuheben."
 metrics.filesystem_utilization: "Auslastung"
 metrics.filesystem_utilization_hint: >-
   Zeigt den belegten Anteil des beschreibbaren Speichers. Nähert sich ein Einhängepunkt 100 %, kann dem Dienst der Speicherplatz ausgehen.
@@ -148,12 +157,9 @@ metrics.goroutine_unit: "Anzahl"
 metrics.goroutine_reading_unit: "Goroutinen"
 
 # Bucket navigation and coverage
-metrics.last_reading: "Letzter verfügbarer Messwert"
 metrics.bucket_navigation: "Zeitintervalle. Mit den Pfeiltasten ein Intervall auswählen und mit der Eingabetaste öffnen. Durch Ziehen mehrere Intervalle auswählen."
 metrics.no_samples: "Keine Messwerte"
 metrics.partial: "Unvollständige Abdeckung"
-metrics.partial_short: "Teilweise"
-metrics.partial_hint: "Einige Daten für diesen Messwert fehlten in diesem Zeitintervall oder waren unbrauchbar."
 metrics.stale: "Veralteter Messwert"
 metrics.unavailable_value: "Wert nicht verfügbar"
 

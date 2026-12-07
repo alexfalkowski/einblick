@@ -46,6 +46,7 @@ RSpec::Matchers.define :explain_metrics_charts do
       hint = heading&.[]('aria-description')
       expect(hint).to match(/\S+\s+\S+/), "Expected guidance for #{chart['aria-label']}"
       expect(hint).not_to eq(heading.text.split.join(' '))
+      expect(chart.at_css('figcaption').text.strip).to eq(heading.text.strip)
       expect(chart.css('figcaption [title]')).to be_empty
       chart.css('.metrics-bucket').each do |bucket|
         expect(bucket['title']).to eq(bucket['aria-label'])
@@ -80,6 +81,10 @@ RSpec::Matchers.define :show_metrics_protocols do |*protocols|
     expect(results.at_css('.metrics-runtime h3').text).to eq('Go runtime')
     expect(results.at_css('.metrics-filesystem')).to be_nil
     expect(results.css('.metrics-unit').map(&:text)).to include('MiB', 'count', 'alloc/s')
+    results.css('h2 .site-icon-label, h3').each do |heading|
+      expect(heading['tabindex']).to eq('0')
+      expect(heading['aria-description']).to match(/\S+\s+\S+/), "Expected guidance for #{heading.text.strip}"
+    end
     true
   end
 end
@@ -99,7 +104,6 @@ RSpec::Matchers.define :show_filesystem_metrics do |readings|
     expect(charts).to explain_metrics_charts
     used = panel.at_css('[data-chart="metrics.filesystem_used"]')
     expect(used.css('.metrics-bucket').last['data-note']).to eq('No samples')
-    expect(used.css('.metrics-current, .metrics-partial:not([hidden])')).to be_empty
     charts.zip(readings).each do |chart, row|
       series = mounts.map { |mount| row.fetch(mount) }
       readings_with_series = series.each_with_index.map { |reading, index| "##{index + 1} #{reading}" }
@@ -219,7 +223,6 @@ RSpec::Matchers.define :show_runtime_overview do
     end
     allocations = runtime.at_css('[data-chart="metrics.allocations"]')
     expect(allocations.css('.metrics-bucket').last['aria-label']).to include('8 alloc/s', 'Partial coverage')
-    expect(allocations.at_css('figcaption .metrics-partial:not([hidden])').text).to eq('Partial')
     true
   end
 end
@@ -229,13 +232,16 @@ RSpec::Matchers.define :explain_runtime_readings do |mode|
     page = Nokogiri::HTML5(response.body)
     charts = page.css('.metrics-runtime figure')
     expect(charts).to explain_metrics_charts
+    runtime_hint = page.at_css('.metrics-runtime h3[tabindex="0"]')['aria-description']
     hints = charts.map { |chart| chart.at_css('.metrics-chart-heading')['aria-description'] }
     if mode == :overview
       expect(page.at_css('#instance')['value']).to be_empty
+      expect(runtime_hint).to include('highest memory', 'Allocation rates are summed')
       expect(hints.values_at(0, 1, 3)).to all(include('highest'))
       expect(hints[2]).to include('Adds the allocation rates calculated separately')
     else
       expect(page.at_css('#instance')['value']).not_to be_empty
+      expect(runtime_hint).to include('the selected instance')
       expect(hints).to all(match(/per instance|each instance/))
     end
     true
@@ -315,7 +321,6 @@ RSpec::Matchers.define :show_client_metric_readings do |expected|
     expect(panel.css('figure')).to explain_metrics_charts
     expect(panel.css('details:not([open]) > summary').map(&:text)).to eq(['Connection pool'])
     expect(panel.css('details figure').map { |chart| chart['aria-label'] }).to eq(['Open connections (connections)'])
-    expect(panel.at_css('[data-chart="metrics.latency"] .metrics-current strong').text).to eq(expected.fetch('p95 ms'))
     charts = panel.css('figure').map do |chart|
       values = chart.css('.metrics-bucket').last['aria-label'].split(' · ').drop(1)
       [chart['aria-label'], values]
@@ -502,19 +507,13 @@ RSpec::Matchers.define :show_sql_overflow_coverage do
     expect(errors[2].at_css('span')['data-value']).to be_empty
     expect(errors[3]['data-note']).to eq('Partial coverage')
     expect(errors[3].at_css('span')['data-value']).to eq('0')
-    failure_chart = sql.at_css('[data-chart="metrics.operation_errors"]')
-    expect(failure_chart.at_css('.metrics-current strong').text).to eq('0')
-    expect(failure_chart.at_css('figcaption .metrics-partial:not([hidden])').text).to eq('Partial')
     expect(errors[1]['aria-label']).to include('1 ops/s')
     expect(errors[1]['aria-label']).not_to include('Partial coverage')
     percentages = buckets.call('error_share')
     expect(percentages[2]['data-note']).to eq('Value unavailable')
     expect(percentages.last['data-note']).to eq('Partial coverage')
     expect(percentages.to_a.values_at(2, 3).map { |bucket| bucket.at_css('span')['data-value'] }).to all(be_empty)
-    percentage_chart = sql.at_css('[data-chart="metrics.error_share"]')
-    expect(percentage_chart.at_css('.metrics-current strong').text).to eq('25')
-    expect(percentage_chart.at_css('.metrics-current time')['datetime']).to eq(percentages[1]['data-end'])
-    expect(percentage_chart.css('figcaption .metrics-partial:not([hidden])')).to be_empty
+    expect(percentages[1]['aria-label']).to include('25 %')
     expect(buckets.call('operations')[2].at_css('span')['data-value']).to eq('2')
     expect(buckets.call('latency')[2]['aria-label']).to include('p50 7.5 ms')
     true

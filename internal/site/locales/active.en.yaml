@@ -20,14 +20,23 @@ time_range.invalid_local_time: 'This time does not exist in your time zone.'
 metrics.heading: "Metrics"
 metrics.skip: "Skip to metrics"
 metrics.inbound: "Inbound"
+metrics.inbound_hint: "Shows requests and calls handled by the selected service."
 metrics.http: "HTTP server"
+metrics.http_hint: "Shows incoming HTTP requests. Failures are split into 4xx and 5xx responses."
 metrics.grpc: "gRPC server"
+metrics.grpc_hint: "Shows incoming gRPC calls. Non-OK statuses count as failures."
 metrics.outbound: "Outbound"
+metrics.outbound_hint: "Shows calls the selected service makes to other services and data stores."
 metrics.http_client: "HTTP client"
+metrics.http_client_hint: "Shows outgoing HTTP requests, including recorded transport failures."
 metrics.grpc_client: "gRPC client"
+metrics.grpc_client_hint: "Shows outgoing gRPC calls. Non-OK statuses count as failures."
 metrics.sql: "SQL"
+metrics.sql_hint: "Counts instrumented calls to the SQL driver and shows reported connection pools."
 metrics.redis: "Redis"
+metrics.redis_hint: "Each command or pipeline counts once. Cache misses count as successful."
 metrics.system: "System"
+metrics.system_hint: "Shows resource use for the Go runtime and reported filesystems."
 metrics.empty_catalog: "Add a service with explicit transports to view its metrics."
 metrics.unknown_service: "This service has no configured metrics dashboard"
 metrics.no_metrics: "No metrics for this service and time range."
@@ -69,8 +78,6 @@ metrics.error_share_hint: >-
   Shows failures as a percentage of completed calls. Compare with Failure volume to see the number per second. A bucket needs traffic and complete outcome coverage to show a percentage.
 
 # Database charts
-metrics.sql_description: "Driver operations"
-metrics.redis_description: "Each command or pipeline counts once. Cache misses count as successful."
 metrics.connection_pool: "Connection pool"
 metrics.operations: "Rate"
 metrics.operations_hint: >-
@@ -86,9 +93,10 @@ metrics.open_connections_hint: >-
   Compare with Rate to see whether pools stay large after demand falls.
 
 # Go runtime charts
-metrics.runtime_description: "Each interval shows the highest memory, goroutine count and heap goal across instances. Allocation rates are summed."
+metrics.runtime_overview_hint: "Each interval shows the highest memory, goroutine count and heap goal across instances. Allocation rates are summed."
 metrics.runtime_details: "Runtime details"
 metrics.runtime: "Go runtime"
+metrics.runtime_hint: "Shows memory, goroutines, allocation rate and the GC heap goal for the selected instance."
 metrics.memory: "Go memory used"
 metrics.memory_hint: >-
   Shows memory held by the Go runtime for each instance. Compare instances and look for a baseline
@@ -121,6 +129,7 @@ metrics.heap_goal_overview_hint: >-
 # Filesystem charts
 metrics.filesystem_details: "Filesystem details"
 metrics.filesystem: "Filesystem"
+metrics.filesystem_hint: "Compares disk use and available space by mount path. Hover over or focus a mount in the legend to highlight its series."
 metrics.filesystem_utilization: "Utilization"
 metrics.filesystem_utilization_hint: >-
   Shows the percentage of writable space in use. Look for a mount rising toward 100%, where the service can run out of space.
@@ -148,12 +157,9 @@ metrics.goroutine_unit: "count"
 metrics.goroutine_reading_unit: "goroutines"
 
 # Bucket navigation and coverage
-metrics.last_reading: "Last available reading"
 metrics.bucket_navigation: "Time buckets. Use the arrow keys to inspect a bucket and Enter to open its range. Drag to select several buckets."
 metrics.no_samples: "No samples"
 metrics.partial: "Partial coverage"
-metrics.partial_short: "Partial"
-metrics.partial_hint: "Some data for this reading was missing or unusable in this time bucket."
 metrics.stale: "Stale sample"
 metrics.unavailable_value: "Value unavailable"
 

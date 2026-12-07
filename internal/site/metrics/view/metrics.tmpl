@@ -87,7 +87,8 @@
 {{end}}
 
 {{define "metric-section-title"}}
-  <h2 class="metrics-section-title site-icon-label" id="{{.Label}}-heading"><span class="site-icon-badge">{{template "site-icon" .Icon}}</span>{{.Localizer.Text .Label}}</h2>
+  <h2 class="metrics-section-title" id="{{.Label}}-heading"><span class="site-icon-label" tabindex="0"
+      aria-description="{{.Localizer.Text (printf "%s_hint" .Label)}}"><span class="site-icon-badge">{{template "site-icon" .Icon}}</span>{{.Localizer.Text .Label}}</span></h2>
 {{end}}
 
 {{define "metric-bucket-form"}}
@@ -115,44 +116,38 @@
   {{$heading := printf "%s-heading" .Panel.Label}}
   <section class="metrics-panel {{if eq .Panel.Label "metrics.runtime"}}metrics-runtime{{else}}metrics-filesystem metrics-series-panel{{end}}"
            aria-labelledby="{{$heading}}">
-    <div>
-      {{template "metric-panel-title" (dict "ID" $heading "Label" .Panel.Label "Localizer" .Localizer "Overview" .Overview)}}
-      {{with .Panel.Series}}
-        <ul class="metrics-series-legend" aria-labelledby="{{$heading}}">
-          {{range $i, $label := .}}
-            <li style="--instance-index: {{$i}}">
-              <span class="metrics-series-entry" tabindex="0" data-instance-index="{{$i}}">
-                <span class="metrics-series-swatch" aria-hidden="true"></span>
-                #{{add1 $i}} <span class="metrics-series-label">{{$label}}</span>
-              </span>
-            </li>
-          {{end}}
-        </ul>
-      {{end}}
-    </div>
+    {{template "metric-panel-title" (dict "ID" $heading "Label" .Panel.Label "Localizer" .Localizer "Overview" .Overview)}}
     {{template "metric-panel-charts" (dict "Panel" .Panel "Localizer" .Localizer
-        "SeriesLabels" .Panel.Series "BucketForm" "metrics-bucket-filters")}}
+        "SeriesLabels" .Panel.Series "Heading" $heading "BucketForm" "metrics-bucket-filters")}}
   </section>
 {{end}}
 
 {{define "metric-panel-title"}}
   {{$icons := dict "metrics.http" "globe" "metrics.http_client" "globe" "metrics.grpc" "cable" "metrics.grpc_client" "cable"
     "metrics.sql" "database" "metrics.redis" "layers" "metrics.runtime" "cpu" "metrics.filesystem" "hard-drive"}}
-  {{$descriptions := dict "metrics.sql" "metrics.sql_description" "metrics.redis" "metrics.redis_description"}}
-  {{$description := index $descriptions .Label}}
+  {{$hint := printf "%s_hint" .Label}}
   {{if and (eq .Label "metrics.runtime") .Overview}}
-    {{$description = "metrics.runtime_description"}}
+    {{$hint = "metrics.runtime_overview_hint"}}
   {{end}}
-  <div class="metrics-panel-heading">
-    <h3 id="{{.ID}}" class="site-icon-label">{{template "site-icon" (index $icons .Label)}}{{.Localizer.Text .Label}}</h3>
-    {{with $description}}<span>{{$.Localizer.Text .}}</span>{{end}}
-  </div>
+  <h3 id="{{.ID}}" class="metrics-panel-heading site-icon-label" tabindex="0" aria-description="{{.Localizer.Text $hint}}">{{template "site-icon" (index $icons .Label)}}{{.Localizer.Text .Label}}</h3>
 {{end}}
 
 {{define "metric-panel-charts"}}
   {{if .Panel.Charts}}
     {{template "metric-charts" (dict "Charts" .Panel.Charts "Panel" .Panel.Label "Localizer" .Localizer
         "SeriesLabels" .SeriesLabels "BucketForm" .BucketForm)}}
+  {{end}}
+  {{with .SeriesLabels}}
+    <ul class="metrics-series-legend" aria-labelledby="{{$.Heading}}">
+      {{range $i, $label := .}}
+        <li style="--instance-index: {{$i}}">
+          <span class="metrics-series-entry" tabindex="0" data-instance-index="{{$i}}">
+            <span class="metrics-series-swatch" aria-hidden="true"></span>
+            #{{add1 $i}} <span class="metrics-series-label">{{$label}}</span>
+          </span>
+        </li>
+      {{end}}
+    </ul>
   {{end}}
   {{if .Panel.Details}}
     <details id="{{.Panel.Label}}-details" class="metrics-details">
@@ -187,27 +182,17 @@
   {{if eq $chart.Unit "metrics.goroutine_unit"}}
     {{$suffix = printf " %s" (.Localizer.Text "metrics.goroutine_reading_unit")}}
   {{end}}
-  {{$last := index $chart.Buckets (sub (len $chart.Buckets) 1)}}
-  {{$showHeadline := or (not .SeriesLabels) (eq (len .SeriesLabels) 1)}}
-  {{$latest := or (and $showHeadline $chart.Latest) $last}}
-  {{$coverage := $latest.Coverage}}
   {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
   <figure id="{{.Panel}}-{{$chart.Label}}" class="metrics-chart" data-chart="{{$chart.Label}}" aria-label="{{$label}} ({{$unit}})"
           data-reading-suffix="{{$suffix}}" data-no-samples="{{.Localizer.Text "metrics.no_samples"}}"
-          data-coverage="{{$coverage}}" data-primary="{{$chart.Primary}}"
+          data-primary="{{$chart.Primary}}"
           {{if eq $chart.Unit "metrics.percent"}} data-percentage{{end}}{{if $chart.Maximum}} data-y-max="{{$chart.Maximum}}"{{end}}>
     <figcaption>
       <h4 class="metrics-chart-title">
         <span class="metrics-chart-heading site-icon-label" tabindex="0" aria-description="{{.Localizer.Text (or $chart.Hint (printf "%s_hint" $chart.Label))}}">
           {{template "site-icon" .Icon}}<span>{{$label}} <small class="metrics-unit">{{$unit}}</small></span>
         </span>
-        <span class="metrics-value-label metrics-partial" tabindex="0"
-              aria-description="{{.Localizer.Text "metrics.partial_hint"}}"{{if ne $coverage "metrics.partial"}} hidden{{end}}>{{.Localizer.Text "metrics.partial_short"}}</span>
       </h4>
-      {{template "metric-summary" (dict "Chart" $chart "Latest" $latest "Last" $last "Localizer" .Localizer "Suffix" $suffix "ShowHeadline" $showHeadline)}}
-      {{if and $coverage (not (eq $coverage "metrics.partial" "metrics.no_samples"))}}
-        <p class="metrics-coverage">{{.Localizer.Text $coverage}}</p>
-      {{end}}
     </figcaption>
     <div class="metrics-plot">
       <div class="metrics-canvas" aria-hidden="true" hx-morph-skip></div>
@@ -224,40 +209,15 @@
           {{if .URL}}</a>{{else}}</button>{{end}}
         {{end}}
       </div>
+      <div class="metrics-axis">
+        {{$first := index $chart.Buckets 0}}
+        {{$last := index $chart.Buckets (sub (len $chart.Buckets) 1)}}
+        <time datetime="{{$first.Start.Format $exact}}">{{$first.Start.Format "02 Jan 15:04"}} UTC</time>
+        <time datetime="{{$last.End.Format $exact}}">{{$last.End.Format "02 Jan 15:04"}} UTC</time>
+      </div>
       {{template "metric-hover"}}
     </div>
-    <div class="metrics-axis">
-      {{$first := index $chart.Buckets 0}}
-      <time datetime="{{$first.Start.Format $exact}}">{{$first.Start.Format "02 Jan 15:04"}} UTC</time>
-      <time datetime="{{$last.End.Format $exact}}">{{$last.End.Format "02 Jan 15:04"}} UTC</time>
-    </div>
   </figure>
-{{end}}
-
-{{define "metric-summary"}}
-  {{$latest := .Latest}}
-  {{$primary := index $latest.Values .Chart.Primary}}
-  {{if .ShowHeadline}}
-    <div class="metrics-current">
-      {{if $primary.Text}}
-        <strong>{{$primary.Text}}</strong><span>{{.Suffix}}</span>
-        {{with $primary.Label}}<span>· {{$.Localizer.Text .}}</span>{{end}}
-        {{if $latest.End.Before .Last.End}}
-          <time datetime="{{$latest.End.Format "2006-01-02T15:04:05.999999999Z07:00"}}"
-                aria-label="{{.Localizer.Text "metrics.last_reading"}} · {{$latest.End.Format "02 Jan 15:04"}} UTC">{{$latest.End.Format "02 Jan 15:04"}} UTC</time>
-        {{end}}
-      {{end}}
-    </div>
-  {{end}}
-  {{if .Chart.Series}}
-    <ul class="metrics-chart-legend">
-      {{range $i, $value := $latest.Values}}
-        <li class="metrics-chart-key" style="--key-color: var(--series-{{add1 $i}})">
-          {{$.Localizer.Text .Label}}{{if and .Text (ne $i $.Chart.Primary)}} <span>{{.Text}}{{$.Suffix}}</span>{{end}}
-        </li>
-      {{end}}
-    </ul>
-  {{end}}
 {{end}}
 
 {{define "metric-bucket-label" -}}
