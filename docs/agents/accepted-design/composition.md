@@ -40,19 +40,26 @@ Direct callers use the same constructors.
 
 The backup module and direct callers use `NewRetention` to share telemetry
 expiration between the worker and publisher. Both use `Retention.Expire`.
-`NewWorker` takes a `*Retention`, an optional `*Publisher` and a `*Config`
+`NewWorker` takes a `*Retention`, an optional `Publisher` and a `*Config`
 for the retry delay. A nil config uses the default delay. The worker owns
 scheduling and cancellation.
-`NewSnapshotPublisher` takes the workspace, the stores shared with restore,
-and retention. The R2 adapter provides independent connections for publication
-and discovery.
+`NewPublisher` composes snapshot publication with a telemetry decorator and
+returns the `Publisher` interface. The publisher takes the workspace, the
+stores shared with restore, and retention. The R2 adapter provides independent
+connections for publication and discovery. The publication outcome gives the
+worker the next capture due time and gives the decorator the last verified
+recovery point and any warning from preparing the staged copy for expiration.
 The workspace and startup restore receive go-service's streaming codec
 registry. The workspace selects the codec for new captures from backup
 configuration. Restore and staged retention select the codec from the
-snapshot filename. `NewSnapshotRestore` receives the registry, shared stores,
-DuckDB configuration, filesystem and migrator through `SnapshotRestoreParams`.
-`NewRestore` and `NewPublisher` wrap the public `Run`
-and `PublishDue` operations with [backup diagnostics](../../../internal/database/backup/logging.go).
+snapshot filename. `NewRestorer` receives the registry, shared stores, DuckDB
+configuration, filesystem, migrator and logger through `RestorerParams`.
+It returns a `Restorer` with a decorator that logs the outcome of `Run`.
+The publication decorator logs and traces `PublishDue`.
+[Backup telemetry](../../../internal/database/backup/telemetry.go)
+The workspace prepares staged files for upload. After the publisher verifies
+the remote copy, the workspace passes the decompressed database path to
+`Retention.Expire` and cleans up the temporary copy.
 Direct callers can capture, inspect and remove a staged snapshot through
 `Workspace`. The worker closes the publisher's workspace as its run ends.
 

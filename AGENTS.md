@@ -22,7 +22,8 @@ transformations, allocate the final length and assign by index. Use `append`
 for variable-length results.
 
 Compose new or extracted diagnostics in a `logging.go` decorator at the owning
-constructor or module. See [backup diagnostics](internal/database/backup/logging.go).
+constructor or module. The backup package groups its publication and restore
+diagnostics in [telemetry.go](internal/database/backup/telemetry.go).
 
 The owner directs PRs, deployment and cutover. Publishing and enabling clients
 require explicit scope. Changes to shared skills are reviewed and validated in

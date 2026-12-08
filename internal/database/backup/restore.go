@@ -17,36 +17,28 @@ import (
 )
 
 // RestoreSnapshot runs startup recovery with the configured timeout before the live
-// DuckDB pool opens. A nil restore skips recovery.
-func RestoreSnapshot(restore *Restore, cfg *Config) error {
-	if restore == nil {
+// DuckDB pool opens. A nil restorer skips recovery.
+func RestoreSnapshot(restorer Restorer, cfg *Config) error {
+	if restorer == nil {
 		return nil
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), cfg.GetRestoreTimeout())
 	defer cancel()
 
-	_, err := restore.Run(ctx)
+	_, err := restorer.Run(ctx)
 	return errors.Prefix("DuckDB restore failed", err)
 }
 
-// NewRestore adds startup diagnostics to snapshot recovery. A nil snapshot restore
-// disables the startup hook. A nil logger disables diagnostics.
-func NewRestore(snapshots *SnapshotRestore, log *logger.Logger) *Restore {
-	if snapshots == nil {
-		return nil
-	}
-	return &Restore{snapshots: snapshots, logger: log}
+// Restorer recovers a missing DuckDB file before the live pool opens.
+type Restorer interface {
+	// Run checks the live database path and recovers the latest completed
+	// snapshot when the file is missing. The outcome describes a successful run.
+	Run(ctx context.Context) (RestoreOutcome, error)
 }
 
-// Restore recovers a missing DuckDB file and reports the startup outcome.
-type Restore struct {
-	snapshots *SnapshotRestore
-	logger    *logger.Logger
-}
-
-// SnapshotRestoreParams supplies the backup source and local recovery dependencies.
-type SnapshotRestoreParams struct {
+// RestorerParams supplies the backup source and startup recovery dependencies.
+type RestorerParams struct {
 	// In marks the fields as constructor dependencies for go-signal.
 	signal.In
 
@@ -60,25 +52,28 @@ type SnapshotRestoreParams struct {
 	Migrator migrate.Migrator
 	// Compressors supplies the decoder identified by the verified R2 snapshot's suffix.
 	Compressors *stream.Map
+	// Logger reports startup recovery outcomes. A nil logger disables diagnostics.
+	Logger *logger.Logger
 }
 
-// NewSnapshotRestore prepares recovery using the discovery connection in params.Stores.
-// Nil stores disable recovery. The live database is opened separately after Run.
-func NewSnapshotRestore(params SnapshotRestoreParams) *SnapshotRestore {
+// NewRestorer composes snapshot recovery with startup diagnostics. It returns
+// nil when stores are absent. The live database is opened separately after Run.
+func NewRestorer(params RestorerParams) Restorer {
 	if params.Stores == nil {
 		return nil
 	}
-	return &SnapshotRestore{
+
+	restorer := &snapshotRestorer{
 		stores:      params.Stores,
 		cfg:         params.Config,
 		fs:          params.FS,
 		migrator:    params.Migrator,
 		compressors: params.Compressors,
 	}
+	return &telemetryRestorer{restorer: restorer, logger: params.Logger}
 }
 
-// SnapshotRestore verifies a completed snapshot and installs it at the missing database's path.
-type SnapshotRestore struct {
+type snapshotRestorer struct {
 	migrator    migrate.Migrator
 	compressors *stream.Map
 	stores      *Stores
@@ -95,8 +90,7 @@ type RestoreOutcome struct {
 	NoCompletedSnapshot bool
 }
 
-// Run restores the latest completed snapshot before DuckDB opens the live database.
-func (r *SnapshotRestore) Run(ctx context.Context) (_ RestoreOutcome, err error) {
+func (r *snapshotRestorer) Run(ctx context.Context) (_ RestoreOutcome, err error) {
 	target, err := OpenRestoreTarget(r.fs, r.cfg.Path)
 	if err != nil || target == nil {
 		return RestoreOutcome{}, err
@@ -126,7 +120,7 @@ func (r *SnapshotRestore) Run(ctx context.Context) (_ RestoreOutcome, err error)
 	return RestoreOutcome{CapturedAt: latest.captured}, target.install(ctx)
 }
 
-func (r *SnapshotRestore) validate(ctx context.Context, path string) (err error) {
+func (r *snapshotRestorer) validate(ctx context.Context, path string) (err error) {
 	db, err := sql.OpenReadOnly(r.cfg, path)
 	if err != nil {
 		return err
@@ -138,7 +132,7 @@ func (r *SnapshotRestore) validate(ctx context.Context, path string) (err error)
 	return r.migrator.ValidateSnapshot(ctx, db)
 }
 
-func (r *SnapshotRestore) fetch(ctx context.Context, snapshot Snapshot, target *RestoreTarget) (err error) {
+func (r *snapshotRestorer) fetch(ctx context.Context, snapshot Snapshot, target *RestoreTarget) (err error) {
 	key := r.stores.prefix + snapshot.Name()
 	version, err := markedVersion(ctx, r.stores.discovery, key, snapshot.checksum)
 	if err != nil {
@@ -163,7 +157,7 @@ func (r *SnapshotRestore) fetch(ctx context.Context, snapshot Snapshot, target *
 	return dst.Sync()
 }
 
-func (r *SnapshotRestore) download(ctx context.Context, key string, version r2.ObjectVersion, compressor string, dst io.Writer) error {
+func (r *snapshotRestorer) download(ctx context.Context, key string, version r2.ObjectVersion, compressor string, dst io.Writer) error {
 	codec := r.compressors.Get(compressor)
 	src, sink := io.Pipe()
 	var transfer sync.ErrorGroup
@@ -178,7 +172,7 @@ func (r *SnapshotRestore) download(ctx context.Context, key string, version r2.O
 	return errors.Join(err, transfer.Wait())
 }
 
-func (r *SnapshotRestore) latest(ctx context.Context) (Snapshot, error) {
+func (r *snapshotRestorer) latest(ctx context.Context) (Snapshot, error) {
 	files, markers, err := listSnapshots(ctx, r.stores.discovery, r.stores.prefix)
 	if err != nil {
 		return Snapshot{}, err
