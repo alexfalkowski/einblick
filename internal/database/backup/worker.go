@@ -13,13 +13,13 @@ const backupInterval = 24 * time.Hour
 
 // NewWorker prepares a worker for one service run. Start it after DuckDB startup and migrations.
 // Pass the value from NewRetention and a nil publisher to schedule local expiration only.
-func NewWorker(r *Retention, publisher *Publisher, cfg *Config) *Worker {
+func NewWorker(r *Retention, publisher Publisher, cfg *Config) *Worker {
 	return &Worker{retention: r, publisher: publisher, retryDelay: cfg.GetRetryDelay()}
 }
 
 // Worker owns scheduled snapshot publication and local expiration.
 type Worker struct {
-	publisher *Publisher
+	publisher Publisher
 	cancel    context.CancelFunc
 	task      *sync.Task
 	retention *Retention
@@ -67,7 +67,7 @@ func (w *Worker) Run(ctx context.Context) (err error) {
 				continue
 			}
 
-			captured, err := w.publisher.PublishDue(ctx)
+			outcome, err := w.publisher.PublishDue(ctx)
 			if err != nil {
 				wait, _ := backoff(failures)
 				delay = time.Duration(wait)
@@ -76,8 +76,7 @@ func (w *Worker) Run(ctx context.Context) (err error) {
 			}
 
 			failures = 0
-			nextCapture := captured.Add(backupInterval.Duration())
-			delay = min(backupInterval, time.Until(nextCapture))
+			delay = min(backupInterval, time.Until(outcome.NextCaptureAt))
 			if delay <= 0 {
 				// Leave a gap before capturing again after verifying an overdue staged copy.
 				delay = w.retryDelay

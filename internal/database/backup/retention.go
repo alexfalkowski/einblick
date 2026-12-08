@@ -10,7 +10,7 @@ import (
 )
 
 // NewRetention prepares telemetry expiration for the configured event-time window.
-// Pass the same value to NewWorker and NewSnapshotPublisher.
+// Pass the same value to NewWorker and NewPublisher.
 func NewRetention(logs logs.Repository, traces traces.Repository, metrics metrics.Repository, queries *query.Config) *Retention {
 	return &Retention{logs: logs, traces: traces, metrics: metrics, queries: queries}
 }

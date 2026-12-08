@@ -1,57 +1,52 @@
 package backup
 
 import (
-	"maps"
-
-	"github.com/alexfalkowski/einblick/v2/internal/storage/r2"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
-	"github.com/alexfalkowski/go-service/v3/io"
-	"github.com/alexfalkowski/go-service/v3/slices"
-	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
 var errSnapshotUnusable = errors.New("snapshot attempt failed integrity verification")
 
-// NewPublisher composes publication tracing and diagnostics for one worker run.
-// Nil snapshots disable publication. A nil logger disables diagnostics.
-func NewPublisher(snapshots *SnapshotPublisher, log *logger.Logger, tracer Tracer) *Publisher {
-	if snapshots == nil {
-		return nil
-	}
-	return &Publisher{snapshots: snapshots, logger: log, tracer: tracer}
+// Publisher reconciles staged and remote snapshots for one backup destination.
+// Call its operations serially or let a Worker manage its lifecycle.
+type Publisher interface {
+	// PublishDue reconciles existing snapshots and captures a fresh one when due.
+	// If it verifies a staged copy, it leaves any fresh capture for a later call.
+	PublishDue(ctx context.Context) (PublicationOutcome, error)
+
+	// Close releases the staging directory handle after the final PublishDue call.
+	Close() error
 }
 
-// Publisher reports the worker's snapshot verification outcomes and latest known recovery point.
-type Publisher struct {
-	// snapshots owns the workspace and publication state.
-	snapshots *SnapshotPublisher
+// PublicationOutcome reports the result of one publication pass, including on failure.
+type PublicationOutcome struct {
+	// ExpirationErr reports a failure preparing the verified staged copy for local expiration.
+	// Publication can succeed when expiration is skipped.
+	ExpirationErr error
 
-	logger *logger.Logger
+	// NextCaptureAt is the due time for the next fresh capture after a successful pass.
+	// A zero time means a fresh capture is due.
+	NextCaptureAt time.Time
 
-	// tracer starts a root span for each publication pass.
-	tracer Tracer
+	// LastVerifiedAt is the latest known recovery point, or zero if none is known.
+	LastVerifiedAt time.Time
 }
 
-// Close releases the staging directory after the final PublishDue call.
-// Worker.Stop waits for this cleanup when the worker owns publication.
-func (p *Publisher) Close() error {
-	return p.snapshots.workspace.Close()
-}
-
-// NewSnapshotPublisher connects the staging workspace to its R2 stores and shared retention.
-// A nil stores value from NewStores disables snapshot publication.
-func NewSnapshotPublisher(workspace *Workspace, stores *Stores, retention *Retention) *SnapshotPublisher {
+// NewPublisher connects the staging workspace to its R2 stores and shared
+// retention and adds publication telemetry. A nil stores value disables
+// publication. Use the tracer from NewTracer. A nil logger disables publication logs.
+func NewPublisher(workspace *Workspace, stores *Stores, retention *Retention, log *logger.Logger, tracer Tracer) Publisher {
 	if stores == nil {
 		return nil
 	}
-	return &SnapshotPublisher{workspace: workspace, stores: stores, retention: retention}
+
+	publisher := &snapshotPublisher{workspace: workspace, stores: stores, retention: retention}
+	return &telemetryPublisher{Publisher: publisher, logger: log, tracer: tracer}
 }
 
-// SnapshotPublisher publishes staged DuckDB copies and expires covered rows after verification.
-type SnapshotPublisher struct {
+type snapshotPublisher struct {
 	workspace *Workspace
 	stores    *Stores
 	retention *Retention
@@ -61,60 +56,61 @@ type SnapshotPublisher struct {
 	deferredAfter Snapshot
 }
 
-// PublishDue reconciles staged and remote snapshots. A pass that verifies a staged
-// copy leaves any fresh capture for a later call. On success it returns the latest
-// capture time eligible for the daily schedule, or zero if none qualifies. On failure
-// it returns the last known verified capture time. Call it serially and close the
-// workspace after the last call.
-func (s *SnapshotPublisher) PublishDue(ctx context.Context) (time.Time, error) {
-	return s.publishDue(ctx, s.expireCoveredRows)
-}
-
-func (s *SnapshotPublisher) publishDue(ctx context.Context, expire func(context.Context, Snapshot) error) (time.Time, error) {
+func (s *snapshotPublisher) PublishDue(ctx context.Context) (PublicationOutcome, error) {
 	if err := ctx.Err(); err != nil {
-		return s.lastVerified, err
+		return PublicationOutcome{LastVerifiedAt: s.lastVerified}, err
 	}
 
-	eligible, resumed, err := s.reconcile(ctx, expire)
+	outcome, resumed, err := s.reconcile(ctx)
 	if err != nil {
-		return s.lastVerified, err
+		return outcome, err
 	}
 
-	nextCapture := eligible.Add(backupInterval.Duration())
-	if time.Now().UTC().Before(nextCapture) {
+	if time.Now().UTC().Before(outcome.NextCaptureAt) {
 		s.deferredAfter = Snapshot{}
-		return eligible, nil
+		return outcome, nil
 	}
 	if !resumed.captured.IsZero() {
 		s.deferredAfter = resumed
-		return eligible, nil
+		return outcome, nil
 	}
 
 	staged, err := s.workspace.Capture(ctx)
 	if err != nil {
-		return s.lastVerified, err
+		return outcome, err
 	}
 
 	if err := s.publishSnapshot(ctx, staged); err != nil {
-		return s.lastVerified, err
+		return outcome, err
 	}
 
 	s.lastVerified = staged.captured
 	s.deferredAfter = Snapshot{}
-	return s.lastVerified, s.retireSnapshot(ctx, staged, expire)
+	outcome.LastVerifiedAt = staged.captured
+	outcome.NextCaptureAt = nextCaptureAt(staged.captured)
+	outcome.ExpirationErr, err = s.workspace.retireSnapshot(ctx, staged, s.retention)
+	return outcome, err
 }
 
-// reconcile records the verified recovery point and returns the capture time for
-// daily scheduling along with any staged snapshot verified in this pass.
-func (s *SnapshotPublisher) reconcile(ctx context.Context, expire func(context.Context, Snapshot) error) (time.Time, Snapshot, error) {
+func (s *snapshotPublisher) Close() error {
+	return s.workspace.Close()
+}
+
+// reconcile records the verified recovery point and identifies any staged snapshot
+// verified in this pass so a fresh capture can be deferred.
+func (s *snapshotPublisher) reconcile(ctx context.Context) (PublicationOutcome, Snapshot, error) {
 	pending, stagingErr := s.workspace.Pending()
 	if stagingErr == nil {
 		stagingErr = s.workspace.reclaimWorking(ctx)
 	}
 
-	var resumed Snapshot
-	var excluded Snapshot
-	var retryErr error
+	var (
+		outcome  PublicationOutcome
+		resumed  Snapshot
+		excluded Snapshot
+		retryErr error
+	)
+
 	if !pending.captured.IsZero() {
 		err := s.publishSnapshot(ctx, pending)
 		switch {
@@ -125,11 +121,14 @@ func (s *SnapshotPublisher) reconcile(ctx context.Context, expire func(context.C
 			retryErr = err
 		default:
 			resumed = pending
-			stagingErr = errors.Join(stagingErr, s.retireSnapshot(ctx, pending, expire))
+			var retireErr error
+			outcome.ExpirationErr, retireErr = s.workspace.retireSnapshot(ctx, pending, s.retention)
+			stagingErr = errors.Join(stagingErr, retireErr)
 		}
 	}
 
 	latest, discoveryErr := s.discoverLatest(ctx, excluded)
+
 	var verifiedAt time.Time
 	if resumed.captured.After(latest.captured) {
 		verifiedAt = resumed.captured
@@ -142,183 +141,18 @@ func (s *SnapshotPublisher) reconcile(ctx context.Context, expire func(context.C
 	if remoteErr == nil || verifiedAt.After(s.lastVerified) {
 		s.lastVerified = verifiedAt
 	}
+	outcome.LastVerifiedAt = s.lastVerified
 
 	// Only a different snapshot can satisfy the fresh capture deferred by a staged copy.
-	var eligible time.Time
 	if latest != s.deferredAfter {
-		eligible = latest.captured
+		outcome.NextCaptureAt = nextCaptureAt(latest.captured)
 	}
-	return eligible, resumed, errors.Join(stagingErr, remoteErr)
+	return outcome, resumed, errors.Join(stagingErr, remoteErr)
 }
 
-func (s *SnapshotPublisher) retireSnapshot(ctx context.Context, captured Snapshot, expire func(context.Context, Snapshot) error) error {
-	work := s.workspace
-	if err := work.checkDirectory("."); err != nil {
-		return err
+func nextCaptureAt(captured time.Time) time.Time {
+	if captured.IsZero() {
+		return time.Time{}
 	}
-
-	// The verified remote snapshot remains usable if local expiration is skipped.
-	_ = expire(ctx, captured)
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-
-	return work.Remove(captured)
-}
-
-func (s *SnapshotPublisher) expireCoveredRows(ctx context.Context, captured Snapshot) error {
-	work := s.workspace
-	checksum, err := work.seal(ctx, captured.Name())
-	if err != nil {
-		return err
-	}
-	if checksum != captured.checksum {
-		return errors.New("staged snapshot checksum mismatch")
-	}
-
-	attempt, err := work.newAttempt()
-	if err != nil {
-		return err
-	}
-	defer func() {
-		_ = work.root.RemoveAll(workingDir)
-	}()
-
-	path := work.fs.Join(attempt, "snapshot.duckdb")
-	if err := work.transform(ctx, captured.Name(), path, work.compressors.Get(captured.compressor).Decompress); err != nil {
-		return errors.Prefix("decompress snapshot", err)
-	}
-
-	if err := work.checkDirectory(attempt); err != nil {
-		return err
-	}
-
-	s.retention.Expire(ctx, work.fs.Join(work.path, path))
-	return nil
-}
-
-func (s *SnapshotPublisher) discoverLatest(ctx context.Context, excluded Snapshot) (Snapshot, error) {
-	now := time.Now().UTC()
-	files, markers, listingErr := listSnapshots(ctx, s.stores.discovery, s.stores.prefix)
-
-	maps.DeleteFunc(files, func(candidate Snapshot, _ struct{}) bool {
-		return candidate == excluded || candidate.captured.After(now)
-	})
-
-	return s.verifyLatest(ctx, files, markers, listingErr)
-}
-
-func (s *SnapshotPublisher) verifyLatest(ctx context.Context, files, markers map[Snapshot]struct{}, listingErr error) (Snapshot, error) {
-	captures := slices.SortedFunc(maps.Keys(files), func(a, b Snapshot) int {
-		return b.captured.Compare(a.captured)
-	})
-
-	failures := []error{listingErr}
-	for _, candidate := range captures {
-		if err := ctx.Err(); err != nil {
-			failures = append(failures, err)
-			break
-		}
-
-		_, marked := markers[candidate]
-		if !marked && listingErr != nil {
-			continue
-		}
-
-		key := s.stores.prefix + candidate.Name()
-
-		var verified bool
-		var err error
-		if marked {
-			verified, err = verifyPair(ctx, s.stores.discovery, key, candidate.checksum)
-		} else {
-			verified, err = recoverUnmarked(ctx, s.stores.discovery, key, candidate.checksum)
-		}
-
-		if errors.Is(err, errSnapshotUnusable) {
-			continue
-		}
-		if err != nil {
-			failures = append(failures, err)
-			continue
-		}
-		if verified {
-			return candidate, errors.Join(failures...)
-		}
-	}
-	return Snapshot{}, errors.Join(failures...)
-}
-
-func (s *SnapshotPublisher) publishSnapshot(ctx context.Context, snapshot Snapshot) error {
-	key := s.stores.prefix + snapshot.Name()
-	version, err := storedVersion(ctx, s.stores.publication, key, snapshot.checksum)
-	if err != nil {
-		return err
-	}
-
-	marker, err := verifyExisting(ctx, s.stores.publication, key+markerSuffix, markerChecksum(markerBody(version)))
-	if err != nil {
-		return err
-	}
-	if strings.IsEmpty(marker.Checksum) {
-		return s.publishUnmarked(ctx, key, snapshot)
-	}
-
-	if strings.IsEmpty(version.Checksum) {
-		return errSnapshotUnusable
-	}
-
-	if err := confirmSnapshot(ctx, s.stores.publication, key, version); err != nil {
-		return err
-	}
-
-	// Recheck the marked version's bytes before the staged copy authorizes expiration.
-	return s.stores.publication.Download(ctx, key, version, io.Discard)
-}
-
-func (s *SnapshotPublisher) publishUnmarked(ctx context.Context, key string, snapshot Snapshot) error {
-	version, err := verifyExisting(ctx, s.stores.publication, key, snapshot.checksum)
-	if err != nil {
-		return err
-	}
-
-	if strings.IsEmpty(version.Checksum) {
-		version, err = s.uploadSnapshot(ctx, key, snapshot)
-		if err != nil {
-			return err
-		}
-	}
-
-	return markVerified(ctx, s.stores.publication, key, version)
-}
-
-func (s *SnapshotPublisher) uploadSnapshot(ctx context.Context, key string, snapshot Snapshot) (_ r2.ObjectVersion, err error) {
-	if err := s.workspace.checkDirectory("."); err != nil {
-		return r2.ObjectVersion{}, err
-	}
-
-	file, err := s.workspace.root.Open(snapshot.Name())
-	if err != nil {
-		return r2.ObjectVersion{}, err
-	}
-	defer func() {
-		err = errors.Join(err, file.Close())
-	}()
-
-	checksum, size, err := snapshotChecksum(ctx, file)
-	if err != nil {
-		return r2.ObjectVersion{}, err
-	}
-	if checksum != snapshot.checksum {
-		return r2.ObjectVersion{}, errSnapshotUnusable
-	}
-	if _, err := file.Seek(0, 0); err != nil {
-		return r2.ObjectVersion{}, err
-	}
-
-	if err := s.workspace.checkDirectory("."); err != nil {
-		return r2.ObjectVersion{}, err
-	}
-
-	return createVerified(ctx, s.stores.publication, key, checksum, file, size)
+	return captured.Add(backupInterval.Duration())
 }

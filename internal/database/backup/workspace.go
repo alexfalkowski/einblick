@@ -12,7 +12,6 @@ import (
 	"github.com/alexfalkowski/go-service/v3/io"
 	"github.com/alexfalkowski/go-service/v3/os"
 	"github.com/alexfalkowski/go-service/v3/strings"
-	"github.com/alexfalkowski/go-service/v3/time"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 
@@ -82,87 +81,6 @@ func (w *Workspace) Close() error {
 	return w.root.Close()
 }
 
-// Pending returns a staged snapshot awaiting publication, or the zero Snapshot if none exists.
-func (w *Workspace) Pending() (Snapshot, error) {
-	if err := w.prepare(); err != nil {
-		return Snapshot{}, errors.Prefix("backup workspace", err)
-	}
-
-	entries, err := io.ReadDir(w.root.FS(), ".")
-	if err != nil {
-		return Snapshot{}, err
-	}
-
-	for _, entry := range entries {
-		if !entry.Type().IsRegular() {
-			continue
-		}
-
-		staged, ok := parseSnapshot(entry.Name())
-		if ok {
-			return staged, nil
-		}
-	}
-	return Snapshot{}, nil
-}
-
-// Capture stages a consistent copy of the live database and returns its identity.
-// Finish publishing or removing a pending capture before starting another.
-func (w *Workspace) Capture(ctx context.Context) (_ Snapshot, err error) {
-	captured := time.Now().UTC()
-	if err := w.reclaimWorking(ctx); err != nil {
-		return Snapshot{}, err
-	}
-
-	attempt, err := w.newAttempt()
-	if err != nil {
-		return Snapshot{}, err
-	}
-
-	path := w.fs.Join(attempt, "snapshot.duckdb")
-	if err := w.db.Copy(ctx, w.fs.Join(w.path, path)); err != nil {
-		// DuckDB may still own the file if detach failed. Reclaim it before the next capture.
-		return Snapshot{}, err
-	}
-	defer func() {
-		err = errors.Join(err, w.root.RemoveAll(workingDir))
-	}()
-
-	if err := w.checkDirectory("."); err != nil {
-		return Snapshot{}, err
-	}
-
-	compressed := w.fs.Join(attempt, strings.Concat("snapshot", databaseExtension, ".", w.compressor))
-	if err := w.transform(ctx, path, compressed, w.compressors.Get(w.compressor).Compress); err != nil {
-		return Snapshot{}, err
-	}
-
-	checksum, err := w.seal(ctx, compressed)
-	if err != nil {
-		return Snapshot{}, err
-	}
-
-	staged := Snapshot{captured: captured, checksum: checksum, compressor: w.compressor}
-	if err := w.root.Rename(compressed, staged.Name()); err != nil {
-		return Snapshot{}, err
-	}
-
-	return staged, syncDirectory(w.root)
-}
-
-// Remove deletes a staged snapshot from this workspace. Its R2 objects are unaffected.
-func (w *Workspace) Remove(s Snapshot) error {
-	if err := w.prepare(); err != nil {
-		return err
-	}
-
-	if err := w.root.Remove(s.Name()); err != nil {
-		return err
-	}
-
-	return syncDirectory(w.root)
-}
-
 func (w *Workspace) prepare() error {
 	if w.root != nil {
 		return w.checkDirectory(".")
@@ -217,13 +135,6 @@ func (w *Workspace) checkDirectory(name string) error {
 	return validateDirectory(path, opened)
 }
 
-func validateDirectory(path string, info os.FileInfo) error {
-	if !info.IsDir() {
-		return errors.New("snapshot staging requires a directory at " + path)
-	}
-	return nil
-}
-
 func (w *Workspace) reclaimWorking(ctx context.Context) error {
 	if err := w.prepare(); err != nil {
 		return err
@@ -259,43 +170,11 @@ func (w *Workspace) newAttempt() (string, error) {
 	return attempt, w.checkDirectory(attempt)
 }
 
-type snapshotCodec func(ctx context.Context, dst io.Writer, src io.Reader) error
-
-func (w *Workspace) transform(ctx context.Context, src, dst string, codec snapshotCodec) (err error) {
-	input, err := w.root.Open(src)
-	if err != nil {
-		return err
+func validateDirectory(path string, info os.FileInfo) error {
+	if !info.IsDir() {
+		return errors.New("snapshot staging requires a directory at " + path)
 	}
-	defer func() {
-		err = errors.Join(err, input.Close())
-	}()
-
-	output, err := w.root.OpenFile(dst, os.OpenCreate|os.OpenExclusive|os.OpenWriteOnly, privateFileMode)
-	if err != nil {
-		return err
-	}
-	defer func() {
-		err = errors.Join(err, output.Close())
-	}()
-
-	return codec(ctx, output, input)
-}
-
-func (w *Workspace) seal(ctx context.Context, path string) (_ string, err error) {
-	file, err := w.root.Open(path)
-	if err != nil {
-		return strings.Empty, err
-	}
-	defer func() {
-		err = errors.Join(err, file.Close())
-	}()
-
-	if err := file.Sync(); err != nil {
-		return strings.Empty, err
-	}
-
-	checksum, _, err := snapshotChecksum(ctx, file)
-	return checksum, err
+	return nil
 }
 
 func syncDirectory(root *os.Root) error {
