@@ -112,7 +112,7 @@ module Einblick
         path = File.join(BACKUP_WORKSPACE, 'download.duckdb')
         File.binwrite(path, bytes)
         DuckDB::Database.open(path) do |database|
-          database.connect { |connection| connection.query(Logs::World::LOGS_SQL, 0).to_a }
+          database.connect { |connection| connection.query(Logs::World::CLIENT_LOGS_SQL, 0).to_a }
         end
       ensure
         FileUtils.rm_f(path)

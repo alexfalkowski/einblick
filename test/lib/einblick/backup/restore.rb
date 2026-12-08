@@ -90,7 +90,7 @@ module Einblick
 
       def restored_rows
         DuckDB::Database.open(@restore_path) do |database|
-          database.connect { |connection| connection.query(Logs::World::LOGS_SQL, 0).to_a }
+          database.connect { |connection| connection.query(Logs::World::CLIENT_LOGS_SQL, 0).to_a }
         end
       end
 

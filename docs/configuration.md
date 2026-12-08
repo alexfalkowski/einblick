@@ -131,9 +131,10 @@ first entry. Logs and Traces filter by exact service name, and their
 
 ## 📤 Self-telemetry
 
-To store Einblick’s own telemetry, point the OTLP exporters at its gRPC
-listener. This example uses the development listener. Enable only the signals
-you want to retain.
+Configure `telemetry.logger` with `kind: otlp` and point it at Einblick's
+loopback gRPC listener. Einblick writes application logs to both stdout and
+that listener. You can send traces and metrics there as well. This example
+uses the development listener.
 
 ```yaml
 telemetry:
@@ -141,6 +142,8 @@ telemetry:
     kind: otlp
     protocol: grpc
     endpoint: localhost:12000
+    headers:
+      log-origin: einblick
   tracer:
     kind: otlp
     protocol: grpc
@@ -155,21 +158,22 @@ telemetry:
       metrics-origin: einblick
 ```
 
-Set the origin headers to the running service name before enabling span or
-metric self-export. Use `env:SERVICE_NAME` as the header value if your
-deployment sets that variable. A relay forwarding self-telemetry must preserve
-the matching header on Einblick’s own batches. The internal listener trusts
-these headers and suppresses request instrumentation on marked exports to
-prevent a feedback loop.
+Set each origin header to the running service name. Use `env:SERVICE_NAME`
+as the value when your deployment sets that variable. The internal listener
+trusts these headers and suppresses request instrumentation on matching
+exports. Diagnostics for a marked export, including a failed write, go to
+stdout. Without a matching `log-origin`, each log export can generate another
+log export. A relay forwarding self-telemetry must preserve the matching
+header. [Upgrading an existing deployment](operations.md#-deployment)
 
 | Signal | What to look for |
 | --- | --- |
-| Logs | Filter by service `einblick` for backup, restore and expiration diagnostics. Query, intake and exporter diagnostics stay on stdout. |
+| Logs | Filter by service `einblick` for backup, restore and expiration diagnostics, plus query and intake outcomes. Request errors include the request ID and any active trace context. Check stdout for exporter failures and full request diagnostics. |
 | Traces | Filter by service `einblick` for sampled browser and API requests. Search for `sql.duckdb.migrate` to see startup schema checks and migrations, with instrumentation scope `github.com/pressly/goose/v3/sql`. Existing spans may use `duckdb.migrate` and `github.com/pressly/goose/v3`. |
 | Metrics | Discover instruments with `ListMetrics` filtered to service `einblick`. Hostnames and ports can produce distinct histogram series. Use `kind: prometheus` to expose a scrape endpoint. |
 
-The development configuration sends traces and metrics to port `12000` and
-logs to stdout. `telemetry.logger.export_timeout` bounds each log batch export,
+The development configuration sends all three signals to port `12000`.
+`telemetry.logger.export_timeout` bounds each log batch export,
 including retries. Shutdown can close the listener before the final batch
 arrives. [Development configuration](../test/.config/server.yaml) ·
 [Metric query API](queries.md#-query-metric-series-through-the-api)

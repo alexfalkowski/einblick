@@ -20,15 +20,16 @@ module Einblick
         end
       end
 
-      def open_service_metrics(range, resource_instance = nil, filters: {}, transports: %w[http grpc], max_results: nil)
-        entry = { 'id' => @metric_service, 'transports' => transports, 'display_name' => 'Dashboard fixture' }
-        entry['resource_attributes'] = { 'service.instance.id' => resource_instance } if resource_instance
+      def open_service_metrics(range, filters: {})
         form = range == 'fixed' ? @metric_range : { 'window' => '7d' }
         selection = form.merge('service' => @metric_service).merge(filters)
-        with_service_choices([entry], max_results: max_results) do
-          @response = site_client.open("/metrics?#{URI.encode_www_form(selection)}", 'en')
-          yield if block_given?
-        end
+        @response = site_client.open("/metrics?#{URI.encode_www_form(selection)}", 'en')
+      end
+
+      def with_dashboard_config(transports:, resource_instance: nil, max_results: nil, &)
+        entry = { 'id' => @metric_service, 'transports' => transports, 'display_name' => 'Dashboard fixture' }
+        entry['resource_attributes'] = { 'service.instance.id' => resource_instance } if resource_instance
+        with_service_choices([entry], max_results: max_results, &)
       end
 
       def publish_client_readings(end_second: 3)
@@ -47,17 +48,13 @@ module Einblick
       end
 
       def select_and_clear_metric_instance(id, range)
-        open_service_metrics(range, filters: { 'protocol' => 'http' }, transports: []) do
-          @unfiltered_metrics = @response
-          @instance_metrics, @response = select_and_clear_instance(@response, id)
-        end
+        @unfiltered_metrics = open_service_metrics(range, filters: { 'protocol' => 'http' })
+        @instance_metrics, @response = select_and_clear_instance(@unfiltered_metrics, id)
       end
 
       def open_worker_bucket(instance)
-        open_service_metrics('fixed', filters: { 'instance' => instance }) do
-          @instance_metrics = @response
-          @response = site_client.open_metric_bucket(@response, 'en')
-        end
+        @instance_metrics = open_service_metrics('fixed', filters: { 'instance' => instance })
+        @response = site_client.open_metric_bucket(@instance_metrics, 'en')
       end
 
       def publish_metrics_goroutines

@@ -12,7 +12,7 @@ Given('acknowledged logs outside the configured local retention window') do
   prepare_expired_backup_logs
 end
 
-When('the service publishes a backup and the operator searches its diagnostics') do
+When('ordinary and self-exported log batches commit before the backup is verified') do
   publish_snapshot_and_find_diagnostics
 end
 
@@ -20,7 +20,7 @@ When('the operator opens the trace for a verified backup') do
   open_snapshot_publication_trace
 end
 
-When('the client sends a conflicting log export before a backup is verified') do
+When('ordinary and self-exported log batches encounter a write conflict') do
   reject_export_and_find_diagnostics
 end
 
@@ -231,13 +231,17 @@ end
 
 Then('the service discovered the backup ahead of its clock and reported its capture time') do
   expect(@staged_discovery_at).to be < @staged_capture_time
-  captured = "captured_at=#{@staged_capture_time.iso8601}"
-  expect(@staged_verification_log.lines).to include(a_string_including('DuckDB backup verified', captured, 'age='))
+  verified = local_backup_diagnostics('DuckDB backup verified', @staged_verification_log)
+  expect(verified).to include(a_hash_including('captured_at' => @staged_capture_time.iso8601, 'age' => a_string_matching(/\S/)))
 end
 
 Then("the failure reports that backup's capture time and age") do
-  captured = "last_verified_at=#{@staged_capture_time.iso8601}"
-  expect(@backup_log.lines).to include(a_string_including('DuckDB backup failed', '(503)', captured, 'last_verified_age=-'))
+  failure = {
+    'last_verified_at' => @staged_capture_time.iso8601,
+    'last_verified_age' => a_string_starting_with('-'),
+    'error' => a_string_including('(503)')
+  }
+  expect(local_backup_diagnostics('DuckDB backup failed')).to include(a_hash_including(failure))
 end
 
 Then('the next backup is dated within the current service run') do
@@ -335,11 +339,13 @@ Then('the operator is told expiration was skipped because the staged checksum di
 end
 
 Then('the backup failure reports the age of the verified copy') do
-  expect(@backup_log).to include('DuckDB backup failed', 'last_verified_at=', 'last_verified_age=')
+  capture = { 'last_verified_at' => a_string_matching(/\S/), 'last_verified_age' => a_string_matching(/\S/) }
+  expect(local_backup_diagnostics('DuckDB backup failed')).to include(a_hash_including(capture))
 end
 
 Then('the retry failure reports the newer verified capture') do
-  expect(@backup_log).to include('(503)', "last_verified_at=#{@newer_capture_time}")
+  failure = { 'last_verified_at' => @newer_capture_time, 'error' => a_string_including('(503)') }
+  expect(local_backup_diagnostics('DuckDB backup failed')).to include(a_hash_including(failure))
 end
 
 Then('the unfinished upload was aborted before a marker could appear') do
@@ -368,30 +374,47 @@ Then('ListLogs and the Logs page return the acknowledged records') do
 end
 
 Then('the operator can find the backup verification in both log destinations') do
-  expect(@mirrored_export_response).to be_a(Opentelemetry::Proto::Collector::Logs::V1::ExportLogsServiceResponse)
-  expect(@backup_log).to have_correlated_log_commit
   expect(@backup_log).to include('DuckDB backup verified')
   expect(@backup_diagnostics).to include('DuckDB backup verified')
-  expect(@backup_diagnostics).not_to include('log export committed')
   expect(@backup_diagnostics).not_to include('grpc: /opentelemetry.proto.collector.logs.v1.LogsService/Export')
+end
+
+Then('only the ordinary log batch has a searchable commit') do
+  expect([@ordinary_export_response, @self_export_response]).to all(be_a(Einblick::OTLP.response_type('logs')))
+  commit = 'log export committed'
+  expect(@backup_log).to have_local_diagnostic(commit, @ordinary_request_id)
+  expect(@backup_log).to have_local_diagnostic(commit, @self_export_request_id)
+  expect(@backup_log).to have_correlated_log_commit
+  commits = searchable_diagnostic_attributes(commit)
+  expect(commits).to include(a_hash_including('request_id' => @ordinary_request_id))
+  expect(commits).not_to include(a_hash_including('request_id' => @self_export_request_id))
 end
 
 Then('the backup waterfall shows the DuckDB copy and commit under the backup span') do
   expect(@backup_trace).to show_backup_waterfall
 end
 
-Then('log query diagnostics stay in the pod logs') do
+Then('failed log queries are searchable in Einblick') do
   expect(@diagnostic_query.code).to eq(200)
   expect(@invalid_diagnostic_query.code).to eq(400)
   expect(@backup_log).to have_local_diagnostic('log query completed', @diagnostic_query.headers.fetch(:request_id))
   expect(@backup_log).to have_local_diagnostic('log query failed', @invalid_diagnostic_query.headers.fetch(:request_id))
-  expect(@backup_diagnostics).not_to include('log query completed')
-  expect(@backup_diagnostics).not_to include('log query failed')
+  expect(@backup_diagnostics).to include('log query completed', 'log query failed')
 end
 
-Then('the log export fails and its diagnostic stays in the pod logs') do
-  expect(@mirrored_export_response).to be_a(GRPC::BadStatus)
-  expect(@mirrored_export_response.code).to eq(GRPC::Core::StatusCodes::UNAVAILABLE)
-  expect(@backup_log).to have_local_diagnostic('log export failed', @rejected_request_id)
-  expect(@backup_diagnostics).not_to include('log export failed')
+Then('only the ordinary export failure is searchable in Einblick') do
+  expect(@ordinary_export_response).to be_a(GRPC::BadStatus)
+  expect(@ordinary_export_response.code).to eq(GRPC::Core::StatusCodes::UNAVAILABLE)
+  expect(@self_export_response).to be_a(GRPC::BadStatus)
+  expect(@self_export_response.code).to eq(GRPC::Core::StatusCodes::UNAVAILABLE)
+  failure = 'log export failed'
+  expect(@backup_log).to have_local_diagnostic(failure, @ordinary_request_id)
+  expect(@backup_log).to have_local_diagnostic(failure, @self_export_request_id)
+  expect(@backup_log).not_to have_correlated_log_commit
+  attributes = {
+    'request_id' => @ordinary_request_id,
+    'component' => 'logs',
+    'exception.message' => a_string_including('Constraint Error')
+  }
+  expect(searchable_diagnostic_attributes(failure)).to contain_exactly(a_hash_including(attributes))
 end

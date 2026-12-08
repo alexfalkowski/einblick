@@ -23,7 +23,7 @@ The gem detects Homebrew without extra build flags. The configured
 
 From the Einblick repository root, run `make start` when you need the shared
 Floci emulator for R2 scenarios or test profiles that export traces to the
-OpenTelemetry collector. The quickstart exports traces and metrics to
+OpenTelemetry collector. The quickstart exports logs, traces and metrics to
 Einblick's own gRPC listener. Run `make stop` when you are done using the stack.
 [Shared local dependencies](https://github.com/alexfalkowski/docker#-local-dependencies)
 
@@ -88,21 +88,15 @@ Use `make lint` for Go, Ruby and protobuf checks and `make help` for other comma
 
 ## 🪵 Logging
 
-Use `Diagnose` for ingestion and query diagnostics. It writes to stdout only,
-so request IDs remain available in pod logs, request metadata stays out of
-retained telemetry, and an export cannot generate another export through its
-own diagnostic.
-
-Use `Report` for service outcomes that operators should be able to find in
-their log destination, such as backup verification, restore and expiration.
-It writes to stdout and sends a best-effort copy when OTLP logging is configured.
-Include fields suitable for retention.
+Use `Log` for operational messages. Einblick writes the same structured event
+to stdout and OTLP, including the error and framework request context when
+available. Processing a marked self-export generates only stdout diagnostics.
 [Self-telemetry configuration](configuration.md#-self-telemetry)
 
 DuckDB spans include SQL text for traced statements. Driver errors set the span
 status to `ERROR` and include the exception message and `error.type`. SQL text
-can include local paths, and exception messages can include bound telemetry
-values.
+can include local paths. Exception messages in logs and spans can include
+bound telemetry values.
 
 ## 🦆 Storage
 

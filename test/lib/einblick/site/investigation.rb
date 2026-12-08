@@ -20,30 +20,18 @@ module Einblick
         publish_linked_log(other, 'worker-b', 'grpc', 'other instance request')
       end
 
-      def follow_metric_investigation(resource_instance: nil, instance: nil)
+      def select_grpc_bucket(instance, filters: {})
         start_time = Time.iso8601(metric_time(2)).iso8601
-        end_time = Time.iso8601(metric_time(3)).iso8601
         @linked_selection = {
-          'service' => @metric_service, 'protocol' => 'grpc', 'instance' => 'worker-a',
-          'start_time' => start_time, 'end_time' => end_time
+          'service' => @metric_service, 'protocol' => 'grpc', 'instance' => instance,
+          'start_time' => start_time, 'end_time' => Time.iso8601(metric_time(3)).iso8601
         }
-        open_service_metrics('fixed', resource_instance, filters: { 'instance' => instance }.compact) do
-          bucket = %([data-protocol="grpc"] [data-chart="metrics.traffic"] .metrics-bucket[data-start="#{start_time}"])
-          follow_bucket_signals(site_client.open_metric_bucket(@response, 'en', bucket))
-        end
+        page = open_service_metrics('fixed', filters: filters)
+        selector = %([data-protocol="grpc"] [data-chart="metrics.traffic"] .metrics-bucket[data-start="#{start_time}"])
+        @response = site_client.open_metric_bucket(page, 'en', selector)
       end
 
       private
-
-      def follow_bucket_signals(bucket)
-        @linked_bucket = bucket
-        @bucket_logs = follow_query_tab(bucket, 'logs')
-        @bucket_traces = follow_query_tab(@bucket_logs, 'traces')
-        @bucket_waterfall = follow_site_link(@bucket_logs, '.log-timing .open-trace')
-        @bucket_related_logs = follow_site_link(@bucket_waterfall, '.trace-inspector .related-logs')
-        @bucket_metrics = follow_query_tab(@bucket_related_logs, 'metrics')
-        @all_protocol_logs = site_client.submit_query_form(@bucket_logs, 'en', edits: { 'protocol' => '' })
-      end
 
       def publish_linked_trace(protocol, instance)
         request = representative_export('traces', marker: "#{instance} #{protocol} root")

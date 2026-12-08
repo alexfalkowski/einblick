@@ -51,7 +51,7 @@ hour across all services.
 | [Logs](http://localhost:11000/logs) | Filter messages and inspect structured fields, timings and linked trace IDs. |
 | [Traces](http://localhost:11000/traces) | Search sampled traces, inspect spans in a waterfall and find related logs. |
 
-The example configuration collects Einblick’s own metrics and traces. Choose
+The example configuration collects Einblick’s own logs, metrics and traces. Choose
 **einblick** in the service picker to see them. The local search window defaults
 to seven days. [Browser and API queries](docs/queries.md)
 

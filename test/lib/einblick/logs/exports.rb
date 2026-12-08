@@ -4,6 +4,22 @@ module Einblick
   module Logs
     # Export preparation shares the storage scenarios' existing World and client.
     module World
+      EINBLICK_RESOURCE_IDS_SQL = <<~SQL
+        SELECT id FROM log_resources WHERE json_contains(content->'$.resource.attributes',
+          '{"key":"service.name","value":{"stringValue":"einblick"}}')
+      SQL
+
+      CLIENT_LOGS_SQL = <<~SQL.freeze
+        SELECT r.content::VARCHAR, s.content::VARCHAR, l.content::VARCHAR,
+               l.timestamp_ns, l.observed_timestamp_ns, l.received_timestamp_ns, l.event_timestamp_ns
+        FROM logs l
+        JOIN log_scopes s ON s.id = l.scope_id
+        JOIN log_resources r ON r.id = s.resource_id
+        WHERE l.received_timestamp_ns >= ?
+          AND r.id NOT IN (#{EINBLICK_RESOURCE_IDS_SQL})
+        ORDER BY l.id
+      SQL
+
       def prepare_acknowledged_log_export(event_time: nil)
         prepare_log_database
         initialize_log_database
@@ -21,7 +37,7 @@ module Einblick
       def prepare_record_free_log_export(context)
         request = Einblick::OTLP.request_type('logs').new
         request = request.class.decode_json(File.read('fixtures/log_empty_contexts.json')) if context == 'resource and scope context'
-        with_log_database { |connection| @storage_snapshot_before = schema_data(connection) }
+        with_log_database { |connection| @storage_snapshot_before = client_storage_data(connection) }
         prepare_export('logs', request)
       end
 
@@ -44,11 +60,23 @@ module Einblick
         request = representative_export('logs')
         bodies = Einblick::OTLP.request_type('logs').decode_json(File.read('fixtures/log_body_types.json'))
         request.resource_logs.concat(bodies.resource_logs.to_a)
-        with_log_database { |connection| @storage_snapshot_before = schema_data(connection) }
+        with_log_database { |connection| @storage_snapshot_before = client_storage_data(connection) }
         prepare_export('logs', request)
       end
 
       private
+
+      # Exclude only rows owned by the service's log exporter so orphaned client
+      # resources, scopes and records remain visible to the atomicity checks.
+      def client_storage_data(connection)
+        resource_ids = EINBLICK_RESOURCE_IDS_SQL
+        scope_ids = "SELECT id FROM log_scopes WHERE resource_id IN (#{resource_ids})"
+        {
+          'logs' => connection.query("SELECT * FROM logs WHERE scope_id NOT IN (#{scope_ids}) ORDER BY id").to_a,
+          'log_scopes' => connection.query("SELECT * FROM log_scopes WHERE resource_id NOT IN (#{resource_ids}) ORDER BY id").to_a,
+          'log_resources' => connection.query("SELECT * FROM log_resources WHERE id NOT IN (#{resource_ids}) ORDER BY id").to_a
+        }
+      end
 
       def export_representative_logs(event_time:)
         request = representative_export('logs')

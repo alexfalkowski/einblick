@@ -22,20 +22,23 @@ Feature: Open the Metrics page for a configured service
       | Logs    |
       | Traces  |
 
+  @dashboard
   Scenario: Read traffic and latency across instances
-    Given an uncatalogued service reports runtime, request and custom metrics
+    Given the dashboard service reports runtime, request and custom metrics
     And it reports a measured zero followed by a stale goroutine sample
     When I open its fixed-range Metrics page
     Then Metrics should show pooled duration, traffic, error percentages and failure volume in their display units
     And the goroutine chart should show zero and stale as distinct states
 
+  @worker_dashboard
   Scenario: Inspect an empty bucket in a rolling range
     Given a worker reported allocations a few minutes ago
     When I view the worker's last 15 minutes of Metrics
     Then the charts should leave gaps unlabeled and identify empty buckets on inspection
 
+  @dashboard
   Scenario: View a range without any dashboard readings
-    Given an uncatalogued service reports runtime, request and custom metrics
+    Given the dashboard service reports runtime, request and custom metrics
     When I view its Metrics before the first reading
     Then I should see one empty result beneath the Metrics filters
 
@@ -44,12 +47,14 @@ Feature: Open the Metrics page for a configured service
     When I open its Metrics page with catalog resource attribute service.instance.id set to "worker-a"
     Then Metrics should show the rates for only the selected resource
 
+  @dashboard
   Scenario: Distinguish allocation readings from buckets without a usable rate
-    Given an uncatalogued service reports runtime, request and custom metrics
+    Given the dashboard service reports runtime, request and custom metrics
     When I open its Metrics page for instance "worker-a"
     Then the allocation chart should show readings and gaps when inspecting a bucket
     And the chart tooltips should explain the readings by instance
 
+  @dashboard
   Scenario: Read small allocation changes for a runtime instance without JavaScript
     Given a service reports large allocation counts as integers and doubles
     When I open its Metrics page for instance "worker-allocations-0001"
@@ -62,11 +67,13 @@ Feature: Open the Metrics page for a configured service
     Then the Go runtime overview should show the largest levels and the total allocation rate with its coverage
     And the chart tooltips should explain the service overview
 
+  @dashboard
   Scenario: Distinguish runtime reporters without an instance ID
     Given two hosts report runtime levels without instance IDs
     When I open its fixed-range Metrics page
     Then the goroutine overview should show the busiest host and offer no instance IDs
 
+  @dashboard
   Scenario: Find an instance reporting at the last OTLP timestamp
     Given a worker reports an allocation at the last OTLP timestamp
     When I open its Metrics page for instance "worker-allocations-0001"
@@ -89,16 +96,19 @@ Feature: Open the Metrics page for a configured service
     Then Filesystem should show one series for "/data" across the rollout
     And a used-space sample without available space should leave utilization unavailable
 
+  @dashboard
   Scenario: Keep volumes from different hosts separate when instance IDs are absent
     Given two hosts without instance IDs report the same mount and device name during a handoff
     When I open its fixed-range Metrics page
     Then Filesystem should show one series for "/data" across the rollout
 
+  @worker_dashboard
   Scenario: Narrow filesystem charts to one instance
     Given a worker reports filesystem capacity and usage
     When I open Metrics for filesystem instance "worker-b"
     Then Filesystem should show only the mounts for "worker-b"
 
+  @worker_dashboard
   Scenario: Compare a worker to the overview in one bucket
     Given workers report metrics now and at an earlier time
     When I select and clear the suggestion for "worker-b" on a fixed-range Metrics page
@@ -107,6 +117,7 @@ Feature: Open the Metrics page for a configured service
     And clearing the instance should restore the service overview for the same selection
     And one bucket should show 5, 3 and 5 allocations per second across those selections
 
+  @worker_dashboard
   Scenario: Select an instance from a rolling time range
     Given workers report metrics now and at an earlier time
     When I select and clear the suggestion for "worker-b" on a rolling-range Metrics page
@@ -114,11 +125,13 @@ Feature: Open the Metrics page for a configured service
     And selecting the suggestion should filter Metrics to "worker-b" for the selected protocol and interval
     And clearing the instance should restore the service overview for the same selection
 
+  @dashboard
   Scenario: Show mounts with capacity or usage measurements
     Given the first instance reports only reserved space and overflow, and another reports mount capacity and usage
     When I open its fixed-range Metrics page
     Then Filesystem should show "/data" with "42 GiB" total capacity
 
+  @dashboard
   Scenario: Compare SQL and Redis operation latency, error rates and connection counts
     Given a service reports SQL and Redis client metrics
     When I open its fixed-range Metrics page
@@ -127,21 +140,25 @@ Feature: Open the Metrics page for a configured service
       | SQL    | 7.5    | 9.75   | 9.95   | 4     | 25 %        | 1          | 3           |
       | Redis  | 15     | 19.5   | 19.9   | 5     | 20 %        | 1          | 7           |
 
+  @dashboard
   Scenario: Inspect a SQL pool before the first operation
     Given a service reports SQL and Redis client metrics
     When I open Metrics for the interval with only a SQL pool reading
     Then SQL should show four empty request charts and a pool reading of 0 connections
 
+  @dashboard
   Scenario: Read fast requests while another instance reports no new requests
     Given a busy and an idle instance report request durations using different histogram boundaries
     When I open its fixed-range Metrics page
     Then HTTP and gRPC should show latency estimates within the first 5 ms bucket
 
+  @dashboard
   Scenario: Display observed zero traffic for an idle instance
     Given a busy and an idle instance report request durations using different histogram boundaries
     When I open its Metrics page for instance "idle"
     Then idle request charts should show zero traffic and failures with no failure percentage
 
+  @worker_dashboard
   Scenario: Compare outbound calls for a worker without a server panel
     Given a worker reports outbound HTTP and gRPC metrics
     When I open HTTP-filtered Metrics for worker instance "worker-a"
@@ -150,30 +167,45 @@ Feature: Open the Metrics page for a configured service
       | HTTP client | req/s   | 6 req/s   | Partial coverage | p99 198 ms | 3 req/s · Partial coverage |
       | gRPC client | calls/s | 3 calls/s | 33.33 %          | p99 198 ms | 1 calls/s                  |
 
+  @dashboard
   Scenario: SQL operation totals include observations with unknown outcomes
     Given a service reports SQL operations with overflowed attributes
     When I open its fixed-range Metrics page
     Then SQL traffic and latency should include overflow while error coverage distinguishes unknown and partial outcomes
 
+  @dashboard
   Scenario: Inspect an exact time bucket for one runtime instance
-    Given an uncatalogued service reports runtime, request and custom metrics
+    Given the dashboard service reports runtime, request and custom metrics
     When I open an observed runtime bucket for instance "worker-a"
     Then the selected interval and instance should carry through to its readings
 
-  Scenario Outline: Investigate a gRPC chart bucket across signals
+  @dashboard
+  Scenario: Follow an instance's gRPC chart bucket across signals
     Given a service reports correlated telemetry and requests from other sources
-    When I investigate a gRPC chart bucket for the instance selected by the <source>
-    Then the linked views should keep the service, protocol, instance and exact bucket
-    And the waterfall should include the downstream span
-    And all protocols should include the instance's unclassified log
+    When I open the gRPC bucket for instance "worker-a"
+    Then the bucket should link to Logs and Traces for the selected service, instance, protocol and interval
+    When I follow the bucket to Logs
+    Then I should see only the selected gRPC request in that interval
+    When I switch from those logs to Traces
+    Then I should see only the selected worker's gRPC root
+    When I open the selected log's trace
+    Then the waterfall should include the downstream span and keep the investigation filters
+    When I follow the waterfall to related logs
+    Then I should see only the selected gRPC request for that trace
+    When I return to Metrics from those related logs
+    Then I should see the gRPC dashboard for the selected worker and interval
+    When I clear the protocol on the original log search
+    Then all protocols should include the instance's unclassified log
 
-    Examples:
-      | source          |
-      | instance field  |
-      | service catalog |
-
-  Scenario: View the whole retention window
+  Scenario: Use the catalog instance when a chart bucket has no explicit instance
     Given an uncatalogued service reports runtime, request and custom metrics
+    When I open a gRPC bucket on a dashboard scoped to "worker-a"
+    Then the bucket should link to Logs and Traces for the selected service, instance, protocol and interval
+    And the dashboard instance field should be empty
+
+  @dashboard
+  Scenario: View the whole retention window
+    Given the dashboard service reports runtime, request and custom metrics
     When I open its rolling-range Metrics page
     Then each chart should use at most 60 buckets for the long range
 

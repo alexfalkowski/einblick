@@ -198,6 +198,12 @@ Deployment settings live in the [application definitions](https://github.com/ale
 and [Einblick configuration](https://github.com/alexfalkowski/infraops/blob/master/area/apps/lean/einblick.yaml).
 See [CircleCI](../.circleci/config.yml) for the release workflow.
 
-Set the matching origin header before enabling span or metric self-export in
-the deployment. Use `env:SERVICE_NAME` as its value when the deployment sets
-the service name through that variable. [Self-telemetry configuration](configuration.md#-self-telemetry)
+Update the running deployment's logging configuration before upgrading the
+Einblick binary. If logs already go to Einblick's loopback gRPC listener,
+add `telemetry.logger.headers.log-origin` with the running service name.
+If logging is disabled or uses a stdout format, configure the OTLP logger
+with the loopback endpoint, gRPC protocol and matching header together.
+The header keeps a diagnostic for a self-export from generating another
+batch. Set `trace-origin` and `metrics-origin` when enabling span or metric
+self-export. Use `env:SERVICE_NAME` as the header value when the deployment
+sets that variable. [Self-telemetry configuration](configuration.md#-self-telemetry)

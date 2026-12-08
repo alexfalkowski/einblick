@@ -91,7 +91,7 @@ module Einblick
       end
 
       def refresh_expected_snapshot_rows
-        with_log_database { |connection| @stored_logs = connection.query(Logs::World::LOGS_SQL, 0).to_a }
+        with_log_database { |connection| @stored_logs = connection.query(Logs::World::CLIENT_LOGS_SQL, 0).to_a }
       end
 
       def corrupt_uploaded_snapshot

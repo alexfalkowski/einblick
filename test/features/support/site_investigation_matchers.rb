@@ -2,10 +2,24 @@
 
 RSpec::Matchers.define :show_investigation_selection do |selectors|
   match(notify_expectation_failures: true) do |response|
-    expect(response.code).to eq(200)
+    expect(response.code).to eq(200), "HTTP #{response.code} for request #{response.headers[:request_id]}"
     document = Nokogiri::HTML5(response.body)
     link = document.at_css('.trace-inspector')&.[]('data-trace-url') || document.at_css('#results')['data-query-url']
     expect(URI.decode_www_form(URI(link).query).to_h).to include(selectors)
+  end
+end
+
+RSpec::Matchers.define :link_bucket_signals do |selection|
+  match(notify_expectation_failures: true) do |response|
+    document = Nokogiri::HTML5(response.body)
+    %w[logs traces].each do |view|
+      link = document.at_css(".query-navigation a[data-view='#{view}'][href]")
+      expect(link).not_to be_nil, "Missing #{view} link on the selected bucket"
+      url = URI(link['href'])
+      expect(url.path).to eq("/#{view}")
+      expect(URI.decode_www_form(url.query).to_h).to include(selection)
+    end
+    true
   end
 end
 

@@ -5,16 +5,6 @@ module Einblick
     # Storage setup/actions stay in the existing Cucumber/Nonnative lifecycle.
     # DuckDB permits only one writer process: inspect it while the server stops.
     module World
-      LOGS_SQL = <<~SQL
-        SELECT r.content::VARCHAR, s.content::VARCHAR, l.content::VARCHAR,
-               l.timestamp_ns, l.observed_timestamp_ns, l.received_timestamp_ns, l.event_timestamp_ns
-        FROM logs l
-        JOIN log_scopes s ON s.id = l.scope_id
-        JOIN log_resources r ON r.id = s.resource_id
-        WHERE l.received_timestamp_ns >= ?
-        ORDER BY l.id
-      SQL
-
       def log_database(&)
         DuckDB::Database.open(Einblick.config.duckdb.path) { |database| database.connect(&) }
       end
@@ -43,8 +33,8 @@ module Einblick
 
       def inspect_log_storage
         with_log_database do |connection|
-          @stored_logs = connection.query(LOGS_SQL, @export_started_ns).to_a
-          @storage_snapshot_after = schema_data(connection)
+          @stored_logs = connection.query(CLIENT_LOGS_SQL, @export_started_ns).to_a
+          @storage_snapshot_after = client_storage_data(connection)
           @storage_inspected_ns = Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond)
         end
       end
@@ -70,7 +60,7 @@ module Einblick
 
       def with_log_write_conflict
         with_log_database do |connection|
-          @storage_snapshot_before = schema_data(connection)
+          @storage_snapshot_before = client_storage_data(connection)
           connection.query(File.read('fixtures/log_write_conflict.sql'))
         end
         begin
@@ -89,7 +79,7 @@ module Einblick
       def export_without_writable_disk
         with_log_database do |connection|
           connection.query('CHECKPOINT')
-          @storage_snapshot_before = schema_data(connection)
+          @storage_snapshot_before = client_storage_data(connection)
         end
         with_unwritable_log_directory do
           @response = export_telemetry('logs', @payload)

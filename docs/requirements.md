@@ -239,7 +239,7 @@ delivery policy.
 - **OPS-003 — Ingestion priority.** Bound historical-query concurrency and expensive work so a browser query cannot consume all resources intended for ingestion and upload.
 - **OPS-004 — Capacity behavior.** Define high-water behavior for the persistent volume and temporary workspace. Preserve pending accepted data, reclaim safe cache/workspace first, and apply backpressure before unsafe exhaustion.
 - **OPS-005 — Observable operation.** Expose ingestion volume, the capture time and age of the newest verified backup, backup outcome, disk headroom, query duration/failures/cancellation, and startup recovery outcome.
-- **OPS-006 — Independent diagnostics.** Emit operational logs to stdout and provide independent health and metrics visibility. Application logs may also use the configured OTLP exporter. Keep intake and exporter diagnostics on stdout to prevent feedback loops.
+- **OPS-006 — Independent diagnostics.** Emit operational logs to stdout and provide independent health and metrics visibility. Require OTLP application logging so Einblick's own operational logs are searchable. Keep diagnostics from processing marked self-exports and OpenTelemetry exporter failures on stdout to end the feedback path.
 - **OPS-007 — Health policy.** Keep local ingestion and queries available during snapshot publication failures, including R2 and staging errors, while the local database is usable and sufficient local capacity remains. Startup readiness must reflect completion of required local recovery.
 - **OPS-008 — Measured sizing.** Establish initial budgets and query expectations from the one-application pilot. Do not promise a fixed full-window RAM footprint or production query percentile from the current replica inventory.
 

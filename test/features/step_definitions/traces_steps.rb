@@ -115,7 +115,8 @@ end
 
 Then('local diagnostics should report the trace export failure at error level') do
   output = File.read('reports/server.log', nil, @receipt_offset)
-  expect(output.lines).to include(a_string_including('level=error', 'msg="trace export failed"', 'component=traces'))
+  records = output.each_line.filter_map { |line| JSON.parse(line) if line.start_with?('{') }
+  expect(records).to include(a_hash_including('level' => 'error', 'msg' => 'trace export failed', 'component' => 'traces'))
 end
 
 Then('the covered trace should have expired from the original volume') do
