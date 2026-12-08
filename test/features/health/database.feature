@@ -1,3 +1,4 @@
+@duckdb
 Feature: Required local database
   The service requires a usable file-backed local database.
 

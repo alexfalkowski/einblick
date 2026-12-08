@@ -69,6 +69,9 @@ Give backup scenarios at most one of `@backup_restore`,
 `@backup_staging`, and `@backup_verification`. The publication group covers the
 other backup scenarios. The service group covers scenarios outside the four
 main tags.
+Use the public OTLP and query APIs for shared storage guarantees, including
+reading acknowledged records after a restart. Apply `@duckdb` when setup or
+verification needs native SQL, a DuckDB file, or a DuckDB-specific diagnostic.
 `make features` runs every scenario.
 Use `make features feature=features/metrics/transport/grpc` or `make features feature=features/migrate`
 to narrow a local run. Run groups one at a time locally because they share ports
@@ -86,6 +89,39 @@ configuration. Logs and reports go to `test/reports/`.
 
 Use `make lint` for Go, Ruby and protobuf checks and `make help` for other commands.
 
+### Try a storage backend
+
+Replace `duckdb.Module` and its import in [`cmd.Module`](../internal/cmd/module.go)
+with the backend's module and rebuild. The module supplies the shared config
+and the log, metric and trace repositories. It calls `health.Register` with
+its database check. Register any storage hooks that must run before the
+listeners start in the backend's own `signal.Register` callback. Repository
+constructors run when a consumer first requests them.
+Give the executable disposable storage and the HTTP and gRPC
+listeners from the [default test profile](../test/nonnative.yml), so the
+OTLP fixtures, public query clients and browser scenarios can reach it.
+
+Copy the Nonnative test profile and set its server command and
+`-config file:<path>` argument. Keep `SERVICE_NAME: einblick` in the server
+environment so the readiness probes work with a renamed executable.
+Use the `go` section for an instrumented Go
+test binary or a `command` argv array for a regular executable. Relative paths
+resolve from `test/`. Use the directory of the selected service config for
+the query-timeout and query-range profiles used by restart scenarios. Keep
+the backend settings in each profile and match the query settings in the
+[DuckDB test configs](../test/.config).
+
+Run the shared scenarios against the prebuilt executable from the repo root.
+
+```sh
+EINBLICK_TEST_PROFILE=/path/to/nonnative.yml make -C test features tags='not @duckdb'
+```
+
+The `@duckdb` scenarios use native fixtures for fault injection, file
+inspection, migrations, and snapshot recovery. The regular DuckDB feature
+targets include them as before. If you are setting up Ruby solely for shared
+scenarios, you can exclude DuckDB's test gems with `BUNDLE_WITHOUT=duckdb`.
+
 ## 🪵 Logging
 
 Use `Log` for operational messages. Einblick writes the same structured event
@@ -100,7 +136,7 @@ bound telemetry values.
 
 ## 🦆 Storage
 
-Load embedded SQL from the owning storage package’s `queries/` directory.
+Load embedded SQL from each DuckDB repository's `queries/` directory.
 Keep nanosecond timestamps exact. Writes bind decimal strings to `UBIGINT`
 so the full unsigned OTLP range survives the trip through the driver.
 Each signal repository loads its SQL once and composes its logging decorator.
@@ -110,14 +146,14 @@ chart from one DuckDB snapshot. Initial pages and pagination call `List`.
 The initial chart and retries call `Activity`. All three signals share
 one query slot, including queue waits in their deadline. Ingestion writes
 enter through the signal repository independently of query admission.
-[Log query implementation](../internal/logs/storage/list.go) ·
+[Log query implementation](../internal/storage/duckdb/logs/list.go) ·
 [Pagination behavior](queries.md#-results-and-pagination)
 
 Restore runs before the live DuckDB connector opens. The startup ping and
 schema migrations finish before the backup worker or listeners start. Stop
 the worker before closing DuckDB. DuckDB owns the consistent copy, the backup
 package owns staging and scheduling, and the R2 adapter owns object transfers
-and verification. [Server lifecycle](../internal/cmd/module.go) ·
+and verification. [DuckDB lifecycle](../internal/storage/duckdb/module.go) ·
 [Composition details](agents/accepted-design/composition.md)
 
 ## 🔌 Query API
@@ -183,10 +219,10 @@ Subresource Integrity. Metrics loads uPlot the same way. [CSS manifest](../inter
 
 ## 🪿 Schema migrations
 
-Goose discovers the numbered [application migrations](../internal/database/migrate/migrations)
+Goose discovers the numbered [application migrations](../internal/storage/duckdb/migrate/migrations)
 through `embed.FS` and applies pending migrations before the listeners start.
-[`dialect.go`](../internal/database/migrate/dialect.go) embeds the
-[DuckDB history queries](../internal/database/migrate/queries).
+[`dialect.go`](../internal/storage/duckdb/migrate/dialect.go) embeds the
+[DuckDB history queries](../internal/storage/duckdb/migrate/queries).
 `migrate.NewQuerier` checks that all six required history queries are present during
 construction.
 

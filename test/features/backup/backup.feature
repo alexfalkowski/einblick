@@ -1,4 +1,4 @@
-@backup
+@backup @duckdb
 Feature: Daily database backups
   Scenario: A verified backup is visible in Einblick and in the pod logs
     Given the service has acknowledged a log export for backup

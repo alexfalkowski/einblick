@@ -254,6 +254,7 @@ Feature: Investigate recent logs in the browser
       | wide date range    | partial | en          | en       | 400  |
       | invalid filter     | partial | en          | en       | 400  |
 
+  @duckdb
   Scenario: Storage unavailability is visible and a later query succeeds
     Given acknowledged searchable logs
     When I submit a query while local log storage is unavailable and try again after recovery

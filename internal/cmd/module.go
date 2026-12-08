@@ -3,14 +3,10 @@ package cmd
 import (
 	v1 "github.com/alexfalkowski/einblick/v2/internal/api/v1"
 	"github.com/alexfalkowski/einblick/v2/internal/config"
-	"github.com/alexfalkowski/einblick/v2/internal/database/backup"
-	"github.com/alexfalkowski/einblick/v2/internal/database/migrate"
-	"github.com/alexfalkowski/einblick/v2/internal/database/sql"
-	"github.com/alexfalkowski/einblick/v2/internal/health"
 	"github.com/alexfalkowski/einblick/v2/internal/logs"
-	logsgrpc "github.com/alexfalkowski/einblick/v2/internal/logs/transport/grpc"
 	"github.com/alexfalkowski/einblick/v2/internal/metrics"
 	"github.com/alexfalkowski/einblick/v2/internal/site"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/einblick/v2/internal/traces"
 	"github.com/alexfalkowski/einblick/v2/internal/transport/grpc"
@@ -18,20 +14,15 @@ import (
 	"github.com/alexfalkowski/go-signal/v2"
 )
 
-// Module composes the server, configuration, database, health and telemetry receivers.
+// Module composes the server with its storage backend, telemetry receivers, API and site.
 var Module = signal.Module(
 	config.Module,
 	logger.Module,
-	sql.Module,
-	// Run migrations before the backup worker starts and the transports serve requests.
-	migrate.Module,
-	logs.Module,
-	backup.Module,
+	duckdb.Module,
 	module.Server,
 	grpc.Module,
-	health.Module,
-	// Register the log receiver after the shared gRPC TLS setup.
-	logsgrpc.Module,
+	// Register the receivers after the shared gRPC TLS setup.
+	logs.Module,
 	v1.Module,
 	site.Module,
 	metrics.Module,

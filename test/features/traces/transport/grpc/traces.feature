@@ -2,6 +2,7 @@
 Feature: Durable trace ingestion
   Local clients receive acknowledgement after their accepted spans commit.
 
+  @duckdb
   Scenario Outline: Acknowledge representative traces without logging their payload
     Given a representative local trace export
     When the client exports traces using "<compression>" compression
@@ -15,6 +16,7 @@ Feature: Durable trace ingestion
       | none        |
       | gzip        |
 
+  @duckdb
   Scenario: Trace a client export and retain Einblick's own spans without a loop
     Given a client trace has been exported with its active trace context
     When a browser request continues that trace in Einblick
@@ -34,6 +36,7 @@ Feature: Durable trace ingestion
     Then the first export should fail with status "INTERNAL"
     And the trace export should succeed without partial success
 
+  @duckdb
   Scenario: Replaying a child leaves the original and a later parent on disk
     Given a representative local trace export
     When the child is exported twice before a batch containing its changed copy and the parent
@@ -41,6 +44,7 @@ Feature: Durable trace ingestion
     Then the child exports should succeed and only the changed copy should be rejected
     And the complete trace should be stored once
 
+  @duckdb
   Scenario: An export of invalid spans is rejected
     Given a trace export with invalid spans
     When the client exports traces using "none" compression
@@ -49,6 +53,7 @@ Feature: Durable trace ingestion
     And the trace rejection should explain the invalid IDs and timestamps
     And none of the exported spans should be on disk
 
+  @duckdb
   Scenario Outline: A client can correct a rejected parent span ID
     Given a representative local trace export
     When the client sends a span with a <length>-byte parent ID alone and then with its valid child
@@ -64,6 +69,7 @@ Feature: Durable trace ingestion
       | 1      |
       | 9      |
 
+  @duckdb
   Scenario: A failed local commit is retryable
     Given a representative local trace export
     When the client exports traces while the database cannot commit
@@ -73,6 +79,7 @@ Feature: Durable trace ingestion
     And the server should not print telemetry for this export
     And none of the exported spans should be on disk
 
+  @duckdb
   Scenario: Replay compares each span with its original resource and scope
     Given acknowledged spans that share their resource and scope
     When the client replays them with a mixture of original and changed headers
@@ -80,6 +87,7 @@ Feature: Durable trace ingestion
     Then only the spans with changed headers should be rejected
     And the complete trace should be stored once
 
+  @duckdb
   Scenario: The first valid copy of a new span wins within an export
     Given a representative local trace export
     When one export contains an invalid copy, the valid span, an identical copy, and copies with changed span, resource or scope data
@@ -87,6 +95,7 @@ Feature: Durable trace ingestion
     Then only the invalid and conflicting copies should be rejected
     And the complete trace should be stored once
 
+  @duckdb
   Scenario: Compare shared headers across new spans in one export
     Given new spans that share their resource and scope
     When the client sends them and their copies with mixed headers in one export

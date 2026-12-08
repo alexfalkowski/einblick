@@ -125,10 +125,11 @@ database failures. Einblick accepts that these spans can include local paths
 and bound telemetry values.
 
 Record startup schema checks and migrations under one `sql.duckdb.migrate` root
-span in the `github.com/pressly/goose/v3/sql` instrumentation scope. Pass its
+span in the `github.com/alexfalkowski/einblick/duckdb/migrate` instrumentation scope. Pass its
 context to Goose so the DuckDB spans appear in the same waterfall.
 
-Record each snapshot publication pass under one `sql.duckdb.backup` root span.
+Record each snapshot publication pass under one `sql.duckdb.backup` root span
+in the `github.com/alexfalkowski/einblick/duckdb/backup` instrumentation scope.
 Compose the backup tracer in `NewPublisher` and pass the span context through
 publication so the DuckDB operations and backup diagnostics share a trace.
 

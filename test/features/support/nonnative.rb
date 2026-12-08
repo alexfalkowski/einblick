@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
 Nonnative.configure do |config|
-  config.load_file('nonnative.yml')
+  config.load_file(ENV.fetch('EINBLICK_TEST_PROFILE', 'nonnative.yml'))
+  Einblick::Startup.configure(config.process_by_name('server'))
 end
 
 InstallPlugin do |configuration|
   configuration.on_event :test_run_started do |event|
+    Einblick.load_duckdb_dependencies if event.test_cases.any? { |scenario| scenario.match_tags?('@duckdb') }
     Einblick::Site.configure_catalog(event.test_cases)
     require 'nonnative/startup'
   end

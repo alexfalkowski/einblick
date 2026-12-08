@@ -1,2 +1,2 @@
-// Package storage commits and expires OTLP metric points in DuckDB.
+// Package storage defines the persistence and query contract for OTLP metrics.
 package storage

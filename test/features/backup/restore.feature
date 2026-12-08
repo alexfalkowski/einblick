@@ -1,10 +1,11 @@
-@backup @backup_restore
+@backup @backup_restore @duckdb
 Feature: Recover a missing database at startup
   Scenario: A replacement volume starts with the latest completed snapshot
     Given the service has acknowledged a log export for backup
     And the replacement data volume is empty
     When the operator starts from R2 with older completed and newer unfinished snapshots present
     Then the restored service serves the acknowledged logs
+    And the recovered DuckDB file contains the original rows and has no staged restore file
     And the intact database still serves those logs when R2 is unavailable on restart
     And the restart omits the R2 absence notice
     And the recovered service accepts another log export
@@ -16,6 +17,7 @@ Feature: Recover a missing database at startup
     Then the published snapshot has the ".duckdb.<codec>" suffix
     And the published snapshot has the "<identifier>" stream identifier
     And the restored service serves the acknowledged logs
+    And the recovered DuckDB file contains the original rows and has no staged restore file
 
     Examples:
       | codec  | identifier |
@@ -35,6 +37,7 @@ Feature: Recover a missing database at startup
     And the replacement data volume is empty
     When the operator restores a snapshot from before trace persistence
     Then the restored service serves the acknowledged logs
+    And the recovered DuckDB file contains the original rows and has no staged restore file
 
   Scenario: An empty backup prefix allows first boot
     Given the replacement data volume is empty
@@ -54,6 +57,7 @@ Feature: Recover a missing database at startup
     And the replacement data volume is empty
     When the operator starts with the only completed snapshot dated ahead of the replacement host's clock
     Then the restored service serves the acknowledged logs
+    And the recovered DuckDB file contains the original rows and has no staged restore file
 
   Scenario: A dangling database symlink keeps the service unready
     Given the service has acknowledged a log export for backup
@@ -74,6 +78,7 @@ Feature: Recover a missing database at startup
     When the operator restarts after a restore is interrupted during download
     Then there was no live database or readiness during the interrupted download
     And the restored service serves the acknowledged logs
+    And the recovered DuckDB file contains the original rows and has no staged restore file
 
   Scenario Outline: Failed recovery keeps the service unready
     Given the replacement data volume is empty

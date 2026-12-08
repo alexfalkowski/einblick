@@ -2,20 +2,8 @@
 
 module Einblick
   module Logs
-    # Storage setup/actions stay in the existing Cucumber/Nonnative lifecycle.
-    # DuckDB permits only one writer process: inspect it while the server stops.
+    # Inspects committed log records during the DuckDB storage scenarios.
     module World
-      def log_database(&)
-        DuckDB::Database.open(Einblick.config.duckdb.path) { |database| database.connect(&) }
-      end
-
-      def with_log_database(&)
-        Nonnative.stop
-        log_database(&)
-      ensure
-        Nonnative.start
-      end
-
       def schema_data(connection)
         %w[logs log_scopes log_resources].to_h do |table|
           [table, connection.query("SELECT * FROM #{table} ORDER BY id").to_a]
@@ -25,9 +13,7 @@ module Einblick
       # Reopen with the actual service before reading committed rows. The second
       # close permits the Ruby client to inspect exactly the same database file.
       def reopen_log_storage(mode)
-        Process.kill('KILL', Nonnative.pool.process_by_name('server').memory.pid) if mode == 'interrupted'
-        Nonnative.stop
-        Nonnative.start
+        restart_server(mode)
         inspect_log_storage
       end
 

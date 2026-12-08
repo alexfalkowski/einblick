@@ -96,9 +96,7 @@ module Einblick
       end
 
       def query_after_restart(mode)
-        Process.kill('KILL', Nonnative.pool.process_by_name('server').memory.pid) if mode == 'interrupted'
-        Nonnative.stop
-        Nonnative.start
+        restart_server(mode)
         collect_log_pages(@first_log_page)
       end
 

@@ -18,6 +18,7 @@ telemetry:
     level: debug
     protocol: grpc
     endpoint: localhost:12000
+    batch_timeout: 1m
     export_timeout: 1s
     headers:
       log-origin: einblick

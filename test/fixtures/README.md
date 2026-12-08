@@ -81,7 +81,9 @@ Nonnative process. Caller cancellation uses `query_cancellation.yaml`, whose
 server and client budgets exceed the existing RSpec wait budget. It waits for native work,
 cancels and verifies SQL release before reading continuation pages; client setup
 and pagination latency are outside that release wait. Both native-work profiles
-delay periodic health checks so SQL connection metrics measure query work alone.
+delay periodic health checks and batch OTLP log exports for one minute. This
+keeps self-telemetry writes out of the connection-pool samples used to check
+query concurrency.
 The tagged scenario cleanup conditionally restores the real table, including
 when setup or its restart fails.
 The view is never part of the application schema and does not measure capacity.

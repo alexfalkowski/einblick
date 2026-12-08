@@ -3,7 +3,7 @@ package traces
 import (
 	"math"
 
-	"github.com/alexfalkowski/einblick/v2/internal/database/query"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/time"
 	"google.golang.org/protobuf/types/known/durationpb"
 )

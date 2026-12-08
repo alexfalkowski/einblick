@@ -1,7 +1,7 @@
 package storage
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage/internal/otlp"
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/otlp"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
@@ -45,7 +45,8 @@ const Rate Calculation = "rate"
 // Percentiles estimates p50, p95 and p99 of histogram observations.
 const Percentiles Calculation = "percentiles"
 
-func (m Metric) allows(calculation Calculation) bool {
+// Supports reports whether the instrument can produce the requested calculation.
+func (m Metric) Supports(calculation Calculation) bool {
 	if strings.IsEmpty(m.Name) || !m.hasValidType() {
 		return false
 	}
@@ -74,7 +75,8 @@ func (m Metric) hasValidType() bool {
 	}
 }
 
-func (m Metric) calculationUnit(calculation Calculation) string {
+// CalculationUnit returns the unit of the requested calculation.
+func (m Metric) CalculationUnit(calculation Calculation) string {
 	if calculation != Rate {
 		return m.Unit
 	}

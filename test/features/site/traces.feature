@@ -22,6 +22,7 @@ Feature: Investigate a distributed trace in the browser
     And the spans should share their source details and related-logs link
     And the saved trace should leave the search results in place
 
+  @duckdb
   Scenario: Follow startup migration work in one waterfall
     When I restart Einblick and open its startup migration trace
     Then the migration waterfall should show DuckDB queries and their result rows under the migration span

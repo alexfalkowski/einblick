@@ -2,22 +2,60 @@
 
 module Einblick
   module Startup
-    def self.server_command(path)
-      Nonnative.go_argv(['cover'], 'reports', '../einblick', 'server', "-config file:#{path}")
+    class << self
+      # The Nonnative profile supplies the executable and base service config.
+      attr_reader :config_path
+
+      def configure(server)
+        @command = server.command
+        args = command_arguments
+        @config_index = args.index('-config')
+        source = args[@config_index + 1] if @config_index
+        raise ArgumentError, 'The Nonnative server command must include -config file:<path>' unless source&.start_with?('file:')
+
+        @config_path = source.delete_prefix('file:')
+      end
+
+      def profile_config(profile)
+        File.join(File.dirname(config_path), "#{profile}.yaml")
+      end
+
+      def server_command(path)
+        command_arguments.tap { |args| args[@config_index + 1] = "file:#{path}" }
+      end
+
+      private
+
+      def command_arguments
+        command = @command.call
+        command.is_a?(Array) ? command.dup : Shellwords.split(command)
+      end
     end
 
     # Runs the failing startup independently of the suite's healthy server.
     module World
+      def restart_server(mode)
+        Process.kill('KILL', Nonnative.pool.process_by_name('server').memory.pid) if mode == 'interrupted'
+        Nonnative.stop
+        Nonnative.start
+      end
+
       def with_server_profile(profile, &)
-        with_server_config(".config/#{profile}.yaml", &)
+        with_server_config(Startup.profile_config(profile), &)
       end
 
       def with_prometheus_metrics(&)
-        config = YAML.safe_load_file('.config/server.yaml')
+        config = YAML.safe_load_file(Startup.config_path)
         config.fetch('telemetry')['metrics'] = { 'kind' => 'prometheus' }
-        Tempfile.create(['prometheus-metrics-', '.yaml'], 'reports') do |file|
-          File.write(file.path, YAML.dump(config))
-          with_server_config(file.path, &)
+        with_config_file(config) { |path| with_server_config(path, &) }
+      end
+
+      # Keep derived service settings outside the reports collected by CI.
+      def with_config_file(config)
+        Tempfile.create(['einblick-', '.yaml']) do |file|
+          YAML.dump(config, file)
+          file.flush
+          yield file.path
         end
       end
 

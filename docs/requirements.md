@@ -26,7 +26,7 @@ OTLP intake uses gRPC. The browser runs on the embedded MVC site.
 | D-001 | Run Einblick as its own service and reuse go-service facilities. |
 | D-002 | Run one instance with one DuckDB writer. |
 | D-003 | Support logs, metrics and traces. |
-| D-004 | Use DuckDB and verify packaging, workload and sizing for the intended deployment. |
+| D-004 | Ship DuckDB and verify packaging, workload and sizing for the intended deployment. Allow development builds to select another storage module and run the shared behavior scenarios. |
 | D-005 | Enable CGO for Einblick and preserve the shared build default. |
 | D-006 | Publish a verified snapshot to R2 at least daily during healthy operation. Restore a missing local file at startup. Start cutover with fresh storage and an empty backup prefix. |
 | D-007 | Bound query memory and tune latency with workload measurements. |
@@ -238,7 +238,7 @@ delivery policy.
 - **OPS-002 — Whole-process budget.** Account for Go allocations, DuckDB/native allocations, ingestion decoding, backup buffers, and query workspace. Neither the Go heap setting nor DuckDB's memory_limit alone is a strict whole-process limit.
 - **OPS-003 — Ingestion priority.** Bound historical-query concurrency and expensive work so a browser query cannot consume all resources intended for ingestion and upload.
 - **OPS-004 — Capacity behavior.** Define high-water behavior for the persistent volume and temporary workspace. Preserve pending accepted data, reclaim safe cache/workspace first, and apply backpressure before unsafe exhaustion.
-- **OPS-005 — Observable operation.** Expose ingestion volume, the capture time and age of the newest verified backup, backup outcome, disk headroom, query duration/failures/cancellation, and startup recovery outcome.
+- **OPS-005 — Observable operation.** Expose ingestion volume, the capture time and age of the newest verified backup, backup outcome, disk headroom, query duration/failures/cancellation, and startup recovery outcome. Identify DuckDB migration and snapshot publication root spans with distinct Einblick instrumentation scopes.
 - **OPS-006 — Independent diagnostics.** Emit operational logs to stdout and provide independent health and metrics visibility. Require OTLP application logging so Einblick's own operational logs are searchable. Keep diagnostics from processing marked self-exports and OpenTelemetry exporter failures on stdout to end the feedback path.
 - **OPS-007 — Health policy.** Keep local ingestion and queries available during snapshot publication failures, including R2 and staging errors, while the local database is usable and sufficient local capacity remains. Startup readiness must reflect completion of required local recovery.
 - **OPS-008 — Measured sizing.** Establish initial budgets and query expectations from the one-application pilot. Do not promise a fixed full-window RAM footprint or production query percentile from the current replica inventory.

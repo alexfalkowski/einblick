@@ -77,19 +77,18 @@ module Einblick
       end
 
       def request_metrics_past_query_deadline
-        path = '.config/query_timeout.yaml'
+        path = Startup.profile_config('query_timeout')
         config = YAML.safe_load_file(path)
         config['services'] = [{ 'id' => 'web', 'transports' => ['http'] }]
-        Tempfile.create(['metrics-timeout-', '.yaml'], 'reports') do |file|
-          File.write(file.path, YAML.dump(config))
-          with_server_config(file.path) { open_localized_metrics('partial', 'es') }
+        with_config_file(config) do |config_path|
+          with_server_config(config_path) { open_localized_metrics('partial', 'es') }
         end
       end
 
       def attempt_catalog_start(entries)
-        config = YAML.safe_load_file('.config/server.yaml')
+        config = YAML.safe_load_file(Startup.config_path)
         config['services'] = JSON.parse(entries)
-        Tempfile.create(['services-', '.json'], 'reports') do |file|
+        Tempfile.create(['services-', '.json']) do |file|
           File.write(file.path, JSON.generate(config))
           attempt_server_start(file.path)
         end

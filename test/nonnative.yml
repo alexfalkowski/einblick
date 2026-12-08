@@ -11,6 +11,8 @@ processes:
       command: server
       parameters: ["-config file:.config/server.yaml"]
     environment:
+      # Readiness probes and self-telemetry use this name for every test executable.
+      SERVICE_NAME: einblick
       # Skip the race detector's one-second exit delay on each test restart.
       GORACE: atexit_sleep_ms=0
       # Bound the final OTLP request after the loopback listener closes.

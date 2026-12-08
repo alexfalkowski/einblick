@@ -25,9 +25,9 @@ module Einblick
     end
 
     def self.catalog_config(services)
-      config = YAML.safe_load_file('.config/server.yaml')
+      config = YAML.safe_load_file(Startup.config_path)
       config.fetch('services').concat(services)
-      file = Tempfile.new(['site-catalog-', '.yaml'], 'reports')
+      file = Tempfile.new(['site-catalog-', '.yaml'])
       file.write(YAML.dump(config))
       file.close
       file
@@ -85,13 +85,10 @@ module Einblick
       end
 
       def with_service_choices(services, max_results: nil, &)
-        config = YAML.safe_load_file('.config/server.yaml')
+        config = YAML.safe_load_file(Startup.config_path)
         config['services'] = services + config.fetch('services')
         config.fetch('queries')['max_results'] = max_results if max_results
-        Tempfile.create(['site-services-', '.yaml'], 'reports') do |file|
-          File.write(file.path, YAML.dump(config))
-          with_server_config(file.path, &)
-        end
+        with_config_file(config) { |path| with_server_config(path, &) }
       end
     end
   end

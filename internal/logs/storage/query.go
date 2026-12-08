@@ -3,8 +3,11 @@ package storage
 import (
 	"encoding/hex"
 
+	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/encoding/json"
+	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
+	logs "go.opentelemetry.io/proto/otlp/logs/v1"
 )
 
 const traceIDHexLength = 32
@@ -53,6 +56,31 @@ type Query struct {
 	PageSize int `json:"page_size"`
 	// IncludeInstanceIDs requests the service-wide reporting IDs for the selected interval.
 	IncludeInstanceIDs bool `json:"-"`
+}
+
+// Prepare normalizes the time bounds to UTC, applies the default page size,
+// and validates the range and filters before admission.
+func (q *Query) Prepare(cfg *query.Config) error {
+	q.StartTime, q.EndTime = q.StartTime.UTC(), q.EndTime.UTC()
+	if q.PageSize == 0 {
+		q.PageSize = cfg.MaxResults
+	}
+
+	if err := cfg.ValidateRange(q.StartTime, q.EndTime); err != nil {
+		return err
+	}
+	if q.PageSize < 1 || q.PageSize > cfg.MaxResults || !query.IsProtocolValid(q.Protocol) {
+		return query.ErrInvalidQuery
+	}
+	if !strings.IsEmpty(q.Severity) {
+		if _, ok := logs.SeverityNumber_value[strings.Concat("SEVERITY_NUMBER_", q.Severity)]; !ok {
+			return query.ErrInvalidQuery
+		}
+	}
+	if !strings.IsEmpty(q.TraceID) && !IsTraceIDValid(q.TraceID) {
+		return query.ErrInvalidQuery
+	}
+	return nil
 }
 
 // LogRecords contains complete records in descending event-time/ID order.

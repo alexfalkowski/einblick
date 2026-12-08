@@ -1,13 +1,6 @@
 package traces
 
-import (
-	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/traces/transport/grpc"
-	"github.com/alexfalkowski/go-signal/v2"
-)
+import "github.com/alexfalkowski/einblick/v2/internal/traces/transport/grpc"
 
-// Module composes local trace storage and registers the standard OTLP receiver.
-var Module = signal.Module(
-	storage.Module,
-	grpc.Module,
-)
+// Module registers the standard OTLP receiver with the selected storage backend.
+var Module = grpc.Module

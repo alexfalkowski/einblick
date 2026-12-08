@@ -7,23 +7,27 @@ require 'json'
 require 'net/http'
 require 'open3'
 require 'securerandom'
+require 'shellwords'
 require 'tempfile'
 require 'yaml'
 require 'uri'
 require 'time'
 
-require 'duckdb'
 require 'nokogiri'
 require 'opentelemetry/proto/collector/logs/v1/logs_service_pb'
 require 'opentelemetry/proto/collector/metrics/v1/metrics_service_pb'
 require 'opentelemetry/proto/collector/trace/v1/trace_service_pb'
 require 'einblick/v1/service_services_pb'
-require 'zstd-ruby'
 
 module Einblick
   class << self
     def config
-      @config ||= Nonnative::ConfigurationFile.load('.config/server.yaml')
+      @config ||= Nonnative::ConfigurationFile.load(Startup.config_path)
+    end
+
+    def load_duckdb_dependencies
+      require 'duckdb'
+      require 'zstd-ruby'
     end
 
     def health_grpc
@@ -52,6 +56,7 @@ require 'einblick/traces/queries'
 require 'einblick/traces/lookup'
 require 'einblick/traces/health'
 require 'einblick/startup/world'
+require 'einblick/storage/duckdb'
 require 'einblick/logs/world'
 require 'einblick/logs/exports'
 require 'einblick/logs/http'

@@ -21,9 +21,13 @@ pagination terms for limits and continuation tokens. For one-to-one slice
 transformations, allocate the final length and assign by index. Use `append`
 for variable-length results.
 
-Compose new or extracted diagnostics in a `logging.go` decorator at the owning
-constructor or module. The backup package groups its publication and restore
-diagnostics in [telemetry.go](internal/database/backup/telemetry.go).
+Keep Go function parameter lists on one line. When one grows too long, move
+work to the type that owns the data or split the operation at a natural boundary.
+
+Compose diagnostics in a `logging.go` decorator at the owning constructor or
+module. Each DuckDB signal constructor returns the same decorated repository
+for ingestion, queries and expiration. The backup package groups its
+publication and restore diagnostics in [telemetry.go](internal/storage/duckdb/backup/telemetry.go).
 
 The owner directs PRs, deployment and cutover. Publishing and enabling clients
 require explicit scope. Changes to shared skills are reviewed and validated in
@@ -31,7 +35,7 @@ require explicit scope. Changes to shared skills are reviewed and validated in
 
 ## DuckDB migrations
 
-The [migration-history adapter](internal/database/migrate/dialect.go) records
+The [migration-history adapter](internal/storage/duckdb/migrate/dialect.go) records
 application through row presence and `applied_at`. Derive Goose's boolean
 results from row presence and preserve its query parameter order, result order
 and migration-state semantics. Follow the [schema migration guide](docs/development.md#-schema-migrations)

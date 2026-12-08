@@ -1,9 +1,6 @@
 package logs
 
-import (
-	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
-	"github.com/alexfalkowski/go-signal/v2"
-)
+import "github.com/alexfalkowski/einblick/v2/internal/logs/transport/grpc"
 
-// Module wires log storage and diagnostics.
-var Module = signal.Module(storage.Module)
+// Module registers the standard OTLP receiver with the selected storage backend.
+var Module = grpc.Module
