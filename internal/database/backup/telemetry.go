@@ -28,9 +28,9 @@ func (r *telemetryRestorer) Run(ctx context.Context) (RestoreOutcome, error) {
 
 	switch {
 	case outcome.NoCompletedSnapshot:
-		r.logger.Report(ctx, logger.NewText("No completed DuckDB snapshot found in R2"), logger.String("component", "backup"))
+		r.logger.Log(ctx, logger.NewText("No completed DuckDB snapshot found in R2"), logger.String("component", "backup"))
 	case !outcome.CapturedAt.IsZero():
-		r.logger.Report(ctx, logger.NewText("DuckDB snapshot restored"),
+		r.logger.Log(ctx, logger.NewText("DuckDB snapshot restored"),
 			logger.String("component", "backup"),
 			logger.String("captured_at", outcome.CapturedAt.Format(time.RFC3339Nano)),
 		)
@@ -51,7 +51,7 @@ func (p *telemetryPublisher) PublishDue(ctx context.Context) (PublicationOutcome
 	outcome, err := p.Publisher.PublishDue(ctx)
 
 	if outcome.ExpirationErr != nil && ctx.Err() == nil {
-		p.logger.Report(ctx, logger.NewMessage("log expiration skipped", outcome.ExpirationErr), logger.String("component", "backup"))
+		p.logger.Log(ctx, logger.NewMessage("log expiration skipped", outcome.ExpirationErr), logger.String("component", "backup"))
 	}
 
 	verifiedAt := outcome.LastVerifiedAt
@@ -66,12 +66,12 @@ func (p *telemetryPublisher) PublishDue(ctx context.Context) (PublicationOutcome
 					logger.String("last_verified_age", time.Since(verifiedAt).String()),
 				)
 			}
-			p.logger.Report(ctx, logger.NewMessage("DuckDB backup failed", err), attrs...)
+			p.logger.Log(ctx, logger.NewMessage("DuckDB backup failed", err), attrs...)
 		}
 		return outcome, err
 	}
 
-	p.logger.Report(ctx, logger.NewText("DuckDB backup verified"),
+	p.logger.Log(ctx, logger.NewText("DuckDB backup verified"),
 		logger.String("component", "backup"),
 		logger.String("captured_at", verifiedAt.Format(time.RFC3339Nano)),
 		logger.String("age", time.Since(verifiedAt).String()),

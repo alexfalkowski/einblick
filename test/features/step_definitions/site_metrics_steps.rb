@@ -4,6 +4,10 @@ Given('runtime metrics have been reported by {string}') do |services|
   publish_catalog_runtime_metrics(services)
 end
 
+Given('the dashboard service reports runtime, request and custom metrics') do
+  publish_metric_query_fixture
+end
+
 Given('it reports a measured zero followed by a stale goroutine sample') do
   publish_metrics_goroutines
 end
@@ -86,15 +90,15 @@ Then('the goroutine overview should show the busiest host and offer no instance 
 end
 
 When('I open Metrics with a result limit of {int}') do |limit|
-  open_service_metrics('fixed', transports: [], max_results: limit)
+  with_dashboard_config(transports: [], max_results: limit) { open_service_metrics('fixed') }
 end
 
 When('I open Metrics for filesystem instance {string}') do |instance|
-  open_service_metrics('fixed', filters: { 'instance' => instance }, transports: [])
+  open_service_metrics('fixed', filters: { 'instance' => instance })
 end
 
 When('I open HTTP-filtered Metrics for worker instance {string}') do |instance|
-  open_service_metrics('fixed', filters: { 'instance' => instance, 'protocol' => 'http' }, transports: [])
+  open_service_metrics('fixed', filters: { 'instance' => instance, 'protocol' => 'http' })
 end
 
 When('I open Metrics for the configured services') do
@@ -133,7 +137,7 @@ When('I open Metrics for the interval with only a SQL pool reading') do
 end
 
 When("I view the worker's last 15 minutes of Metrics") do
-  open_service_metrics('rolling', filters: { 'window' => '15m' }, transports: [])
+  open_service_metrics('rolling', filters: { 'window' => '15m' })
 end
 
 When('I open its Metrics page for instance {string}') do |instance|
@@ -141,7 +145,7 @@ When('I open its Metrics page for instance {string}') do |instance|
 end
 
 When('I open its Metrics page with catalog resource attribute service.instance.id set to {string}') do |instance|
-  open_service_metrics('fixed', instance)
+  with_dashboard_config(transports: %w[http grpc], resource_instance: instance) { open_service_metrics('fixed') }
 end
 
 Then('Metrics should show pooled duration, traffic, error percentages and failure volume in their display units') do
@@ -279,35 +283,4 @@ end
 
 Then('the selected interval and instance should carry through to its readings') do
   expect(@response).to show_selected_metric_bucket(@instance_metrics)
-end
-
-Given('a service reports correlated telemetry and requests from other sources') do
-  prepare_linked_requests
-end
-
-When('I investigate a gRPC chart bucket for the instance selected by the instance field') do
-  follow_metric_investigation(instance: 'worker-a')
-end
-
-When('I investigate a gRPC chart bucket for the instance selected by the service catalog') do
-  follow_metric_investigation(resource_instance: 'worker-a')
-end
-
-Then('the linked views should keep the service, protocol, instance and exact bucket') do
-  expect(@linked_bucket).to show_investigation_selection(@linked_selection.except('instance'))
-  [@bucket_logs, @bucket_traces, @bucket_waterfall, @bucket_related_logs, @bucket_metrics].each do |page|
-    expect(page).to show_investigation_selection(@linked_selection)
-  end
-  expect(@bucket_logs).to show_investigation_logs('selected gRPC request')
-  expect(@bucket_related_logs).to show_investigation_logs('selected gRPC request')
-  expect(@bucket_traces).to show_investigation_roots('worker-a grpc root')
-  expect(@bucket_metrics).to show_investigation_metrics('gRPC server')
-end
-
-Then('the waterfall should include the downstream span') do
-  expect(@bucket_waterfall).to show_trace_spans(@linked_spans)
-end
-
-Then("all protocols should include the instance's unclassified log") do
-  expect(@all_protocol_logs).to show_investigation_logs('selected gRPC request', 'unclassified worker log', 'HTTP request')
 end

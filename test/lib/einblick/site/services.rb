@@ -2,6 +2,32 @@
 
 module Einblick
   module Site
+    DASHBOARD_TAGS = '@dashboard or @worker_dashboard'
+
+    # Register one service per selected dashboard example before Nonnative starts.
+    # Each example can query its own readings even when the database contains previous runs.
+    def self.configure_dashboards(cases)
+      dashboards = cases.filter_map do |scenario|
+        next unless scenario.match_tags?(DASHBOARD_TAGS)
+
+        transports = scenario.match_tags?('@worker_dashboard') ? [] : %w[http grpc]
+        { 'id' => scenario.id, 'transports' => transports, 'display_name' => 'Dashboard fixture' }
+      end
+      return if dashboards.empty?
+
+      file = dashboard_config(dashboards)
+      Nonnative.configuration.process_by_name('server').command = -> { Startup.server_command(file.path) }
+    end
+
+    def self.dashboard_config(dashboards)
+      config = YAML.safe_load_file('.config/server.yaml')
+      config.fetch('services').concat(dashboards)
+      file = Tempfile.new(['dashboard-services-', '.yaml'], 'reports')
+      file.write(YAML.dump(config))
+      file.close
+      file
+    end
+
     # Configures fixture service names and selects them in the investigation forms.
     module World
       def with_catalog_search(&)

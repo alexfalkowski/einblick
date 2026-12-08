@@ -84,7 +84,9 @@ Then('the service publishes a new Zstandard backup from an empty database') do
 end
 
 Then('startup reports that R2 has no completed snapshot') do
-  expect(@backup_log.lines).to include(a_string_including('level=info', 'No completed DuckDB snapshot found in R2', 'component=backup'))
+  records = @backup_log.each_line.filter_map { |line| JSON.parse(line) if line.start_with?('{') }
+  diagnostic = { 'level' => 'info', 'msg' => 'No completed DuckDB snapshot found in R2', 'component' => 'backup' }
+  expect(records).to include(a_hash_including(diagnostic))
 end
 
 Then('there was no live database or readiness during the interrupted download') do

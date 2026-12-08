@@ -13,7 +13,7 @@ module Einblick
 
     # Publishes a service-specific fixture and reads its instruments through the public API.
     module World
-      def publish_metric_query_fixture(name = 'metric_charts', seconds_ago: 10, service: SecureRandom.uuid)
+      def publish_metric_query_fixture(name = 'metric_charts', seconds_ago: 10, service: @dashboard_service || SecureRandom.uuid)
         @metric_service = service
         @metric_base = (Time.now.to_i - seconds_ago) * 1_000_000_000
         request = metric_query_fixture(name)

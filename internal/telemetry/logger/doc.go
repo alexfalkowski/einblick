@@ -1,2 +1,2 @@
-// Package logger logs request diagnostics and reports service outcomes for Einblick.
+// Package logger writes Einblick's operational logs to stdout and OTLP.
 package logger

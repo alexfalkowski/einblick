@@ -6,7 +6,7 @@ module Einblick
     module World
       def publish_snapshot_and_find_diagnostics
         with_mirrored_backup_diagnostics do
-          @mirrored_export_response = export_telemetry('logs', @payload)
+          export_ordinary_and_marked_logs
           @diagnostic_query = search_diagnostics
           @invalid_diagnostic_query = search_diagnostics('severity' => 'unsupported')
         end
@@ -24,15 +24,31 @@ module Einblick
 
       def reject_export_and_find_diagnostics
         prepare_conflicting_log_export
-        @rejected_request_id = SecureRandom.uuid
         with_log_write_conflict do
-          with_mirrored_backup_diagnostics do
-            @mirrored_export_response = export_telemetry('logs', @payload, metadata: { 'request-id' => @rejected_request_id })
-          end
+          with_mirrored_backup_diagnostics { export_ordinary_and_marked_logs }
+        end
+      end
+
+      def local_backup_diagnostics(message, output = @backup_log)
+        records = output.each_line.filter_map { |line| JSON.parse(line) if line.start_with?('{') }
+        records.select { |fields| fields['component'] == 'backup' && fields['msg'] == message }
+      end
+
+      def searchable_diagnostic_attributes(message)
+        @diagnostic_records.filter_map do |record|
+          record.attributes.to_h { |attribute| [attribute.key, attribute.value.string_value] } if record.body.string_value == message
         end
       end
 
       private
+
+      def export_ordinary_and_marked_logs
+        @ordinary_request_id = SecureRandom.uuid
+        @self_export_request_id = SecureRandom.uuid
+        @ordinary_export_response = export_telemetry('logs', @payload, metadata: { 'request-id' => @ordinary_request_id })
+        metadata = { 'request-id' => @self_export_request_id, 'log-origin' => 'einblick' }
+        @self_export_response = export_telemetry('logs', @payload, metadata: metadata)
+      end
 
       def wait_for_backup_trace
         path = '/traces?service=einblick&operation=sql.duckdb.backup'
@@ -48,7 +64,7 @@ module Einblick
         @query = { 'start_time' => query_time(@export_started_ns) }
         with_floci do
           @floci.hold_listing
-          with_server_config(mirrored_backup_config) { collect_mirrored_backup_diagnostics(&) }
+          with_server_config(BACKUP_CONFIG) { collect_mirrored_backup_diagnostics(&) }
         end
       end
 
@@ -59,14 +75,7 @@ module Einblick
         @floci.restore
         wait_for_backup_log(offset, 'DuckDB backup verified')
         wait(timeout: 25).for { diagnostic_messages }.to include('DuckDB backup verified')
-      end
-
-      def mirrored_backup_config
-        config = YAML.safe_load_file(BACKUP_CONFIG)
-        config.fetch('telemetry')['logger'] = {
-          'kind' => 'otlp', 'protocol' => 'grpc', 'endpoint' => 'localhost:12000', 'export_timeout' => '1s'
-        }
-        write_backup_config('mirrored-logs', config)
+        @backup_log = File.read('reports/server.log', nil, offset)
       end
 
       def search_diagnostics(overrides = {})
@@ -76,7 +85,8 @@ module Einblick
       def diagnostic_messages
         response = search_diagnostics
         page = Einblick::V1::ListLogsResponse.decode_json(response.body)
-        @backup_diagnostics = page.logs.map { |log| log.record.body.string_value }
+        @diagnostic_records = page.logs.map(&:record)
+        @backup_diagnostics = @diagnostic_records.map { |record| record.body.string_value }
       end
     end
   end

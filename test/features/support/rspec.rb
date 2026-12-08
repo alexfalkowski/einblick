@@ -139,14 +139,12 @@ end
 
 RSpec::Matchers.define :have_log_commit do |request|
   match do |output|
-    commits = output.lines.filter_map do |line|
-      fields = line.scan(/(?:\A|\s)([\w.]+)=("(?:\\.|[^"\\])*"|\S+)/).to_h
-      fields if fields['component'] == 'logs' && fields['msg'] == '"log export committed"'
-    end
+    messages = output.each_line.filter_map { |line| JSON.parse(line) if line.start_with?('{') }
+    commits = messages.select { |fields| fields['component'] == 'logs' && fields['msg'] == 'log export committed' }
     next commits.any? unless request
 
     @expected = request.resource_logs.sum { |resource| resource.scope_logs.sum { |scope| scope.log_records.size } }
-    commits.any? { |fields| fields['records'] == @expected.to_s }
+    commits.any? { |fields| fields['records'] == @expected }
   end
 
   failure_message do

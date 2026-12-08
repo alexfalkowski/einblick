@@ -19,14 +19,14 @@ func (r *loggingRepository) Add(ctx context.Context, req *v1.ExportTraceServiceR
 	counts, err := r.Repository.Add(ctx, req)
 	if err != nil {
 		// DuckDB errors can include values from the incoming spans.
-		r.logger.Diagnose(ctx, logger.NewMessage("trace export failed", errors.New("local persistence failed")),
+		r.logger.Log(ctx, logger.NewMessage("trace export failed", errors.New("local persistence failed")),
 			logger.String("component", "traces"),
 		)
 		return counts, err
 	}
 
 	if !counts.IsEmpty() {
-		r.logger.Diagnose(ctx, logger.NewText("trace export completed"),
+		r.logger.Log(ctx, logger.NewText("trace export completed"),
 			logger.String("component", "traces"), logger.Int("stored", counts.Stored),
 			logger.Int("replayed", counts.Replayed), logger.Int("rejected", counts.Rejected()),
 		)
@@ -37,12 +37,12 @@ func (r *loggingRepository) Add(ctx context.Context, req *v1.ExportTraceServiceR
 func (r *loggingRepository) Expire(ctx context.Context, path string, cutoff time.Time) (int64, error) {
 	count, err := r.Repository.Expire(ctx, path, cutoff)
 	if err != nil && ctx.Err() == nil {
-		r.logger.Report(ctx, logger.NewMessage("span expiration failed", err),
+		r.logger.Log(ctx, logger.NewMessage("span expiration failed", err),
 			logger.String("component", "traces"),
 		)
 	}
 	if count > 0 {
-		r.logger.Report(ctx, logger.NewText("expired spans removed"),
+		r.logger.Log(ctx, logger.NewText("expired spans removed"),
 			logger.String("component", "traces"),
 			logger.Int("records", int(count)),
 		)
@@ -73,10 +73,10 @@ func (r *loggingRepository) Get(ctx context.Context, traceID string) (*Trace, er
 
 func (r *loggingRepository) logQuery(ctx context.Context, started time.Time, result interface{ count() int }, err error) {
 	if err != nil {
-		r.logger.Diagnose(ctx, logger.NewMessage("trace query failed", errors.New("local query failed")),
+		r.logger.Log(ctx, logger.NewMessage("trace query failed", errors.New("local query failed")),
 			logger.String("component", "traces"))
 	} else {
-		r.logger.Diagnose(ctx, logger.NewText("trace query completed"),
+		r.logger.Log(ctx, logger.NewText("trace query completed"),
 			logger.String("component", "traces"), logger.Int("records", result.count()),
 			logger.String("duration", time.Since(started).String()))
 	}

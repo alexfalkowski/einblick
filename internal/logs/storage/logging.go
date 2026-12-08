@@ -14,17 +14,16 @@ type loggingRepository struct {
 	logger *logger.Logger
 }
 
-// Add keeps write diagnostics on stdout to prevent recursive exports.
 func (r *loggingRepository) Add(ctx context.Context, req *v1.ExportLogsServiceRequest) (int, error) {
 	count, err := r.Repository.Add(ctx, req)
 	if err != nil {
-		r.logger.Diagnose(ctx, logger.NewMessage("log export failed", err),
+		r.logger.Log(ctx, logger.NewMessage("log export failed", err),
 			logger.String("component", "logs"),
 		)
 		return count, err
 	}
 
-	r.logger.Diagnose(ctx, logger.NewText("log export committed"),
+	r.logger.Log(ctx, logger.NewText("log export committed"),
 		logger.String("component", "logs"),
 		logger.Int("records", count),
 	)
@@ -47,13 +46,13 @@ func (r *loggingRepository) ListWithActivity(ctx context.Context, query Query) (
 
 func (r *loggingRepository) logQuery(ctx context.Context, started time.Time, records *LogRecords, err error) {
 	if err != nil {
-		r.logger.Diagnose(ctx, logger.NewMessage("log query failed", err),
+		r.logger.Log(ctx, logger.NewMessage("log query failed", err),
 			logger.String("component", "logs"),
 		)
 		return
 	}
 
-	r.logger.Diagnose(ctx, logger.NewText("log query completed"),
+	r.logger.Log(ctx, logger.NewText("log query completed"),
 		logger.String("component", "logs"),
 		logger.Int("records", len(records.Logs)),
 		logger.String("duration", time.Since(started).String()),
@@ -64,12 +63,12 @@ func (r *loggingRepository) Expire(ctx context.Context, path string) (int64, err
 	count, err := r.Repository.Expire(ctx, path)
 	if err != nil {
 		if ctx.Err() == nil {
-			r.logger.Report(ctx, logger.NewMessage("log expiration failed", err),
+			r.logger.Log(ctx, logger.NewMessage("log expiration failed", err),
 				logger.String("component", "logs"),
 			)
 		}
 	} else if count > 0 {
-		r.logger.Report(ctx, logger.NewText("expired logs removed"),
+		r.logger.Log(ctx, logger.NewText("expired logs removed"),
 			logger.String("component", "logs"),
 			logger.Int("records", int(count)),
 		)

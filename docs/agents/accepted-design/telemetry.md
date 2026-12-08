@@ -88,36 +88,26 @@ HTML chart and the interactive plot so loading uPlot leaves the dashboard in
 place.
 [Metrics template](../../../internal/site/metrics/view/metrics.tmpl)
 
-Einblick code uses [its internal logger package](../../../internal/telemetry/logger).
-It preserves the go-service message and attribute API and owns the dependency
-on go-service's logger. Use `slog.NewMultiHandler` to write application events
-to stdout and send a best-effort copy to the destination in `telemetry.logger`
-when that configuration selects OTLP. A configured stdout format needs one
-handler. Omitting `telemetry.logger` disables the application logger. Use the
-existing kind, protocol and endpoint settings. Production can target its own
-gRPC listener on `localhost:9090`.
-
-Use go-service's diagnostic logger as the stdout output in OTLP mode. Give the
-shared framework logger that stdout output. The repository decorator uses one
-logger for writes, reads and expiration. Ingestion and queries use `Diagnose`
-to keep request metadata in pod logs, prevent recursive exports and keep query
-traffic from generating retained logs. Backup, restore and expiration use
-`Report` for outcomes suitable for retention.
+Einblick code uses [`Log`](../../../internal/telemetry/logger) with the
+go-service message and attribute API. Require `telemetry.logger.kind: otlp`
+and point the logger at the local gRPC listener. Production can target
+`localhost:9090`. Set `telemetry.logger.headers.log-origin` to the running
+service name. Use go-service's diagnostic logger for stdout and give the shared
+framework that same stdout output. Mirror application events to OTLP.
 Preserve go-service's independent stdout error handler for exporter failures.
 Direct callers and the server use `logger.NewLogger`.
 Go-service registers cleanup for the exporter on Einblick's lifecycle. The
 stdout copy remains available when startup, storage or listener shutdown
 prevents OTLP delivery.
 
-Incoming telemetry payloads stay out of stdout.
-The trace and metrics exporters can target Einblick's own gRPC listener. Set
-`trace-origin` for traces and `metrics-origin` for metrics to the service name.
+Incoming telemetry payloads stay out of stdout. Configure `trace-origin` for
+traces and `metrics-origin` for metrics with the service name.
 Apply the go-service request telemetry exclusion in a shared gRPC tap for
-each matching export method and header, including its DuckDB writes. Use
-standard gRPC and DuckDB instrumentation for unmarked client exports.
-The internal OTLP listener trusts its callers to reserve these headers for
-Einblick's own batches. A matching service name is sufficient to exclude the
-request, even when the corresponding local exporter is disabled.
+each matching export method and header, including its DuckDB writes. The logger
+writes excluded requests to stdout and ends the export path even when the write
+fails. Use standard gRPC and DuckDB instrumentation for unmarked client exports. The internal OTLP
+listener trusts callers to reserve the origin headers for Einblick's own
+batches.
 The shared gRPC module supplies the tap to the server module.
 [Module registration](../../../internal/transport/grpc/module.go)
 

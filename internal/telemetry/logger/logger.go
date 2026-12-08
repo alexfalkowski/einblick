@@ -4,25 +4,16 @@ import (
 	"log/slog"
 
 	"github.com/alexfalkowski/go-service/v3/context"
+	"github.com/alexfalkowski/go-service/v3/telemetry"
 	"github.com/alexfalkowski/go-service/v3/telemetry/logger"
 )
 
-// Logger preserves go-service's context metadata on requests and service events.
-// Its methods are no-ops when logging is disabled.
-type Logger struct {
-	application *logger.Logger
-	stdout      *logger.Logger
-}
-
-// NewLogger uses the configured stdout format or combines stdout with OTLP.
-// It returns nil when logging is disabled. Go-service manages exporter shutdown.
+// NewLogger mirrors application logs from the configured OTLP logger to stdout.
+// Go-service manages exporter shutdown.
 func NewLogger(params logger.LoggerParams) (*Logger, error) {
 	configured, err := logger.NewLogger(params)
 	if err != nil || configured == nil {
 		return nil, err
-	}
-	if params.Config.GetKind() != "otlp" {
-		return &Logger{application: configured, stdout: configured}, nil
 	}
 
 	stdout := *configured
@@ -33,18 +24,21 @@ func NewLogger(params logger.LoggerParams) (*Logger, error) {
 	return &Logger{application: configured, stdout: &stdout}, nil
 }
 
-// Report writes a service outcome to stdout and sends a best-effort copy to the
-// configured OTLP destination. Use it for events suitable for retention, such as backup verification.
-func (l *Logger) Report(ctx context.Context, msg Message, attrs ...Attr) {
-	if l != nil {
-		l.application.Log(ctx, msg, attrs...)
-	}
+// Logger writes operation logs to stdout and OTLP.
+type Logger struct {
+	application *logger.Logger
+	stdout      *logger.Logger
 }
 
-// Diagnose writes request diagnostics to stdout only. Use it for ingestion and
-// queries to keep caller metadata local and prevent recursive exports.
-func (l *Logger) Diagnose(ctx context.Context, msg Message, attrs ...Attr) {
-	if l != nil {
+// Log writes to stdout and OTLP. Excluded requests write only to stdout.
+// A nil logger leaves logging disabled.
+func (l *Logger) Log(ctx context.Context, msg Message, attrs ...Attr) {
+	if l == nil {
+		return
+	}
+	if telemetry.IsRequestExcluded(ctx) {
 		l.stdout.Log(ctx, msg, attrs...)
+	} else {
+		l.application.Log(ctx, msg, attrs...)
 	}
 }

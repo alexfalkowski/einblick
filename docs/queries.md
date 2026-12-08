@@ -277,8 +277,9 @@ curl --fail http://localhost:11000/einblick.v1.Service/ListLogs \
   --data "{\"startTime\":\"$START\",\"endTime\":\"$END\",\"pageSize\":20}"
 ```
 
-Send OTLP logs first to see records. The quickstart sends its own metrics
-and traces. Generated gRPC clients use port `12000`.
+The quickstart exports its own logs, metrics and traces. Filter logs by
+service `einblick` to see its operational records. Generated gRPC clients use
+port `12000`.
 
 ## 🕒 Time and filter scope
 

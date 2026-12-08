@@ -25,8 +25,13 @@ services:
     transports: [http]
 telemetry:
   logger:
-    kind: text
+    kind: otlp
     level: debug
+    protocol: grpc
+    endpoint: localhost:12000
+    export_timeout: 1s
+    headers:
+      log-origin: einblick
   metrics:
     kind: otlp
     protocol: grpc
