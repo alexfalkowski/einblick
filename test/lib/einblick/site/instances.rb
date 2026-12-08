@@ -5,7 +5,7 @@ module Einblick
     # Exercises the instance links rendered by each signal's search page.
     module World
       def prepare_reporting_instances
-        @metric_service = SecureRandom.uuid
+        @metric_service = @catalog_service
         @metric_base = (Time.now.to_i - 20) * 1_000_000_000
         early, = publish_linked_trace('grpc', 'earlier')
         publish_linked_log(early, 'earlier', 'grpc', 'older log')
@@ -18,11 +18,9 @@ module Einblick
 
       def select_reporting_instance(page, worker)
         @instance_filters = reporting_instance_filters(page)
-        with_service_names([@metric_service]) do
-          filters = @instance_filters.merge('instance' => 'shared')
-          @initial_search = site_client.open("/#{page.downcase}?#{URI.encode_www_form(filters)}", 'en')
-          @selected_search, @cleared_search = select_and_clear_instance(@initial_search, worker)
-        end
+        filters = @instance_filters.merge('instance' => 'shared')
+        @initial_search = site_client.open("/#{page.downcase}?#{URI.encode_www_form(filters)}", 'en')
+        @selected_search, @cleared_search = select_and_clear_instance(@initial_search, worker)
       end
 
       private

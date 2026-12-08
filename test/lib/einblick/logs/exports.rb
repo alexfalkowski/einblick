@@ -27,7 +27,7 @@ module Einblick
         inspect_log_storage
       end
 
-      def prepare_log_export_on_empty_database(event_time:)
+      def prepare_log_export_on_empty_database(event_time: nil)
         path = Einblick.config.duckdb.path
         with_stopped_server { FileUtils.rm_f([path, "#{path}.wal"]) }
         export_representative_logs(event_time: event_time)
@@ -48,11 +48,14 @@ module Einblick
         prepare_export('logs', request)
       end
 
-      def prepare_log_times(timestamp, observed)
+      def prepare_log_times(timestamps)
         request = representative_export('logs')
-        record = request.resource_logs.first.scope_logs.first.log_records.first
-        record.time_unix_nano = timestamp
-        record.observed_time_unix_nano = observed
+        records = timestamps.map do |row|
+          Opentelemetry::Proto::Logs::V1::LogRecord.new(
+            time_unix_nano: Integer(row.fetch('timestamp')), observed_time_unix_nano: Integer(row.fetch('observed'))
+          )
+        end
+        request.resource_logs.first.scope_logs.first.log_records.replace(records)
         prepare_export('logs', request)
       end
 

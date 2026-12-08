@@ -94,13 +94,11 @@ RSpec::Matchers.define :have_stored_log_export do |request, copies = 1|
 end
 
 RSpec::Matchers.define :have_log_times do |start_ns, end_ns|
-  match do |rows|
-    rows.all? do |row|
-      timestamp, observed, received, selected = row.drop(3)
-      record = Opentelemetry::Proto::Logs::V1::LogRecord.decode_json(row[2])
-      timestamp == record.time_unix_nano && observed == record.observed_time_unix_nano &&
-        received.between?(start_ns, end_ns) && selected == (timestamp.nonzero? || observed.nonzero? || received)
-    end
+  match do |row|
+    timestamp, observed, received, selected = row.drop(3)
+    record = Opentelemetry::Proto::Logs::V1::LogRecord.decode_json(row[2])
+    timestamp == record.time_unix_nano && observed == record.observed_time_unix_nano &&
+      received.between?(start_ns, end_ns) && selected == (timestamp.nonzero? || observed.nonzero? || received)
   end
 
   failure_message do

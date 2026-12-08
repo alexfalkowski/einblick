@@ -60,8 +60,68 @@ Given('a worker reported allocations a few minutes ago') do
   publish_metric_query_fixture('metric_runtime_precision', seconds_ago: 130)
 end
 
+Given('a service reports SQL operations with overflowed attributes') do
+  publish_client_readings(end_second: 5)
+end
+
 When('I select and clear the suggestion for {string} on a {word}-range Metrics page') do |id, range|
   select_and_clear_metric_instance(id, range)
+end
+
+When('I open Metrics with a result limit of {int}') do |limit|
+  open_metrics_with_result_limit(limit)
+end
+
+When('I open Metrics for filesystem instance {string}') do |instance|
+  open_service_metrics('fixed', filters: { 'instance' => instance })
+end
+
+When('I open HTTP-filtered Metrics for worker instance {string}') do |instance|
+  open_service_metrics('fixed', filters: { 'instance' => instance, 'protocol' => 'http' })
+end
+
+When('I open Metrics for the configured services') do
+  open_catalog_metrics
+end
+
+When('I open a {word} link for {string} with protocol {string}') do |view, service, protocol|
+  open_protocol_view(view.downcase, service, protocol)
+end
+
+When('I open its {word}-range Metrics page') do |range|
+  open_service_metrics(range)
+end
+
+When('I open Metrics for the interval with only a SQL pool reading') do
+  open_service_metrics('fixed', filters: { 'start_time' => metric_time(0), 'end_time' => metric_time(1) })
+end
+
+When("I view the worker's last 15 minutes of Metrics") do
+  open_service_metrics('rolling', filters: { 'window' => '15m' })
+end
+
+When('I open its Metrics page for instance {string}') do |instance|
+  open_service_metrics('fixed', filters: { 'instance' => instance })
+end
+
+When('I view its Metrics before the first reading') do
+  open_service_metrics('fixed', filters: { 'start_time' => metric_time(-60), 'end_time' => metric_time(-30) })
+end
+
+When('I open the {string} Metrics with browser languages {string}') do |layout, languages|
+  open_localized_metrics(layout, languages)
+end
+
+When('the Metrics refresh exceeds the local query deadline') do
+  request_metrics_past_query_deadline
+end
+
+When('I start Einblick with service catalog entries {string}') do |entries|
+  attempt_catalog_start(entries)
+end
+
+When('I open an observed runtime bucket for instance {string}') do |instance|
+  open_worker_bucket(instance)
 end
 
 Then('the suggestions should show the instances that reported in the {word} range') do |range|
@@ -89,26 +149,6 @@ Then('the goroutine overview should show the busiest host and offer no instance 
   expect(@response).to suggest_instances([])
 end
 
-When('I open Metrics with a result limit of {int}') do |limit|
-  with_dashboard_config(transports: [], max_results: limit) { open_service_metrics('fixed') }
-end
-
-When('I open Metrics for filesystem instance {string}') do |instance|
-  open_service_metrics('fixed', filters: { 'instance' => instance })
-end
-
-When('I open HTTP-filtered Metrics for worker instance {string}') do |instance|
-  open_service_metrics('fixed', filters: { 'instance' => instance, 'protocol' => 'http' })
-end
-
-When('I open Metrics for the configured services') do
-  open_catalog_metrics
-end
-
-When('I open a {word} link for {string} with protocol {string}') do |view, service, protocol|
-  open_protocol_view(view.downcase, service, protocol)
-end
-
 Then('the dashboard should offer runtime context without a server panel') do
   expect(@response).to show_metrics_protocols
 end
@@ -128,26 +168,6 @@ Then('the service picker should follow configuration order and select the first 
   expect(@default_metrics).to offer_metric_services(%w[grpc-only worker abgleich bezeichner einblick standort web])
 end
 
-When('I open its {word}-range Metrics page') do |range|
-  open_service_metrics(range)
-end
-
-When('I open Metrics for the interval with only a SQL pool reading') do
-  open_service_metrics('fixed', filters: { 'start_time' => metric_time(0), 'end_time' => metric_time(1) })
-end
-
-When("I view the worker's last 15 minutes of Metrics") do
-  open_service_metrics('rolling', filters: { 'window' => '15m' })
-end
-
-When('I open its Metrics page for instance {string}') do |instance|
-  open_service_metrics('fixed', filters: { 'instance' => instance })
-end
-
-When('I open its Metrics page with catalog resource attribute service.instance.id set to {string}') do |instance|
-  with_dashboard_config(transports: %w[http grpc], resource_instance: instance) { open_service_metrics('fixed') }
-end
-
 Then('Metrics should show pooled duration, traffic, error percentages and failure volume in their display units') do
   expect(@response).to show_request_metrics
 end
@@ -158,10 +178,6 @@ end
 
 Then('the charts should leave gaps unlabeled and identify empty buckets on inspection') do
   expect(@response).to show_inspectable_metric_gaps
-end
-
-When('I view its Metrics before the first reading') do
-  open_service_metrics('fixed', filters: { 'start_time' => metric_time(-60), 'end_time' => metric_time(-30) })
 end
 
 Then('I should see one empty result beneath the Metrics filters') do
@@ -233,24 +249,12 @@ Then('each chart should use at most 60 buckets for the long range') do
   expect(@response).to show_bounded_metrics_charts
 end
 
-When('I open the {string} Metrics with browser languages {string}') do |layout, languages|
-  open_localized_metrics(layout, languages)
-end
-
 Then('the Metrics {string} should render in {string} with matching language metadata') do |layout, language|
   expect(@response).to show_localized_metrics(layout, language)
 end
 
-When('the Metrics refresh exceeds the local query deadline') do
-  request_metrics_past_query_deadline
-end
-
 Then('the refresh should report the timeout in Spanish') do
   expect(@response).to show_metrics_timeout
-end
-
-When('I start Einblick with service catalog entries {string}') do |entries|
-  attempt_catalog_start(entries)
 end
 
 Then('startup should fail with the catalog error {string}') do |diagnostic|
@@ -269,16 +273,8 @@ Then('idle request charts should show zero traffic and failures with no failure 
   expect(@response).to show_idle_request_metrics
 end
 
-Given('a service reports SQL operations with overflowed attributes') do
-  publish_client_readings(end_second: 5)
-end
-
 Then('SQL traffic and latency should include overflow while error coverage distinguishes unknown and partial outcomes') do
   expect(@response).to show_sql_overflow_coverage
-end
-
-When('I open an observed runtime bucket for instance {string}') do |instance|
-  open_worker_bucket(instance)
 end
 
 Then('the selected interval and instance should carry through to its readings') do

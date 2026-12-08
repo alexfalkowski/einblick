@@ -2,39 +2,39 @@
 
 module Einblick
   module Site
-    DASHBOARD_TAGS = '@dashboard or @worker_dashboard'
+    CATALOG_SERVICES = {
+      '@site_catalog_search' => { 'transports' => [] },
+      '@dashboard' => { 'transports' => %w[http grpc], 'display_name' => 'Dashboard fixture' },
+      '@worker_dashboard' => { 'transports' => [], 'display_name' => 'Dashboard fixture' },
+      '@worker_a_dashboard' => {
+        'transports' => %w[http grpc], 'display_name' => 'Dashboard fixture',
+        'resource_attributes' => { 'service.instance.id' => 'worker-a' }
+      }
+    }.freeze
 
-    # Register one service per selected dashboard example before Nonnative starts.
-    # Each example can query its own readings even when the database contains previous runs.
-    def self.configure_dashboards(cases)
-      dashboards = cases.filter_map do |scenario|
-        next unless scenario.match_tags?(DASHBOARD_TAGS)
-
-        transports = scenario.match_tags?('@worker_dashboard') ? [] : %w[http grpc]
-        { 'id' => scenario.id, 'transports' => transports, 'display_name' => 'Dashboard fixture' }
+    # Give each selected catalog scenario its own service before Nonnative starts.
+    def self.configure_catalog(cases)
+      services = cases.filter_map do |scenario|
+        tag = CATALOG_SERVICES.keys.find { |name| scenario.match_tags?(name) }
+        CATALOG_SERVICES.fetch(tag).merge('id' => scenario.id) if tag
       end
-      return if dashboards.empty?
+      return if services.empty?
 
-      file = dashboard_config(dashboards)
+      file = catalog_config(services)
       Nonnative.configuration.process_by_name('server').command = -> { Startup.server_command(file.path) }
     end
 
-    def self.dashboard_config(dashboards)
+    def self.catalog_config(services)
       config = YAML.safe_load_file('.config/server.yaml')
-      config.fetch('services').concat(dashboards)
-      file = Tempfile.new(['dashboard-services-', '.yaml'], 'reports')
+      config.fetch('services').concat(services)
+      file = Tempfile.new(['site-catalog-', '.yaml'], 'reports')
       file.write(YAML.dump(config))
       file.close
       file
     end
 
-    # Configures fixture service names and selects them in the investigation forms.
+    # Selects services and follows navigation in the investigation forms.
     module World
-      def with_catalog_search(&)
-        @catalog_service = "query-#{SecureRandom.uuid}"
-        with_service_names([@catalog_service], &)
-      end
-
       def prepare_catalogued_logs
         prepare_searchable_logs(service: @catalog_service)
       end
@@ -43,27 +43,34 @@ module Einblick
         prepare_recent_filtered_logs(service: @catalog_service)
       end
 
-      def search_pages_by_service(service)
-        range = URI.encode_www_form(@trace_range)
-        with_service_names(%w[e01-peer e01-client]) do
-          @service_searches = %w[logs traces].map do |page|
-            response = site_client.open("/#{page}?#{range}", 'en')
-            submit_service_search(response, service)
-          end
+      def investigate_trace_services(service, peer)
+        with_service_names([peer, service]) do
+          @service_searches = search_pages_by_service(service)
+          logs = @service_searches.first
+          peer_logs = submit_service_search(logs, peer)
+          @service_views = { service => switch_trace_views(logs), peer => switch_trace_views(peer_logs) }
         end
       end
 
-      def switch_trace_views(service)
-        @selected_service = service
-        filters = @trace_range.merge('service' => service)
-        with_service_names(%w[e01-peer e01-client]) do
-          first = site_client.open("/logs?#{URI.encode_www_form(filters)}", 'en')
-          @from_logs = follow_query_tab(first, 'traces')
-          @back_to_logs = follow_query_tab(@from_logs, 'logs')
-        end
+      def switch_recent_views
+        logs = site_client.open('/logs?window=15m', 'en')
+        @recent_from_logs, @recent_back_to_logs = switch_trace_views(logs)
       end
 
       private
+
+      def search_pages_by_service(service)
+        range = URI.encode_www_form(@trace_range)
+        %w[logs traces].map do |page|
+          response = site_client.open("/#{page}?#{range}", 'en')
+          submit_service_search(response, service)
+        end
+      end
+
+      def switch_trace_views(logs)
+        traces = follow_query_tab(logs, 'traces')
+        [traces, follow_query_tab(traces, 'logs')]
+      end
 
       def with_service_names(names, &)
         with_service_choices(names.map { |name| { 'id' => name, 'transports' => [] } }, &)

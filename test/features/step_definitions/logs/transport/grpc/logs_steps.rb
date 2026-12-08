@@ -15,8 +15,8 @@ Given('a log export with a {int} byte body') do |size|
   prepare_export('logs', request)
 end
 
-Given('a log export with timestamp {int} and observed timestamp {int}') do |timestamp, observed|
-  prepare_log_times(timestamp, observed)
+Given('a log export with these timestamps in nanoseconds') do |table|
+  prepare_log_times(table.hashes)
 end
 
 Given('a log export with every supported body type and optional context') do
@@ -28,7 +28,7 @@ Given('a log export with {string} and no records') do |context|
 end
 
 Given('acknowledged local logs') do
-  prepare_acknowledged_log_export
+  prepare_log_export_on_empty_database
   expect(@response).to be_a(Opentelemetry::Proto::Collector::Logs::V1::ExportLogsServiceResponse)
   expect(@response.partial_success).to be_nil
   expect(@stored_logs).to have_stored_log_export(@request)
@@ -36,14 +36,6 @@ end
 
 Given('a log export spanning multiple resources with a conflicting later record') do
   prepare_conflicting_log_export
-end
-
-Given('a multi-resource log export was rejected by a later storage write') do
-  prepare_conflicting_log_export
-  export_with_log_write_conflict
-  expect(@response).to be_a(GRPC::BadStatus)
-  expect(@response.code).to eq(GRPC::Core::StatusCodes::UNAVAILABLE)
-  expect(@storage_snapshot_after).to eq(@storage_snapshot_before)
 end
 
 Given('a malformed log export has been rejected') do
@@ -100,7 +92,7 @@ end
 
 Then('stored log timestamps should follow the log time policy') do
   expect(@stored_logs).not_to be_empty
-  expect(@stored_logs).to have_log_times(@export_started_ns, @storage_inspected_ns)
+  expect(@stored_logs).to all(have_log_times(@export_started_ns, @storage_inspected_ns))
 end
 
 Then('no logs should have been stored for this export') do

@@ -69,20 +69,18 @@ Feature: Durable local logs
     And the complete log export should survive an "interrupted" restart
     And stored log timestamps should follow the log time policy
 
-  Scenario Outline: Select log time without changing the original timestamps
-    Given a log export with timestamp <timestamp> and observed timestamp <observed>
-    When the client exports logs using "none" compression
-    Then the log export should succeed without partial success
-    And the complete log export should be stored
-    And stored log timestamps should follow the log time policy
-
-    Examples:
+  Scenario: Select each log's event time without changing the original timestamps
+    Given a log export with these timestamps in nanoseconds
       | timestamp            | observed             |
       | 0                    | 1795086245123456799  |
       | 0                    | 0                    |
       | 1                    | 1795086245123456799  |
       | 18446744073709551615 | 0                    |
       | 0                    | 18446744073709551615 |
+    When the client exports logs using "none" compression
+    Then the log export should succeed without partial success
+    And the complete log export should be stored
+    And stored log timestamps should follow the log time policy
 
   Scenario: Store typed log bodies and optional resource and scope context
     Given a log export with every supported body type and optional context
@@ -108,17 +106,13 @@ Feature: Durable local logs
     And no logs should have been stored for this export
     And existing local records and context should be unchanged
 
-  Scenario: A later storage failure rejects every resource and record in an export
+  Scenario: A later write failure rolls back the whole export and a retry stores it after repair
     Given acknowledged local logs
     And a log export spanning multiple resources with a conflicting later record
     When the client exports logs with a later storage write rejected
     Then the log export should fail with "UNAVAILABLE"
     And no logs should have been stored for this export
     And existing local records and context should be unchanged
-
-  Scenario: A rejected multi-resource export can be retried after repairing storage
-    Given acknowledged local logs
-    And a multi-resource log export was rejected by a later storage write
     When the client exports logs using "none" compression
     Then the log export should succeed without partial success
     And the complete log export should survive a "graceful" restart

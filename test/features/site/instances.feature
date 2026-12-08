@@ -1,4 +1,4 @@
-@site
+@site @site_catalog_search
 Feature: Find reporting instances during an investigation
 
   Scenario Outline: Switch instances on a filtered search

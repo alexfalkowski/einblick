@@ -47,10 +47,6 @@ Feature: Query recent logs
       | {"severity":"unknown"}                        |
       | {"page_token":"invalid"}                      |
 
-  Scenario: A gRPC deadline returns no partial page
-    When a gRPC log query exhausts its configured budget
-    Then the log query should fail safely with gRPC 4
-
   Scenario Outline: Filter logs without interpreting user text as SQL or patterns
     When the client queries recent logs with <parameters>
     Then the log query should return record positions "<positions>"
@@ -165,9 +161,10 @@ Feature: Query recent logs
     Then the overlapping search shows only retained logs and reports the cutoff
     And the search before retention reports expiration
 
-  Scenario: An already expired query budget returns no partial page
-    When a recent-log query exhausts its configured budget and the client retries normally
+  Scenario: HTTP and gRPC log queries time out without partial pages and a normal HTTP retry succeeds
+    When HTTP and gRPC log queries exhaust their configured budget and the HTTP client retries normally
     Then the expired log query should time out without a partial page
+    And the log query should fail safely with gRPC 4
     And the query should return complete matching logs latest first
 
   @native_query_work
@@ -178,13 +175,10 @@ Feature: Query recent logs
     And concurrent log queries should respect the single-query work limit
     And pagination should return each original matching log once in order
 
-  Scenario: Unavailable storage is distinguishable from an empty result
-    When the client queries temporarily unavailable local logs
+  Scenario: HTTP and gRPC clients distinguish unavailable storage from an empty result
+    When the client queries temporarily unavailable local logs over HTTP and gRPC
     Then the log query should fail safely with HTTP 503
-
-  Scenario: gRPC clients distinguish unavailable storage from an empty result
-    When the client queries temporarily unavailable local logs using gRPC
-    Then the log query should fail safely with gRPC 14
+    And the log query should fail safely with gRPC 14
 
   @native_query_work
   Scenario: Caller cancellation releases native work for the next investigation

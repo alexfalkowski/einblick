@@ -52,10 +52,7 @@ module Einblick
       # The fixture rejects the last record of the second resource, after the
       # first resource and earlier records have already been inserted.
       def export_with_log_write_conflict
-        with_log_write_conflict do
-          @response = export_telemetry('logs', @payload)
-          inspect_log_storage
-        end
+        with_log_write_conflict { @response = export_telemetry('logs', @payload) }
       end
 
       def with_log_write_conflict

@@ -7,6 +7,7 @@ module Einblick
       def query_with_expired_budget
         with_server_profile('query_timeout') do
           capture_query_timeout
+          query_grpc_logs
         end
         query_logs
       end
@@ -47,8 +48,11 @@ module Einblick
         end
       end
 
-      def query_unavailable_storage(transport = 'http')
-        with_unavailable_log_storage { transport == 'grpc' ? query_grpc_logs : query_logs }
+      def query_unavailable_storage
+        with_unavailable_log_storage do
+          query_logs
+          query_grpc_logs
+        end
       end
 
       def with_unavailable_log_storage
