@@ -25,9 +25,11 @@ module Einblick
         # Keep the startup spans in the batch until the service can receive its own export.
         batch_timeout = Nonnative.configuration.process_by_name('server').timeout + 1
         start_time = Time.now(in: 'UTC').iso8601(9)
-        with_server_config(migration_trace_config(batch_timeout)) do
-          link = wait_for_migration_trace(start_time, 2 * batch_timeout)
-          @response = site_client.open(link, 'en')
+        with_config_file(migration_trace_config(batch_timeout)) do |path|
+          with_server_config(path) do
+            link = wait_for_migration_trace(start_time, 2 * batch_timeout)
+            @response = site_client.open(link, 'en')
+          end
         end
       end
 
@@ -94,13 +96,11 @@ module Einblick
       private
 
       def migration_trace_config(timeout)
-        config = YAML.safe_load_file('.config/server.yaml')
+        config = YAML.safe_load_file(Startup.config_path)
         tracer = config.fetch('telemetry').fetch('tracer')
         tracer['batch_timeout'] = "#{timeout}s"
         tracer['export_timeout'] = "#{timeout}s"
-        path = 'reports/migration_trace.yaml'
-        File.write(path, YAML.dump(config))
-        path
+        config
       end
 
       def wait_for_migration_trace(start_time, timeout)

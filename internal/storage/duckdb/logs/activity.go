@@ -1,0 +1,88 @@
+package logs
+
+import (
+	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/go-service/v3/context"
+	"github.com/alexfalkowski/go-service/v3/strings"
+	"github.com/alexfalkowski/go-service/v3/time"
+)
+
+func (r *repository) Activity(ctx context.Context, filters storage.Query) (*query.Activity, error) {
+	if !strings.IsEmpty(filters.PageToken) {
+		return nil, query.ErrInvalidQuery
+	}
+	if err := filters.Prepare(r.config); err != nil {
+		return nil, err
+	}
+
+	var activity *query.Activity
+	err := r.admission.Run(ctx, filters.EndTime, func(ctx context.Context, cutoff time.Time) error {
+		var err error
+		activity, err = r.activity(ctx, r.db, filters, cutoff)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return activity, nil
+}
+
+func (r *repository) ListWithActivity(ctx context.Context, filters storage.Query) (*storage.LogRecords, *query.Activity, error) {
+	if !strings.IsEmpty(filters.PageToken) {
+		return nil, nil, query.ErrInvalidQuery
+	}
+	if err := filters.Prepare(r.config); err != nil {
+		return nil, nil, err
+	}
+
+	var records *storage.LogRecords
+	var activity *query.Activity
+	err := r.admission.Run(ctx, filters.EndTime, func(ctx context.Context, cutoff time.Time) error {
+		tx, err := r.db.BeginTx(ctx, nil)
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+
+		records, err = r.records(ctx, tx, filters, cutoff)
+		if err != nil {
+			return err
+		}
+
+		activity, err = r.activity(ctx, tx, filters, cutoff)
+		if err != nil {
+			return err
+		}
+
+		return tx.Commit()
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return records, activity, nil
+}
+
+func (r *repository) activity(ctx context.Context, db sql.Reader, filters storage.Query, cutoff time.Time) (*query.Activity, error) {
+	if filters.StartTime.Before(cutoff) {
+		filters.StartTime = cutoff
+	}
+
+	activity := query.NewActivity(filters.StartTime, filters.EndTime)
+	statement, args := r.logStatement("queries/log_activity.sql", filters, sql.ActivityArguments(activity)...)
+
+	rows, err := db.QueryContext(ctx, statement, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	if err := sql.ReadActivityCounts(activity, rows); err != nil {
+		return nil, err
+	}
+
+	return activity, nil
+}

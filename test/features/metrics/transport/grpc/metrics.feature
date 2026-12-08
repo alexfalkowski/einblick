@@ -8,6 +8,7 @@ Feature: Durable metric ingestion
     Then I can query Einblick's goroutine count
     And trace search should show only the client metric export
 
+  @duckdb
   Scenario Outline: Acknowledge representative metrics without logging their payload
     Given a representative local metric export
     When the client exports metrics using "<compression>" compression
@@ -34,6 +35,7 @@ Feature: Durable metric ingestion
     Then the first export should fail with status "INTERNAL"
     And the metric export should succeed without partial success
 
+  @duckdb
   Scenario: Retain a double gauge, exact unsigned values and a delta sum
     Given a metric export with unsigned times and counts and a delta sum
     When the client exports metrics using "gzip" compression
@@ -41,6 +43,7 @@ Feature: Durable metric ingestion
     Then the metric export should succeed without partial success
     And the complete supported metric points should be stored once
 
+  @duckdb
   Scenario: Report rejections after supported points commit
     Given an export with valid, invalid and unsupported metric points
     When the client exports metrics using "gzip" compression
@@ -48,6 +51,7 @@ Feature: Durable metric ingestion
     Then the response should reject three metric points and explain the causes
     And the complete supported metric points should be stored once
 
+  @duckdb
   Scenario: Reject an export without valid collection times
     Given an export with missing metric collection times
     When the client exports metrics using "none" compression
@@ -55,6 +59,7 @@ Feature: Durable metric ingestion
     Then the metric export should fail with "INVALID_ARGUMENT"
     And none of the exported metric points should be on disk
 
+  @duckdb
   Scenario: Correct an empty histogram after a partial rejection
     Given a stale histogram marker and a zero-count histogram with a nonzero sum
     When the client exports metrics using "gzip" compression
@@ -64,12 +69,14 @@ Feature: Durable metric ingestion
     And the metric export should succeed without partial success
     And the complete supported metric points should be stored once
 
+  @duckdb
   Scenario: Replay a gauge and retain the original sum and histogram
     Given acknowledged metric points
     When the client replays a gauge and sends changed copies of the sum and histogram
     Then only the two changed metric points should be rejected
     And the complete supported metric points should be stored once
 
+  @duckdb
   Scenario: Keep the first reading when one export repeats it across resource groups
     Given a metric export with identical and changed copies of a reading in separate resource groups
     When the client exports metrics using "none" compression
@@ -78,11 +85,13 @@ Feature: Durable metric ingestion
     And the complete supported metric points should be stored once
     And the replayed groups should have no stored resource rows of their own
 
+  @duckdb
   Scenario: Keep one original when two clients submit different readings concurrently
     Given two clients with different readings for the same metric point
     When both clients export their readings concurrently and then retry
     Then only the first committed readings should remain and replay successfully
 
+  @duckdb
   Scenario: Keep an acknowledged gauge when new readings arrive with copies of it
     Given an acknowledged gauge reading
     When the client exports new readings with identical and changed copies of the gauge
@@ -90,6 +99,7 @@ Feature: Durable metric ingestion
     Then only the two changed metric points should be rejected
     And the complete supported metric points should be stored once
 
+  @duckdb
   Scenario: Retry an export after a local write failure
     Given a representative local metric export
     When the client exports metrics while local storage cannot commit and retries after repair
@@ -97,6 +107,7 @@ Feature: Durable metric ingestion
     And the metric export should succeed without partial success
     And the complete supported metric points should be stored once
 
+  @duckdb
   Scenario: Replaying readings under two scope schemas preserves each original point
     Given two identical readings from different instrumentation scope schemas
     When the client exports and replays both readings

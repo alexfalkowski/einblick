@@ -51,6 +51,9 @@ end
 Then('the restored service serves the acknowledged logs') do
   expect(@restored_response.code).to eq(200)
   expect(restore_response_logs(@restored_response)).to match_array(log_query_records(@request))
+end
+
+Then('the recovered DuckDB file contains the original rows and has no staged restore file') do
   expect(@restored_rows).to eq(@stored_logs)
   expect(@staged_restore_files).to be_empty
   log format('Restore to readiness: %<seconds>.3f s, %<bytes>d snapshot bytes, %<logs>d recovered logs',

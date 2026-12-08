@@ -3,21 +3,23 @@
 Follow the [shared Go conventions](../../../bin/skills/go-standards/references/conventions.md#user-facing-apis)
 for direct construction, module registration and domain results.
 
-The [database packages](../../../internal/database) group the DuckDB
-connection in `sql`, schema migrations in `migrate`, snapshot management in
-`backup`, and shared query helpers in `query`.
-DuckDB owns the consistent database copy, `backup` owns snapshot identity,
-staging and scheduling, and the [R2 adapter](../../../internal/storage/r2)
-owns object transfers.
+[The server module](../../../internal/cmd/module.go) selects the storage backend
+by including `duckdb.Module` before the listeners. The server consumes the
+repository contracts defined in the logs, metrics,
+and traces storage packages. Their requests, results, and errors describe
+signal behavior. Shared query rules live in
+[`storage/query`](../../../internal/storage/query).
 
-Direct callers and the server modules use `sql.Open`, `migrate.NewMigrator`
-and each signal's `storage.NewRepository`. The log, metric and trace
-repository constructors load their embedded SQL and compose the decorators
-from `logging.go` in their respective storage packages.
-The traces module composes the storage and gRPC modules. Trace storage
-registers its own repository constructor.
-The log repository uses `RepositoryParams` for named dependencies in direct
-calls and in the server module's dependency injection.
+The [DuckDB module](../../../internal/storage/duckdb) supplies the repositories,
+typed configuration, database check, and lifecycle hooks. Its `sql` package
+owns the connection and consistent database copy, `migrate` owns schema
+migrations, `backup` owns snapshots, and the
+[R2 adapter](../../../internal/storage/r2) owns object transfers.
+Each signal constructor loads its embedded SQL once and wraps the DuckDB
+`repository` in `loggingRepository`. Signal callers and backup retention share
+that decorated instance. Only DuckDB retention sees the snapshot path.
+Each signal package defines `RepositoryParams` for direct construction and
+go-signal injection. Only log storage needs the OTLP encoding buffer pool.
 Use the signal repositories as the entry points for storage operations. The
 metric and trace repositories construct their private ingestion writers with
 the live DuckDB handle and the loaded SQL. Each writer owns the transaction
@@ -56,15 +58,16 @@ snapshot filename. `NewRestorer` receives the registry, shared stores, DuckDB
 configuration, filesystem, migrator and logger through `RestorerParams`.
 It returns a `Restorer` with a decorator that logs the outcome of `Run`.
 The publication decorator logs and traces `PublishDue`.
-[Backup telemetry](../../../internal/database/backup/telemetry.go)
+[Backup telemetry](../../../internal/storage/duckdb/backup/telemetry.go)
 The workspace prepares staged files for upload. After the publisher verifies
 the remote copy, the workspace passes the decompressed database path to
 `Retention.Expire` and cleans up the temporary copy.
 Direct callers can capture, inspect and remove a staged snapshot through
 `Workspace`. The worker closes the publisher's workspace as its run ends.
 
-Health exposes one registration for checks and observers. The [server module](../../../internal/cmd/module.go)
-orders the migration, worker, and listener hooks. The backup module runs restore
-in `BeforeRegister`, and the DuckDB provider opens the live pool during graph
-construction. DuckDB pings the pool in `OnStart` before migrations. See
+The shared health registration uses the check supplied by the storage module.
+The backup module runs restore in `BeforeRegister`, and the DuckDB provider
+opens the live pool during graph construction. DuckDB pings the pool in
+`OnStart` before migrations. The storage module registers migrations and
+the backup worker before the server registers listener hooks. See
 [startup restore](backups.md#startup-restore-for-duckdb-snapshots).

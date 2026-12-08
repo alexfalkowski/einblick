@@ -1,7 +1,7 @@
 package http
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/database/query"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/http"

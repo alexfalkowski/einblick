@@ -1,4 +1,4 @@
-@storage @migration
+@storage @migration @duckdb
 Feature: Versioned local schema migrations
   Startup applies the binary's embedded migrations before serving clients.
   Restarts preserve records and failed migrations never advance the schema.

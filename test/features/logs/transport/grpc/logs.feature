@@ -4,20 +4,21 @@ Feature: Durable local logs
   Records retain their content and exact times after the service reopens storage.
 
   Scenario Outline: Persist representative logs with their resource, scope and typed values
-    Given a representative local log export
+    Given a representative log export for a unique service
     When the client exports logs using "<compression>" compression
     Then the log export should succeed without partial success
     And local diagnostics should report the exact committed log count
     And the server should not print telemetry for this export
     And log diagnostics should not contain the export payload
-    And the complete log export should survive a "graceful" restart
-    And stored log timestamps should follow the log time policy
+    When the client reads its logs after a "graceful" restart
+    Then the query should return the complete export and its timestamps
 
     Examples:
       | compression |
       | none        |
       | gzip        |
 
+  @duckdb
   Scenario Outline: Record-free exports leave local storage unchanged
     Given a log export with "<context>" and no records
     When the client exports logs using "gzip" compression
@@ -36,13 +37,15 @@ Feature: Durable local logs
     When the client exports logs using "none" compression
     Then the log export should succeed without partial success
     And local diagnostics should report the exact committed log count
-    And the complete log export should survive a "graceful" restart
+    When the client reads its logs after a "graceful" restart
+    Then the query should return the complete export and its timestamps
 
   Scenario: Receive a larger log body
     Given a log export with a 65536 byte body
     When the client exports logs using "none" compression
     Then the log export should succeed without partial success
-    And the complete log export should survive a "graceful" restart
+    When the client reads its logs after a "graceful" restart
+    Then the query should return the complete export and its timestamps
 
   Scenario Outline: The shared transport rejects oversized messages
     Given a log export with a 1000001 byte body
@@ -50,7 +53,8 @@ Feature: Durable local logs
     Then the log export should fail with "RESOURCE_EXHAUSTED"
     And the server should not print telemetry for this export
     And log diagnostics should not contain the export payload
-    And no logs should have been stored for this export
+    When the client queries recent logs
+    Then the log query should return no matches
 
     Examples:
       | compression |
@@ -63,12 +67,13 @@ Feature: Durable local logs
     Then the log export should succeed without partial success
 
   Scenario: Acknowledged logs survive an interrupted process
-    Given a representative local log export
+    Given a representative log export for a unique service
     When the client exports logs using "gzip" compression
     Then the log export should succeed without partial success
-    And the complete log export should survive an "interrupted" restart
-    And stored log timestamps should follow the log time policy
+    When the client reads its logs after an "interrupted" restart
+    Then the query should return the complete export and its timestamps
 
+  @duckdb
   Scenario: Select each log's event time without changing the original timestamps
     Given a log export with these timestamps in nanoseconds
       | timestamp            | observed             |
@@ -82,6 +87,7 @@ Feature: Durable local logs
     And the complete log export should be stored
     And stored log timestamps should follow the log time policy
 
+  @duckdb
   Scenario: Store typed log bodies and optional resource and scope context
     Given a log export with every supported body type and optional context
     When the client exports logs using "none" compression
@@ -91,11 +97,12 @@ Feature: Durable local logs
     And only resource and scope context for stored records should be allocated
 
   Scenario: Retain duplicate exports as additional records
-    Given a representative local log export
+    Given a representative log export for a unique service
     When the client exports the same logs twice
     Then both log exports should succeed without partial success
-    And the stored logs should contain 2 copies of the complete export
+    And the query should return 2 copies of the complete export after a graceful restart
 
+  @duckdb
   Scenario: Unwritable storage rejects the complete export without changing stored records
     Given acknowledged local logs
     And a representative local log export
@@ -106,6 +113,7 @@ Feature: Durable local logs
     And no logs should have been stored for this export
     And existing local records and context should be unchanged
 
+  @duckdb
   Scenario: A later write failure rolls back the whole export and a retry stores it after repair
     Given acknowledged local logs
     And a log export spanning multiple resources with a conflicting later record
@@ -118,12 +126,14 @@ Feature: Durable local logs
     And the complete log export should survive a "graceful" restart
     And previously acknowledged records and context should be unchanged
 
+  @duckdb
   Scenario: A rejected export can be retried after storage recovers
     Given a log export was rejected while local storage was unwritable
     When the client exports logs using "none" compression
     Then the log export should succeed without partial success
     And the complete log export should survive a "graceful" restart
 
+  @duckdb
   Scenario: Initialize log storage in an existing database without log tables
     Given a local database with unrelated data and no log tables
     When the server initializes a database without log tables

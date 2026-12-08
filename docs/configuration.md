@@ -169,8 +169,12 @@ header. [Upgrading an existing deployment](operations.md#-deployment)
 | Signal | What to look for |
 | --- | --- |
 | Logs | Filter by service `einblick` for backup, restore and expiration diagnostics, plus query and intake outcomes. Request errors include the request ID and any active trace context. Check stdout for exporter failures and full request diagnostics. |
-| Traces | Filter by service `einblick` for sampled browser and API requests. Search for `sql.duckdb.migrate` to see startup schema checks and migrations, with instrumentation scope `github.com/pressly/goose/v3/sql`. Existing spans may use `duckdb.migrate` and `github.com/pressly/goose/v3`. |
+| Traces | Filter by service `einblick` for sampled browser and API requests. Search for `sql.duckdb.migrate` to see startup schema checks and migrations, or `sql.duckdb.backup` to see snapshot publication. |
 | Metrics | Discover instruments with `ListMetrics` filtered to service `einblick`. Hostnames and ports can produce distinct histogram series. Use `kind: prometheus` to expose a scrape endpoint. |
+
+For those DuckDB root spans, the trace results show `migrate` and `backup`.
+Their full instrumentation scopes are `github.com/alexfalkowski/einblick/duckdb/migrate`
+and `github.com/alexfalkowski/einblick/duckdb/backup`, respectively.
 
 The development configuration sends all three signals to port `12000`.
 `telemetry.logger.export_timeout` bounds each log batch export,

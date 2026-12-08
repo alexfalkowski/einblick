@@ -56,12 +56,14 @@ end
 
 RSpec::Matchers.define :show_startup_migration_waterfall do
   match(notify_expectation_failures: true) do |response|
-    inspector = Nokogiri::HTML5(response.body).at_css('.trace-inspector')
+    page = Nokogiri::HTML5(response.body)
+    inspector = page.at_css('.trace-inspector')
     spans = inspector.css('.trace-span')
     roots = spans.select { |span| span['data-parent-id'].empty? }
     expect(roots.map { |span| span.at_css('summary strong').text }).to eq(['sql.duckdb.migrate'])
     scope = inspector.at_css("##{roots.first['data-scope-id']} .log-scope dd")
-    expect(scope.text).to eq('github.com/pressly/goose/v3/sql')
+    expect(scope.text).to eq('github.com/alexfalkowski/einblick/duckdb/migrate')
+    expect(page.at_css(".trace-row-context span[title='#{scope.text}']")).to have_attributes(text: 'migrate')
 
     children = spans.select { |span| span['data-parent-id'] == roots.first['data-span-id'] }
     expect(children.map { |span| span.at_css('summary strong').text }).to include('sql.conn.query', 'sql.rows')
@@ -70,9 +72,14 @@ end
 
 RSpec::Matchers.define :show_backup_waterfall do
   match(notify_expectation_failures: true) do |response|
-    spans = Nokogiri::HTML5(response.body).css('.trace-inspector .trace-span')
+    page = Nokogiri::HTML5(response.body)
+    inspector = page.at_css('.trace-inspector')
+    spans = inspector.css('.trace-span')
     roots = spans.select { |span| span['data-parent-id'].empty? }
     expect(roots.map { |span| span.at_css('summary strong').text }).to eq(['sql.duckdb.backup'])
+    scope = inspector.at_css("##{roots.first['data-scope-id']} .log-scope dd")
+    expect(scope.text).to eq('github.com/alexfalkowski/einblick/duckdb/backup')
+    expect(page.at_css(".trace-row-context span[title='#{scope.text}']")).to have_attributes(text: 'backup')
 
     children = spans.select { |span| span['data-parent-id'] == roots.first['data-span-id'] }
     expect(children.map { |span| span.at_css('summary strong').text }).to include('sql.tx.commit')

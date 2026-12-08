@@ -2,10 +2,13 @@
 
 source 'https://rubygems.org'
 
-gem 'duckdb'
 gem 'nokogiri'
 gem 'nonnative'
 gem 'opentelemetry-exporter-otlp-common'
 gem 'rubocop'
 gem 'ruby-lsp'
-gem 'zstd-ruby'
+
+group :duckdb do
+  gem 'duckdb'
+  gem 'zstd-ruby'
+end

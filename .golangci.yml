@@ -30,7 +30,6 @@ linters:
           files:
             - "**/storage/**/*.go"
             - "**/storage/*.go"
-            - "**/internal/database/**/*.go"
           deny:
             - pkg: github.com/alexfalkowski/einblick/v2/internal/site
               desc: Build site models in the site package that consumes the storage result.

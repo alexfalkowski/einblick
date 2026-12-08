@@ -1,7 +1,7 @@
 package storage
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/database/query"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	collector "go.opentelemetry.io/proto/otlp/collector/logs/v1"
@@ -29,8 +29,4 @@ type Repository interface {
 
 	// Activity counts all matching logs across the selected interval in one read.
 	Activity(ctx context.Context, query Query) (*query.Activity, error)
-
-	// Expire removes expired logs covered by the verified copy at path. An empty
-	// path removes expired logs without a coverage check, for local-only operation.
-	Expire(ctx context.Context, path string) (int64, error)
 }

@@ -1,4 +1,4 @@
-@backup @backup_restore
+@backup @backup_restore @duckdb
 Feature: Query restored traces
   An investigator can look up traces after startup recovers a missing database.
 

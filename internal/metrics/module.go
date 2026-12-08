@@ -1,13 +1,6 @@
 package metrics
 
-import (
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/transport/grpc"
-	"github.com/alexfalkowski/go-signal/v2"
-)
+import "github.com/alexfalkowski/einblick/v2/internal/metrics/transport/grpc"
 
-// Module composes the metric repository and standard OTLP receiver.
-var Module = signal.Module(
-	storage.Module,
-	grpc.Module,
-)
+// Module registers the standard OTLP receiver with the selected storage backend.
+var Module = grpc.Module

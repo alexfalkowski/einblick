@@ -14,10 +14,10 @@ module Einblick
 
       def open_snapshot_publication_trace
         config = YAML.safe_load_file(BACKUP_CONFIG)
-        config.fetch('telemetry')['tracer'] = YAML.safe_load_file('.config/server.yaml').fetch('telemetry').fetch('tracer')
+        config.fetch('telemetry')['tracer'] = YAML.safe_load_file(Startup.config_path).fetch('telemetry').fetch('tracer')
         with_floci do
-          run_snapshot(write_backup_config('traced-backup', config)) do
-            @backup_trace = site_client.open(wait_for_backup_trace, 'en')
+          with_config_file(config) do |path|
+            run_snapshot(path) { @backup_trace = site_client.open(wait_for_backup_trace, 'en') }
           end
         end
       end

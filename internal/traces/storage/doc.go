@@ -1,2 +1,2 @@
-// Package storage persists and expires completed OTLP spans in the shared DuckDB database.
+// Package storage defines the persistence, search and lookup contract for OTLP spans.
 package storage

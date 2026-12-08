@@ -20,6 +20,26 @@ module Einblick
         ORDER BY l.id
       SQL
 
+      def prepare_queryable_log_export
+        @export_marker = SecureRandom.uuid
+        request = representative_export('logs', marker: @export_marker)
+        resource = request.resource_logs.first
+        records = resource.scope_logs.first.log_records
+        yield records if block_given?
+        set_export_query(resource, records)
+        prepare_export('logs', request)
+      end
+
+      def read_export_after_restart(mode, copies: 1)
+        records = log_query_records(@request)
+        receipt_window = @export_started_ns..Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond)
+        @query_receipt_windows = records.to_h { |record| [record, receipt_window] }
+        @expected_query_records = records.reverse.flat_map { |record| [record] * copies }
+        @query_record_count = @expected_query_records.size
+        restart_server(mode)
+        collect_log_pages(next_log_query_page('', page_size: 0), page_size: 0)
+      end
+
       def prepare_acknowledged_log_export(event_time: nil)
         prepare_log_database
         initialize_log_database
@@ -68,6 +88,13 @@ module Einblick
       end
 
       private
+
+      def set_export_query(resource, records)
+        service = "ingestion-#{@export_marker}"
+        resource.resource.attributes.find { |attr| attr.key == 'service.name' }.value.string_value = service
+        records.each_with_index { |record, index| record.time_unix_nano = QUERY_TIME + index }
+        @query = { 'service' => service, 'start_time' => query_time(QUERY_TIME), 'end_time' => query_time(QUERY_TIME + records.size) }
+      end
 
       # Exclude only rows owned by the service's log exporter so orphaned client
       # resources, scopes and records remain visible to the atomicity checks.

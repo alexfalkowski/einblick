@@ -1,4 +1,4 @@
-@backup
+@backup @duckdb
 Feature: Restore and expire committed metrics
 
   @backup_restore

@@ -71,7 +71,7 @@ RSpec::Matchers.define :have_queried_logs do |requests, records, receipt_windows
   end
 end
 
-RSpec::Matchers.define :have_stored_log_export do |request, copies = 1|
+RSpec::Matchers.define :have_stored_log_export do |request|
   match do |rows|
     @expected = request.resource_logs.flat_map do |resource|
       resource_header = resource.class.new(resource: resource.resource, schema_url: resource.schema_url)
@@ -79,7 +79,7 @@ RSpec::Matchers.define :have_stored_log_export do |request, copies = 1|
         scope_header = scope.class.new(scope: scope.scope, schema_url: scope.schema_url)
         scope.log_records.map { |record| [resource_header, scope_header, record] }
       end
-    end * copies
+    end
     @actual = rows.map do |resource, scope, record, *_timestamps|
       [Opentelemetry::Proto::Logs::V1::ResourceLogs.decode_json(resource),
        Opentelemetry::Proto::Logs::V1::ScopeLogs.decode_json(scope),

@@ -1,18 +1,17 @@
 # frozen_string_literal: true
 
+Given('a representative log export for a unique service') do
+  prepare_queryable_log_export
+end
+
 Given('a log export containing {int} records') do |count|
-  request = representative_export('logs')
-  records = request.resource_logs.first.scope_logs.first.log_records
-  record = Opentelemetry::Proto::Logs::V1::LogRecord.new(body: { string_value: SecureRandom.uuid })
-  records.clear
-  count.times { records << record }
-  prepare_export('logs', request)
+  prepare_queryable_log_export do |records|
+    records.replace(Array.new(count) { Opentelemetry::Proto::Logs::V1::LogRecord.new(body: { string_value: SecureRandom.uuid }) })
+  end
 end
 
 Given('a log export with a {int} byte body') do |size|
-  request = representative_export('logs')
-  request.resource_logs.first.scope_logs.first.log_records.first.body.string_value = 'x' * size
-  prepare_export('logs', request)
+  prepare_queryable_log_export { |records| records.first.body.string_value = 'x' * size }
 end
 
 Given('a log export with these timestamps in nanoseconds') do |table|
@@ -58,6 +57,14 @@ When('the client exports the same logs twice') do
   export_duplicate_logs
 end
 
+When('the client reads its logs after a/an {string} restart') do |mode|
+  read_export_after_restart(mode)
+end
+
+Then('the query should return the complete export and its timestamps') do
+  expect(@query_logs).to have_queried_logs([@request], @expected_query_records, @query_receipt_windows)
+end
+
 When('the client exports logs without a writable local disk') do
   export_without_writable_disk
 end
@@ -85,9 +92,9 @@ Then('both log exports should succeed without partial success') do
   expect(@responses.map(&:partial_success)).to all(be_nil)
 end
 
-Then('the stored logs should contain {int} copies of the complete export') do |copies|
-  reopen_log_storage('graceful')
-  expect(@stored_logs).to have_stored_log_export(@request, copies)
+Then('the query should return {int} copies of the complete export after a graceful restart') do |copies|
+  read_export_after_restart('graceful', copies: copies)
+  expect(@query_logs).to have_queried_logs([@request], @expected_query_records, @query_receipt_windows)
 end
 
 Then('stored log timestamps should follow the log time policy') do

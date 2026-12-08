@@ -167,7 +167,7 @@ Feature: Query recent logs
     And the log query should fail safely with gRPC 4
     And the query should return complete matching logs latest first
 
-  @native_query_work
+  @native_query_work @duckdb
   Scenario: Native work stops at the query deadline and releases its slot
     Given a log investigation with substantial native query work
     When a long-running native log query times out and the client continues its earlier query
@@ -175,12 +175,13 @@ Feature: Query recent logs
     And concurrent log queries should respect the single-query work limit
     And pagination should return each original matching log once in order
 
+  @duckdb
   Scenario: HTTP and gRPC clients distinguish unavailable storage from an empty result
     When the client queries temporarily unavailable local logs over HTTP and gRPC
     Then the log query should fail safely with HTTP 503
     And the log query should fail safely with gRPC 14
 
-  @native_query_work
+  @native_query_work @duckdb
   Scenario: Caller cancellation releases native work for the next investigation
     Given the client has read the first recent-log page
     And a log investigation with substantial native query work
