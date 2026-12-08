@@ -30,7 +30,7 @@ such as `32MiB`, or omit it to use DuckDB's default. Use the
 
 ## 💾 Daily DuckDB backups
 
-Add `backup` to publish Zstandard-compressed DuckDB snapshots to R2 and recover
+Add `backup` to publish compressed DuckDB snapshots to R2 and recover
 a missing database file at startup. Use an existing workspace and allow only
 Einblick and trusted administrators access to it and its parent directories.
 Assign a dedicated R2 bucket or prefix to this database, empty at cutover.
@@ -49,6 +49,7 @@ granted by the volume mount. Verify that it can publish after pod replacement.
 backup:
   workspace: /staging
   prefix: snapshots/v1
+  compressor: zstd
   restore_timeout: 2m
   r2:
     client:
@@ -59,6 +60,12 @@ backup:
     access_key_id: file:/etc/secrets/einblick/r2-access-key-id
     secret_access_key: file:/etc/secrets/einblick/r2-secret-access-key
 ```
+
+Set `backup.compressor` to `zstd` (the default), `s2`, or `snappy`. New
+snapshots end in `.duckdb.zstd`, `.duckdb.s2`, or `.duckdb.snappy`,
+respectively. Restart Einblick with the new setting to change the codec for
+future captures. Restore and staged retries use the codec in each snapshot's
+filename.
 
 Set `backup.restore_timeout` to a positive duration that covers snapshot
 discovery, download, decompression and verification at startup. It defaults to

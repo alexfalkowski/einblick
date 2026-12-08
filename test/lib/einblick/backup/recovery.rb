@@ -33,7 +33,7 @@ module Einblick
           @floci.corrupt_verification
           2.times { run_snapshot(message: 'remote object checksum verification failed') }
           @interrupted_snapshot_keys = @floci.keys
-          @retained_staging = Dir.glob('snapshots/**/*.duckdb.zst', base: BACKUP_WORKSPACE)
+          @retained_staging = Dir.glob('snapshots/**/*.duckdb.zstd', base: BACKUP_WORKSPACE)
           @floci.restore
           run_snapshot
           inspect_snapshot
@@ -43,7 +43,7 @@ module Einblick
       def replace_missing_snapshot
         with_floci do
           run_snapshot
-          @missing_snapshot_key = @floci.keys.find { |key| key.end_with?('.duckdb.zst') }
+          @missing_snapshot_key = @floci.keys.find { |key| key.end_with?('.duckdb.zstd') }
           @floci.delete(@missing_snapshot_key)
           run_snapshot
           inspect_snapshot(@floci.keys - ["#{@missing_snapshot_key}.sha256"])
@@ -61,9 +61,9 @@ module Einblick
         end
       end
 
-      def start_with_uncompressed_backup
+      def start_with_retired_backups
         with_floci do
-          run_snapshot(@restore_config, before_start: method(:seed_uncompressed_backup))
+          run_snapshot(@restore_config, before_start: method(:seed_retired_backups))
           @restored_rows = restored_rows
           inspect_snapshot
         end
@@ -71,15 +71,17 @@ module Einblick
 
       private
 
-      def seed_uncompressed_backup
-        bytes = File.binread(Einblick.config.duckdb.path)
-        key = snapshot_key(Time.now.utc, Digest::SHA256.hexdigest(bytes)).delete_suffix('.zst')
-        @floci.seed(key, bytes)
-        @floci.seed_marker(key, bytes)
+      def seed_retired_backups
+        database = File.binread(Einblick.config.duckdb.path)
+        { '.duckdb' => database, '.duckdb.zst' => Zstd.compress(database) }.each do |suffix, bytes|
+          key = snapshot_key(Time.now.utc, Digest::SHA256.hexdigest(bytes), suffix)
+          @floci.seed(key, bytes)
+          @floci.seed_marker(key, bytes)
+        end
       end
 
       def damage_staged_snapshot
-        path = Dir.glob('snapshots/**/*.duckdb.zst', base: BACKUP_WORKSPACE).fetch(0)
+        path = Dir.glob('snapshots/**/*.duckdb.zstd', base: BACKUP_WORKSPACE).fetch(0)
         File.truncate(File.join(BACKUP_WORKSPACE, path), 1)
       end
     end

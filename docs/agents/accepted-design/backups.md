@@ -9,11 +9,16 @@ verified snapshot in R2 at least daily. Store capture and migration timestamps
 in UTC. The backup transfer uses the existing go-service HTTPS endpoint
 validation. A local emulator can use a numeric loopback HTTP endpoint.
 
-Publish new snapshots as Zstandard streams to fit more recovery points in the
-R2 Standard storage allowance. Use go-service's streaming Zstandard codec.
-Hash the stored bytes for publication and retry identity. The owner accepted
-the recovery gap during the switch to compressed snapshots. A missing database
-can initialize empty until the first compressed backup is verified.
+Default to Zstandard streams to fit more recovery points in the R2 Standard
+storage allowance. Use go-service's streaming codecs for Zstandard, S2, and
+Snappy, selected by `backup.compressor` for new captures. Use the codec name
+as the suffix after `.duckdb.`, including `.duckdb.zstd` for Zstandard.
+Discover completed snapshots and resume staged files across these formats.
+Decode each file according to its suffix. Hash the stored bytes for publication
+and retry identity. The owner accepted retiring both the uncompressed
+`.duckdb` format and the earlier Zstandard suffix `.duckdb.zst` for restore
+and staged retries. With only those backups, a missing database initializes
+empty until the first snapshot with a supported suffix is verified.
 [Snapshot publication](../../operations.md#-duckdb-snapshot-publication)
 
 Keep the daily capture schedule separate from failure recovery. Resume a staged

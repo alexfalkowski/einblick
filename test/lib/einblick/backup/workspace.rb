@@ -13,7 +13,7 @@ module Einblick
             @floci.restore
           end
           @snapshot_keys = @floci.keys
-          @staged_snapshots = Dir.glob('snapshots/**/{*.duckdb.zst,.working}', base: BACKUP_WORKSPACE)
+          @staged_snapshots = Dir.glob('snapshots/**/{*.duckdb.zstd,.working}', base: BACKUP_WORKSPACE)
         end
       end
 

@@ -9,6 +9,19 @@ Feature: Recover a missing database at startup
     And the restart omits the R2 absence notice
     And the recovered service accepts another log export
 
+  Scenario Outline: Startup restores a snapshot after the compression setting changes
+    Given the service has acknowledged a log export for backup
+    And the replacement data volume is empty
+    When the operator publishes with "<codec>" and restores with the default compression
+    Then the published snapshot has the ".duckdb.<codec>" suffix
+    And the published snapshot has the "<identifier>" stream identifier
+    And the restored service serves the acknowledged logs
+
+    Examples:
+      | codec  | identifier |
+      | s2     | S2sTwO     |
+      | snappy | sNaPpY     |
+
   Scenario: Restored spans retain their content and replay identity
     Given the service has acknowledged a trace export for backup
     And the replacement data volume is empty
@@ -29,12 +42,12 @@ Feature: Recover a missing database at startup
     Then the service is ready with an empty database
     And startup reports that R2 has no completed snapshot
 
-  Scenario: A prefix with only an uncompressed snapshot allows first boot
+  Scenario: A prefix with only retired snapshot formats allows first boot
     Given the service has acknowledged a log export for backup
     And the replacement data volume is empty
-    When the operator starts with only an uncompressed snapshot
+    When the operator starts with only marked .duckdb and .duckdb.zst snapshots
     Then startup reports that R2 has no completed snapshot
-    And the service publishes the first compressed backup from an empty database
+    And the service publishes a new Zstandard backup from an empty database
 
   Scenario: A replacement volume can recover a completed snapshot ahead of its clock
     Given the service has acknowledged a log export for backup

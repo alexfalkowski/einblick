@@ -57,11 +57,12 @@ doubles on consecutive failures up to 15 minutes, and resets after a successful
 pass. Restart still triggers an immediate check.
 [Backup configuration](configuration.md#-daily-duckdb-backups)
 
-A snapshot is a `.duckdb.zst` object. Its key contains the UTC capture time
-and SHA-256 of the compressed bytes. The adjacent `.sha256` marker records
-the verified checksum and R2 ETag. Older `.duckdb` objects and markers expire
-under the existing R2 lifecycle policy. The publisher checks newer candidates
-first, skips invalid or changed objects,
+The worker makes a consistent DuckDB copy in the staging workspace, compresses
+it with `backup.compressor`, and uploads the compressed file to R2. The object
+key contains the UTC capture time and SHA-256 of the compressed bytes, followed
+by `.duckdb.<codec>`. The worker reads back the object, verifies its checksum,
+and writes an adjacent `.sha256` marker containing the checksum and R2 ETag.
+The publisher checks newer candidates first, skips invalid or changed objects,
 and can verify an intact upload even if staging is unavailable. Only
 verified captures at or before the current time count toward the daily schedule.
 A negative `age` in the verification log means the staged copy's capture time
@@ -100,17 +101,15 @@ after checkpoints. Size the volume for the database high-water mark, WAL and spi
 When `backup` is configured, start Einblick with a missing DuckDB file on a
 writable data volume and the original R2 bucket and prefix. Einblick lists
 the prefix and selects the newest completed compressed snapshot by capture
-time. A completed snapshot has both the `.duckdb.zst` object and its
-verification marker.
+time across the supported formats. A completed snapshot has both a
+`.duckdb.<codec>` object and its matching verification marker. Einblick
+selects the decoder from the object suffix.
 Recovery includes completed snapshots dated ahead of the replacement host's
 clock.
-When R2 confirms there are no completed compressed snapshots, Einblick logs
-`No completed DuckDB snapshot found in R2` and initializes an empty database.
-This includes a prefix containing only older `.duckdb` snapshots. During the
-cutover, keep the live database volume available until Einblick verifies its
-first compressed backup. If a previous upload left a sealed `.duckdb` file
-on the staging volume, move it off that volume while Einblick is stopped so
-the worker has room for its first compressed capture.
+When R2 confirms there are no completed snapshots in a supported format,
+Einblick logs `No completed DuckDB snapshot found in R2` and initializes an
+empty database. Restore and staged retries skip older `.duckdb` and
+`.duckdb.zst` files.
 If the configured local database exists, Einblick opens it directly and the
 backup worker checks R2 in the background.
 

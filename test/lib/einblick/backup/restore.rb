@@ -65,9 +65,9 @@ module Einblick
         @floci.seed_marker(@restore_key, bytes)
       end
 
-      def publish_restore_fixture
-        run_snapshot
-        @restore_key = @floci.keys.find { |key| key.end_with?('.duckdb.zst') }
+      def publish_restore_fixture(config = backup_config_path)
+        run_snapshot(config)
+        @restore_key = @floci.keys.find { |key| !key.end_with?('.sha256') }
         times = log_query_records(@request).map(&:time_unix_nano)
         @query = { 'start_time' => query_time(times.min), 'end_time' => query_time(times.max + 1) }
       end
@@ -79,9 +79,9 @@ module Einblick
       end
 
       def start_restored_service
-        @snapshot_size = unpack_snapshot(@restore_key).bytesize
         with_server_config(@restore_config) do |elapsed|
           @restore_elapsed = elapsed
+          @snapshot_size = File.size(@restore_path)
           @restored_response = query_logs
         end
         @restored_rows = restored_rows
