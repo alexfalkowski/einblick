@@ -37,8 +37,8 @@ Then('only the late trace should remain on the live volume') do
   expect(@late_spans_after_backup).to have_stored_trace_export(@request, @export_started_ns..@trace_acknowledged_ns)
 end
 
-When('the service retries a marked backup whose read-back fails before succeeding') do
-  resume_marked_backup_across_retention
+When('the service retries a marked backup whose read-back fails and then succeeds after switching to {string}') do |compressor|
+  resume_marked_backup_across_retention(compressor)
 end
 
 When('a committed upload is verified after its staged copy becomes unreadable') do
@@ -222,7 +222,7 @@ Then('the verified backup contains the acknowledged logs') do
 end
 
 Then('the verified backup is stored as a Zstandard file') do
-  expect(@snapshot_key).to end_with('.duckdb.zst')
+  expect(@snapshot_key).to end_with('.duckdb.zstd')
 end
 
 Then('the staged backup is verified on its own without another restart') do
@@ -271,7 +271,7 @@ Then('the new backup prefix contains a verified copy of the empty database') do
 end
 
 Then('the verified backup has a new identity') do
-  expect(@invalid_snapshot_key).to end_with('.duckdb.zst')
+  expect(@invalid_snapshot_key).to end_with('.duckdb.zstd')
   expect(@snapshot_key).not_to eq(@invalid_snapshot_key)
 end
 

@@ -11,15 +11,16 @@ import (
 )
 
 const (
-	captureLayout = "20060102T150405.000000000Z"
-	zstdSuffix    = ".duckdb.zst"
+	captureLayout     = "20060102T150405.000000000Z"
+	databaseExtension = ".duckdb"
 )
 
-// Snapshot identifies a compressed backup by its UTC capture time and SHA-256 checksum.
+// Snapshot identifies a backup by its UTC capture time, SHA-256 checksum and compressor name.
 // Pending returns the zero value when there is no staged snapshot.
 type Snapshot struct {
-	captured time.Time
-	checksum string
+	captured   time.Time
+	checksum   string
+	compressor string
 }
 
 // CapturedAt returns the UTC time when capture began.
@@ -34,7 +35,7 @@ func (s Snapshot) Checksum() string {
 
 // Name returns the database filename used for staging and remote publication.
 func (s Snapshot) Name() string {
-	return strings.Concat(s.captured.Format(captureLayout), "-", s.checksum, zstdSuffix)
+	return strings.Concat(s.captured.Format(captureLayout), "-", s.checksum, databaseExtension, ".", s.compressor)
 }
 
 type contextReader struct {
@@ -50,10 +51,17 @@ func (r contextReader) Read(p []byte) (int, error) {
 }
 
 func parseSnapshot(name string) (Snapshot, bool) {
-	if !strings.HasSuffix(name, zstdSuffix) {
+	stem, compressor, ok := strings.Cut(name, databaseExtension+".")
+	if !ok {
 		return Snapshot{}, false
 	}
-	timestamp, checksum, ok := strings.Cut(strings.TrimSuffix(name, zstdSuffix), "-")
+	switch compressor {
+	case "zstd", "s2", "snappy":
+	default:
+		return Snapshot{}, false
+	}
+
+	timestamp, checksum, ok := strings.Cut(stem, "-")
 	if !ok || len(checksum) != sha256.Size*2 || checksum != strings.ToLower(checksum) {
 		return Snapshot{}, false
 	}
@@ -65,7 +73,7 @@ func parseSnapshot(name string) (Snapshot, bool) {
 		return Snapshot{}, false
 	}
 
-	parsed := Snapshot{captured: captured, checksum: checksum}
+	parsed := Snapshot{captured: captured, checksum: checksum, compressor: compressor}
 	return parsed, parsed.Name() == name
 }
 

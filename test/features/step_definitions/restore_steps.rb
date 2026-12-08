@@ -8,12 +8,16 @@ When('the operator starts from R2 with older completed and newer unfinished snap
   restore_latest_backup
 end
 
+When('the operator publishes with {string} and restores with the default compression') do |compressor|
+  restore_after_compression_change(compressor)
+end
+
 When('the operator starts with an unused backup prefix') do
   start_without_previous_backup
 end
 
-When('the operator starts with only an uncompressed snapshot') do
-  start_with_uncompressed_backup
+When('the operator starts with only marked .duckdb and .duckdb.zst snapshots') do
+  start_with_retired_backups
 end
 
 When("the operator starts with the only completed snapshot dated ahead of the replacement host's clock") do
@@ -34,6 +38,14 @@ end
 
 When(/^the operator starts recovery and (.+)$/) do |failure|
   restore_with_failure(failure)
+end
+
+Then('the published snapshot has the {string} suffix') do |suffix|
+  expect(@restore_key).to end_with(suffix)
+end
+
+Then('the published snapshot has the {string} stream identifier') do |identifier|
+  expect(@snapshot_stream_header).to eq("\xff\x06\x00\x00#{identifier}".b)
 end
 
 Then('the restored service serves the acknowledged logs') do
@@ -64,9 +76,9 @@ Then('the service is ready with an empty database') do
   expect(@restored_rows).to be_empty
 end
 
-Then('the service publishes the first compressed backup from an empty database') do
+Then('the service publishes a new Zstandard backup from an empty database') do
   expect(@restored_rows).to be_empty
-  expect(@snapshot_key).to end_with('.duckdb.zst')
+  expect(@snapshot_key).to end_with('.duckdb.zstd')
   expect(@snapshot_marker).to eq(@expected_snapshot_marker)
   expect(@snapshot_rows).to be_empty
 end

@@ -21,11 +21,11 @@ module Einblick
         end
       end
 
-      def resume_marked_backup_across_retention
+      def resume_marked_backup_across_retention(compressor)
         with_interrupted_expiration_snapshot do
           @floci.seed_marker(@interrupted_snapshot_keys.fetch(0))
           inspect_failed_expiration_verification('DuckDB backup')
-          run_snapshot
+          run_snapshot(backup_config_with_compressor(compressor))
           @keys_after_marked_retry = @floci.keys
           @live_after_first_verification = checkpointed_live_times
         end
@@ -59,7 +59,7 @@ module Einblick
         run_snapshot(message: message)
         @backup_log_after_failed_verification = @backup_log
         @keys_after_failed_verification = @floci.keys
-        @retained_staging = Dir.glob('snapshots/**/*.duckdb.zst', base: BACKUP_WORKSPACE)
+        @retained_staging = Dir.glob('snapshots/**/*.duckdb.zstd', base: BACKUP_WORKSPACE)
         @live_after_failed_verification = checkpointed_live_times
         @floci.restore
       end
@@ -73,7 +73,7 @@ module Einblick
       end
 
       def inspect_expiration_snapshots
-        key = @floci.keys.find { |object| object.end_with?('.duckdb.zst') }
+        key = @floci.keys.find { |object| object.end_with?('.duckdb.zstd') }
         first_backup = @floci.download(key)
         @first_expiration_snapshot = retention_snapshot_times(unpack_snapshot(key, first_backup))
         @live_after_first_verification = checkpointed_live_times
@@ -87,7 +87,7 @@ module Einblick
       end
 
       def inspect_next_expiration(previous)
-        next_key = @floci.keys.find { |object| object.end_with?('.duckdb.zst') && object != previous }
+        next_key = @floci.keys.find { |object| object.end_with?('.duckdb.zstd') && object != previous }
         @second_expiration_snapshot = retention_snapshot_times(unpack_snapshot(next_key))
         @live_after_second_verification = checkpointed_live_times
       end

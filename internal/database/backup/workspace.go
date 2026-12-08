@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 
 	"github.com/alexfalkowski/einblick/v2/internal/database/sql"
+	"github.com/alexfalkowski/go-service/v3/compress/stream"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/crypto/rand"
 	"github.com/alexfalkowski/go-service/v3/errors"
@@ -35,8 +36,8 @@ type WorkspaceParams struct {
 	FS *os.FS
 	// Random supplies unpredictable names for working directories.
 	Random *rand.Generator
-	// Compressor encodes staged snapshots and decodes them for retention.
-	Compressor SnapshotCompressor
+	// Compressors supplies streaming codecs for capture and staged snapshot recovery.
+	Compressors *stream.Map
 }
 
 // NewWorkspace derives the staging directory for the configured R2 destination.
@@ -51,23 +52,25 @@ func NewWorkspace(params WorkspaceParams) *Workspace {
 	destination := sha256.Sum256([]byte(strings.Concat(endpoint, "\x00", cfg.R2.Bucket, "\x00", cfg.ObjectPrefix())))
 	path := params.FS.Join(cfg.Workspace, "snapshots", hex.EncodeToString(destination[:]))
 	return &Workspace{
-		fs:         params.FS,
-		db:         params.DB,
-		random:     params.Random,
-		compressor: params.Compressor,
-		path:       path,
+		fs:          params.FS,
+		db:          params.DB,
+		random:      params.Random,
+		compressors: params.Compressors,
+		compressor:  cfg.GetCompressor(),
+		path:        path,
 	}
 }
 
 // Workspace holds the staged DuckDB copy for one publication destination across retries.
 // Use its operations serially, including Close.
 type Workspace struct {
-	compressor SnapshotCompressor
-	fs         *os.FS
-	db         *sql.DB
-	random     *rand.Generator
-	root       *os.Root
-	path       string
+	compressors *stream.Map
+	fs          *os.FS
+	db          *sql.DB
+	random      *rand.Generator
+	root        *os.Root
+	compressor  string
+	path        string
 }
 
 // Close releases the staging directory handle after the last workspace operation.
@@ -129,8 +132,8 @@ func (w *Workspace) Capture(ctx context.Context) (_ Snapshot, err error) {
 		return Snapshot{}, err
 	}
 
-	compressed := w.fs.Join(attempt, "snapshot"+zstdSuffix)
-	if err := w.transform(ctx, path, compressed, w.compressor.Compress); err != nil {
+	compressed := w.fs.Join(attempt, strings.Concat("snapshot", databaseExtension, ".", w.compressor))
+	if err := w.transform(ctx, path, compressed, w.compressors.Get(w.compressor).Compress); err != nil {
 		return Snapshot{}, err
 	}
 
@@ -139,7 +142,7 @@ func (w *Workspace) Capture(ctx context.Context) (_ Snapshot, err error) {
 		return Snapshot{}, err
 	}
 
-	staged := Snapshot{captured: captured, checksum: checksum}
+	staged := Snapshot{captured: captured, checksum: checksum, compressor: w.compressor}
 	if err := w.root.Rename(compressed, staged.Name()); err != nil {
 		return Snapshot{}, err
 	}

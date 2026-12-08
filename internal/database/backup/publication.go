@@ -185,7 +185,7 @@ func (s *SnapshotPublisher) expireCoveredRows(ctx context.Context, captured Snap
 	}()
 
 	path := work.fs.Join(attempt, "snapshot.duckdb")
-	if err := work.transform(ctx, captured.Name(), path, work.compressor.Decompress); err != nil {
+	if err := work.transform(ctx, captured.Name(), path, work.compressors.Get(captured.compressor).Decompress); err != nil {
 		return errors.Prefix("decompress snapshot", err)
 	}
 

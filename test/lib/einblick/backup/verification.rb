@@ -46,7 +46,7 @@ module Einblick
           older = @interrupted_snapshot_keys.fetch(0)
           newer = seed_recovery_with_unreadable_marker(older)
           run_snapshot(backup_breaker_config, message: 'DuckDB backup failed')
-          @retained_staging = Dir.glob('snapshots/**/*.duckdb.zst', base: BACKUP_WORKSPACE)
+          @retained_staging = Dir.glob('snapshots/**/*.duckdb.zstd', base: BACKUP_WORKSPACE)
           @interrupted_snapshot_keys = [newer]
           inspect_snapshot(@floci.keys - [older, "#{older}.sha256"])
         end
@@ -55,7 +55,7 @@ module Einblick
       def recover_after_abandoned_cleanup_fails
         with_floci do
           prepare_committed_upload
-          FileUtils.rm(Dir.glob(File.join(staging_directory, '*.duckdb.zst')))
+          FileUtils.rm(Dir.glob(File.join(staging_directory, '*.duckdb.zstd')))
           with_abandoned_cleanup_denied { run_snapshot(message: 'permission denied') }
           inspect_snapshot
         end

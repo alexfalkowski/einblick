@@ -23,7 +23,7 @@ module Einblick
           stop_during_multipart_upload(reject_abort: reject_abort)
           @uploads_after_stop = @floci.multipart_uploads
           @objects_after_stop = @floci.keys
-          @retained_staging = Dir.glob('snapshots/**/*.duckdb.zst', base: BACKUP_WORKSPACE)
+          @retained_staging = Dir.glob('snapshots/**/*.duckdb.zstd', base: BACKUP_WORKSPACE)
           @floci.restore
           run_snapshot
           inspect_snapshot

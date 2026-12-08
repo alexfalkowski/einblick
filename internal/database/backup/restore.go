@@ -5,6 +5,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/database/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/r2"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
+	"github.com/alexfalkowski/go-service/v3/compress/stream"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/io"
@@ -57,8 +58,8 @@ type SnapshotRestoreParams struct {
 	FS *os.FS
 	// Migrator checks the recovered database schema.
 	Migrator migrate.Migrator
-	// Compressor decodes the verified R2 snapshot.
-	Compressor SnapshotCompressor
+	// Compressors supplies the decoder identified by the verified R2 snapshot's suffix.
+	Compressors *stream.Map
 }
 
 // NewSnapshotRestore prepares recovery using the discovery connection in params.Stores.
@@ -68,21 +69,21 @@ func NewSnapshotRestore(params SnapshotRestoreParams) *SnapshotRestore {
 		return nil
 	}
 	return &SnapshotRestore{
-		stores:     params.Stores,
-		cfg:        params.Config,
-		fs:         params.FS,
-		migrator:   params.Migrator,
-		compressor: params.Compressor,
+		stores:      params.Stores,
+		cfg:         params.Config,
+		fs:          params.FS,
+		migrator:    params.Migrator,
+		compressors: params.Compressors,
 	}
 }
 
 // SnapshotRestore verifies a completed snapshot and installs it at the missing database's path.
 type SnapshotRestore struct {
-	compressor SnapshotCompressor
-	stores     *Stores
-	cfg        *sql.Config
-	fs         *os.FS
-	migrator   migrate.Migrator
+	migrator    migrate.Migrator
+	compressors *stream.Map
+	stores      *Stores
+	cfg         *sql.Config
+	fs          *os.FS
 }
 
 // RestoreOutcome describes a successful startup recovery check.
@@ -155,14 +156,15 @@ func (r *SnapshotRestore) fetch(ctx context.Context, snapshot Snapshot, target *
 		err = errors.Join(err, dst.Close())
 	}()
 
-	if err := r.download(ctx, key, version, dst); err != nil {
+	if err := r.download(ctx, key, version, snapshot.compressor, dst); err != nil {
 		return err
 	}
 
 	return dst.Sync()
 }
 
-func (r *SnapshotRestore) download(ctx context.Context, key string, version r2.ObjectVersion, dst io.Writer) error {
+func (r *SnapshotRestore) download(ctx context.Context, key string, version r2.ObjectVersion, compressor string, dst io.Writer) error {
+	codec := r.compressors.Get(compressor)
 	src, sink := io.Pipe()
 	var transfer sync.ErrorGroup
 	transfer.Go(func() error {
@@ -171,7 +173,7 @@ func (r *SnapshotRestore) download(ctx context.Context, key string, version r2.O
 		return err
 	})
 
-	err := errors.Prefix("decompress snapshot", r.compressor.Decompress(ctx, dst, src))
+	err := errors.Prefix("decompress snapshot", codec.Decompress(ctx, dst, src))
 	_ = src.CloseWithError(err)
 	return errors.Join(err, transfer.Wait())
 }
@@ -188,7 +190,7 @@ func (r *SnapshotRestore) latest(ctx context.Context) (Snapshot, error) {
 			continue
 		}
 		if candidate.captured.After(latest.captured) ||
-			(candidate.captured.Equal(latest.captured) && candidate.checksum > latest.checksum) {
+			(candidate.captured.Equal(latest.captured) && candidate.Name() > latest.Name()) {
 			latest = candidate
 		}
 	}

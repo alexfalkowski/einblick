@@ -7,6 +7,7 @@ import (
 )
 
 const (
+	defaultCompressor     = "zstd"
 	defaultRestoreTimeout = 15 * time.Second
 	defaultRetryDelay     = time.Minute
 	maxBackupRetryDelay   = 15 * time.Minute
@@ -16,6 +17,9 @@ const (
 type Config struct {
 	// R2 supplies the bucket and transfer credentials.
 	R2 *r2.Config `yaml:"r2" json:"r2" toml:"r2" validate:"required"`
+
+	// Compressor selects zstd, s2, or snappy for new snapshots. An empty value uses zstd.
+	Compressor string `yaml:"compressor" json:"compressor" toml:"compressor" validate:"omitempty,oneof=zstd s2 snappy"`
 
 	// RestoreTimeout bounds startup recovery. A nil value uses 15 seconds.
 	RestoreTimeout *time.Duration `yaml:"restore_timeout" json:"restore_timeout" toml:"restore_timeout" validate:"omitempty,gt=0"`
@@ -28,6 +32,14 @@ type Config struct {
 
 	// Prefix identifies the installation's backups within the bucket.
 	Prefix string `yaml:"prefix" json:"prefix" toml:"prefix" validate:"required"`
+}
+
+// GetCompressor returns the codec for new snapshots, defaulting to zstd.
+func (c *Config) GetCompressor() string {
+	if strings.IsEmpty(c.Compressor) {
+		return defaultCompressor
+	}
+	return c.Compressor
 }
 
 // GetRestoreTimeout returns the startup recovery budget, defaulting to 15 seconds.

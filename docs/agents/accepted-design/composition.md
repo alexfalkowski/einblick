@@ -46,11 +46,12 @@ scheduling and cancellation.
 `NewSnapshotPublisher` takes the workspace, the stores shared with restore,
 and retention. The R2 adapter provides independent connections for publication
 and discovery.
-`NewSnapshotCompressor` selects Zstandard from go-service's stream map and
-provides it as `SnapshotCompressor` to the workspace and startup restore.
-`NewSnapshotRestore` takes the
-compressor, shared stores, DuckDB configuration, filesystem and migrator
-through `SnapshotRestoreParams`. `NewRestore` and `NewPublisher` wrap the public `Run`
+The workspace and startup restore receive go-service's streaming codec
+registry. The workspace selects the codec for new captures from backup
+configuration. Restore and staged retention select the codec from the
+snapshot filename. `NewSnapshotRestore` receives the registry, shared stores,
+DuckDB configuration, filesystem and migrator through `SnapshotRestoreParams`.
+`NewRestore` and `NewPublisher` wrap the public `Run`
 and `PublishDue` operations with [backup diagnostics](../../../internal/database/backup/logging.go).
 Direct callers can capture, inspect and remove a staged snapshot through
 `Workspace`. The worker closes the publisher's workspace as its run ends.
