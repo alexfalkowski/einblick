@@ -2,6 +2,15 @@
 <html lang="{{.Localizer.Tag}}" data-theme="einblick">
   <head>
     <meta charset="utf-8">
+    {{/* Set the reload URL before styles and deferred scripts can delay it. */}}
+    <script>
+      {
+        const url = {{block "query-reload-url" .}}null{{end}};
+        if (url && url !== location.pathname + location.search) {
+          history.replaceState(history.state, "", url + location.hash);
+        }
+      }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="htmx-config" content='{"history":"reload","includeIndicatorCSS":false}'>

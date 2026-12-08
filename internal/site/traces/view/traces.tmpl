@@ -1,5 +1,6 @@
 {{define "title"}}{{.Localizer.Text "traces.title"}}{{end}}
 {{define "skip"}}{{.Localizer.Text "traces.skip"}}{{end}}
+{{define "query-reload-url"}}{{if .Model.OpenTrace}}null{{else}}{{.Model.QueryURL}}{{end}}{{end}}
 
 {{define "content"}}
   <div class="query-page">

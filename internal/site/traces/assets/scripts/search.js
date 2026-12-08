@@ -55,10 +55,6 @@ function setupTraceSearch(form) {
       sourceElement?.matches("#results a.next, [data-instance-options]");
   }
 
-  const reload = results.dataset.queryUrl;
-  if (!workspace.querySelector("[data-initial-trace]") && reload !== location.pathname + location.search) {
-    history.replaceState(history.state, "", reload + location.hash);
-  }
   showTraceTimes(results);
   setupSpanSelection(results);
   const openTrace = setupTraceDrawer(workspace);

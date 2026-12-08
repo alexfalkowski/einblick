@@ -1,5 +1,6 @@
 {{define "title"}}{{.Localizer.Text "metrics.heading"}} · Einblick{{end}}
 {{define "skip"}}{{.Localizer.Text "metrics.skip"}}{{end}}
+{{define "query-reload-url"}}{{if .Model.Services}}{{.Model.Filters.ReloadURL}}{{else}}null{{end}}{{end}}
 {{define "page-assets"}}
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/uplot@1.6.32/dist/uPlot.min.css"
         integrity="sha384-IfV0B7MIOYuO95kO9G5ySKPz/85zqFNOAs8iy4tkK5zd9izhJAB8b7lHrwYqqmYE" crossorigin="anonymous">
