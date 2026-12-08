@@ -241,9 +241,6 @@ function setupLogSearch(form) {
     }
   }
 
-  if (queryURL !== location.pathname + location.search) {
-    history.replaceState(history.state, "", queryURL + location.hash);
-  }
   showPartialRange();
   activity.load();
 

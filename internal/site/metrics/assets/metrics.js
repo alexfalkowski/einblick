@@ -383,10 +383,6 @@ function setupMetrics(form) {
 
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => drawPlots(true));
   showResults();
-  const applied = results.dataset.queryUrl;
-  if (applied !== location.pathname + location.search) {
-    history.replaceState(history.state, "", applied + location.hash);
-  }
 
   const htmx = window.htmx;
   if (!htmx) return;

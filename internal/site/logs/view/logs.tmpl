@@ -1,3 +1,5 @@
+{{define "query-reload-url"}}{{.Model.QueryURL}}{{end}}
+
 {{define "content"}}
   <div class="query-page">
     {{template "query-navigation" (dict "Page" "logs" "Localizer" .Localizer "Links" .Model.Navigation)}}
