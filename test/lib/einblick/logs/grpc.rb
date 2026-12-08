@@ -56,10 +56,6 @@ module Einblick
         continue_logs_using_grpc(@grpc_response, page_size: 1)
       end
 
-      def query_grpc_with_expired_budget
-        with_server_profile('query_timeout') { query_grpc_logs }
-      end
-
       def cancel_active_grpc_query
         operation = grpc_log_query_operation(@heavy_query, deadline: Time.now + 30)
         client = Thread.new { execute_grpc_query(operation) }

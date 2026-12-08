@@ -6,17 +6,13 @@ end
 
 InstallPlugin do |configuration|
   configuration.on_event :test_run_started do |event|
-    Einblick::Site.configure_dashboards(event.test_cases)
+    Einblick::Site.configure_catalog(event.test_cases)
     require 'nonnative/startup'
   end
 end
 
-Before(Einblick::Site::DASHBOARD_TAGS) do |scenario|
-  @dashboard_service = scenario.id
-end
-
-Around('@site_catalog_search') do |_scenario, run|
-  with_catalog_search { run.call }
+Before(Einblick::Site::CATALOG_SERVICES.keys.join(' or ')) do |scenario|
+  @catalog_service = scenario.id
 end
 
 Around('@prometheus_metrics') do |_scenario, run|

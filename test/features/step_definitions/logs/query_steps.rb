@@ -51,10 +51,6 @@ When('the client reads the matching logs in single-record gRPC pages') do
   query_large_text_filter_pages
 end
 
-When('a gRPC log query exhausts its configured budget') do
-  query_grpc_with_expired_budget
-end
-
 When(/^the client queries recent logs with (.+)$/) do |parameters|
   query_logs(JSON.parse(parameters).transform_values { |value| query_fixture_date(value) })
 end
@@ -84,29 +80,12 @@ When('the client searches across and before local log retention') do
   query_retention_boundary
 end
 
-Then('the overlapping search shows only retained logs and reports the cutoff') do
-  expect(@retained_response.code).to eq(200)
-  page = Einblick::V1::ListLogsResponse.decode_json(@retained_response.body)
-  expect(page.logs.map(&:record)).to eq([@retained_record])
-  expect(page.next_page_token).to be_empty
-  expect(@cutoff_range).to cover(Time.at(page.effective_start_time.seconds, page.effective_start_time.nanos, :nanosecond))
-end
-
-Then('the search before retention reports expiration') do
-  expect(@response.code).to eq(410)
-  expect(@response.body).to eq("http: gone\n")
-end
-
-When('a recent-log query exhausts its configured budget and the client retries normally') do
+When('HTTP and gRPC log queries exhaust their configured budget and the HTTP client retries normally') do
   query_with_expired_budget
 end
 
-When('the client queries temporarily unavailable local logs') do
+When('the client queries temporarily unavailable local logs over HTTP and gRPC') do
   query_unavailable_storage
-end
-
-When('the client queries temporarily unavailable local logs using gRPC') do
-  query_unavailable_storage('grpc')
 end
 
 When('a long-running native log query times out and the client continues its earlier query') do
@@ -130,6 +109,19 @@ end
 
 When('the client queries logs with the service filter {string}') do |selection|
   query_all_services(selection)
+end
+
+Then('the overlapping search shows only retained logs and reports the cutoff') do
+  expect(@retained_response.code).to eq(200)
+  page = Einblick::V1::ListLogsResponse.decode_json(@retained_response.body)
+  expect(page.logs.map(&:record)).to eq([@retained_record])
+  expect(page.next_page_token).to be_empty
+  expect(@cutoff_range).to cover(Time.at(page.effective_start_time.seconds, page.effective_start_time.nanos, :nanosecond))
+end
+
+Then('the search before retention reports expiration') do
+  expect(@response.code).to eq(410)
+  expect(@response.body).to eq("http: gone\n")
 end
 
 Then('the query should return complete matching logs latest first') do

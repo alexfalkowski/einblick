@@ -42,9 +42,10 @@ Feature: Open the Metrics page for a configured service
     When I view its Metrics before the first reading
     Then I should see one empty result beneath the Metrics filters
 
-  Scenario: Narrow the dashboard through a catalog resource selector
-    Given an uncatalogued service reports runtime, request and custom metrics
-    When I open its Metrics page with catalog resource attribute service.instance.id set to "worker-a"
+  @worker_a_dashboard
+  Scenario: Narrow the dashboard to worker-a through the catalog resource selector
+    Given the dashboard service reports runtime, request and custom metrics
+    When I open its fixed-range Metrics page
     Then Metrics should show the rates for only the selected resource
 
   @dashboard
@@ -197,8 +198,9 @@ Feature: Open the Metrics page for a configured service
     When I clear the protocol on the original log search
     Then all protocols should include the instance's unclassified log
 
+  @worker_a_dashboard
   Scenario: Use the catalog instance when a chart bucket has no explicit instance
-    Given an uncatalogued service reports runtime, request and custom metrics
+    Given the dashboard service reports runtime, request and custom metrics
     When I open a gRPC bucket on a dashboard scoped to "worker-a"
     Then the bucket should link to Logs and Traces for the selected service, instance, protocol and interval
     And the dashboard instance field should be empty

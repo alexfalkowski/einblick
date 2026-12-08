@@ -62,18 +62,13 @@ Feature: Investigate a distributed trace in the browser
     When I reopen its trace link with an expired search interval
     Then I should see the retained spans over the expired search
 
-  Scenario: Reopen a bookmarked trace after the search limit is reduced
+  Scenario: Reopen fixed and rolling trace bookmarks after the search limit is reduced
     Given an acknowledged trace crosses services and UTC midnight
     And I bookmarked it from a one-hour trace search
-    When I reopen the bookmark with a 15-minute search limit
-    Then I should see the retained spans and the search limit message
-
-  Scenario: Reopen a typed trace saved from a rolling search after the search limit is reduced
-    Given an acknowledged trace crosses services and UTC midnight
     And I bookmarked the trace ID submitted from a rolling one-hour search
-    When I reopen the bookmark with a 15-minute search limit
-    Then I should see the retained spans and the search limit message
-    And the trace permalink and related logs should keep the displayed interval
+    When I reopen both bookmarks with a 15-minute search limit
+    Then each bookmark should show the retained spans, its original interval and the search limit message
+    And the rolling bookmark's trace permalink and related logs should keep its displayed interval
 
   Scenario: Reopen a rolling Traces search
     When I reopen a recent Traces search link
@@ -86,20 +81,12 @@ Feature: Investigate a distributed trace in the browser
     Then the linked trace and logs should keep the original trace and exact range
     And the Metrics service picker and selected dashboard should keep the original interval
 
-  Scenario Outline: Keep the investigation context when switching views
+  Scenario: Keep the selected service when searching and switching between Logs and Traces
     Given an acknowledged log correlates with the distributed trace
-    When I switch from Logs to Traces and back with "<service>" selected
-    Then both views should keep the selected service and exact time range
-
-    Examples:
-      | service    |
-      | e01-client |
-      | e01-peer   |
-
-  Scenario: Search both signals by selecting a configured service
-    Given an acknowledged log correlates with the distributed trace
-    When I select "e01-client" and search on both pages
+    When I search both pages for "e01-client" and switch views for it and "e01-peer"
     Then both searches should show records from "e01-client"
+    And switching from Logs to Traces and back should keep "e01-client" and its exact time range
+    And switching from Logs to Traces and back should keep "e01-peer" and its exact time range
 
   Scenario: Keep the date controls steady on a rolling range
     When I switch views with a rolling range selected

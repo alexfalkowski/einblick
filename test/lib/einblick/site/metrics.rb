@@ -26,10 +26,9 @@ module Einblick
         @response = site_client.open("/metrics?#{URI.encode_www_form(selection)}", 'en')
       end
 
-      def with_dashboard_config(transports:, resource_instance: nil, max_results: nil, &)
-        entry = { 'id' => @metric_service, 'transports' => transports, 'display_name' => 'Dashboard fixture' }
-        entry['resource_attributes'] = { 'service.instance.id' => resource_instance } if resource_instance
-        with_service_choices([entry], max_results: max_results, &)
+      def open_metrics_with_result_limit(limit)
+        entry = { 'id' => @metric_service, 'transports' => [], 'display_name' => 'Dashboard fixture' }
+        with_service_choices([entry], max_results: limit) { open_service_metrics('fixed') }
       end
 
       def publish_client_readings(end_second: 3)

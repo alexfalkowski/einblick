@@ -29,25 +29,29 @@ module Einblick
       end
 
       def bookmark_trace_from_hour_search
-        @trace_range['start_time'] = (Time.iso8601(@trace_range.fetch('end_time')) - 3600).iso8601(9)
-        filters = @trace_range.merge('operation' => @trace_records.first.name)
+        start_time = Time.iso8601(@trace_range.fetch('end_time')) - 3600
+        @fixed_bookmark_range = @trace_range.merge('start_time' => start_time.iso8601(9))
+        filters = @fixed_bookmark_range.merge('operation' => @trace_records.first.name)
         page = site_client.open("/traces?#{URI.encode_www_form(filters)}", 'en')
-        @trace_bookmark = Nokogiri::HTML5(page.body).at_css('.trace-row a.open-trace')['href']
+        @fixed_bookmark = Nokogiri::HTML5(page.body).at_css('.trace-row a.open-trace')['href']
       end
 
       def bookmark_trace_from_rolling_form
         page = site_client.open('/traces?window=1h', 'en')
         edits = { 'trace_id' => @trace_id }
         response = site_client.submit_query_form(page, 'en', layout: 'full', submitter: 'Search', edits: edits) do |form|
-          @trace_range = %w[start_time end_time].to_h do |name|
+          @rolling_bookmark_range = %w[start_time end_time].to_h do |name|
             [name, form.at_css("input[name='#{name}']")['value']]
           end
         end
-        @trace_bookmark = Nokogiri::HTML5(response.body).at_css('.trace-inspector')['data-trace-url']
+        @rolling_bookmark = Nokogiri::HTML5(response.body).at_css('.trace-inspector')['data-trace-url']
       end
 
-      def reopen_trace_bookmark(minutes)
-        with_server_profile("query_range_#{minutes}m") { @response = site_client.open(@trace_bookmark, 'en') }
+      def reopen_trace_bookmarks(minutes)
+        with_server_profile("query_range_#{minutes}m") do
+          @fixed_bookmark_page = site_client.open(@fixed_bookmark, 'en')
+          @rolling_bookmark_page = site_client.open(@rolling_bookmark, 'en')
+        end
       end
 
       def open_trace_from_paged_search
@@ -75,12 +79,6 @@ module Einblick
         results = Nokogiri::HTML5(@trace_activity_page.body).at_css('#results')
         @trace_activity_fragment = site_client.open(results['data-activity-url'], 'en')
         @trace_activity_partial = site_client.submit('/traces', filters, 'en')
-      end
-
-      def switch_recent_views
-        first = site_client.open('/logs?window=15m', 'en')
-        @recent_from_logs = follow_query_tab(first, 'traces')
-        @recent_back_to_logs = follow_query_tab(@recent_from_logs, 'logs')
       end
 
       def submit_trace_with_expired_budget

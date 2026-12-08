@@ -17,7 +17,7 @@ When('I open the gRPC bucket for instance {string}') do |instance|
 end
 
 When('I open a gRPC bucket on a dashboard scoped to {string}') do |instance|
-  with_dashboard_config(transports: %w[http grpc], resource_instance: instance) { select_grpc_bucket(instance) }
+  select_grpc_bucket(instance)
 end
 
 When('I follow the bucket to Logs') do
