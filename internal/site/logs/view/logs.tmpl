@@ -10,20 +10,10 @@
           "Filters" .Model.Filters "RetentionStart" .Model.RetentionStart "ExpiredLabel" "logs.expired_range")}}
 
       {{/* Keep request feedback and activity outside the results swap target. */}}
-      <div class="query-status">
-        <p id="query-progress" role="status" data-message="{{.Localizer.Text "logs.loading"}}"></p>
-        <div id="query-failure" class="query-alert" hidden
-             data-request="{{.Localizer.Text "logs.request_failed"}}"
-             data-timeout="{{.Localizer.Text "logs.search_timed_out"}}"
-             data-cancelled="{{.Localizer.Text "logs.cancelled"}}">
-          <p id="query-failure-message" role="alert"></p>
-          <button id="retry-query" type="button" class="btn btn-outline btn-sm"
-                  hx-target="#results" hx-sync="#main:queue last">{{.Localizer.Text "logs.retry"}}</button>
-        </div>
-      </div>
-      {{template "activity-panel" (dict "Localizer" .Localizer "Label" "logs.activity" "TimeoutMS" .Model.ActivityTimeoutMS)}}
+      {{template "query-status" (dict "Localizer" .Localizer "Page" "logs" "RequestLabel" "logs.request_failed" "Sync" "#main:queue last")}}
+      {{template "activity-panel" (dict "Localizer" .Localizer "Label" "logs.activity" "Activity" .Model.Activity "BucketLabel" "logs.activity_bucket")}}
       <div aria-live="polite">
-        {{template "results" .}}
+        {{template "log-results" (dict "Localizer" .Localizer "Model" .Model)}}
       </div>
       {{template "trace-drawer" .}}
     </section>
@@ -31,6 +21,10 @@
 {{end}}
 
 {{define "results"}}
+  {{template "log-results" (dict "Localizer" .Localizer "Model" .Model "Fragment" true)}}
+{{end}}
+
+{{define "log-results"}}
   {{$exactTime := "2006-01-02T15:04:05.999999999Z07:00"}}
   {{$eventFormat := .Localizer.Text "logs.event_format"}}
 
@@ -49,7 +43,7 @@
            data-window="{{.Model.Filters.SelectedWindow}}"
            data-recent-window="{{.Model.Filters.RecentWindow}}">
     {{template "instance-options" .}}
-    {{if .Model.Activity}}
+    {{if and .Fragment .Model.Activity}}
       <template data-log-activity>
         {{template "activity-chart" (dict "Activity" .Model.Activity "Localizer" .Localizer "BucketLabel" "logs.activity_bucket")}}
       </template>
@@ -115,10 +109,7 @@
         </div>
       {{end}}
     {{else}}
-      <div class="empty-state">
-        <h2 class="site-icon-label">{{template "site-icon" "search-x"}}{{.Localizer.Text "logs.empty"}}</h2>
-        <p>{{.Localizer.Text "logs.empty_hint"}}</p>
-      </div>
+      {{template "empty-results" (dict "Icon" "search-x" "Message" (.Localizer.Text "logs.empty") "Hint" (.Localizer.Text "logs.empty_hint"))}}
     {{end}}
   </section>
 {{end}}

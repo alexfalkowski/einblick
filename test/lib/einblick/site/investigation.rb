@@ -6,13 +6,26 @@ module Einblick
     module World
       def open_protocol_view(view, service, protocol)
         filters = URI.encode_www_form(service: service, protocol: protocol)
-        @response = site_client.open_query("/#{view}?#{filters}", 'en')
+        @response = site_client.open("/#{view}?#{filters}", 'en')
       end
 
       def open_metrics_range_link(start_days, end_days)
         now = Time.now.utc
         bounds = { start_time: (now - (start_days * 86_400)).iso8601, end_time: (now - (end_days * 86_400)).iso8601 }
         @response = site_client.open("/metrics?#{URI.encode_www_form(bounds)}", 'en')
+      end
+
+      def request_views_with_expired_http_deadline(views)
+        config = YAML.safe_load_file(Startup.config_path)
+        config.fetch('transport').fetch('http')['timeout'] = '1ns'
+        with_config_file(config) do |path|
+          with_server_config(path) do
+            @expired_views = views.to_h do |view|
+              url = view.fetch('path')
+              [view, view.fetch('method') == 'GET' ? site_client.open(url, 'es') : site_client.submit(url, {}, 'es')]
+            end
+          end
+        end
       end
 
       def prepare_linked_requests

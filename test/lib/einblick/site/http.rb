@@ -8,19 +8,6 @@ module Einblick
         get(path, options(languages).merge(request_options))
       end
 
-      def open_query(path, languages)
-        page = self.open(path, languages)
-        return page unless URI(path).path == '/metrics'
-
-        link = Nokogiri::HTML5(page.body).at_css('#results [data-load-charts]')
-        link ? self.open(link['href'], languages) : page
-      end
-
-      def request_initial_metrics(page, languages)
-        link = Nokogiri::HTML5(page.body).at_css('#results [data-load-charts]')['href']
-        [submit(link, {}, languages), self.open(link, languages)]
-      end
-
       def load_site_assets(page)
         document = Nokogiri::HTML5(page.body)
         stylesheet = document.at_css('link[href^="/assets/site.css"]')['href']
@@ -41,7 +28,7 @@ module Einblick
 
       def open_related_logs(page, languages)
         link = Nokogiri::HTML5.fragment(page.body).at_css('.log-timing a.related-logs')
-        get(link['href'], options(languages))
+        self.open(link['href'], languages)
       end
 
       def submit_query_form(page, languages, submitter: nil, layout: 'partial', edits: {})
@@ -73,7 +60,7 @@ module Einblick
 
       def open_log_query(page, languages)
         results = Nokogiri::HTML5(page.body).at_css('#results')
-        get(results['data-query-url'], options(languages))
+        self.open(results['data-query-url'], languages)
       end
 
       def open_log_activity(page, languages)

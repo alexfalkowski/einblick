@@ -136,6 +136,13 @@ func (f Filters) navigation() timerange.Navigation {
 	return f.selection().Navigation(f.Service, f.Protocol, f.Instance)
 }
 
+// BucketURL searches one activity bucket with the applied signal filters.
+func (f Filters) BucketURL(start, end time.Time) string {
+	values := f.values()
+	timerange.Selection{StartTime: start, EndTime: end}.SetBounds(values)
+	return tracesURL(values)
+}
+
 // ActivityURL preserves the exact bounds and filters used by the chart.
 func (f Filters) ActivityURL() string {
 	return "/traces/activity?" + f.exactValues().Encode()

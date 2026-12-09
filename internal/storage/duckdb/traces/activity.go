@@ -13,7 +13,7 @@ func (r *repository) Activity(ctx context.Context, search storage.Search) (*quer
 	if !strings.IsEmpty(search.PageToken) {
 		return nil, query.ErrInvalidQuery
 	}
-	if err := r.prepareSearch(&search); err != nil {
+	if err := search.Prepare(r.config); err != nil {
 		return nil, err
 	}
 
@@ -30,9 +30,6 @@ func (r *repository) Activity(ctx context.Context, search storage.Search) (*quer
 }
 
 func (r *repository) ListWithActivity(ctx context.Context, s storage.Search) (*storage.TraceSummaries, *query.Activity, error) {
-	if !strings.IsEmpty(s.PageToken) {
-		return nil, nil, query.ErrInvalidQuery
-	}
 	q, err := r.summaryQuery(s)
 	if err != nil {
 		return nil, nil, err

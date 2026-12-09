@@ -116,7 +116,7 @@ When('I open the {string} Metrics with browser languages {string}') do |layout, 
   open_localized_metrics(layout, languages)
 end
 
-When('the initial Metrics chart query exceeds the local query deadline') do
+When('the Metrics query exceeds the local query deadline') do
   request_metrics_past_query_deadline
 end
 
@@ -262,16 +262,12 @@ Then('the Metrics {string} should render in {string} with matching language meta
   expect(@response).to show_localized_metrics(layout, language)
 end
 
-Then('the Metrics page should offer chart loading for its displayed range') do
-  expect(@metrics_page).to offer_metrics_chart_loading
+Then('the full Metrics page should show the timeout in Spanish') do
+  expect(@metrics_page).to show_browser_timeout('/metrics')
 end
 
-Then('the chart query should report the timeout in Spanish') do
-  expect(@response).to show_metrics_timeout
-end
-
-Then('the full-page fallback should show the timeout in Spanish') do
-  expect(@metrics_full_timeout).to show_metrics_timeout(503)
+Then('the in-page Metrics query should show the timeout in Spanish') do
+  expect(@response).to show_browser_timeout('/metrics')
 end
 
 Then('the Metrics failure log should identify the timed-out query') do

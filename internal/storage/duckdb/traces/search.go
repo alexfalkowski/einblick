@@ -38,7 +38,7 @@ type summaryQuery struct {
 }
 
 func (r *repository) summaryQuery(search storage.Search) (*summaryQuery, error) {
-	if err := r.prepareSearch(&search); err != nil {
+	if err := search.Prepare(r.config); err != nil {
 		return nil, err
 	}
 
@@ -49,18 +49,6 @@ func (r *repository) summaryQuery(search storage.Search) (*summaryQuery, error) 
 		return nil, err
 	}
 	return &summaryQuery{search: search, cursor: cursor}, nil
-}
-
-func (r *repository) prepareSearch(search *storage.Search) error {
-	if !query.IsProtocolValid(search.Protocol) {
-		return query.ErrInvalidQuery
-	}
-	if !strings.IsEmpty(search.Status) {
-		if _, known := trace.Status_StatusCode_value[search.Status]; !known {
-			return query.ErrInvalidQuery
-		}
-	}
-	return r.prepareBounds(&search.SearchBounds)
 }
 
 func (r *repository) list(ctx context.Context, q *summaryQuery, cutoff time.Time) (*storage.TraceSummaries, error) {
@@ -105,27 +93,6 @@ func (r *repository) traceStatement(path string, search storage.Search, cutoff t
 		search.Instance, search.Protocol,
 	}
 	return strings.Concat(matches, statement), slices.Concat(filters, extra)
-}
-
-func (r *repository) prepareBounds(bounds *storage.SearchBounds) error {
-	bounds.StartTime, bounds.EndTime = bounds.StartTime.UTC(), bounds.EndTime.UTC()
-	if err := r.config.ValidateRange(bounds.StartTime, bounds.EndTime); err != nil {
-		return err
-	}
-
-	var err error
-	bounds.PageSize, err = r.pageSize(bounds.PageSize)
-	return err
-}
-
-func (r *repository) pageSize(size int) (int, error) {
-	if size == 0 {
-		return r.config.MaxResults, nil
-	}
-	if size < 1 || size > r.config.MaxResults {
-		return 0, query.ErrInvalidQuery
-	}
-	return size, nil
 }
 
 func effectiveStart(s storage.Search, cutoff time.Time) time.Time {

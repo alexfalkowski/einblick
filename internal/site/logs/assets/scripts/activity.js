@@ -55,10 +55,14 @@ function setupActivitySelection(summary, selectRange) {
   }
 
   for (const [index, bar] of bars.entries()) {
+    bar.tabIndex = index === 0 ? 0 : -1;
     const { start, end } = tooltipRange(index, index);
     bar.setAttribute("aria-label", summary.dataset.bucketFormat
       .replace("{start}", start).replace("{end}", end).replace("{count}", bar.dataset.count));
   }
+
+  chart.setAttribute("role", "toolbar");
+  chart.setAttribute("aria-describedby", "activity-bucket-help");
 
   let first;
   let keyboardAnchor;
@@ -116,6 +120,11 @@ function setupActivitySelection(summary, selectRange) {
     }
   });
   chart.addEventListener("keydown", (event) => {
+    if (event.key === " " && event.target.matches("a.activity-bar")) {
+      event.preventDefault();
+      event.target.click();
+      return;
+    }
     const destination = {
       ArrowLeft: Math.max(0, focusedIndex - 1),
       ArrowRight: Math.min(bars.length - 1, focusedIndex + 1),
@@ -139,6 +148,8 @@ function setupActivitySelection(summary, selectRange) {
   chart.addEventListener("click", (event) => {
     // Pointer ranges are applied on release. Native keyboard and assistive
     // technology activation arrive as clicks without a pointer click count.
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    event.preventDefault();
     if (event.detail === 0) {
       const last = bars.indexOf(event.target.closest(".activity-bar"));
       if (last >= 0) {
@@ -148,7 +159,7 @@ function setupActivitySelection(summary, selectRange) {
     }
   });
   chart.addEventListener("pointerdown", (event) => {
-    if (!event.isPrimary || event.button !== 0) {
+    if (!event.isPrimary || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey) {
       return;
     }
     chart.setPointerCapture(event.pointerId);
@@ -188,132 +199,29 @@ function setupActivitySelection(summary, selectRange) {
   });
 }
 
-function setupActivity(panel, activityView, currentURL, selectRange) {
-  const feedback = panel.querySelector("#activity-feedback");
-  const status = panel.querySelector("#activity-status");
-  const heading = panel.querySelector("#activity-heading");
-  const retry = panel.querySelector("#retry-activity");
+function setupActivity(panel, path, currentURL) {
   const interval = panel.querySelector("#activity-interval");
   const total = panel.querySelector("#log-result-total");
   const content = panel.querySelector("#activity-content");
-  const timeoutMS = Number(panel.dataset.requestTimeoutMs);
-  let requestedURL;
-  let suspendedURL;
-  let pending;
 
-  function showCount(label) {
-    if (total.textContent !== label) {
-      total.textContent = label;
-    }
-    total.hidden = false;
-  }
-
-  async function prepare(url, signal) {
-    try {
-      const response = await fetch(url, { signal });
-      if (!response.ok || response.headers.get("Einblick-View") !== activityView) {
-        return { error: panel.dataset[response.status === 504 ? "timeout" : "unavailable"] };
-      }
-      const template = document.createElement("template");
-      template.innerHTML = await response.text();
-      const summary = template.content.querySelector(".activity-summary");
-      if (!summary) {
-        return { error: panel.dataset.unavailable };
-      }
-      return { summary };
-    } catch {
-      return { error: panel.dataset.unavailable };
-    }
-  }
-
-  function show(summary, url) {
-    feedback.hidden = true;
-    status.textContent = "";
+  function showActivity(summary) {
+    const source = currentURL();
     panel.hidden = false;
     setupActivitySelection(summary, (startTime, endTime) => {
-      selectRange(url, startTime, endTime);
+      const url = new URL(source, location.href);
+      url.pathname = path;
+      url.searchParams.set("start_time", startTime);
+      url.searchParams.set("end_time", endTime);
+      location.assign(url);
     });
-    interval.textContent = summary.dataset.intervalLabel;
+    interval.tabIndex = 0;
     interval.setAttribute("aria-description", summary.dataset.intervalDetail);
-    showCount(summary.dataset.totalLabel);
-    content.replaceChildren(summary);
+    interval.textContent = summary.dataset.intervalLabel;
+    total.textContent = summary.dataset.totalLabel;
+    if (summary.parentElement !== content) content.replaceChildren(summary);
   }
 
-  function showSearch(summary) {
-    pending?.abort();
-    pending = undefined;
-    suspendedURL = undefined;
-    content.removeAttribute("aria-busy");
-    show(summary, currentURL());
-  }
-
-  async function load(url = currentURL()) {
-    pending?.abort();
-    suspendedURL = undefined;
-    const controller = new AbortController();
-    pending = controller;
-    requestedURL = url;
-    feedback.hidden = true;
-    status.textContent = "";
-    panel.hidden = false;
-    content.setAttribute("aria-busy", "true");
-    showCount(total.dataset.updating);
-    const deadline = performance.now() + timeoutMS;
-    let timer;
-    let timedOut = false;
-    function expire() {
-      const remaining = Math.ceil(deadline - performance.now());
-      if (remaining > 0) {
-        // Browser timers accept a signed 32-bit delay.
-        timer = setTimeout(expire, Math.min(remaining, 2 ** 31 - 1));
-        return;
-      }
-      timedOut = true;
-      controller.abort();
-    }
-
-    try {
-      expire();
-      const chart = await prepare(url, controller.signal);
-      if (pending !== controller || suspendedURL) return;
-
-      const error = timedOut ? panel.dataset.timeout : chart.error;
-      if (error) {
-        showCount(total.dataset.unavailable);
-        feedback.hidden = false;
-        status.textContent = error;
-        retry.hidden = false;
-      } else {
-        show(chart.summary, url);
-      }
-    } finally {
-      clearTimeout(timer);
-      if (pending === controller) {
-        pending = undefined;
-        content.removeAttribute("aria-busy");
-      }
-    }
-  }
-
-  function suspend() {
-    if (pending) {
-      suspendedURL = requestedURL;
-      pending.abort();
-    }
-  }
-
-  function resume() {
-    if (suspendedURL) {
-      load(suspendedURL);
-    }
-  }
-
-  retry.addEventListener("click", () => {
-    if (document.activeElement === retry) {
-      heading.focus({ preventScroll: true });
-    }
-    load();
-  });
-
-  return { load, showSearch, suspend, resume, isLoading: () => Boolean(pending) };
+  const chart = content.querySelector(".activity-summary");
+  if (chart) showActivity(chart);
+  return showActivity;
 }

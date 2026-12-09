@@ -47,7 +47,6 @@ metrics.invalid_range: "Choose a supported protocol and a valid time range withi
 metrics.expired: "This range is outside local retention"
 metrics.cancelled: "Metrics query was cancelled"
 metrics.timed_out: "Metrics query timed out"
-metrics.load_charts: "Load charts"
 metrics.unavailable: "Couldn’t load metrics"
 
 # Request charts
@@ -198,8 +197,6 @@ logs.empty: 'No matches'
 logs.empty_hint: 'Try a wider range.'
 logs.matching_count: '{{.Count}} matches'
 logs.one_match: '1 match'
-logs.count_updating: Updating count…
-logs.count_unavailable: Match count unavailable
 logs.activity: Log activity
 logs.activity_search: Search
 logs.activity_interval: '{{.Size}}{{.Unit}} buckets'
@@ -211,9 +208,6 @@ logs.activity_seconds: s
 logs.activity_minutes: min
 logs.activity_hours: h
 logs.activity_days: d
-logs.activity_unavailable: 'Chart unavailable'
-logs.activity_timeout: 'Chart timed out'
-logs.activity_retry: 'Retry'
 
 # Log details
 logs.details: Log details
@@ -269,7 +263,6 @@ logs.invalid_dates: Enter a valid start and end time.
 logs.date_order: End time must be after start time.
 logs.date_range_too_wide: This time range exceeds the search limit.
 logs.expired_range: This time range is outside local log retention.
-logs.search_timed_out: Search timed out
 logs.request_failed: Couldn’t load logs
 logs.cancelled: The log query was cancelled.
 logs.timed_out: The log query timed out. Try a narrower time range.

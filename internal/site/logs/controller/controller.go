@@ -19,10 +19,7 @@ import (
 // NewLogs creates the controller shared by the log routes.
 func NewLogs(repo storage.Repository, cfg *database.Config, configured services.Config) *Logs {
 	return &Logs{
-		repo:              repo,
-		services:          configured.IDs(),
-		maxRange:          cfg.RecentRange(),
-		activityTimeoutMS: cfg.Timeout.Duration().Milliseconds(),
+		repo: repo, services: configured.IDs(), maxRange: cfg.RecentRange(),
 	}
 }
 
@@ -31,12 +28,10 @@ type Logs struct {
 	repo     storage.Repository
 	services []string
 	maxRange time.Duration
-	// activityTimeoutMS bounds the standalone browser chart request.
-	activityTimeoutMS int64
 }
 
-// Controller binds a full or partial logs view and its localized error view.
-func (l *Logs) Controller(view, errorView *mvc.View) mvc.Controller[model.LogPage] {
+// Controller binds a full or partial logs view.
+func (l *Logs) Controller(view *mvc.View) mvc.Controller[model.LogPage] {
 	return func(ctx context.Context) (*mvc.View, *model.LogPage, error) {
 		req, res := meta.Request(ctx), meta.Response(ctx)
 		res.Header().Set("Cache-Control", "no-store")
@@ -46,16 +41,16 @@ func (l *Logs) Controller(view, errorView *mvc.View) mvc.Controller[model.LogPag
 		}
 
 		if err := req.ParseForm(); err != nil {
-			return errorView, nil, queryError(req, errors.Join(database.ErrInvalidQuery, err))
+			return nil, nil, queryError(req, errors.Join(database.ErrInvalidQuery, err))
 		}
 		search, err := query.Parse(req.Form, time.Now(), l.maxRange)
 		if err != nil {
-			return errorView, nil, queryError(req, err)
+			return nil, nil, queryError(req, err)
 		}
 
 		page, err := l.readLogs(ctx, search)
 		if err != nil {
-			return errorView, nil, queryError(req, err)
+			return nil, nil, queryError(req, err)
 		}
 
 		if partial && req.Header.Get("Hx-Request") == "true" {
@@ -63,7 +58,6 @@ func (l *Logs) Controller(view, errorView *mvc.View) mvc.Controller[model.LogPag
 		}
 
 		page.Services = l.services
-		page.ActivityTimeoutMS = l.activityTimeoutMS
 		return view, page, nil
 	}
 }
@@ -76,7 +70,7 @@ func (l *Logs) readLogs(ctx context.Context, search query.Search) (*model.LogPag
 		buckets *database.Activity
 		err     error
 	)
-	if meta.Request(ctx).Method == http.MethodPut && strings.IsEmpty(filters.PageToken) {
+	if meta.Request(ctx).Method != http.MethodPut || strings.IsEmpty(filters.PageToken) {
 		records, buckets, err = l.repo.ListWithActivity(ctx, filters)
 	} else {
 		records, err = l.repo.List(ctx, filters)
@@ -89,5 +83,5 @@ func (l *Logs) readLogs(ctx context.Context, search query.Search) (*model.LogPag
 	if err != nil {
 		return nil, err
 	}
-	return &model.LogPage{Logs: logs, Activity: activity.New(buckets)}, nil
+	return &model.LogPage{Logs: logs, Activity: activity.New(buckets, search.BucketURL)}, nil
 }

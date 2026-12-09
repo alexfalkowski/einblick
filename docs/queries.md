@@ -219,9 +219,8 @@ applied interval, choose **×** or **Clear search**.
   Drag to search the selected interval, or Tab to the bars, move with the
   arrow keys, extend with Shift and press Enter. The chart and count describe
   the same search as the result rows. Paging keeps the chart and exact bounds.
-- **Recover a view.** If initial activity fails, use the chart’s **Retry**.
-  If an updated search fails, the last results remain visible. Use **Try again**
-  or change the filters.
+- **Recover a view.** If an in-page search fails, the last results remain
+  visible. Select **Search** after a timeout or **Try again** for other errors.
 
 ## 🗓️ Time ranges and refresh in the browser
 
@@ -247,22 +246,20 @@ searches, while editing Custom dates or while focus is in the results. Open
 log and trace drawers also pause updates.
 **Search** applies new filters and takes priority over a timed update.
 Metrics and Traces keep the last results visible after a failed timed update.
-Auto-refresh retries timeouts and rate limits reported in an HTTP response,
-including on the initial Metrics chart request. It honors any valid
+Auto-refresh retries timeouts and rate limits reported in an HTTP response.
+It honors any valid
 `Retry-After` delay. After a connection loss or another failed
 update, use **Search** or **Try again** to resume timed updates.
-The initial Logs and Traces activity chart and its retries use `queries.timeout`
-for the entire browser request. If the request times out, retry the chart or
-submit a new search.
-Metrics opens with the selected filters while the charts load. If the chart
-request times out, select **Try again** or run a shorter search. Existing
-charts stay visible until new results are ready. If the charts do not start
-loading automatically, select **Load charts** to open the full dashboard.
-Selecting a bucket there opens its readings directly, even without JavaScript.
-With the CDN unavailable, full-page searches and paging remain available.
-When a full-page query times out, Einblick shows its localized timeout page
-with HTTP 503. In-page requests report the timeout with HTTP 504 and keep
-the browser on the current page.
+Logs, Metrics, and Traces open with the selected filters and results together.
+Without htmx or JavaScript, **Search** and pagination open full pages.
+On Logs and Traces, each activity bar links to the same filters over its exact
+interval. Metrics bucket links and direct trace links also work.
+Einblick returns HTTP 503 with localized timeout feedback. Logs, Metrics,
+and Traces use the same empty-results layout with a clock icon for full-page
+and in-page timeouts. An in-page timeout keeps the filters and last successful
+results visible. Select **Search** to repeat the timed-out request, or edit
+the filters and select **Search** to run a new query. A timed-out trace lookup uses
+the same clock and message in the drawer, where **Try again** repeats the lookup.
 Switching views uses a brief fade in browsers that support page transitions
 when your system allows motion. The chart areas keep their space as they load.
 

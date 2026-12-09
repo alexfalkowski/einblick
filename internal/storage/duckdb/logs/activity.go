@@ -31,9 +31,6 @@ func (r *repository) Activity(ctx context.Context, filters storage.Query) (*quer
 }
 
 func (r *repository) ListWithActivity(ctx context.Context, filters storage.Query) (*storage.LogRecords, *query.Activity, error) {
-	if !strings.IsEmpty(filters.PageToken) {
-		return nil, nil, query.ErrInvalidQuery
-	}
 	if err := filters.Prepare(r.config); err != nil {
 		return nil, nil, err
 	}

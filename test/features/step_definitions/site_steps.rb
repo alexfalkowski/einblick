@@ -176,6 +176,14 @@ When('my Spanish log query exhausts its budget in the {string} view') do |layout
   submit_logs_with_expired_budget(layout)
 end
 
+When('the HTTP deadline expires while I request these views in Spanish') do |views|
+  request_views_with_expired_http_deadline(views.hashes)
+end
+
+When('I open the initial {word} search for the last 15 minutes') do |view|
+  @response = site_client.open("/#{view.downcase}?window=15m", 'en')
+end
+
 Then('I should be redirected to Logs') do
   expect(@home.code).to eq(302)
   expect(@home.headers[:location]).to eq('/logs')
@@ -387,4 +395,14 @@ end
 
 Then('the failed query should show that log storage is unavailable in German') do
   expect(@unavailable_response).to show_log_view('partial', 'de', 503).and show_log_outcome('unavailable', 'de')
+end
+
+Then('each view should show its Spanish timeout with HTTP 503') do
+  @expired_views.each do |view, response|
+    expect(response).to show_browser_timeout(view.fetch('path')), "#{view.fetch('method')} #{view.fetch('path')} did not show its timeout"
+  end
+end
+
+Then('the {word} filters and results should appear together') do |view|
+  expect(@response).to show_complete_search(view.downcase)
 end

@@ -154,10 +154,6 @@ RSpec::Matchers.define :have_trace_log_results do |range, filters|
   end
 end
 
-RSpec::Matchers.define :show_trace_timeout do |message|
-  match { |response| Nokogiri::HTML5(response.body).at_css('.query-alert p')&.text == message }
-end
-
 RSpec::Matchers.define :show_query_tab do |view, service|
   match do |response|
     document = Nokogiri::HTML5(response.body)
@@ -187,11 +183,11 @@ RSpec::Matchers.define :explain_unavailable_trace_search do |message|
   end
 end
 
-RSpec::Matchers.define :show_trace_row_without_activity do |service|
+RSpec::Matchers.define :show_trace_row_with_activity do |service|
   match do |response|
-    results = Nokogiri::HTML5(response.body).at_css('#results')
-    results.css('.trace-row .service').map(&:text) == [service] && results.at_css('.activity-summary').nil? &&
-      URI(results['data-activity-url']).path == '/traces/activity'
+    document = Nokogiri::HTML5(response.body)
+    document.css('#results .trace-row .service').map(&:text) == [service] &&
+      document.at_css('#activity-content .activity-summary')
   end
 end
 
@@ -214,15 +210,14 @@ RSpec::Matchers.define :count_distinct_trace_activity do |count|
   end
 end
 
-RSpec::Matchers.define :show_same_trace_page_and_activity do |page, activity|
+RSpec::Matchers.define :show_same_trace_page_and_activity do |page|
   match(notify_expectation_failures: true) do |response|
     refresh = Nokogiri::HTML5(response.body)
-    first_page = Nokogiri::HTML5(page.body)
-    chart = Nokogiri::HTML5(activity.body)
+    first = Nokogiri::HTML5(page.body)
     trace_links = '#results .trace-row a.open-trace'
-    expect(refresh.css(trace_links).map { |link| link['href'] }).to eq(first_page.css(trace_links).map { |link| link['href'] })
-    expect(refresh.at_css('#results a.next')['href']).to eq(first_page.at_css('#results a.next')['href'])
-    expect(refresh.css('.activity-bar').map { |bar| bar['data-count'] }).to eq(chart.css('.activity-bar').map { |bar| bar['data-count'] })
+    expect(refresh.css(trace_links).map { |link| link['href'] }).to eq(first.css(trace_links).map { |link| link['href'] })
+    expect(refresh.at_css('#results a.next')['href']).to eq(first.at_css('#results a.next')['href'])
+    expect(refresh.css('.activity-bar').map { |bar| bar['data-count'] }).to eq(first.css('.activity-bar').map { |bar| bar['data-count'] })
   end
 end
 

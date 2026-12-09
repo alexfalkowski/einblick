@@ -17,17 +17,7 @@
             "Sync" "#main:replace" "Swap" "outerMorph settle:0" "Service" .Model.Filters.Service "Services" .Model.Services
             "ServiceLabels" .Model.ServiceLabels "RequireService" true
             "Filters" .Model.Filters "RetentionStart" .Model.RetentionStart "ExpiredLabel" "metrics.expired")}}
-        <div class="query-status">
-          <p id="query-progress" role="status" data-message="{{.Localizer.Text "logs.loading"}}"></p>
-          <div id="metrics-feedback" class="query-alert" hidden
-               data-request="{{.Localizer.Text "metrics.unavailable"}}"
-               data-timeout="{{.Localizer.Text "metrics.timed_out"}}"
-               data-cancelled="{{.Localizer.Text "metrics.cancelled"}}">
-            <p role="alert"></p>
-            <button type="button" class="btn btn-outline btn-sm" hx-target="#results"
-                    hx-sync="#main:replace">{{.Localizer.Text "logs.retry"}}</button>
-          </div>
-        </div>
+        {{template "query-status" (dict "Localizer" .Localizer "Page" "metrics" "RequestLabel" "metrics.unavailable" "Sync" "#main:replace")}}
       {{end}}
       <div aria-live="polite">{{template "results" .}}</div>
     </section>
@@ -50,14 +40,12 @@
       <p class="site-icon-label">{{template "site-icon" "search-x"}}{{.Localizer.Text "metrics.empty_catalog"}}</p>
     {{else if not (has $filters.Service .Model.Services)}}
       <p class="empty-state" role="status"><span class="site-icon-label">{{template "site-icon" "search-x"}}<span>{{.Localizer.Text "metrics.unknown_service"}} · <code>{{$filters.Service}}</code></span></span></p>
-    {{else if .Model.LoadChartsURL}}
-      <a class="btn btn-outline btn-sm" href="{{.Model.LoadChartsURL}}" data-load-charts hx-sync="#main:replace">{{.Localizer.Text "metrics.load_charts"}}</a>
     {{else}}
       {{if $filters.Instance}}
         {{template "metric-bucket-form" (dict "ID" "metrics-bucket-filters" "Filters" $filters "Protocol" $filters.Protocol)}}
       {{end}}
       {{if not .Model.HasSamples}}
-        <p class="empty-state" role="status"><span class="site-icon-label">{{template "site-icon" "search-x"}}{{.Localizer.Text "metrics.no_metrics"}}</span></p>
+        {{template "empty-results" (dict "Icon" "search-x" "Message" (.Localizer.Text "metrics.no_metrics"))}}
       {{else}}
         {{template "metric-direction" (dict "Label" "metrics.inbound" "Icon" "arrow-down-right" "Groups" .Model.Inbound "Localizer" .Localizer "Filters" $filters)}}
         {{template "metric-direction" (dict "Label" "metrics.outbound" "Icon" "arrow-up-right" "Groups" .Model.Outbound "Localizer" .Localizer "Filters" $filters)}}
@@ -94,7 +82,6 @@
 
 {{define "metric-bucket-form"}}
   <form id="{{.ID}}" method="get" action="/metrics" hidden>
-    <input type="hidden" name="charts" value="full">
     <input type="hidden" name="service" value="{{.Filters.Service}}">
     <input type="hidden" name="instance" value="{{.Filters.Instance}}">
     {{with .Protocol}}<input type="hidden" name="protocol" value="{{.}}">{{end}}
@@ -247,7 +234,6 @@
 {{end}}
 
 {{define "query-fields"}}
-  <input type="hidden" name="charts" value="full">
   <div class="signal-filters">
     {{template "investigation-controls" (dict "Localizer" .Localizer "Protocol" .Model.Filters.Protocol "Instance" .Model.Filters.Instance)}}
   </div>

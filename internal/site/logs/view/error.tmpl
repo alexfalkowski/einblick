@@ -29,18 +29,23 @@
     {{$label = "logs.expired_range"}}
   {{else if eq .Model.Code 499}}
     {{$label = "logs.cancelled"}}
-  {{else if or (eq .Model.Code 504) (eq $message "logs.timed_out")}}
+  {{else if eq $message "logs.timed_out"}}
     {{$label = "logs.timed_out"}}
   {{else if eq .Model.Code 503}}
     {{$label = "logs.unavailable"}}
   {{end}}
 
   <section id="results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "logs.results"}}">
-    <div class="query-alert" role="alert">
-      <p>{{.Localizer.Text $label}}</p>
-      {{if or .Full (eq $label "logs.invalid_link")}}
-        <a class="btn btn-outline btn-sm" href="/logs">{{.Localizer.Text "logs.open"}}</a>
-      {{end}}
-    </div>
+    {{if eq $label "logs.timed_out"}}
+      {{template "query-timeout" (.Localizer.Text $label)}}
+      {{if .Full}}<a class="btn btn-outline btn-sm" href="/logs">{{.Localizer.Text "logs.open"}}</a>{{end}}
+    {{else}}
+      <div class="query-alert" role="alert">
+        <p>{{.Localizer.Text $label}}</p>
+        {{if or .Full (eq $label "logs.invalid_link")}}
+          <a class="btn btn-outline btn-sm" href="/logs">{{.Localizer.Text "logs.open"}}</a>
+        {{end}}
+      </div>
+    {{end}}
   </section>
 {{end}}

@@ -66,8 +66,6 @@ type TracePage struct {
 	Spans []SpanRow
 	// Filters are the applied filter values and time controls.
 	Filters Filters
-	// ActivityTimeoutMS bounds the browser's standalone activity request in milliseconds.
-	ActivityTimeoutMS int64
 }
 
 // PartialRange reports whether local retention clipped the span search.

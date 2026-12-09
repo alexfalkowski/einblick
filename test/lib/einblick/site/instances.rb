@@ -28,9 +28,9 @@ module Einblick
       def select_and_clear_instance(page, worker)
         picker = Nokogiri::HTML5(page.body).at_css('details[data-instance-options]:not([hidden])')
         link = picker.css('a[href]').find { |option| option.text == worker }
-        selected = site_client.open_query(link['href'], 'en')
+        selected = site_client.open(link['href'], 'en')
         clear = Nokogiri::HTML5(selected.body).at_css('a[data-clear-instance]')
-        [selected, site_client.open_query(clear['href'], 'en')]
+        [selected, site_client.open(clear['href'], 'en')]
       end
 
       def reporting_instance_filters(page)

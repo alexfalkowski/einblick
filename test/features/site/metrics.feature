@@ -223,11 +223,10 @@ Feature: Open the Metrics page for a configured service
       | full    | fr-CA               | en       |
       | partial | invalid;q=no, x-??? | en       |
 
-  Scenario: Keep the Metrics page available when the initial chart query times out
-    When the initial Metrics chart query exceeds the local query deadline
-    Then the Metrics page should offer chart loading for its displayed range
-    And the chart query should report the timeout in Spanish
-    And the full-page fallback should show the timeout in Spanish
+  Scenario: Show a localized timeout when a Metrics query expires
+    When the Metrics query exceeds the local query deadline
+    Then the full Metrics page should show the timeout in Spanish
+    And the in-page Metrics query should show the timeout in Spanish
     And the Metrics failure log should identify the timed-out query
 
   Scenario Outline: Report an unusable Metrics range when opening a link

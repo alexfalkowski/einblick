@@ -1,3 +1,7 @@
+function displayedService(select, service) {
+  return Array.from(select.options).some((option) => option.value === service) ? service : "";
+}
+
 function setupInstancePicker(form, currentResults, timeFilters) {
   const input = form.elements.instance;
   const field = input.closest(".instance-field");
@@ -13,8 +17,7 @@ function setupInstancePicker(form, currentResults, timeFilters) {
 
   function matchesAppliedSelection(applied) {
     const service = form.elements.service;
-    const listed = Array.from(service.options).some((option) => option.value === applied.dataset.service);
-    return service.value === (listed ? applied.dataset.service : "") &&
+    return service.value === displayedService(service, applied.dataset.service) &&
       form.elements.protocol.value === applied.dataset.protocol && !timeFilters.isEditingCustom();
   }
 

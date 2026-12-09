@@ -73,17 +73,11 @@ func (f Filters) ReloadURL() string {
 	return "/metrics?" + values.Encode()
 }
 
-// FullPageURL requests charts for the applied selection, including its exact bounds.
-func (f Filters) FullPageURL() string {
-	values := f.queryValues()
-	f.SetBounds(values)
-	values.Set("charts", "full")
-	return "/metrics?" + values.Encode()
-}
-
 func (f Filters) bucketURL(start, end time.Time) string {
 	f.Selection = timerange.Selection{StartTime: start, EndTime: end}
-	return f.FullPageURL()
+	values := f.queryValues()
+	f.SetBounds(values)
+	return "/metrics?" + values.Encode()
 }
 
 func (f Filters) queryValues() url.Values {

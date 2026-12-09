@@ -118,7 +118,7 @@ module Einblick
       def follow_site_link(page, selector)
         expect(page.code).to eq(200), "HTTP #{page.code} before following #{selector} (request #{page.headers[:request_id]})"
         link = Nokogiri::HTML5(page.body).at_css(selector) || raise("Missing link #{selector}")
-        site_client.open_query(link['href'], 'en')
+        site_client.open(link['href'], 'en')
       end
     end
   end

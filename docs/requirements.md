@@ -138,10 +138,10 @@ The exact SQL schema and typed-attribute representation are implementation desig
 - **WEB-008 — Cookie properties.** Reserved; site authentication is outside v1 under WEB-012.
 - **WEB-009 — Full authentication coverage.** Reserved; site authentication is outside v1 under WEB-012.
 - **WEB-010 — Safe rendering.** Render telemetry through escaping templates. Treat log bodies, attributes, errors, and span names as content, not trusted HTML.
-- **WEB-011 — Useful status.** Make incomplete query coverage, query cancellation, and ingestion or backup delays visible when they affect interpretation. Show **Partial range** beside the Metrics, Logs, or Traces page title when local retention clips the search. Show Einblick's localized timeout feedback for full-page and in-page queries across all three views.
+- **WEB-011 — Useful status.** Make incomplete query coverage, query cancellation, and ingestion or backup delays visible when they affect interpretation. Show **Partial range** beside the Metrics, Logs, or Traces page title when local retention clips the search. Return HTTP 503 with Einblick's localized timeout feedback for full-page and in-page browser queries across all three views, including when the HTTP request deadline has expired. Use the empty-results layout with a clock icon for full-page and in-page timeouts on all three views.
 - **WEB-012 — Auth deferred.** V1 must run its site without a login page, mounted UI credential file, or browser-session subsystem. Future site authentication is separate shared go-service work. This does not remove R2 credentials or decide internal ingestion TLS/authentication.
 - **WEB-013 — Ready-made service views.** Every configured service has Metrics, Logs, and Traces views. Render the standard protocol panels automatically from its catalog entry. Users do not author SQL, panels, or dashboards to obtain the initial experience.
-- **WEB-014 — Chart behavior.** Show units beside chart headings, explain the scope in heading tooltips, and use a shared time axis. Show bucket readings and coverage in a popup on hover or keyboard focus. Align plots in each row and keep their height consistent on refresh. Leave empty buckets as gaps and show their exact interval on inspection. Show a single empty state when the selection has no dashboard readings. Support selecting a narrower time range and provide a route into matching logs/traces. Open Metrics with the applied filters available while the charts load. Show a localized timeout and offer a retry within the page if the chart request times out. Keep existing charts visible while fetching new results. Bound and downsample chart results on the server.
+- **WEB-014 — Chart behavior.** Show units beside chart headings, explain the scope in heading tooltips, and use a shared time axis. Show bucket readings and coverage in a popup on hover or keyboard focus. Align plots in each row and keep their height consistent on refresh. Leave empty buckets as gaps and show their exact interval on inspection. Show a single empty state when the selection has no dashboard readings. Support selecting a narrower time range and provide a route into matching logs/traces. Render the applied filters and results together when opening Logs, Metrics, and Traces. Keep existing results visible during in-page searches and offer a way to retry a failure. Use Search to retry an in-page search timeout. Bound and downsample chart results on the server.
 - **WEB-015 — Log and trace details.** Show bounded, latest-first log results with recorded request durations. Open a selected log in a responsive details drawer with the complete message, available request status and duration, structured attributes and source details, exact timestamps, and correlation IDs. Let users find related logs in the same search window using the record's trace ID. At `/traces`, show the matching span's status and duration in the results. Open the waterfall over the current view and show the selected span's attributes, source, timing, IDs and events alongside related-log navigation. Load all retained spans when the drawer opens and show them on one time scale.
 - **WEB-016 — Interpretable states.** Distinguish no samples, zero values, query errors, incomplete coverage, and stale signals. Preserve visible selection context across navigation. Use responsive layouts, labelled controls, readable contrast, and keyboard-operable navigation. Give search text fields across Metrics, Logs, and Traces consistent, localized placeholders that describe the match or show the expected format. Label the Logs message filter **Message**. Give charts textual labels and readings that users can inspect with a pointer or keyboard.
 - **WEB-017 — Multilingual pages.** Follow Web's go-service i18n/MVC pattern: embed English, German and Spanish translation catalogs, negotiate the browser's preferred language, and use English as the fallback. Localize page titles, navigation, controls, chart labels, accessibility text and loading/empty/error/status messages in full pages and partial views. Keep telemetry content, service identities and technical identifiers in their original form. Verify supported languages, fallback and response language/cache metadata through the existing feature harness as each page is introduced.
@@ -189,14 +189,14 @@ Use the browser’s time zone for displayed times and Custom inputs, and
 absolute timestamps for submissions and shared URLs. New Custom searches
 respect local lookback and maximum interval length.
 
-Update the rows, activity chart and count together on Search and refresh
-in Logs and Traces. Keep the previous result if the update fails and offer a
-retry. Initial chart failure leaves the rows available. Paging retains the
-chart and count. Auto-refresh defaults to Off and offers 5s, 10s and 15s.
+Show the rows, activity chart and count together when opening Logs and
+Traces and on Search and refresh. Keep the previous result if an in-page
+update fails and offer a retry. In-page pagination retains the chart and
+count. Auto-refresh defaults to Off and offers 5s, 10s and 15s.
 Remember the selected interval across navigation and reloads in the same
 browser tab.
 Refresh the applied query in place, prioritize the latest explicit search
-and keep the controls available throughout. [Browser query workflows](queries.md)
+and keep the controls available during in-page queries. [Browser query workflows](queries.md)
 
 ### 8.8 R2 client selection
 
