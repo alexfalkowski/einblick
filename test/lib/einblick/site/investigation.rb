@@ -6,7 +6,13 @@ module Einblick
     module World
       def open_protocol_view(view, service, protocol)
         filters = URI.encode_www_form(service: service, protocol: protocol)
-        @response = site_client.open("/#{view}?#{filters}", 'en')
+        @response = site_client.open_query("/#{view}?#{filters}", 'en')
+      end
+
+      def open_metrics_range_link(start_days, end_days)
+        now = Time.now.utc
+        bounds = { start_time: (now - (start_days * 86_400)).iso8601, end_time: (now - (end_days * 86_400)).iso8601 }
+        @response = site_client.open("/metrics?#{URI.encode_www_form(bounds)}", 'en')
       end
 
       def prepare_linked_requests

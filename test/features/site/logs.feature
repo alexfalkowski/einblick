@@ -271,7 +271,12 @@ Feature: Investigate recent logs in the browser
     Then the failed query should show that log storage is unavailable in German
     And the later query should show the selected service's log messages and exact event times
 
-  Scenario: An expired query shows a timeout without displaying a partial result
+  Scenario Outline: An expired query shows a localized timeout
     Given acknowledged searchable logs
-    When my Spanish log query exhausts its budget
-    Then I should see a Spanish log timeout
+    When my Spanish log query exhausts its budget in the "<layout>" view
+    Then the "<layout>" view should show "timeout" in "es" with HTTP <status>
+
+    Examples:
+      | layout  | status |
+      | full    | 503    |
+      | partial | 504    |

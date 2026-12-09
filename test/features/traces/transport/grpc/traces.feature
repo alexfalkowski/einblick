@@ -75,9 +75,17 @@ Feature: Durable trace ingestion
     When the client exports traces while the database cannot commit
     And the operator checks the stored trace
     Then the trace export should fail with "UNAVAILABLE"
-    And local diagnostics should report the trace export failure at error level
+    And local diagnostics should report a trace export error mentioning "permission denied"
     And the server should not print telemetry for this export
     And none of the exported spans should be on disk
+
+  @duckdb
+  Scenario: Omit the rejected operation name from constraint diagnostics
+    Given a representative local trace export
+    When the database rejects a repeated span name from the export
+    Then the trace export should fail with "UNAVAILABLE"
+    And local diagnostics should report a trace export error mentioning "DuckDB constraint violation"
+    And the server should not print telemetry for this export
 
   @duckdb
   Scenario: Replay compares each span with its original resource and scope

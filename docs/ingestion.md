@@ -23,6 +23,9 @@ per export before acknowledging them. Empty exports succeed without a write.
 R2 publication runs independently. To check a write, use the gRPC response’s
 request ID to find `component=logs`, `component=metrics` or `component=traces`
 diagnostics on stdout. Diagnostic logs omit the incoming payload.
+Failed metric and trace exports report the DuckDB error category and known
+filesystem causes such as permission denied or a full disk. For traced exports,
+the DuckDB span carries the driver message.
 [Read committed telemetry](queries.md) · [Backup and restore](operations.md)
 
 ## 📝 Log support and delivery

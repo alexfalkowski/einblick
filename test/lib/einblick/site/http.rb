@@ -8,6 +8,19 @@ module Einblick
         get(path, options(languages).merge(request_options))
       end
 
+      def open_query(path, languages)
+        page = self.open(path, languages)
+        return page unless URI(path).path == '/metrics'
+
+        link = Nokogiri::HTML5(page.body).at_css('#results [data-load-charts]')
+        link ? self.open(link['href'], languages) : page
+      end
+
+      def request_initial_metrics(page, languages)
+        link = Nokogiri::HTML5(page.body).at_css('#results [data-load-charts]')['href']
+        [submit(link, {}, languages), self.open(link, languages)]
+      end
+
       def load_site_assets(page)
         document = Nokogiri::HTML5(page.body)
         stylesheet = document.at_css('link[href^="/assets/site.css"]')['href']
@@ -46,7 +59,7 @@ module Einblick
       def open_metric_bucket(page, languages, selector = '.metrics-runtime .metrics-bucket[data-coverage=""]')
         document = Nokogiri::HTML5(page.body)
         control = document.at_css(selector)
-        return get(control['href'], options(languages)) if control.name == 'a'
+        return self.open(control['href'], languages) if control.name == 'a'
 
         form = document.at_css("form##{control['form']}")
         filters = form_filters(document, form).merge(control['name'] => control['value'])
@@ -83,7 +96,7 @@ module Einblick
 
         url = URI.parse(button&.[]('formaction') || form['action'])
         url.query = URI.encode_www_form(filters)
-        get(url.to_s, options(languages))
+        self.open(url.to_s, languages)
       end
 
       def form_filters(document, form)

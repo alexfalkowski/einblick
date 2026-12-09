@@ -128,8 +128,8 @@ module Einblick
         investigate_logs('partial', 'de')
       end
 
-      def submit_logs_with_expired_budget
-        with_server_profile('query_timeout') { investigate_logs('partial', 'es') }
+      def submit_logs_with_expired_budget(layout)
+        with_server_profile('query_timeout') { investigate_logs(layout, 'es') }
       end
 
       private

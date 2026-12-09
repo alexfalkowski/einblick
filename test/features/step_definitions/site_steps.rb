@@ -172,8 +172,8 @@ When('I submit a query while local log storage is unavailable and try again afte
   submit_logs_with_storage_unavailable
 end
 
-When('my Spanish log query exhausts its budget') do
-  submit_logs_with_expired_budget
+When('my Spanish log query exhausts its budget in the {string} view') do |layout|
+  submit_logs_with_expired_budget(layout)
 end
 
 Then('I should be redirected to Logs') do
@@ -387,8 +387,4 @@ end
 
 Then('the failed query should show that log storage is unavailable in German') do
   expect(@unavailable_response).to show_log_view('partial', 'de', 503).and show_log_outcome('unavailable', 'de')
-end
-
-Then('I should see a Spanish log timeout') do
-  expect(@response).to show_log_view('partial', 'es', 504).and show_log_outcome('timeout', 'es')
 end

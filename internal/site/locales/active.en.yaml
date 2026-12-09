@@ -47,6 +47,7 @@ metrics.invalid_range: "Choose a supported protocol and a valid time range withi
 metrics.expired: "This range is outside local retention"
 metrics.cancelled: "Metrics query was cancelled"
 metrics.timed_out: "Metrics query timed out"
+metrics.load_charts: "Load charts"
 metrics.unavailable: "Couldn’t load metrics"
 
 # Request charts

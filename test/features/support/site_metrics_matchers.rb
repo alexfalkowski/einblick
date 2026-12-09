@@ -491,9 +491,25 @@ RSpec::Matchers.define :show_localized_metrics do |layout, language|
   end
 end
 
-RSpec::Matchers.define :show_metrics_timeout do
+RSpec::Matchers.define :offer_metrics_chart_loading do
+  match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(200)
+    document = Nokogiri::HTML5(response.body)
+    results = document.at_css('#results')
+    link = results.at_css('a[data-load-charts]')
+    expect(link.text).to eq('Cargar gráficos')
+    expect(results.css('figure, .empty-state')).to be_empty
+    expect(URI.decode_www_form(URI(link['href']).query).to_h).to include(
+      'start_time' => results['data-start-time'], 'end_time' => results['data-end-time'], 'service' => 'web'
+    )
+    expect(document.at_css('#metrics-feedback button').text).to eq('Volver a intentar')
+    true
+  end
+end
+
+RSpec::Matchers.define :show_metrics_timeout do |status = 504|
   match do |response|
-    response.code == 504 && response.headers[:content_language] == 'es' &&
+    response.code == status && response.headers[:content_language] == 'es' &&
       response.body.include?('La consulta de métricas agotó el tiempo de espera')
   end
 end

@@ -64,19 +64,26 @@ func (f Filters) transports(service *services.Service) []string {
 
 // ReloadURL keeps rolling selections fresh and Custom ranges fixed.
 func (f Filters) ReloadURL() string {
-	if f.KeepExactBounds {
-		return f.rangeURL(f.StartTime, f.EndTime)
-	}
 	values := f.queryValues()
-	values.Set("window", f.RecentWindow)
+	if f.KeepExactBounds {
+		f.SetBounds(values)
+	} else {
+		values.Set("window", f.RecentWindow)
+	}
 	return "/metrics?" + values.Encode()
 }
 
-func (f Filters) rangeURL(start, end time.Time) string {
+// FullPageURL requests charts for the applied selection, including its exact bounds.
+func (f Filters) FullPageURL() string {
 	values := f.queryValues()
-	values.Set("start_time", start.Format(time.RFC3339Nano))
-	values.Set("end_time", end.Format(time.RFC3339Nano))
+	f.SetBounds(values)
+	values.Set("charts", "full")
 	return "/metrics?" + values.Encode()
+}
+
+func (f Filters) bucketURL(start, end time.Time) string {
+	f.Selection = timerange.Selection{StartTime: start, EndTime: end}
+	return f.FullPageURL()
 }
 
 func (f Filters) queryValues() url.Values {

@@ -82,8 +82,13 @@ including the newest bucket in a rolling range. On hover or keyboard focus,
 show **No samples** once with the bucket's exact interval. When the entire
 selection has no dashboard readings, show **No metrics for this service and
 time range.** once beneath the filters and omit the chart grid.
-Keep the current charts visible during Search and update compatible
-plots in place when the results arrive. Reserve the same chart height for the
+Open Metrics with the applied filters and fetch the initial charts in the same
+way as search results. Keep the filters available when the query times out and
+offer **Try again** for that selection. **Load charts** opens a full-page
+response when htmx is unavailable. A full-page timeout uses HTTP 503 to show
+the localized message without triggering Cloudflare’s default gateway page.
+Keep the current charts visible during Search and update compatible plots in
+place when the results arrive. Reserve the same chart height for the
 HTML chart and the interactive plot so loading uPlot leaves the dashboard in
 place.
 [Metrics template](../../../internal/site/metrics/view/metrics.tmpl)

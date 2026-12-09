@@ -50,6 +50,12 @@ Feature: Discover and query committed metric series
     When I request unsupported calculations and an expired metric range
     Then the API should reject the invalid calculations and report the expired range
 
+  Scenario: Metric API deadlines are visible in local diagnostics
+    When I discover and query metrics with an expired query budget
+    Then both metric API requests should time out
+    And local diagnostics should report "metric discovery failed" with "context deadline exceeded"
+    And local diagnostics should report "metric query failed" with "context deadline exceeded"
+
   Scenario: A counter keeps small increases across numeric representations
     Given a cumulative counter alternates between double and integer readings above double precision
     When I query the rate of the mixed counter

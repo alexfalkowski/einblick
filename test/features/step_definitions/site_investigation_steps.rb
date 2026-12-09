@@ -72,6 +72,7 @@ Then('the dashboard instance field should be empty') do
 end
 
 Then('the bucket should link to Logs and Traces for the selected service, instance, protocol and interval') do
+  expect(@response).to show_investigation_metrics('gRPC server')
   expect(@response).to show_investigation_selection(@linked_selection.except('instance'))
   expect(@response).to link_bucket_signals(@linked_selection)
 end

@@ -68,8 +68,8 @@ When('I switch views with a rolling range selected') do
   switch_recent_views
 end
 
-When('I submit a trace lookup with an expired query budget') do
-  submit_trace_with_expired_budget
+When('I submit a trace lookup with an expired query budget in the {string} view') do |layout|
+  submit_trace_with_expired_budget(layout)
 end
 
 When('I select UNSET for the operation search') do
@@ -184,8 +184,8 @@ Then('both views should keep the rolling range and its exact applied bounds') do
   expect(@recent_back_to_logs).to apply_same_trace_range(@recent_from_logs)
 end
 
-Then('the partial view should show a Spanish trace timeout') do
-  expect(@response).to show_trace_view('partial', 'es', 504).and show_trace_timeout('Se agotó el tiempo de la consulta de trazas.')
+Then('the {string} view should show a Spanish trace timeout with HTTP {int}') do |layout, status|
+  expect(@response).to show_trace_view(layout, 'es', status).and show_trace_timeout('Se agotó el tiempo de la consulta de trazas.')
 end
 
 Then('I should see the matching unset root span and one trace counted in activity') do

@@ -47,6 +47,7 @@ metrics.invalid_range: "Wählen Sie ein unterstütztes Protokoll und einen gült
 metrics.expired: "Dieser Zeitraum liegt außerhalb der lokalen Aufbewahrung"
 metrics.cancelled: "Die Metrikabfrage wurde abgebrochen"
 metrics.timed_out: "Zeitüberschreitung bei der Metrikabfrage"
+metrics.load_charts: "Diagramme laden"
 metrics.unavailable: "Metriken konnten nicht geladen werden"
 
 # Request charts

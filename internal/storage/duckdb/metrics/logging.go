@@ -2,9 +2,9 @@ package metrics
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/time"
 	collector "go.opentelemetry.io/proto/otlp/collector/metrics/v1"
 )
@@ -19,7 +19,7 @@ type loggingRepository struct {
 func (r *loggingRepository) Add(ctx context.Context, req *collector.ExportMetricsServiceRequest) (storage.PointCounts, error) {
 	counts, err := r.Repository.Add(ctx, req)
 	if err != nil {
-		r.logger.Log(ctx, logger.NewMessage("metric export failed", errors.New("local persistence failed")),
+		r.logger.Log(ctx, logger.NewMessage("metric export failed", sql.SafeError(err)),
 			logger.String("component", "metrics"),
 		)
 		return counts, err
@@ -57,8 +57,9 @@ func (r *loggingRepository) Query(ctx context.Context, filters storage.MetricQue
 	started := time.Now()
 	result, err := r.Repository.Query(ctx, filters)
 	if err != nil {
-		r.logger.Log(ctx, logger.NewMessage("metric query failed", errors.New("local query failed")),
+		r.logger.Log(ctx, logger.NewMessage("metric query failed", err),
 			logger.String("component", "metrics"),
+			logger.String("duration", time.Since(started).String()),
 		)
 		return nil, err
 	}
@@ -75,8 +76,10 @@ func (r *loggingRepository) List(ctx context.Context, filters storage.ListQuery)
 	started := time.Now()
 	result, err := r.Repository.List(ctx, filters)
 	if err != nil {
-		r.logger.Log(ctx, logger.NewMessage("metric discovery failed", errors.New("local query failed")),
-			logger.String("component", "metrics"))
+		r.logger.Log(ctx, logger.NewMessage("metric discovery failed", err),
+			logger.String("component", "metrics"),
+			logger.String("duration", time.Since(started).String()),
+		)
 		return nil, err
 	}
 
@@ -92,8 +95,12 @@ func (r *loggingRepository) ServiceMetrics(ctx context.Context, filters storage.
 	started := time.Now()
 	result, err := r.Repository.ServiceMetrics(ctx, filters)
 	if err != nil {
-		r.logger.Log(ctx, logger.NewMessage("service metrics query failed", errors.New("local query failed")),
-			logger.String("component", "metrics"))
+		r.logger.Log(ctx, logger.NewMessage("service metrics query failed", err),
+			logger.String("component", "metrics"),
+			logger.String("queried_service", filters.Service),
+			logger.String("query_range", filters.EndTime.Sub(filters.StartTime).String()),
+			logger.String("duration", time.Since(started).String()),
+		)
 		return nil, err
 	}
 

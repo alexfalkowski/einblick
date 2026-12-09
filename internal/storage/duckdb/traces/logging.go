@@ -1,11 +1,11 @@
 package traces
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
 	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/time"
 	v1 "go.opentelemetry.io/proto/otlp/collector/trace/v1"
 )
@@ -19,8 +19,7 @@ type loggingRepository struct {
 func (r *loggingRepository) Add(ctx context.Context, req *v1.ExportTraceServiceRequest) (storage.SpanCounts, error) {
 	counts, err := r.Repository.Add(ctx, req)
 	if err != nil {
-		// DuckDB errors can include values from the incoming spans.
-		r.logger.Log(ctx, logger.NewMessage("trace export failed", errors.New("local persistence failed")),
+		r.logger.Log(ctx, logger.NewMessage("trace export failed", sql.SafeError(err)),
 			logger.String("component", "traces"),
 		)
 		return counts, err
@@ -55,7 +54,7 @@ func (r *loggingRepository) List(ctx context.Context, search storage.Search) (*s
 	started := time.Now()
 	summaries, err := r.Repository.List(ctx, search)
 	if err != nil {
-		r.logQueryError(ctx)
+		r.logQueryError(ctx, started, err)
 		return nil, err
 	}
 	r.logQuery(ctx, started, len(summaries.Rows))
@@ -66,7 +65,7 @@ func (r *loggingRepository) ListWithActivity(ctx context.Context, s storage.Sear
 	started := time.Now()
 	summaries, activity, err := r.Repository.ListWithActivity(ctx, s)
 	if err != nil {
-		r.logQueryError(ctx)
+		r.logQueryError(ctx, started, err)
 		return nil, nil, err
 	}
 	r.logQuery(ctx, started, len(summaries.Rows))
@@ -77,15 +76,18 @@ func (r *loggingRepository) Get(ctx context.Context, traceID string) (*storage.T
 	started := time.Now()
 	result, err := r.Repository.Get(ctx, traceID)
 	if err != nil {
-		r.logQueryError(ctx)
+		r.logQueryError(ctx, started, err)
 		return nil, err
 	}
 	r.logQuery(ctx, started, len(result.Spans))
 	return result, nil
 }
 
-func (r *loggingRepository) logQueryError(ctx context.Context) {
-	r.logger.Log(ctx, logger.NewMessage("trace query failed", errors.New("local query failed")), logger.String("component", "traces"))
+func (r *loggingRepository) logQueryError(ctx context.Context, started time.Time, err error) {
+	r.logger.Log(ctx, logger.NewMessage("trace query failed", err),
+		logger.String("component", "traces"),
+		logger.String("duration", time.Since(started).String()),
+	)
 }
 
 func (r *loggingRepository) logQuery(ctx context.Context, started time.Time, count int) {

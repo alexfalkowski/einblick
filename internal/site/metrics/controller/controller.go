@@ -36,34 +36,74 @@ func (o *Metrics) Controller(view, errorView *mvc.View) mvc.Controller[model.Das
 	return func(ctx context.Context) (*mvc.View, *model.Dashboard, error) {
 		req, res := meta.Request(ctx), meta.Response(ctx)
 		res.Header().Set("Cache-Control", "no-store")
-		if req.Method == http.MethodPut {
+		partial := req.Method == http.MethodPut
+		if partial {
 			res.Header().Set("Einblick-View", "metrics-results")
 		}
+
 		if err := req.ParseForm(); err != nil {
 			return errorView, nil, status.BadRequestError(err)
 		}
-		dashboard, err := o.read(ctx, req.Form)
+
+		dashboard, err := o.read(ctx, req.Form, req.Method)
 		if err != nil {
 			return errorView, nil, err
 		}
-		if req.Method == http.MethodPut && req.Header.Get("Hx-Request") == "true" {
+
+		if partial && req.Header.Get("Hx-Request") == "true" {
 			res.Header().Set("Hx-Push-Url", dashboard.Filters.ReloadURL())
 		}
+
 		return view, dashboard, nil
 	}
 }
 
-func (o *Metrics) read(ctx context.Context, form url.Values) (*model.Dashboard, error) {
+func (o *Metrics) read(ctx context.Context, form url.Values, method string) (*model.Dashboard, error) {
+	now := time.Now()
+	filters, err := o.filters(form, now)
+	if err != nil {
+		return nil, err
+	}
+	service := o.services.Service(filters.Service)
+	if service != nil && (method == http.MethodPut || form.Get("charts") == "full") {
+		readings, err := o.repo.ServiceMetrics(ctx, filters.Query(service))
+		if err != nil {
+			return nil, queryError(err)
+		}
+
+		dashboard := model.NewDashboard(filters, o.services, readings.InstanceIDs)
+		dashboard.SetMetrics(service, readings)
+
+		return dashboard, nil
+	}
+
+	dashboard := model.NewDashboard(filters, o.services, nil)
+	dashboard.RetentionStart = o.config.RetentionStart(now)
+
+	if service != nil {
+		if err := o.config.ValidateRange(filters.StartTime, filters.EndTime); err != nil {
+			return nil, queryError(err)
+		}
+		if !filters.EndTime.After(dashboard.RetentionStart) {
+			return nil, queryError(query.ErrExpiredRange)
+		}
+
+		dashboard.LoadChartsURL = filters.FullPageURL()
+	}
+
+	return dashboard, nil
+}
+
+func (o *Metrics) filters(form url.Values, now time.Time) (model.Filters, error) {
 	bounds := form
 	if form.Has("bucket") {
 		start, end, _ := strings.Cut(form.Get("bucket"), "/")
 		bounds = url.Values{"start_time": {start}, "end_time": {end}}
 	}
-	now := time.Now()
 	maxRange := o.config.RecentRange()
 	selection, keepExactBounds, err := timerange.ResolveForm(bounds, strings.Empty, now, maxRange)
 	if err != nil {
-		return nil, status.BadRequestError(err)
+		return model.Filters{}, status.BadRequestError(err)
 	}
 
 	id := form.Get("service")
@@ -73,24 +113,10 @@ func (o *Metrics) read(ctx context.Context, form url.Values) (*model.Dashboard, 
 
 	protocol := form.Get("protocol")
 	if !query.IsProtocolValid(protocol) {
-		return nil, status.BadRequestError(query.ErrInvalidQuery)
-	}
-	filters := model.NewFilters(selection, keepExactBounds, maxRange, id, protocol, form.Get("instance"))
-	service := o.services.Service(id)
-	if service == nil {
-		dashboard := model.NewDashboard(filters, o.services, nil)
-		dashboard.RetentionStart = o.config.RetentionStart(now)
-		return dashboard, nil
+		return model.Filters{}, status.BadRequestError(query.ErrInvalidQuery)
 	}
 
-	readings, err := o.repo.ServiceMetrics(ctx, filters.Query(service))
-	if err != nil {
-		return nil, queryError(err)
-	}
-
-	dashboard := model.NewDashboard(filters, o.services, readings.InstanceIDs)
-	dashboard.SetMetrics(service, readings)
-	return dashboard, nil
+	return model.NewFilters(selection, keepExactBounds, maxRange, id, protocol, form.Get("instance")), nil
 }
 
 func queryError(err error) error {

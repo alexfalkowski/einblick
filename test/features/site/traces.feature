@@ -124,7 +124,12 @@ Feature: Investigate a distributed trace in the browser
     When I search for the operation with minimum durations "1ms" and "0.001s"
     Then both searches should link to the same two traces with minimum duration "1ms"
 
-  Scenario: Report a localized timeout for an in-place lookup
+  Scenario Outline: Report a localized timeout for a trace lookup
     Given an acknowledged trace crosses services and UTC midnight
-    When I submit a trace lookup with an expired query budget
-    Then the partial view should show a Spanish trace timeout
+    When I submit a trace lookup with an expired query budget in the "<layout>" view
+    Then the "<layout>" view should show a Spanish trace timeout with HTTP <status>
+
+    Examples:
+      | layout  | status |
+      | full    | 503    |
+      | partial | 504    |

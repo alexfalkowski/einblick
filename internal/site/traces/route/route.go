@@ -1,6 +1,7 @@
 package route
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/site/errors"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/controller"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
 )
@@ -11,7 +12,7 @@ func Register(server *mvc.Server, traces *controller.Traces) {
 	fullError, partialError := server.NewViewPair("traces/view/error.tmpl")
 	activity := server.NewPartialView("activity/view/activity.tmpl")
 
-	server.Get("/traces", traces.Controller(full, fullError), mvc.WithRouteUnauthenticated())
+	server.Get("/traces", errors.WithTimeout(traces.Controller(full, fullError), "traces.timed_out"), mvc.WithRouteUnauthenticated())
 	server.Put("/traces", traces.Controller(partial, partialError), mvc.WithRouteUnauthenticated())
 	server.Get("/traces/activity", traces.Activity(activity, partialError), mvc.WithRouteUnauthenticated())
 }
