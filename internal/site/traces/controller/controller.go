@@ -36,8 +36,8 @@ type Traces struct {
 }
 
 // Controller binds a full or partial traces view and its localized error view.
-func (t *Traces) Controller(view, errorView *mvc.View) mvc.Controller[model.Results] {
-	return func(ctx context.Context) (*mvc.View, *model.Results, error) {
+func (t *Traces) Controller(view, errorView *mvc.View) mvc.Controller[model.TracePage] {
+	return func(ctx context.Context) (*mvc.View, *model.TracePage, error) {
 		req, res := meta.Request(ctx), meta.Response(ctx)
 		res.Header().Set("Cache-Control", "no-store")
 		partial := req.Method == http.MethodPut
@@ -54,26 +54,26 @@ func (t *Traces) Controller(view, errorView *mvc.View) mvc.Controller[model.Resu
 			return errorView, nil, queryError(err)
 		}
 
-		var results *model.Results
+		var page *model.TracePage
 		if partial {
-			results, err = t.readTraces(ctx, filters)
+			page, err = t.readTraces(ctx, filters)
 		} else {
-			results, err = t.readFullPage(ctx, filters)
+			page, err = t.readFullPage(ctx, filters)
 		}
 		if err != nil {
 			return errorView, nil, queryError(err)
 		}
 
 		if partial && req.Header.Get("Hx-Request") == "true" {
-			res.Header().Set("Hx-Push-Url", results.QueryURL)
+			res.Header().Set("Hx-Push-Url", page.QueryURL)
 		}
-		results.Services = t.services
-		results.ActivityTimeoutMS = t.activityTimeoutMS
-		return view, results, nil
+		page.Services = t.services
+		page.ActivityTimeoutMS = t.activityTimeoutMS
+		return view, page, nil
 	}
 }
 
-func (t *Traces) readFullPage(ctx context.Context, filters model.Filters) (*model.Results, error) {
+func (t *Traces) readFullPage(ctx context.Context, filters model.Filters) (*model.TracePage, error) {
 	if strings.IsEmpty(filters.TraceID) {
 		return t.readSearch(ctx, filters)
 	}
@@ -84,7 +84,7 @@ func (t *Traces) readFullPage(ctx context.Context, filters model.Filters) (*mode
 	}
 
 	filters.TraceID, filters.PageToken = strings.Empty, strings.Empty
-	results, err := t.readSearch(ctx, filters)
+	page, err := t.readSearch(ctx, filters)
 	if err != nil {
 		// The trace ID lookup is independent of the saved search interval.
 		var label string
@@ -98,15 +98,15 @@ func (t *Traces) readFullPage(ctx context.Context, filters model.Filters) (*mode
 		}
 
 		summaries := &storage.TraceSummaries{RetentionStart: selected.RetentionStart}
-		results = model.NewSearchResults(filters, summaries, t.maxRange)
-		results.SearchErrorLabel = label
+		page = model.NewSearchPage(filters, summaries, t.maxRange)
+		page.SearchErrorLabel = label
 	}
 
-	results.OpenTrace = selected
-	return results, nil
+	page.OpenTrace = selected
+	return page, nil
 }
 
-func (t *Traces) readTraces(ctx context.Context, filters model.Filters) (*model.Results, error) {
+func (t *Traces) readTraces(ctx context.Context, filters model.Filters) (*model.TracePage, error) {
 	if strings.IsEmpty(filters.TraceID) {
 		return t.readSearch(ctx, filters)
 	}
@@ -116,10 +116,10 @@ func (t *Traces) readTraces(ctx context.Context, filters model.Filters) (*model.
 		return nil, err
 	}
 
-	return model.NewLookupResults(ctx, filters, result)
+	return model.NewLookupPage(ctx, filters, result)
 }
 
-func (t *Traces) readSearch(ctx context.Context, filters model.Filters) (*model.Results, error) {
+func (t *Traces) readSearch(ctx context.Context, filters model.Filters) (*model.TracePage, error) {
 	filters.IncludeInstanceIDs = true
 	if meta.Request(ctx).Method == http.MethodPut && strings.IsEmpty(filters.PageToken) {
 		summaries, buckets, err := t.repo.ListWithActivity(ctx, filters.Search)
@@ -127,10 +127,10 @@ func (t *Traces) readSearch(ctx context.Context, filters model.Filters) (*model.
 			return nil, err
 		}
 
-		results := model.NewSearchResults(filters, summaries, t.maxRange)
-		results.Activity = activity.New(buckets)
+		page := model.NewSearchPage(filters, summaries, t.maxRange)
+		page.Activity = activity.New(buckets)
 
-		return results, nil
+		return page, nil
 	}
 
 	summaries, err := t.repo.List(ctx, filters.Search)
@@ -138,7 +138,7 @@ func (t *Traces) readSearch(ctx context.Context, filters model.Filters) (*model.
 		return nil, err
 	}
 
-	return model.NewSearchResults(filters, summaries, t.maxRange), nil
+	return model.NewSearchPage(filters, summaries, t.maxRange), nil
 }
 
 func queryError(err error) error {

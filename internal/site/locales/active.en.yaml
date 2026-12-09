@@ -16,6 +16,8 @@ time_range.custom: Custom
 time_range.from: From (UTC)
 time_range.to: To (UTC)
 time_range.invalid_local_time: 'This time does not exist in your time zone.'
+time_range.partial_range: Partial range
+time_range.partial_range_detail: Older data is outside local retention.
 
 # Metrics dashboard
 metrics.heading: "Metrics"
@@ -266,8 +268,6 @@ logs.invalid_dates: Enter a valid start and end time.
 logs.date_order: End time must be after start time.
 logs.date_range_too_wide: This time range exceeds the search limit.
 logs.expired_range: This time range is outside local log retention.
-logs.partial_range: Partial range
-logs.partial_range_detail: Part of this search is outside local log retention.
 logs.search_timed_out: Search timed out
 logs.request_failed: Couldn’t load logs
 logs.cancelled: The log query was cancelled.
@@ -319,7 +319,6 @@ traces.empty_lookup: No retained spans for this trace
 # Trace query errors and retention
 traces.invalid: Check the trace filters and time range.
 traces.expired_range: This time range is outside local trace retention.
-traces.partial_range: Local retention limits this search to spans from
 traces.cancelled: Trace query cancelled.
 traces.timed_out: Trace query timed out.
 traces.unavailable: Trace queries are temporarily unavailable.

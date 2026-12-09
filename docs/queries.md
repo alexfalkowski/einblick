@@ -228,8 +228,9 @@ applied interval, choose **×** or **Clear search**.
 Search opens on the last hour, capped by the query limit. A rolling URL such as
 `/logs?window=6h` advances to now on reload. A **Custom** range or chart
 selection keeps exact start and end timestamps in the URL. Share that link
-to reopen the same interval. Overlapping ranges mark partial retention
-coverage. A wholly expired range shows an expiration message.
+to reopen the same interval. When local retention clips the search, Metrics,
+Logs, and Traces show **Partial range** beside the page title. A wholly expired
+range shows an expiration message.
 [Query limits](configuration.md#-local-telemetry-queries)
 
 Custom dates and display times use the browser’s time zone, with exact

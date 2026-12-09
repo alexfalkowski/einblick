@@ -92,7 +92,7 @@
   }
 }
 
-.activity-interval:empty, #activity-range:empty {
+.activity-interval:empty {
   display: none;
 }
 
@@ -100,17 +100,6 @@
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.activity-partial-range {
-  display: inline-block;
-  border-color: color-mix(in srgb, var(--severity-warn) 25%, var(--color-base-100));
-  background: color-mix(in srgb, var(--severity-warn) 8%, var(--color-base-100));
-  color: var(--severity-warn);
-}
-
-#results > .activity-partial-range {
-  margin-block-end: .5rem;
 }
 
 /* Size the axis to the chart container. */

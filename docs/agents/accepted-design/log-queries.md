@@ -121,8 +121,7 @@ searches and timed refreshes return the rows, chart and count in one response
 using the same DuckDB snapshot and retention cutoff. Paging keeps the
 existing chart and count.
 Show the exact count on the right of the chart heading. Stack it below the
-heading when space is tight. Show **Partial range** beside the chart heading
-when local retention trims the displayed results.
+heading when space is tight.
 Show the bucket size beside the chart title and reuse the Custom time-zone label
 on the last time label. Use the same custom tooltip style throughout Logs.
 Use the bucket-size tooltip to explain what each bar counts and how to drag
@@ -167,6 +166,11 @@ The query API and the Logs page both read local DuckDB.
 [ListLogs protobuf contract](../../../api/einblick/v1/service.proto)
 
 ## Local retention boundary
+
+Show **Partial range** beside the page title on Metrics, Logs, and Traces when
+local retention clips the search. Place it after **Sampling** on Traces. Its
+tooltip explains that older data is outside local retention. Use the same
+notice on full pages and after searches, pagination, and automatic refresh.
 
 Search the retained part of an overlapping interval and report its effective
 start. Return an expiration error for wholly expired intervals. Keep page

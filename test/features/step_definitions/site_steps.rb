@@ -76,6 +76,10 @@ When('I reopen a saved Custom range that overlaps retention and press Search wit
   resubmit_overlapping_custom_range
 end
 
+When('I open and resubmit a range that overlaps local retention on {string}') do |view|
+  search_across_retention(view)
+end
+
 When('I request activity with invalid time bounds') do
   load_activity_outside_a_valid_search
 end
@@ -220,6 +224,12 @@ end
 
 Then('the native search should keep both exact saved bounds') do
   expect(@response).to show_custom_log_range(@custom_bounds)
+end
+
+Then('{string} should show Partial range beside its title and clear it for a recent search') do |view|
+  expect(@retention_page).to show_partial_range_in_title(view)
+  expect(@retention_search).to report_partial_range(true)
+  expect(@recent_search).to report_partial_range(false)
 end
 
 Then('I should see only the retained log') do

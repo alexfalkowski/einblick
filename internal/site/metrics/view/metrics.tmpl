@@ -11,7 +11,7 @@
   <div class="query-page">
     {{template "query-navigation" (dict "Page" "metrics" "Localizer" .Localizer "Links" .Model.Navigation)}}
     <section class="workspace" aria-labelledby="metrics-heading">
-      {{template "query-heading" (dict "Localizer" .Localizer "Page" "metrics")}}
+      {{template "query-heading" (dict "Localizer" .Localizer "Page" "metrics" "PartialRange" .Model.PartialRange)}}
       {{if .Model.Services}}
         {{template "query-form" (dict "Localizer" .Localizer "Model" .Model "FormID" "metrics-filters" "Path" "/metrics"
             "Sync" "#main:replace" "Swap" "outerMorph settle:0" "Service" .Model.Filters.Service "Services" .Model.Services
@@ -42,6 +42,7 @@
            data-query-url="{{$filters.ReloadURL}}" data-metrics-url="{{.Model.Navigation.Metrics}}" data-logs-url="{{.Model.Navigation.Logs}}"
            data-traces-url="{{.Model.Navigation.Traces}}" data-start-time="{{$filters.StartTime.Format $exact}}"
            data-end-time="{{$filters.EndTime.Format $exact}}" data-retention-start="{{.Model.RetentionStart.Format $exact}}"
+           {{if .Model.PartialRange}}data-partial-range{{end}}
            data-keep-exact-bounds="{{$filters.KeepExactBounds}}" data-window="{{$filters.SelectedWindow}}" data-recent-window="{{$filters.RecentWindow}}">
     <template data-metric-value>{{template "metric-value" (dict "Label" "" "Text" "" "Suffix" "")}}</template>
     {{template "instance-options" .}}
@@ -52,9 +53,6 @@
     {{else}}
       {{if $filters.Instance}}
         {{template "metric-bucket-form" (dict "ID" "metrics-bucket-filters" "Filters" $filters "Protocol" $filters.Protocol)}}
-      {{end}}
-      {{if .Model.RetentionStart.After $filters.StartTime}}
-        <p class="activity-partial-range">{{.Localizer.Text "logs.partial_range"}}</p>
       {{end}}
       {{if not .Model.HasSamples}}
         <p class="empty-state" role="status"><span class="site-icon-label">{{template "site-icon" "search-x"}}{{.Localizer.Text "metrics.no_metrics"}}</span></p>

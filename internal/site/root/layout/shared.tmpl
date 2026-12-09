@@ -47,6 +47,8 @@
     <div class="workspace-title">
       {{template "query-title" .}}
       {{block "query-heading-detail" .}}{{end}}
+      <span id="partial-range" class="partial-range" role="status" tabindex="0"
+            aria-description="{{.Localizer.Text "time_range.partial_range_detail"}}"{{if not .PartialRange}} hidden{{end}}>{{.Localizer.Text "time_range.partial_range"}}</span>
     </div>
     {{template "refresh-control" .}}
   </header>
@@ -84,7 +86,6 @@
               {{- template "site-icon" "chart-column"}}{{.Localizer.Text .Label -}}
             </h2>
             <span id="activity-interval" class="activity-interval" tabindex="0"></span>
-            <span id="activity-range"></span>
           </div>
           <p class="activity-snapshot" role="status">
             <strong id="log-result-total" data-updating="{{$updating}}"

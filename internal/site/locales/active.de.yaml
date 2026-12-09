@@ -16,6 +16,8 @@ time_range.custom: Benutzerdefiniert
 time_range.from: Von (UTC)
 time_range.to: Bis (UTC)
 time_range.invalid_local_time: 'Diese Uhrzeit gibt es in deiner Zeitzone nicht.'
+time_range.partial_range: Teilzeitraum
+time_range.partial_range_detail: Ältere Daten liegen außerhalb der lokalen Aufbewahrungsdauer.
 
 # Metrics dashboard
 metrics.heading: "Metriken"
@@ -266,8 +268,6 @@ logs.invalid_dates: Gib einen gültigen Beginn und ein gültiges Ende ein.
 logs.date_order: Das Ende muss nach dem Beginn liegen.
 logs.date_range_too_wide: Dieser Zeitraum überschreitet das Suchlimit.
 logs.expired_range: Dieser Zeitraum liegt außerhalb der lokalen Protokollaufbewahrung.
-logs.partial_range: Teilzeitraum
-logs.partial_range_detail: Ein Teil des Suchzeitraums liegt außerhalb der lokalen Aufbewahrungsdauer.
 logs.search_timed_out: Zeitlimit erreicht
 logs.request_failed: Protokolle konnten nicht geladen werden
 logs.cancelled: Die Protokollabfrage wurde abgebrochen.
@@ -319,7 +319,6 @@ traces.empty_lookup: Keine gespeicherten Spans für diese Trace-ID
 # Trace query errors and retention
 traces.invalid: Prüfen Sie die Trace-Filter und den Zeitraum.
 traces.expired_range: Dieser Zeitraum liegt außerhalb der lokalen Aufbewahrung für Traces.
-traces.partial_range: Die lokale Aufbewahrung begrenzt die Suche auf Spans ab
 traces.cancelled: Trace-Abfrage abgebrochen.
 traces.timed_out: Zeitlimit der Trace-Abfrage überschritten.
 traces.unavailable: Trace-Abfragen sind vorübergehend nicht verfügbar.

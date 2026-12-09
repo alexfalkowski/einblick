@@ -275,6 +275,7 @@ function setupMetrics(form) {
   function showResults(preservePicker = false) {
     timeFilters.apply(results.dataset, { preservePicker });
     updateQueryNavigation(results);
+    updatePartialRange(results);
     for (const time of results.querySelectorAll("time[datetime]")) {
       const date = logDate(time.dateTime);
       time.setAttribute("aria-description", exactLocalTime(timeFormat, zone, time.dateTime));

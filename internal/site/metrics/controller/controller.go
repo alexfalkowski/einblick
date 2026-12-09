@@ -32,8 +32,8 @@ type Metrics struct {
 }
 
 // Controller renders the full page or the results fragment for one selection.
-func (o *Metrics) Controller(view, errorView *mvc.View) mvc.Controller[model.Results] {
-	return func(ctx context.Context) (*mvc.View, *model.Results, error) {
+func (o *Metrics) Controller(view, errorView *mvc.View) mvc.Controller[model.Dashboard] {
+	return func(ctx context.Context) (*mvc.View, *model.Dashboard, error) {
 		req, res := meta.Request(ctx), meta.Response(ctx)
 		res.Header().Set("Cache-Control", "no-store")
 		if req.Method == http.MethodPut {
@@ -42,18 +42,18 @@ func (o *Metrics) Controller(view, errorView *mvc.View) mvc.Controller[model.Res
 		if err := req.ParseForm(); err != nil {
 			return errorView, nil, status.BadRequestError(err)
 		}
-		results, err := o.read(ctx, req.Form)
+		dashboard, err := o.read(ctx, req.Form)
 		if err != nil {
 			return errorView, nil, err
 		}
 		if req.Method == http.MethodPut && req.Header.Get("Hx-Request") == "true" {
-			res.Header().Set("Hx-Push-Url", results.Filters.ReloadURL())
+			res.Header().Set("Hx-Push-Url", dashboard.Filters.ReloadURL())
 		}
-		return view, results, nil
+		return view, dashboard, nil
 	}
 }
 
-func (o *Metrics) read(ctx context.Context, form url.Values) (*model.Results, error) {
+func (o *Metrics) read(ctx context.Context, form url.Values) (*model.Dashboard, error) {
 	bounds := form
 	if form.Has("bucket") {
 		start, end, _ := strings.Cut(form.Get("bucket"), "/")
@@ -78,9 +78,9 @@ func (o *Metrics) read(ctx context.Context, form url.Values) (*model.Results, er
 	filters := model.NewFilters(selection, keepExactBounds, maxRange, id, protocol, form.Get("instance"))
 	service := o.services.Service(id)
 	if service == nil {
-		results := model.NewResults(filters, o.services, nil)
-		results.RetentionStart = o.config.RetentionStart(now)
-		return results, nil
+		dashboard := model.NewDashboard(filters, o.services, nil)
+		dashboard.RetentionStart = o.config.RetentionStart(now)
+		return dashboard, nil
 	}
 
 	readings, err := o.repo.ServiceMetrics(ctx, filters.Query(service))
@@ -88,9 +88,9 @@ func (o *Metrics) read(ctx context.Context, form url.Values) (*model.Results, er
 		return nil, queryError(err)
 	}
 
-	results := model.NewResults(filters, o.services, readings.InstanceIDs)
-	results.SetMetrics(service, readings)
-	return results, nil
+	dashboard := model.NewDashboard(filters, o.services, readings.InstanceIDs)
+	dashboard.SetMetrics(service, readings)
+	return dashboard, nil
 }
 
 func queryError(err error) error {
