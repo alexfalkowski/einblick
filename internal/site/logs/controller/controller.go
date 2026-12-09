@@ -36,8 +36,8 @@ type Logs struct {
 }
 
 // Controller binds a full or partial logs view and its localized error view.
-func (l *Logs) Controller(view, errorView *mvc.View) mvc.Controller[model.Results] {
-	return func(ctx context.Context) (*mvc.View, *model.Results, error) {
+func (l *Logs) Controller(view, errorView *mvc.View) mvc.Controller[model.LogPage] {
+	return func(ctx context.Context) (*mvc.View, *model.LogPage, error) {
 		req, res := meta.Request(ctx), meta.Response(ctx)
 		res.Header().Set("Cache-Control", "no-store")
 		partial := req.Method == http.MethodPut
@@ -53,22 +53,22 @@ func (l *Logs) Controller(view, errorView *mvc.View) mvc.Controller[model.Result
 			return errorView, nil, queryError(req, err)
 		}
 
-		results, err := l.readLogs(ctx, search)
+		page, err := l.readLogs(ctx, search)
 		if err != nil {
 			return errorView, nil, queryError(req, err)
 		}
 
 		if partial && req.Header.Get("Hx-Request") == "true" {
-			res.Header().Set("Hx-Push-Url", results.QueryURL)
+			res.Header().Set("Hx-Push-Url", page.QueryURL)
 		}
 
-		results.Services = l.services
-		results.ActivityTimeoutMS = l.activityTimeoutMS
-		return view, results, nil
+		page.Services = l.services
+		page.ActivityTimeoutMS = l.activityTimeoutMS
+		return view, page, nil
 	}
 }
 
-func (l *Logs) readLogs(ctx context.Context, search query.Search) (*model.Results, error) {
+func (l *Logs) readLogs(ctx context.Context, search query.Search) (*model.LogPage, error) {
 	filters := search.Query()
 	filters.IncludeInstanceIDs = true
 	var (
@@ -85,9 +85,9 @@ func (l *Logs) readLogs(ctx context.Context, search query.Search) (*model.Result
 		return nil, err
 	}
 
-	viewModel, err := model.NewLogs(ctx, search, records, l.maxRange)
+	logs, err := model.NewLogs(ctx, search, records, l.maxRange)
 	if err != nil {
 		return nil, err
 	}
-	return &model.Results{Logs: viewModel, Activity: activity.New(buckets)}, nil
+	return &model.LogPage{Logs: logs, Activity: activity.New(buckets)}, nil
 }

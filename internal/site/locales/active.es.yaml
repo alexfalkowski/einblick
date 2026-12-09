@@ -16,6 +16,8 @@ time_range.custom: Personalizado
 time_range.from: Desde (UTC)
 time_range.to: Hasta (UTC)
 time_range.invalid_local_time: 'Esta hora no existe en tu zona horaria.'
+time_range.partial_range: Intervalo parcial
+time_range.partial_range_detail: Los datos más antiguos quedan fuera de la retención local.
 
 # Metrics dashboard
 metrics.heading: "Métricas"
@@ -266,8 +268,6 @@ logs.invalid_dates: Introduce una hora de inicio y una de fin válidas.
 logs.date_order: La hora de fin debe ser posterior a la de inicio.
 logs.date_range_too_wide: Este intervalo supera el límite de búsqueda.
 logs.expired_range: Este intervalo está fuera del período de retención local.
-logs.partial_range: Intervalo parcial
-logs.partial_range_detail: Parte del intervalo de búsqueda queda fuera de la retención local.
 logs.search_timed_out: Tiempo agotado
 logs.request_failed: No se pudieron cargar los registros
 logs.cancelled: Se canceló la consulta de registros.
@@ -319,7 +319,6 @@ traces.empty_lookup: No hay segmentos retenidos para esta traza
 # Trace query errors and retention
 traces.invalid: Revisa los filtros de trazas y el intervalo.
 traces.expired_range: Este intervalo queda fuera de la retención local de trazas.
-traces.partial_range: La retención local limita la búsqueda a los segmentos que empiezan desde
 traces.cancelled: Consulta de trazas cancelada.
 traces.timed_out: Se agotó el tiempo de la consulta de trazas.
 traces.unavailable: Las consultas de trazas no están disponibles temporalmente.

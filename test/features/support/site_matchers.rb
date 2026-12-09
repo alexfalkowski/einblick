@@ -475,7 +475,7 @@ RSpec::Matchers.define :show_time_and_severity_controls do
     snapshot = document.at_css('#log-activity .activity-header [role=status]')
     expect(snapshot.at_css('#log-result-total:not([hidden])').text).to eq('Updating count…')
     expect(document.at_css('#log-activity #activity-content')['aria-busy']).to eq('true')
-    expect(document.at_css('#results > .activity-partial-range')).to be_nil
+    expect(document.at_css('.workspace-title > #partial-range[hidden]')).not_to be_nil
     expect(document.css('#severity option').map(&:text)).to eq(['All severities', 'Debug', 'Info', 'Warn', 'Error', 'Fatal'])
   end
 end
@@ -604,9 +604,7 @@ RSpec::Matchers.define :show_activity_for_retained_rows do
     results = Nokogiri::HTML5.fragment(response.body).at_css('#results')
     cutoff = results['data-retention-start']
     expect(Time.iso8601(cutoff)).to be > Time.iso8601(results['data-start-time'])
-    partial_range = results.at_css('.activity-partial-range')
-    expect(partial_range.text).to eq('Partial range')
-    expect(partial_range['aria-description']).to eq('Part of this search is outside local log retention.')
+    expect(results.key?('data-partial-range')).to be(true)
     summary = results.at_css('template .activity-summary')
     expect(summary['data-total-label']).to eq('1 match')
     bars = summary.css('.activity-bar')
@@ -614,6 +612,26 @@ RSpec::Matchers.define :show_activity_for_retained_rows do
     expect(bars.first['data-start']).to eq(cutoff)
     expect(bars.last['data-end']).to eq(results['data-end-time'])
     true
+  end
+end
+
+RSpec::Matchers.define :show_partial_range_in_title do |view|
+  match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(200)
+    document = Nokogiri::HTML5(response.body)
+    preceding = view == 'Traces' ? '#trace-sampling' : 'h1'
+    notice = document.at_css(".workspace-title > #{preceding} + #partial-range:not([hidden])[tabindex='0']")
+    expect(notice.text).to eq('Partial range')
+    expect(notice['aria-description']).to eq('Older data is outside local retention.')
+    expect(document.css('#partial-range').length).to eq(1)
+  end
+end
+
+RSpec::Matchers.define :report_partial_range do |expected|
+  match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(200)
+    results = Nokogiri::HTML5.fragment(response.body).at_css('#results')
+    expect(results.key?('data-partial-range')).to eq(expected)
   end
 end
 

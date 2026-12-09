@@ -58,6 +58,16 @@ Feature: Investigate recent logs in the browser
     When I reopen a saved Custom range that overlaps retention and press Search without JavaScript
     Then the native search should keep both exact saved bounds
 
+  Scenario Outline: Show a clipped range beside the page title
+    When I open and resubmit a range that overlaps local retention on "<view>"
+    Then "<view>" should show Partial range beside its title and clear it for a recent search
+
+    Examples:
+      | view    |
+      | Logs    |
+      | Metrics |
+      | Traces  |
+
   @site_catalog_search
   Scenario: Refresh rows and activity across the local retention cutoff
     Given acknowledged logs on both sides of the local retention cutoff

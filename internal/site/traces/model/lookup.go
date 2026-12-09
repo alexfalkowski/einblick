@@ -55,16 +55,16 @@ type TraceScope struct {
 	Fields []fields.Field
 }
 
-// NewLookupResults builds a waterfall from the original start and end times of all retained spans.
-func NewLookupResults(ctx context.Context, filters Filters, result *storage.Trace) (*Results, error) {
-	results := &Results{
+// NewLookupPage builds a waterfall from the original start and end times of all retained spans.
+func NewLookupPage(ctx context.Context, filters Filters, result *storage.Trace) (*TracePage, error) {
+	page := &TracePage{
 		Navigation: filters.navigation(),
 		Filters:    filters, QueryURL: filters.TraceURL(filters.TraceID),
 		RetentionStart: result.RetentionStart,
 		BackURL:        filters.backURL(), RelatedLogsURL: filters.relatedLogsURL(),
 	}
 	if len(result.Spans) == 0 {
-		return results, ctx.Err()
+		return page, ctx.Err()
 	}
 
 	first := result.Spans[0].Record.GetStartTimeUnixNano()
@@ -77,23 +77,23 @@ func NewLookupResults(ctx context.Context, filters Filters, result *storage.Trac
 	}
 
 	duration := last - first
-	results.TimelineTicks = timelineTicks(duration)
+	page.TimelineTicks = timelineTicks(duration)
 
-	if err := results.setSpanRows(ctx, result.Spans, first, max(duration, 1)); err != nil {
+	if err := page.setSpanRows(ctx, result.Spans, first, max(duration, 1)); err != nil {
 		return nil, err
 	}
 
-	if err := setSpanDepths(ctx, results.Spans); err != nil {
+	if err := setSpanDepths(ctx, page.Spans); err != nil {
 		return nil, err
 	}
 
-	return results, nil
+	return page, nil
 }
 
-func (r *Results) setSpanRows(ctx context.Context, spans []storage.Span, origin, width uint64) error {
+func (p *TracePage) setSpanRows(ctx context.Context, spans []storage.Span, origin, width uint64) error {
 	resources := make(map[*trace.ResourceSpans]*TraceResource)
 	scopes := make(map[*trace.ScopeSpans]*TraceScope)
-	r.Spans = make([]SpanRow, len(spans))
+	p.Spans = make([]SpanRow, len(spans))
 	for i, span := range spans {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -112,7 +112,7 @@ func (r *Results) setSpanRows(ctx context.Context, spans []storage.Span, origin,
 				Fields:      fields.FromResource(source, span.Resource.GetSchemaUrl()),
 			}
 			resources[span.Resource] = resource
-			r.Resources = append(r.Resources, resource)
+			p.Resources = append(p.Resources, resource)
 		}
 		scope := scopes[span.Scope]
 		if scope == nil {
@@ -121,7 +121,7 @@ func (r *Results) setSpanRows(ctx context.Context, spans []storage.Span, origin,
 				Fields:   fields.FromScope(span.Scope.GetScope(), span.Scope.GetSchemaUrl()),
 			}
 			scopes[span.Scope] = scope
-			r.Scopes = append(r.Scopes, scope)
+			p.Scopes = append(p.Scopes, scope)
 		}
 		details := SpanDetails{
 			Record:     record,
@@ -135,7 +135,7 @@ func (r *Results) setSpanRows(ctx context.Context, spans []storage.Span, origin,
 			OffsetPercent: float64(record.GetStartTimeUnixNano()-origin) * 100 / float64(width),
 			WidthPercent:  float64(details.DurationNS()) * 100 / float64(width),
 		}
-		r.Spans[i] = SpanRow{Span: details, Bar: bar}
+		p.Spans[i] = SpanRow{Span: details, Bar: bar}
 	}
 	return nil
 }

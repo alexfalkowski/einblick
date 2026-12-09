@@ -34,7 +34,6 @@ function setupTraceSearch(form) {
       activity.showSearch(chart.content.querySelector(".activity-summary"));
       chart.remove();
     }
-    panel.querySelector("#activity-range").replaceChildren(...results.querySelectorAll(".activity-partial-range"));
   }
 
   function refreshPaused() {
@@ -174,6 +173,7 @@ function setupTraceSearch(form) {
       timeFilters.apply(results.dataset, { preservePicker });
       displayActivity();
       updateQueryNavigation(results);
+      updatePartialRange(results);
       showTraceTimes(results);
       setupSpanSelection(results);
       if (ctx.traceScroll) {

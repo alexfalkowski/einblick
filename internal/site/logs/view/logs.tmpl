@@ -4,7 +4,7 @@
   <div class="query-page">
     {{template "query-navigation" (dict "Page" "logs" "Localizer" .Localizer "Links" .Model.Navigation)}}
     <section class="workspace" aria-labelledby="logs-heading" hx-swap:inherited="outerHTML settle:0">
-      {{template "query-heading" (dict "Localizer" .Localizer "Page" "logs")}}
+      {{template "query-heading" (dict "Localizer" .Localizer "Page" "logs" "PartialRange" .Model.PartialRange)}}
       {{template "query-form" (dict "Localizer" .Localizer "Model" .Model "FormID" "log-filters" "Path" "/logs"
           "Sync" "#main:queue last" "Swap" "outerHTML settle:0" "Service" .Model.Filters.ServiceName "Services" .Model.Services
           "Filters" .Model.Filters "RetentionStart" .Model.RetentionStart "ExpiredLabel" "logs.expired_range")}}
@@ -44,6 +44,7 @@
            data-start-time="{{.Model.Filters.StartTime.Format $exactTime}}"
            data-end-time="{{.Model.Filters.EndTime.Format $exactTime}}"
            data-retention-start="{{.Model.RetentionStart.Format $exactTime}}"
+           {{if .Model.PartialRange}}data-partial-range{{end}}
            data-keep-exact-bounds="{{.Model.Filters.KeepExactBounds}}"
            data-window="{{.Model.Filters.SelectedWindow}}"
            data-recent-window="{{.Model.Filters.RecentWindow}}">
@@ -52,9 +53,6 @@
       <template data-log-activity>
         {{template "activity-chart" (dict "Activity" .Model.Activity "Localizer" .Localizer "BucketLabel" "logs.activity_bucket")}}
       </template>
-    {{end}}
-    {{if .Model.RetentionStart.After .Model.Filters.StartTime}}
-      <span class="activity-partial-range" tabindex="0" aria-description="{{.Localizer.Text "logs.partial_range_detail"}}">{{.Localizer.Text "logs.partial_range"}}</span>
     {{end}}
     {{if .Model.Rows}}
       <div class="table-card" tabindex="0" role="region" aria-label="{{.Localizer.Text "logs.results"}}">

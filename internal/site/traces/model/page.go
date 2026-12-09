@@ -11,27 +11,27 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-// NewSearchResults builds the trace links and navigation for a search page.
-func NewSearchResults(filters Filters, summaries *storage.TraceSummaries, maxRange time.Duration) *Results {
-	results := &Results{
+// NewSearchPage builds the trace links and navigation for a search page.
+func NewSearchPage(filters Filters, summaries *storage.TraceSummaries, maxRange time.Duration) *TracePage {
+	page := &TracePage{
 		Navigation: filters.navigation(),
 		Instances:  instances.New(summaries.InstanceIDs, "/traces", filters.values(), filters.selection()),
 		Filters:    filters, QueryURL: filters.ReloadURL(maxRange),
 		NextURL: filters.NextURL(summaries.NextPageToken), RetentionStart: summaries.RetentionStart,
 	}
-	results.Traces = make([]TraceRow, len(summaries.Rows))
+	page.Traces = make([]TraceRow, len(summaries.Rows))
 	for i, row := range summaries.Rows {
-		results.Traces[i] = TraceRow{Summary: row, URL: filters.TraceURL(row.TraceID)}
+		page.Traces[i] = TraceRow{Summary: row, URL: filters.TraceURL(row.TraceID)}
 	}
-	return results
+	return page
 }
 
-// Results contains one search page or a retained trace.
-type Results struct {
+// TracePage presents trace search matches, a retained trace waterfall, or both for a saved trace link.
+type TracePage struct {
 	// Instances offers reporting IDs for the applied service and interval.
 	Instances instances.Picker
 	// OpenTrace is the lookup opened over the search results by a full-page trace link.
-	OpenTrace *Results
+	OpenTrace *TracePage
 
 	// Activity counts one matching root span per trace over the search range.
 	Activity *activity.Activity
@@ -68,6 +68,11 @@ type Results struct {
 	Filters Filters
 	// ActivityTimeoutMS bounds the browser's standalone activity request in milliseconds.
 	ActivityTimeoutMS int64
+}
+
+// PartialRange reports whether local retention clipped the span search.
+func (p *TracePage) PartialRange() bool {
+	return strings.IsEmpty(p.Filters.TraceID) && strings.IsEmpty(p.SearchErrorLabel) && p.RetentionStart.After(p.Filters.StartTime)
 }
 
 // TraceRow adds a browser detail link to the matching span summary.

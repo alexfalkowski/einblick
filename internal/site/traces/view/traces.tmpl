@@ -6,7 +6,7 @@
   <div class="query-page">
     {{template "query-navigation" (dict "Page" "traces" "Localizer" .Localizer "Links" .Model.Navigation)}}
     <section class="workspace" aria-labelledby="traces-heading">
-      {{template "query-heading" (dict "Localizer" .Localizer "Page" "traces")}}
+      {{template "query-heading" (dict "Localizer" .Localizer "Page" "traces" "PartialRange" .Model.PartialRange)}}
       {{template "query-form" (dict "Localizer" .Localizer "Model" .Model "FormID" "trace-filters" "Path" "/traces"
           "Sync" "#main:replace" "Swap" "outerHTML" "Service" .Model.Filters.Service "Services" .Model.Services
           "Filters" .Model.Filters "RetentionStart" .Model.RetentionStart "ExpiredLabel" "traces.expired_range")}}
@@ -49,15 +49,13 @@
            data-start-time="{{.Model.Filters.StartTime.Format $exact}}"
            data-end-time="{{.Model.Filters.EndTime.Format $exact}}"
            data-retention-start="{{.Model.RetentionStart.Format $exact}}" data-keep-exact-bounds="{{.Model.Filters.KeepExactBounds}}"
+           {{if .Model.PartialRange}}data-partial-range{{end}}
            data-window="{{.Model.Filters.SelectedWindow}}" data-recent-window="{{.Model.Filters.RecentWindow}}">
     {{if not .Model.Filters.TraceID}}{{template "instance-options" .}}{{end}}
     {{if .Model.Activity}}
       <template data-trace-activity>
         {{template "activity-chart" (dict "Activity" .Model.Activity "Localizer" .Localizer "BucketLabel" "traces.activity_bucket")}}
       </template>
-    {{end}}
-    {{if $canSearch}}
-      {{template "trace-retention" (dict "Localizer" .Localizer "Model" .Model "ExactTime" $exact)}}
     {{end}}
     {{if .Model.Filters.TraceID}}
       {{template "trace-inspector" (dict "Localizer" .Localizer "Model" .Model "ExactTime" $exact)}}
@@ -111,14 +109,6 @@
       <a class="next btn btn-outline btn-primary btn-sm" href="{{.Model.NextURL}}"
          hx-put="{{.Model.NextURL}}" hx-target="#results" hx-swap="outerHTML settle:0" hx-sync="#main:drop">{{.Localizer.Text "logs.next"}}</a>
     </div>
-  {{end}}
-{{end}}
-
-{{define "trace-retention"}}
-  {{if .Model.RetentionStart.After .Model.Filters.StartTime}}
-    <p class="activity-partial-range" role="status">{{.Localizer.Text "traces.partial_range"}}
-      <time datetime="{{.Model.RetentionStart.Format .ExactTime}}" data-trace-time>{{.Model.RetentionStart.Format .ExactTime}}</time>
-    </p>
   {{end}}
 {{end}}
 

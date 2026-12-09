@@ -132,7 +132,7 @@
   gap: .4rem .65rem;
 }
 
-.time-zone-pill, .activity-interval:not(:empty), .activity-partial-range, .trace-sampling,
+.time-zone-pill, .activity-interval:not(:empty), .partial-range, .trace-sampling,
 #query-progress:not(:empty) {
   padding: .1rem .5rem;
   border: var(--border) solid var(--color-base-300);
@@ -146,6 +146,13 @@
 
 .trace-sampling {
   color: var(--muted);
+  cursor: help;
+}
+
+.partial-range {
+  border-color: color-mix(in srgb, var(--severity-warn) 25%, var(--color-base-100));
+  background: color-mix(in srgb, var(--severity-warn) 8%, var(--color-base-100));
+  color: var(--severity-warn);
   cursor: help;
 }
 

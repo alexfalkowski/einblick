@@ -7,9 +7,9 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-// Results holds the sections returned by a Logs MVC request.
-type Results struct {
-	// Logs contains the rows and controls. It is absent for a chart-only response.
+// LogPage presents the log search controls, matching rows and optional activity chart.
+type LogPage struct {
+	// Logs contains the rows and controls for the applied search.
 	*Logs
 
 	// Activity contains the chart. It is absent for page entry and pagination.
@@ -44,6 +44,11 @@ type Logs struct {
 
 	// Filters contains the active selections as displayed in the form.
 	Filters Filters
+}
+
+// PartialRange reports whether local retention clipped the log search.
+func (l *Logs) PartialRange() bool {
+	return l.RetentionStart.After(l.Filters.StartTime)
 }
 
 // Filters holds the display values for the log search form.

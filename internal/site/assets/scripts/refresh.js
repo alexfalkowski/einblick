@@ -1,3 +1,7 @@
+function updatePartialRange(results) {
+  document.querySelector("#partial-range").hidden = !results.hasAttribute("data-partial-range");
+}
+
 function bindQueryRefresh(control, refresh, invalidate) {
   const storageKey = "einblick.refreshInterval";
   let timer;

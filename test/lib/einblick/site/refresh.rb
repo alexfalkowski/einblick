@@ -47,11 +47,16 @@ module Einblick
       end
 
       def resubmit_overlapping_custom_range
-        cutoff = Time.at(Time.now.to_i - (7 * 86_400), 123_456_789, :nanosecond).utc
-        @custom_bounds = { 'start_time' => (cutoff - 300).iso8601(9), 'end_time' => (cutoff + 300).iso8601(9) }
+        @custom_bounds = overlapping_retention_bounds
         path = "/logs?#{URI.encode_www_form(@custom_bounds)}"
         page = site_client.open(path, 'en')
         @response = site_client.submit_query_form(page, 'en', submitter: 'Search', layout: 'full')
+      end
+
+      def search_across_retention(view)
+        @retention_page = site_client.open("/#{view.downcase}?#{URI.encode_www_form(overlapping_retention_bounds)}", 'en')
+        @retention_search = site_client.submit_query_form(@retention_page, 'en', submitter: 'Search')
+        @recent_search = site_client.submit_query_form(@retention_page, 'en', submitter: '1h')
       end
 
       def prepare_activity_retention_logs
@@ -86,6 +91,11 @@ module Einblick
       end
 
       private
+
+      def overlapping_retention_bounds
+        cutoff = Time.at(Time.now.to_i - (7 * 86_400), 123_456_789, :nanosecond).utc
+        { 'start_time' => (cutoff - 300).iso8601(9), 'end_time' => (cutoff + 300).iso8601(9) }
+      end
 
       def open_rolling_message_search
         acknowledge_arriving_log
