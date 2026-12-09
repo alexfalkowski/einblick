@@ -204,7 +204,7 @@ share the local query admission and deadline with logs and traces.
 
 ## 🖥️ Investigate logs in the browser
 
-Open `/logs` and filter by service, protocol, instance, message text, severity
+Open `/logs` and filter by service, protocol, instance, **Message**, severity
 or hexadecimal trace ID. **All services** includes unnamed services. The
 severity choices match Debug, Info, Warn, Error and Fatal exactly. The table
 highlights matching message text. To clear only that filter while keeping the

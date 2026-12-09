@@ -8,6 +8,7 @@ site.instance_id: "Instance ID"
 site.instance_placeholder: "Search by exact instance ID"
 site.instance_suggestions: "Reported in this time range"
 site.clear_instance: "Clear instance filter"
+site.trace_id_placeholder: Search by exact trace ID
 
 # Time range
 time_range.recent: Recent
@@ -172,7 +173,7 @@ logs.time_range: Time range
 logs.current_range: Current range
 logs.auto_refresh: Auto-refresh
 logs.refresh_off: 'Off'
-logs.text: Search messages
+logs.message_placeholder: Search by message text
 logs.severity: Severity
 logs.all_severities: All severities
 logs.level.debug: Debug
@@ -279,7 +280,9 @@ traces.heading: Traces
 traces.skip: Skip to traces
 traces.open: Open Traces
 traces.operation: Operation
+traces.operation_placeholder: Search by exact operation
 traces.min_duration: Min. duration
+traces.min_duration_placeholder: Enter a duration, e.g. 250ms
 traces.status: Span status
 traces.all_statuses: All statuses
 traces.status_ok: OK

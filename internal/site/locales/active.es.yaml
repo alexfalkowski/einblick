@@ -8,6 +8,7 @@ site.instance_id: "ID de instancia"
 site.instance_placeholder: "Buscar por ID de instancia exacto"
 site.instance_suggestions: "Con datos en este intervalo"
 site.clear_instance: "Quitar filtro de instancia"
+site.trace_id_placeholder: Buscar por ID de traza exacto
 
 # Time range
 time_range.recent: Reciente
@@ -172,7 +173,7 @@ logs.time_range: Intervalo
 logs.current_range: Intervalo actual
 logs.auto_refresh: Actualización automática
 logs.refresh_off: Desactivada
-logs.text: Buscar mensajes
+logs.message_placeholder: Buscar por texto del mensaje
 logs.severity: Gravedad
 logs.all_severities: Todos los niveles
 logs.level.debug: Depuración
@@ -279,7 +280,9 @@ traces.heading: Trazas
 traces.skip: Ir a las trazas
 traces.open: Abrir Trazas
 traces.operation: Operación
+traces.operation_placeholder: Buscar por operación exacta
 traces.min_duration: Duración mín.
+traces.min_duration_placeholder: Introduce una duración, p. ej., 250ms
 traces.status: Estado del segmento
 traces.all_statuses: Todos los estados
 traces.status_ok: Correcto

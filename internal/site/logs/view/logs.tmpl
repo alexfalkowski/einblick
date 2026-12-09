@@ -244,10 +244,10 @@
   <div class="signal-filters">
     {{template "investigation-controls" (dict "Localizer" .Localizer "Protocol" .Model.Filters.Protocol "Instance" .Model.Filters.Instance)}}
     <div class="signal-filter">
-      <label for="text">{{.Localizer.Text "logs.text"}}</label>
+      <label for="text">{{.Localizer.Text "logs.message"}}</label>
       <div class="message-field">
         <input id="text" class="input input-sm" name="text" type="text" inputmode="search" enterkeyhint="search"
-               value="{{.Model.Filters.MessageText}}" spellcheck="false">
+               placeholder="{{.Localizer.Text "logs.message_placeholder"}}" value="{{.Model.Filters.MessageText}}" spellcheck="false">
         <button id="clear-message" type="submit" name="clear_message" value="1" formnovalidate
                 aria-label="{{.Localizer.Text "logs.clear_search"}}"{{if not .Model.Filters.MessageText}} hidden{{end}}>×</button>
       </div>
@@ -263,7 +263,8 @@
     </div>
     <div class="signal-filter">
       <label for="trace-id">{{.Localizer.Text "logs.trace_id"}}</label>
-      <input id="trace-id" class="input input-sm" name="trace_id" value="{{.Model.Filters.TraceID}}" spellcheck="false">
+      <input id="trace-id" class="input input-sm" name="trace_id" spellcheck="false"
+             placeholder="{{.Localizer.Text "site.trace_id_placeholder"}}" value="{{.Model.Filters.TraceID}}">
     </div>
   </div>
   {{if .Model.Filters.PageSize}}

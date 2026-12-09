@@ -292,7 +292,8 @@
       {{template "investigation-controls" (dict "Localizer" .Localizer "Protocol" .Model.Filters.Protocol "Instance" .Model.Filters.Instance)}}
       <div class="signal-filter">
         <label for="operation">{{.Localizer.Text "traces.operation"}}</label>
-        <input id="operation" class="input input-sm" name="operation" value="{{.Model.Filters.Operation}}">
+        <input id="operation" class="input input-sm" name="operation"
+               placeholder="{{.Localizer.Text "traces.operation_placeholder"}}" value="{{.Model.Filters.Operation}}">
       </div>
       <div class="signal-filter">
         <label for="trace-status">{{.Localizer.Text "traces.status"}}</label>
@@ -305,12 +306,13 @@
       </div>
       <div class="signal-filter">
         <label for="trace-id">{{.Localizer.Text "logs.trace_id"}}</label>
-        <input id="trace-id" class="input input-sm" name="trace_id" spellcheck="false" value="{{.Model.Filters.TraceID}}">
+        <input id="trace-id" class="input input-sm" name="trace_id" spellcheck="false"
+               placeholder="{{.Localizer.Text "site.trace_id_placeholder"}}" value="{{.Model.Filters.TraceID}}">
       </div>
       <div class="signal-filter">
         <label for="min-duration">{{.Localizer.Text "traces.min_duration"}}</label>
-        <input id="min-duration" class="input input-sm" name="min_duration" placeholder="250ms"
-               value="{{.Model.Filters.MinDurationInput}}">
+        <input id="min-duration" class="input input-sm" name="min_duration"
+               placeholder="{{.Localizer.Text "traces.min_duration_placeholder"}}" value="{{.Model.Filters.MinDurationInput}}">
       </div>
     </div>
     {{if .Model.Filters.PageSize}}
