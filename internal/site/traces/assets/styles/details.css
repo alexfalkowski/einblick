@@ -6,6 +6,10 @@
   margin: var(--details-padding);
 }
 
+.trace-drawer-error > button {
+  margin-block-start: .5rem;
+}
+
 .trace-inspector {
   container: trace-inspector / inline-size;
   padding: var(--details-padding, 1.25rem);

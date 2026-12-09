@@ -12,9 +12,9 @@ module Einblick
         grpc = { 'id' => 'grpc-only', 'transports' => ['grpc'] }
         worker = { 'id' => 'worker', 'transports' => [] }
         with_service_choices([grpc, worker]) do
-          @default_metrics = site_client.open_query('/metrics', 'en')
+          @default_metrics = site_client.open('/metrics', 'en')
           @catalog_metrics = %w[web bezeichner worker].to_h do |service|
-            [service, site_client.open_query("/metrics?service=#{service}", 'en')]
+            [service, site_client.open("/metrics?service=#{service}", 'en')]
           end
           @catalog_metrics['grpc-only'] = submit_service_search(@catalog_metrics.fetch('web'), 'grpc-only')
         end
@@ -23,7 +23,7 @@ module Einblick
       def open_service_metrics(range, filters: {})
         form = range == 'fixed' ? @metric_range : { 'window' => '7d' }
         selection = form.merge('service' => @metric_service).merge(filters)
-        @response = site_client.open_query("/metrics?#{URI.encode_www_form(selection)}", 'en')
+        @response = site_client.open("/metrics?#{URI.encode_www_form(selection)}", 'en')
       end
 
       def open_metrics_with_result_limit(limit)
@@ -70,7 +70,7 @@ module Einblick
 
       def open_localized_metrics(layout, languages)
         @response = if layout == 'full'
-                      site_client.open_query('/metrics?service=web', languages)
+                      site_client.open('/metrics?service=web', languages)
                     else
                       site_client.submit('/metrics', { 'service' => 'web' }, languages)
                     end
@@ -82,7 +82,7 @@ module Einblick
         with_config_file(config) do |config_path|
           with_server_config(config_path) do
             @metrics_page = site_client.open('/metrics?service=web', 'es')
-            @response, @metrics_full_timeout = site_client.request_initial_metrics(@metrics_page, 'es')
+            @response = site_client.submit('/metrics', { 'service' => 'web' }, 'es')
             @metrics_failure = metrics_failure_for(@response.headers.fetch(:request_id))
           end
         end

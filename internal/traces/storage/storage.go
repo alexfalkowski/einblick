@@ -38,7 +38,7 @@ type Repository interface {
 	// List returns one latest matching span per trace in descending start-time order.
 	List(ctx context.Context, search Search) (*TraceSummaries, error)
 
-	// ListWithActivity reads the initial summaries and all matching activity buckets in one snapshot.
+	// ListWithActivity reads the requested summaries and activity for the entire search in one snapshot.
 	ListWithActivity(ctx context.Context, search Search) (*TraceSummaries, *query.Activity, error)
 
 	// Activity counts all matching traces in timestamp buckets for the search.

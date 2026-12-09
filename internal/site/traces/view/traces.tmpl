@@ -11,20 +11,10 @@
           "Sync" "#main:replace" "Swap" "outerHTML" "Service" .Model.Filters.Service "Services" .Model.Services
           "Filters" .Model.Filters "RetentionStart" .Model.RetentionStart "ExpiredLabel" "traces.expired_range")}}
 
-      <div class="query-status">
-        <p id="query-progress" role="status" data-message="{{.Localizer.Text "logs.loading"}}"></p>
-        <div id="trace-failure" class="query-alert" hidden
-             data-timeout="{{.Localizer.Text "traces.timed_out"}}"
-             data-cancelled="{{.Localizer.Text "traces.cancelled"}}"
-             data-request="{{.Localizer.Text "traces.unavailable"}}">
-          <p role="alert"></p>
-          <button type="button" class="btn btn-outline btn-sm" hx-sync="#main:replace">{{.Localizer.Text "logs.retry"}}</button>
-        </div>
-      </div>
-      {{template "activity-panel" (dict "Localizer" .Localizer "Label" "traces.activity" "TimeoutMS" .Model.ActivityTimeoutMS
-          "Hidden" (or .Model.Filters.TraceID .Model.SearchErrorLabel))}}
+      {{template "query-status" (dict "Localizer" .Localizer "Page" "traces" "RequestLabel" "traces.unavailable" "Sync" "#main:replace")}}
+      {{template "activity-panel" (dict "Localizer" .Localizer "Label" "traces.activity" "Activity" .Model.Activity "BucketLabel" "traces.activity_bucket")}}
       <div aria-live="polite">
-        {{template "results" .}}
+        {{template "trace-results" (dict "Localizer" .Localizer "Model" .Model)}}
       </div>
       {{if .Model.OpenTrace}}
         {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
@@ -38,6 +28,10 @@
 {{end}}
 
 {{define "results"}}
+  {{template "trace-results" (dict "Localizer" .Localizer "Model" .Model "Fragment" true)}}
+{{end}}
+
+{{define "trace-results"}}
   {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
   {{$canSearch := not (or .Model.Filters.TraceID .Model.SearchErrorLabel)}}
   <section id="results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "traces.results"}}"
@@ -52,7 +46,7 @@
            {{if .Model.PartialRange}}data-partial-range{{end}}
            data-window="{{.Model.Filters.SelectedWindow}}" data-recent-window="{{.Model.Filters.RecentWindow}}">
     {{if not .Model.Filters.TraceID}}{{template "instance-options" .}}{{end}}
-    {{if .Model.Activity}}
+    {{if and .Fragment .Model.Activity}}
       <template data-trace-activity>
         {{template "activity-chart" (dict "Activity" .Model.Activity "Localizer" .Localizer "BucketLabel" "traces.activity_bucket")}}
       </template>
@@ -97,7 +91,7 @@
         </table>
       </div>
     {{else}}
-      <p class="empty-state"><span class="site-icon-label">{{template "site-icon" "search-x"}}{{.Localizer.Text "traces.empty"}}</span></p>
+      {{template "empty-results" (dict "Icon" "search-x" "Message" (.Localizer.Text "traces.empty"))}}
     {{end}}
     {{if not .Model.Filters.TraceID}}{{template "trace-pagination" .}}{{end}}
   </section>

@@ -15,7 +15,6 @@ module LogView
       custom: 'Custom', activity: 'Log activity', activity_interval: '1s buckets',
       activity_interval_detail: 'Each bar counts matches. Drag to search a range, or use ' \
                                 'the arrow keys to move, Shift+arrow to extend, and Enter to search.',
-      count_updating: 'Updating count…', count_unavailable: 'Match count unavailable',
       'dates out of order': 'End time must be after start time.', 'wide date range': 'This time range exceeds the search limit.',
       'invalid dates': 'Enter a valid start and end time.', 'invalid filter': 'Check the search filters and try again.'
     },
@@ -32,8 +31,7 @@ module LogView
       auto_refresh: 'Automatisch aktualisieren', refresh_off: 'Aus',
       custom: 'Benutzerdefiniert', activity: 'Protokollaktivität', activity_interval: '1 s pro Balken',
       activity_interval_detail: 'Jeder Balken zählt Treffer. Ziehe, um einen Zeitraum zu wählen, oder nutze die Pfeiltasten. Mit ' \
-                                'Umschalt+Pfeiltaste erweiterst du die Auswahl, mit Eingabe startest du die Suche.',
-      count_updating: 'Treffer werden gezählt …', count_unavailable: 'Trefferzahl nicht verfügbar'
+                                'Umschalt+Pfeiltaste erweiterst du die Auswahl, mit Eingabe startest du die Suche.'
     },
     'es' => {
       title: 'Registros · Einblick', heading: 'Registros', service: 'Servicio', submit: 'Buscar', reset: 'Restablecer',
@@ -48,8 +46,7 @@ module LogView
       auto_refresh: 'Actualización automática', refresh_off: 'Desactivada',
       custom: 'Personalizado', activity: 'Actividad de registros', activity_interval: 'Intervalos de 1 s',
       activity_interval_detail: 'Cada barra cuenta coincidencias. Arrastra para elegir un intervalo o usa las flechas. ' \
-                                'Mayús+flecha amplía la selección e Intro inicia la búsqueda.',
-      count_updating: 'Actualizando recuento…', count_unavailable: 'Recuento no disponible'
+                                'Mayús+flecha amplía la selección e Intro inicia la búsqueda.'
     }
   }.freeze
 
@@ -105,6 +102,42 @@ RSpec::Matchers.define :show_log_view do |layout, language, status|
   end
 end
 
+RSpec::Matchers.define :show_browser_timeout do |path|
+  match(notify_expectation_failures: true) do |response|
+    messages = {
+      'logs' => 'La consulta de registros agotó el tiempo de espera',
+      'metrics' => 'La consulta de métricas agotó el tiempo de espera',
+      'traces' => 'Se agotó el tiempo de la consulta de trazas.'
+    }
+    expect(response.code).to eq(503)
+    expect(response.headers[:einblick_query_error]).to eq('timeout')
+    expect(response.headers).not_to have_key(:hx_push_url)
+    expect(response.headers[:content_language]).to eq('es')
+    expect(response.headers[:cache_control]).to eq('no-store')
+    signal = URI(path).path.split('/')[1]
+    alert = Nokogiri::HTML5(response.body).at_css('#results .empty-state[role=alert]')
+    expect(alert&.text).to include(messages.fetch(signal))
+    expect(alert.at_css('.icon-clock')).not_to be_nil
+    true
+  end
+end
+
+RSpec::Matchers.define :show_complete_search do |view|
+  match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(200)
+    document = Nokogiri::HTML5(response.body)
+    expect(document.at_css("form[action='/#{view}'] button[value='15m'][aria-pressed='true']")).not_to be_nil
+    results = document.at_css('#results')
+    expect(results.css('table, figure, .empty-state')).not_to be_empty
+    expect(results['data-initial-query-url']).to be_nil
+    if view != 'metrics'
+      expect(document.at_css('#activity-content .activity-summary')).not_to be_nil
+      expect(document.at_css('#log-result-total').text).to match(/\d+ match/)
+    end
+    true
+  end
+end
+
 RSpec::Matchers.define :show_log_results do |labels|
   match(notify_expectation_failures: true) do |results|
     expect(results.css('thead th').map(&:text)).to include(labels.fetch(:message), labels.fetch(:duration)).and have_attributes(length: 5)
@@ -129,7 +162,7 @@ RSpec::Matchers.define :show_full_log_layout do |language, labels, status|
       expect(actions.at_css('a.btn-outline[href="/logs"]').text).to eq(labels.fetch(:reset))
       expect(actions.at_css('a + button.btn-primary[type=submit]').text).to eq(labels.fetch(:submit))
       expect(document.at_css('#query-progress[role=status]')['data-message']).to eq(labels.fetch(:searching))
-      expect(document.at_css('#log-activity')).to show_log_activity_controls(labels)
+      expect(document).to show_log_activity_controls(labels)
       expect(document.at_css('label[for=text]').text).to eq(labels.fetch(:message))
       expect(document.css('#text, #trace-id').map { |input| input['placeholder'] }).to eq(labels.values_at(:message_hint, :trace_id_hint))
       expect(document.at_css('.filters > #time-range-label').text).to eq(labels.fetch(:time_range))
@@ -153,14 +186,14 @@ RSpec::Matchers.define :show_log_failure_status do |retry_label|
 end
 
 RSpec::Matchers.define :show_log_activity_controls do |labels|
-  match(notify_expectation_failures: true) do |activity|
-    expect(activity['hidden']).to be_nil
+  match(notify_expectation_failures: true) do |document|
+    activity = document.at_css('#log-activity')
+    expect(activity.key?('hidden')).to be(false)
     expect(activity.at_css('#activity-heading').text.strip).to eq(labels.fetch(:activity))
-    expect(activity.css('button').map { |button| button['id'] }).to eq(['retry-activity'])
-    total = activity.at_css('#log-result-total:not([hidden])')
-    expect(total.text).to eq(labels.fetch(:count_updating))
-    expect(total['data-updating']).to eq(labels.fetch(:count_updating))
-    expect(total['data-unavailable']).to eq(labels.fetch(:count_unavailable))
+    chart = activity.at_css('#activity-content .activity-summary')
+    expect(chart.css('a.activity-bar[href]')).not_to be_empty
+    expect(activity.at_css('#log-result-total').text).to eq(chart['data-total-label'])
+    expect(activity.at_css('#activity-interval').text).to eq(chart['data-interval-label'])
     true
   end
 end
@@ -427,6 +460,8 @@ RSpec::Matchers.define :continue_full_page_log_search do |first_message, next_me
     expect(next_page).to show_log_view('full', 'en', 200).and show_log_messages(next_message).and exhaust_log_search
     expect(LogView.query_url(next_page, 'full')).to eq(LogView.query_url(first, 'full'))
     expect(next_page).to keep_log_time_bounds(first)
+    counts = responses.map { |response| Nokogiri::HTML5(response.body).at_css('#log-result-total').text }
+    expect(counts).to eq(['2 matches', '2 matches'])
   end
 end
 
@@ -451,11 +486,16 @@ end
 RSpec::Matchers.define :show_log_alert do |outcome, labels, full|
   match(notify_expectation_failures: true) do |results|
     alert = results.at_css('[role=alert]')
-    expect(alert.at_css('p').text).to start_with(labels.fetch(outcome.to_sym))
-    if full || outcome == 'broken link'
-      expect(alert.at_css('a[href="/logs"]').text).to eq(labels.fetch(:open_logs))
+    if outcome == 'timeout'
+      expect(alert.at_css('h2').text).to start_with(labels.fetch(:timeout))
+      expect(alert.at_css('.icon-clock')).not_to be_nil
     else
-      expect(alert.css('a')).to be_empty
+      expect(alert.at_css('p').text).to start_with(labels.fetch(outcome.to_sym))
+    end
+    if full || outcome == 'broken link'
+      expect(results.at_css('a[href="/logs"]').text).to eq(labels.fetch(:open_logs))
+    else
+      expect(results.css('a')).to be_empty
     end
     true
   end
@@ -469,12 +509,7 @@ RSpec::Matchers.define :show_time_and_severity_controls do
     expect(presets.css('button[aria-pressed=true]').map(&:text)).to eq(['1h'])
     expect(document.css('#custom-dates[hidden] input[type=datetime-local][disabled]').length).to eq(2)
     expect(document.css('#log-filters .actions button[type=submit]').map(&:text)).to eq(['Search'])
-    expect(document.at_css('#results')['data-activity-url']).to start_with('/logs/activity?')
-    expect(document.at_css('#log-activity #retry-activity[hidden]').text).to eq('Retry')
-    expect(document.at_css('#activity-heading + #activity-interval').text).to be_empty
-    snapshot = document.at_css('#log-activity .activity-header [role=status]')
-    expect(snapshot.at_css('#log-result-total:not([hidden])').text).to eq('Updating count…')
-    expect(document.at_css('#log-activity #activity-content')['aria-busy']).to eq('true')
+    expect(document.at_css('#log-activity .activity-header [role=status] #log-result-total').text).to match(/\d+ match/)
     expect(document.at_css('.workspace-title > #partial-range[hidden]')).not_to be_nil
     expect(document.css('#severity option').map(&:text)).to eq(['All severities', 'Debug', 'Info', 'Warn', 'Error', 'Fatal'])
   end
@@ -571,9 +606,14 @@ RSpec::Matchers.define :show_localized_log_activity do |language|
     expect(summary['data-interval-label']).to eq(labels.fetch(:activity_interval))
     expect(summary['data-interval-detail']).to eq(labels.fetch(:activity_interval_detail))
     expect(doc.at_css('.activity-tooltip')['data-search']).to eq(labels.fetch(:submit))
-    bars = doc.css('[role=toolbar] button.activity-bar')
+    bars = doc.css('[role=group] a.activity-bar[href]')
     expect(bars).not_to be_empty
-    expect(bars.count { |bar| bar['tabindex'] == '0' }).to eq(1)
+    bars.each do |bar|
+      target = URI(bar['href'])
+      bounds = URI.decode_www_form(target.query).to_h
+      expect(target.path).to eq('/logs')
+      expect(bounds.values_at('start_time', 'end_time')).to eq([bar['data-start'], bar['data-end']])
+    end
     expect(bars.map { |bar| bar['aria-label'] }).to all(include('UTC'))
     expect(bars.first.ancestors.none? { |parent| parent['aria-hidden'] == 'true' }).to be(true)
     true

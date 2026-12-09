@@ -1,5 +1,6 @@
 function setupLogSearch(form) {
   const progress = document.querySelector("#query-progress");
+  const timeout = document.querySelector("#query-timeout");
   const failure = document.querySelector("#query-failure");
   const failureMessage = failure.querySelector("#query-failure-message");
   const retryButton = failure.querySelector("#retry-query");
@@ -12,10 +13,11 @@ function setupLogSearch(form) {
 
   let results = document.querySelector("#results");
   const instancePicker = setupInstancePicker(form, () => results, timeFilters);
+  const rememberTimeout = bindTimeoutSearch(form, refreshInterval);
   let details = setupLogDetails(results);
   let queryURL = results.dataset.queryUrl;
   const activityPanel = document.querySelector("#log-activity");
-  const activity = setupActivity(activityPanel, "logs-activity", () => results.dataset.activityUrl, openActivityRange);
+  const showActivity = setupActivity(activityPanel, new URL(form.action).pathname, () => results.dataset.activityUrl);
   let activeRequest;
   let latestSearch;
   let progressTimer;
@@ -31,48 +33,34 @@ function setupLogSearch(form) {
       timeFilters.isEditingCustom() || instancePicker.isOpen();
   }
 
-  function openActivityRange(activityURL, startTime, endTime) {
-    const url = new URL(activityURL, location.href);
-    url.pathname = new URL(form.action).pathname;
-    url.searchParams.set("start_time", startTime);
-    url.searchParams.set("end_time", endTime);
-    location.assign(url);
-  }
-
   function clearFailure() {
     if (document.activeElement === retryButton) {
       form.querySelector("button[data-search-submit]").focus({ preventScroll: true });
     }
     failedQuery = undefined;
+    timeout.hidden = true;
     failure.hidden = true;
     failureMessage.textContent = "";
   }
 
-  function showFailure(message, ctx, request) {
+  function showFailure(ctx, request, message) {
     if (!request.automatic) {
       manualQueryFailed = true;
     }
-    const { method, action, body } = ctx.request;
-    const { paging, refreshing, pickerVersion, instanceSelection } = request;
-    failedQuery = {
-      method,
-      action,
-      values: Object.fromEntries(body),
-      paging,
-      refreshing,
-      pickerVersion,
-      instanceSelection,
-    };
+    rememberTimeout(message ? undefined : ctx);
+    failedQuery = ctx;
     progress.textContent = "";
-    failure.hidden = false;
-    if (failureMessage.textContent !== message) {
+    timeout.hidden = Boolean(message);
+    failure.hidden = !message;
+    if (message && failureMessage.textContent !== message) {
       failureMessage.textContent = message;
     }
   }
 
   function configureRequest(event) {
     const { ctx } = event.detail;
-    const { sourceElement, logRetry } = ctx;
+    const { sourceElement } = ctx;
+    const logRetry = ctx.logRetry ?? requests.get(ctx.timeoutRetry);
     const automatic = sourceElement === refreshInterval;
     const paging = logRetry?.paging ?? sourceElement.matches(".next");
     const instanceSelection = sourceElement.matches("[data-instance-options]");
@@ -92,10 +80,6 @@ function setupLogSearch(form) {
     if (!automatic) {
       latestSearch = ctx;
       activeRequest?.request.abort("superseded");
-      if (!paging) {
-        // An earlier activity query can hold the shared database slot while Search queues.
-        activity.suspend();
-      }
       clearFailure();
       progressTimer ??= setTimeout(() => {
         progress.textContent = progress.dataset.message;
@@ -113,9 +97,6 @@ function setupLogSearch(form) {
     // A queued submission can start after the original target was replaced.
     ctx.target = results;
     request.restorePageFocus = request.paging && document.activeElement === ctx.sourceElement;
-    if (!request.paging) {
-      activity.suspend();
-    }
   }
 
   function isSuperseded(ctx, request) {
@@ -127,11 +108,6 @@ function setupLogSearch(form) {
       return Boolean(latestSearch) || request.refreshVersion !== refreshVersion || refreshPaused();
     }
     return latestSearch !== ctx;
-  }
-
-  function isLogFragment(response) {
-    return response.headers.get("Einblick-View") === "logs-results" &&
-      response.headers.get("Content-Type")?.startsWith("text/html");
   }
 
   function afterRequest(event) {
@@ -147,16 +123,17 @@ function setupLogSearch(form) {
 
     const { response, text } = ctx;
     // Gateways can return HTML error pages. Only swap Einblick's fragment.
-    const hasFragment = isLogFragment(response) && text.trim();
+    const hasFragment = isQueryFragment(response, "logs-results") && text.trim();
     if (hasFragment && response.status < 400) {
       return;
     }
 
     event.preventDefault();
-    const reason = { 499: "cancelled", 504: "timeout" }[response.status];
-    const fragment = hasFragment && reason !== "timeout" ? new DOMParser().parseFromString(text, "text/html") : undefined;
-    const message = fragment?.querySelector(".query-alert[role=alert] > p")?.textContent;
-    showFailure(message || failure.dataset[reason ?? "request"], ctx, request);
+    if (queryFailureReason(response) === "timeout") {
+      showFailure(ctx, request);
+    } else {
+      showFailure(ctx, request, queryFailureMessage(response, text, "logs-results", failure));
+    }
   }
 
   function requestError(event) {
@@ -165,8 +142,11 @@ function setupLogSearch(form) {
     if (!request || isSuperseded(ctx, request)) {
       return;
     }
-    const reason = ctx.request.signal.reason === "timeout" ? "timeout" : "request";
-    showFailure(failure.dataset[reason], ctx, request);
+    if (ctx.request.signal.reason === "timeout") {
+      showFailure(ctx, request);
+    } else {
+      showFailure(ctx, request, failure.dataset.request);
+    }
   }
 
   function finishRequest(event) {
@@ -180,7 +160,6 @@ function setupLogSearch(form) {
       clearTimeout(progressTimer);
       progressTimer = undefined;
       progress.textContent = "";
-      activity.resume();
     }
   }
 
@@ -199,26 +178,23 @@ function setupLogSearch(form) {
     if (!request) {
       return;
     }
-    instancePicker.close();
-    results = document.querySelector("#results");
-    details = setupLogDetails(results);
-    updateQueryNavigation(results);
-    clearFailure();
-    if (!request.automatic) {
-      manualQueryFailed = false;
-    }
-
-    queryURL = results.dataset.queryUrl;
+    if (!request.automatic) manualQueryFailed = false;
     // Preserve picker edits made while the request was in flight.
     const preserveAppliedPicker = request.refreshing || request.paging || request.instanceSelection;
     const pickerChanged = request.pickerVersion !== timeFilters.version();
     const preservePicker = timeFilters.isCustomOpen() && (pickerChanged || (preserveAppliedPicker && timeFilters.isEditingCustom()));
+    instancePicker.close();
+    results = document.querySelector("#results");
+    details = setupLogDetails(results);
+    updateQueryNavigation(results);
+    rememberTimeout();
+    clearFailure();
+    queryURL = results.dataset.queryUrl;
     timeFilters.apply(results.dataset, { preservePicker });
     updatePartialRange(results);
-
     if (!request.paging) {
       const chart = results.querySelector("template[data-log-activity]");
-      activity.showSearch(chart.content.querySelector(".activity-summary"));
+      showActivity(chart.content.querySelector(".activity-summary"));
       chart.remove();
     }
     if (request.restorePageFocus && document.activeElement === document.body) {
@@ -236,13 +212,11 @@ function setupLogSearch(form) {
     }
   }
 
-  activity.load();
-
   const htmx = window.htmx;
   if (htmx) {
     refreshInterval.closest(".refresh-control").hidden = false;
     bindQueryRefresh(refreshInterval, () => {
-      if (!activeRequest && !latestSearch && !manualQueryFailed && !refreshPaused() && !activity.isLoading()) {
+      if (!activeRequest && !latestSearch && !manualQueryFailed && !refreshPaused()) {
         htmx.ajax("PUT", queryURL, { source: refreshInterval });
       }
     }, () => {
@@ -253,8 +227,9 @@ function setupLogSearch(form) {
       }
     });
     retryButton.addEventListener("click", () => {
-      const { method, action, values, ...logRetry } = failedQuery;
-      htmx.ajax(method, action, { source: retryButton, values, logRetry });
+      const { method, action, body } = failedQuery.request;
+      const logRetry = requests.get(failedQuery);
+      htmx.ajax(method, action, { source: retryButton, values: Object.fromEntries(body ?? []), logRetry });
     });
   }
 
@@ -263,7 +238,8 @@ function setupLogSearch(form) {
   document.addEventListener("htmx:finally:request", finishRequest);
   document.addEventListener("htmx:before:history:update", (event) => {
     const { history: update } = event.detail;
-    if (requests.get(activeRequest)?.refreshing || update.path === location.pathname + location.search) {
+    const request = requests.get(activeRequest);
+    if (request?.refreshing || update.path === location.pathname + location.search) {
       event.preventDefault();
     }
   });

@@ -16,8 +16,12 @@
   {{if eq .Model.Code 400}}{{$label = "metrics.invalid_range"}}
   {{else if eq .Model.Code 410}}{{$label = "metrics.expired"}}
   {{else if eq .Model.Code 499}}{{$label = "metrics.cancelled"}}
-  {{else if or (eq .Model.Code 504) (eq .Model.Message "metrics.timed_out")}}{{$label = "metrics.timed_out"}}{{end}}
+  {{else if eq .Model.Message "metrics.timed_out"}}{{$label = "metrics.timed_out"}}{{end}}
   <section id="results" lang="{{.Localizer.Tag}}">
-    <p class="query-alert" role="alert">{{.Localizer.Text $label}}</p>
+    {{if eq $label "metrics.timed_out"}}
+      {{template "query-timeout" (.Localizer.Text $label)}}
+    {{else}}
+      <div class="query-alert" role="alert"><p>{{.Localizer.Text $label}}</p></div>
+    {{end}}
   </section>
 {{end}}

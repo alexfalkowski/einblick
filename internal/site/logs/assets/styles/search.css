@@ -136,13 +136,3 @@ label, #time-range-label {
   padding-inline: .625rem;
   font-size: var(--text-small);
 }
-
-.retry-link {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-primary);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}

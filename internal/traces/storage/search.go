@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 	trace "go.opentelemetry.io/proto/otlp/trace/v1"
@@ -47,6 +48,30 @@ type Search struct {
 	MinDurationNS uint64
 	// IncludeInstanceIDs requests the service-wide reporting IDs for the selected interval.
 	IncludeInstanceIDs bool `json:"-"`
+}
+
+// Prepare normalizes the time bounds, applies the default page size, and
+// validates the search before admission.
+func (s *Search) Prepare(cfg *query.Config) error {
+	if !query.IsProtocolValid(s.Protocol) {
+		return query.ErrInvalidQuery
+	}
+	if !strings.IsEmpty(s.Status) {
+		if _, known := trace.Status_StatusCode_value[s.Status]; !known {
+			return query.ErrInvalidQuery
+		}
+	}
+	s.StartTime, s.EndTime = s.StartTime.UTC(), s.EndTime.UTC()
+	if err := cfg.ValidateRange(s.StartTime, s.EndTime); err != nil {
+		return err
+	}
+	if s.PageSize == 0 {
+		s.PageSize = cfg.MaxResults
+	}
+	if s.PageSize < 1 || s.PageSize > cfg.MaxResults {
+		return query.ErrInvalidQuery
+	}
+	return nil
 }
 
 // Summary describes the latest matching span of one trace.

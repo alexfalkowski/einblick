@@ -44,11 +44,70 @@ function bindQueryRefresh(control, refresh, invalidate) {
   });
 }
 
-function queryRefreshRetryAt({ status, headers }) {
-  // Retry only an explicit timeout or rate limit response.
-  if (status !== 504 && status !== 429) return Infinity;
+function bindTimeoutSearch(form, refresh) {
+  const searchButtons = form.querySelectorAll("[data-search-submit]");
+  const queryFields = Array.from(form.querySelectorAll("select[name], .signal-filters input[name]"));
+  const filters = () => new URLSearchParams(new FormData(form)).toString();
+  let timedOut;
 
-  const value = headers.get("Retry-After")?.trim() ?? "";
+  function matchesRefresh(action) {
+    const applied = new URL(action, location.href).searchParams;
+    return queryFields.every((field) => {
+      const value = applied.get(field.name) ?? "";
+      return field.value === (field === form.elements.service ? displayedService(field, value) : value);
+    });
+  }
+
+  function remember(ctx) {
+    timedOut = ctx && ctx.submittedFilters === filters() ? (ctx.timeoutRetry ?? ctx) : undefined;
+    // A preset can run even when an unfinished Custom date would block a fresh Search.
+    for (const button of searchButtons) button.formNoValidate = Boolean(timedOut && !timedOut.request.validate);
+  }
+
+  form.addEventListener("input", () => remember());
+  form.addEventListener("change", () => remember());
+  form.addEventListener("click", () => {
+    if (timedOut && timedOut.submittedFilters !== filters()) remember();
+  });
+  document.addEventListener("htmx:config:request", ({ detail: { ctx } }) => {
+    // A timed refresh uses the applied URL even while the operator edits the form.
+    if (ctx.sourceElement === refresh && !matchesRefresh(ctx.request.action)) return;
+    ctx.submittedFilters = filters();
+    if (timedOut && ctx.sourceElement === form && ctx.request.submitter?.matches("[data-search-submit]") &&
+        timedOut.submittedFilters === ctx.submittedFilters) {
+      ctx.request.action = timedOut.request.action;
+      ctx.request.body = timedOut.request.body;
+      ctx.timeoutRetry = timedOut;
+    } else if (ctx.sourceElement !== refresh) {
+      remember();
+    }
+  });
+  return remember;
+}
+
+function queryFailureReason({ status, headers }) {
+  if (status === 504 || (status === 503 && headers.get("Einblick-Query-Error") === "timeout")) return "timeout";
+  if (status === 499) return "cancelled";
+}
+
+function isQueryFragment(response, view) {
+  return response.headers.get("Einblick-View") === view &&
+    response.headers.get("Content-Type")?.startsWith("text/html");
+}
+
+function queryFailureMessage(response, text, view, feedback) {
+  const reason = queryFailureReason(response);
+  const alert = !reason && isQueryFragment(response, view)
+    ? new DOMParser().parseFromString(text, "text/html").querySelector("[role=alert] p, p[role=alert]")
+    : undefined;
+  return alert?.textContent || feedback.dataset[reason ?? "request"];
+}
+
+function queryRefreshRetryAt(response) {
+  // Retry only an explicit timeout or rate limit response.
+  if (response.status !== 429 && queryFailureReason(response) !== "timeout") return Infinity;
+
+  const value = response.headers.get("Retry-After")?.trim() ?? "";
   if (/^\d+$/.test(value)) return performance.now() + Number(value) * 1000;
   if (!/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)/i.test(value)) return 0;
 

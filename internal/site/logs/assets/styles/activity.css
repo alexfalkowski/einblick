@@ -31,52 +31,15 @@
   white-space: nowrap;
 }
 
-.activity-axis, .activity-interval, #activity-status, .activity-snapshot {
+.activity-axis, .activity-interval, .activity-snapshot {
   color: var(--muted);
   font-size: var(--text-small);
 }
 
-#activity-status {
-  margin: 0;
-}
-
-/* Put feedback over the plot so pending activity uses the same space. */
-.activity-frame {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  margin-top: .5rem;
-}
-
-.activity-frame > * {
-  grid-area: 1 / 1;
-}
-
 #activity-content {
+  margin-top: .5rem;
   min-block-size: calc(var(--activity-plot-height) + .3rem + 3lh);
   font-size: var(--text-small);
-}
-
-#activity-content:empty::before {
-  content: "";
-  display: block;
-  block-size: var(--activity-plot-height);
-  border-bottom: 1px solid var(--color-base-300);
-}
-
-@media (scripting: none) {
-  #log-activity { display: none; }
-}
-
-.activity-feedback {
-  display: flex;
-  align-self: center;
-  justify-content: center;
-  align-items: center;
-  gap: .5rem;
-}
-
-.activity-feedback[hidden], .activity-feedback button[hidden] {
-  display: none;
 }
 
 .activity-snapshot {
@@ -115,6 +78,9 @@
   display: flex;
   block-size: var(--activity-plot-height);
   border-bottom: 1px solid var(--color-base-300);
+}
+
+.activity-bars[role=toolbar] {
   cursor: crosshair;
   user-select: none;
   touch-action: pan-y;
@@ -128,6 +94,9 @@
   padding: 0;
   border: 0;
   background: transparent;
+}
+
+.activity-bars[role=toolbar] .activity-bar {
   cursor: inherit;
 }
 

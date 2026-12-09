@@ -279,4 +279,30 @@ Feature: Investigate recent logs in the browser
     Examples:
       | layout  | status |
       | full    | 503    |
-      | partial | 504    |
+      | partial | 503    |
+
+  Scenario: Report localized browser timeouts after the HTTP deadline
+    When the HTTP deadline expires while I request these views in Spanish
+      | method | path                                              |
+      | GET    | /logs                                             |
+      | PUT    | /logs                                             |
+      | GET    | /logs?window=invalid                              |
+      | GET    | /logs/activity                                    |
+      | GET    | /metrics?service=web                              |
+      | PUT    | /metrics?service=web                              |
+      | PUT    | /metrics?service=uncatalogued                     |
+      | GET    | /traces                                           |
+      | PUT    | /traces                                           |
+      | GET    | /traces/activity                                  |
+      | PUT    | /traces?trace_id=00000000000000000000000000000001 |
+    Then each view should show its Spanish timeout with HTTP 503
+
+  Scenario Outline: Open each investigation with a complete response
+    When I open the initial <view> search for the last 15 minutes
+    Then the <view> filters and results should appear together
+
+    Examples:
+      | view    |
+      | Logs    |
+      | Metrics |
+      | Traces  |

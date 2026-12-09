@@ -59,6 +59,9 @@ type Bar struct {
 	// ActivityBucket carries the exact event-time bounds and match count.
 	query.ActivityBucket
 
+	// URL searches the applied filters within this exact bucket.
+	URL string
+
 	// Height is the percentage of the busiest bucket's count.
 	Height int
 }
@@ -74,7 +77,7 @@ type Tick struct {
 
 // New scales the chart to the largest bucket and sums its counts.
 // A nil input leaves the response without a chart.
-func New(data *query.Activity) *Activity {
+func New(data *query.Activity, bucketURL func(start, end time.Time) string) *Activity {
 	if data == nil {
 		return nil
 	}
@@ -95,7 +98,7 @@ func New(data *query.Activity) *Activity {
 		peak = max(peak, bucket.Count)
 	}
 	for index, bucket := range data.Buckets {
-		bar := Bar{ActivityBucket: bucket}
+		bar := Bar{ActivityBucket: bucket, URL: bucketURL(bucket.StartTime, bucket.EndTime)}
 		bar.TooltipStart, bar.TooltipEnd = activityTooltipBounds(bucket, activity.TooltipPrecision)
 		if bucket.Count > 0 {
 			bar.Height = max(1, int(float64(bucket.Count)/float64(peak)*activityBarFullHeight))

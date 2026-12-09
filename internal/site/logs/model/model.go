@@ -12,12 +12,10 @@ type LogPage struct {
 	// Logs contains the rows and controls for the applied search.
 	*Logs
 
-	// Activity contains the chart. It is absent for page entry and pagination.
+	// Activity contains the chart for a full page or an in-page search.
 	Activity *activity.Activity
 	// Services contains the names available in the service filter.
 	Services []string
-	// ActivityTimeoutMS bounds the browser's standalone activity request in milliseconds.
-	ActivityTimeoutMS int64
 }
 
 // Logs contains the filters and results for the full and partial views.

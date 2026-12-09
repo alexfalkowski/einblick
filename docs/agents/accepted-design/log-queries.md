@@ -114,15 +114,18 @@ occurrence for newly entered repeated times. Shareable fixed ranges use RFC
 3339 bounds.
 [Browser log queries](../../queries.md#-investigate-logs-in-the-browser)
 
-Load initial rows before fetching the activity chart and total in Logs and
-Traces. Their activity routes use a shared chart fragment for the initial
-chart and its retry. Each controller supplies the bucket label. Explicit
-searches and timed refreshes return the rows, chart and count in one response
-using the same DuckDB snapshot and retention cutoff. Paging keeps the
-existing chart and count.
-Full-page query timeouts use the shared HTTP 503 response to show Einblick's
-localized message behind Cloudflare. Searches, lookups and activity requests
-that load a fragment report the deadline with HTTP 504.
+Render the applied filters and results together when opening Logs, Metrics,
+and Traces. Full-page searches, in-page searches, and timed refreshes return
+log or trace rows, activity, and count from one DuckDB snapshot and retention
+cutoff. In-page pagination keeps the current chart and count. Full-page
+pagination renders the chart and count for the entire search.
+Browser query deadlines use HTTP 503 for full pages and fragments, including
+searches, trace lookups, and activity requests. Use the empty-results layout
+with a clock icon and localized timeout message, even if the HTTP request
+context has expired. Mark the response with
+`Einblick-Query-Error: timeout` so in-page requests distinguish deadline
+expiry from other service failures. Use the same layout in the trace drawer
+and offer **Try again** for the lookup.
 Show the exact count on the right of the chart heading. Stack it below the
 heading when space is tight.
 Show the bucket size beside the chart title and reuse the Custom time-zone label
@@ -140,24 +143,17 @@ Use arrow keys to inspect counts, Shift with arrows to extend the range, and
 Enter or Space to search the selected interval. For minute-sized or larger buckets, show
 the enclosing minutes. Round finer buckets to the nearest second, respecting
 UTC offset changes.
-Searches from the chart use exact bounds. On page entry, show **Updating
-count…** while activity loads. Replace that message with the total or **Match
-count unavailable** when the activity request finishes. Render the pending
-activity panel with the first results so loading the chart keeps the rows in
-place. Offer a chart retry if its initial load fails. Cancel any pending
-standalone chart request when a successful refresh replaces the displayed
-results. Use `queries.timeout` as the browser deadline for standalone activity
-requests, including the response body. Show the existing chart timeout feedback
-when that deadline expires.
+Searches from the chart use exact bounds.
 Show **No matches** and a wider-range hint in the Logs empty state.
 
 Keep the chart, match count and search status areas in the layout while their
 contents update. Keep Search and Auto-refresh available, give the latest
-submitted search priority and skip timed refreshes while a search or activity
-request is active. Turning Auto-refresh off discards any timed update waiting
-to be displayed. If either query fails during an update, keep the last
-displayed rows and chart. Keep the failure banner to the error reason and
-**Try again**, which reruns the search and chart queries for the update.
+submitted search priority and skip timed refreshes while a search is active.
+Turning Auto-refresh off discards any timed update waiting to be displayed.
+If a search fails during an update, keep the last displayed rows and chart.
+Show a timed-out search above the results with the same clock and message
+as a full-page timeout, and use **Search** to retry. Use the shared failure
+banner with **Try again** for other errors.
 Metrics and Traces retry completed HTTP timeouts and rate-limit responses
 on a later tick, waiting for a valid `Retry-After` deadline. Connection loss,
 other failures, and failed manual requests pause timed updates until a

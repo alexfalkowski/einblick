@@ -107,7 +107,6 @@ function renderMetricsPlot(element, language, instanceColors) {
         selectedRange = true;
         const range = new URL(element.closest(".metrics-results").dataset.queryUrl, location.href);
         range.searchParams.delete("window");
-        if (!window.htmx) range.searchParams.set("charts", "full");
         range.searchParams.set("start_time", first.dataset.start);
         range.searchParams.set("end_time", last.dataset.end);
         const protocol = element.closest(".metrics-panel").dataset.protocol;
@@ -226,7 +225,8 @@ function metricGapInterval(start, end, clock, zone, fullInterval) {
 function setupMetrics(form) {
   setupLogTooltips();
   const progress = document.querySelector("#query-progress");
-  const feedback = document.querySelector("#metrics-feedback");
+  const timeout = document.querySelector("#query-timeout");
+  const feedback = document.querySelector("#query-failure");
   const failureMessage = feedback.querySelector("p");
   const retry = feedback.querySelector("button");
   const refresh = document.querySelector("#refresh-interval");
@@ -238,7 +238,6 @@ function setupMetrics(form) {
   const zone = browserTimeZone();
   const workspace = form.closest(".workspace");
   let results = document.querySelector("#results");
-  const loadCharts = results.querySelector("[data-load-charts]");
   const instancePicker = setupInstancePicker(form, () => results, timeFilters);
   const plots = new Map();
   let active;
@@ -310,15 +309,25 @@ function setupMetrics(form) {
       instancePicker.isOpen();
   }
 
-  function showFailure(ctx, message, retryAt = Infinity) {
+  function showFailure(message, ctx, retryAt = Infinity) {
+    rememberTimeout();
     failed = ctx;
     refreshAfter = retryAt;
+    timeout.hidden = true;
     if (failureMessage.textContent !== message) failureMessage.textContent = message;
     feedback.hidden = false;
   }
 
+  function showTimeout(ctx, retryAt = Infinity) {
+    rememberTimeout(ctx);
+    failed = ctx;
+    refreshAfter = retryAt;
+    feedback.hidden = true;
+    timeout.hidden = false;
+  }
+
   function isMetricsRequest({ sourceElement }) {
-    return sourceElement === form || sourceElement === loadCharts || sourceElement.matches("[data-instance-options]") ||
+    return sourceElement === form || sourceElement.matches("[data-instance-options]") ||
       sourceElement === refresh || sourceElement === retry;
   }
 
@@ -391,6 +400,7 @@ function setupMetrics(form) {
   const htmx = window.htmx;
   if (!htmx) return;
 
+  const rememberTimeout = bindTimeoutSearch(form, refresh);
   const swap = form.getAttribute("hx-swap");
   refresh.closest(".refresh-control").hidden = false;
   bindQueryRefresh(refresh, () => {
@@ -410,10 +420,11 @@ function setupMetrics(form) {
     active = ctx;
     ctx.target = results;
     ctx.metricsAutomatic = ctx.sourceElement === refresh;
-    const retried = ctx.sourceElement === retry ? failed : undefined;
+    const retried = ctx.timeoutRetry ?? (ctx.sourceElement === retry ? failed : undefined);
     ctx.metricsInstanceSelection = retried?.metricsInstanceSelection ?? ctx.sourceElement.matches("[data-instance-options]");
     ctx.metricsPickerVersion = retried?.metricsPickerVersion ?? timeFilters.version();
     if (!ctx.metricsAutomatic) {
+      timeout.hidden = true;
       feedback.hidden = true;
       progress.textContent = progress.dataset.message;
     }
@@ -426,28 +437,26 @@ function setupMetrics(form) {
       return;
     }
     const { response, text } = ctx;
-    const isFragment = response.headers.get("Einblick-View") === "metrics-results" &&
-      response.headers.get("Content-Type")?.startsWith("text/html");
-    if (isFragment && response.status < 400 && text.trim()) return;
+    if (isQueryFragment(response, "metrics-results") && response.status < 400 && text.trim()) return;
     event.preventDefault();
-    const reason = { 499: "cancelled", 504: "timeout" }[response.status];
-    const message = isFragment && !reason
-      ? new DOMParser().parseFromString(text, "text/html").querySelector("p[role=alert]")?.textContent
-      : undefined;
-    const retryAt = ctx.metricsAutomatic || ctx.sourceElement === loadCharts ? queryRefreshRetryAt(response) : Infinity;
-    showFailure(ctx, message || feedback.dataset[reason ?? "request"], retryAt);
+    const retryAt = ctx.metricsAutomatic ? queryRefreshRetryAt(response) : Infinity;
+    if (queryFailureReason(response) === "timeout") {
+      showTimeout(ctx, retryAt);
+    } else {
+      showFailure(queryFailureMessage(response, text, "metrics-results", feedback), ctx, retryAt);
+    }
   });
   document.addEventListener("htmx:error", ({ detail: { ctx } }) => {
     if (ctx !== active) return;
     const { aborted, reason } = ctx.request.signal;
     if (reason === "timeout") {
-      showFailure(ctx, feedback.dataset.timeout);
+      showTimeout(ctx);
     } else if (!aborted) {
-      showFailure(ctx, feedback.dataset.request);
+      showFailure(feedback.dataset.request, ctx);
     }
   });
   document.addEventListener("htmx:before:history:update", (event) => {
-    if (active?.sourceElement === loadCharts || active?.metricsAutomatic || event.detail.history.path === location.pathname + location.search) {
+    if (active?.metricsAutomatic || event.detail.history.path === location.pathname + location.search) {
       event.preventDefault();
     }
   });
@@ -463,11 +472,13 @@ function setupMetrics(form) {
     for (const detail of results.querySelectorAll(".metrics-details")) {
       if (ctx.metricsDetails?.has(detail.id)) detail.open = ctx.metricsDetails.get(detail.id);
     }
+    rememberTimeout();
     failed = undefined;
     refreshAfter = 0;
     if (document.activeElement === retry) {
       form.querySelector("button[data-search-submit]").focus({ preventScroll: true });
     }
+    timeout.hidden = true;
     feedback.hidden = true;
     const pickerChanged = ctx.metricsPickerVersion !== timeFilters.version();
     const preservePicker = timeFilters.isCustomOpen() && (pickerChanged || ctx.metricsInstanceSelection);
@@ -484,10 +495,6 @@ function setupMetrics(form) {
       progress.textContent = "";
     }
   });
-  if (loadCharts) {
-    loadCharts.hidden = true;
-    htmx.ajax("PUT", loadCharts.href, { source: loadCharts, target: results, swap });
-  }
 }
 
 const metricsForm = document.querySelector("#metrics-filters");

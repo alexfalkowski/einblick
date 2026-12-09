@@ -19,10 +19,7 @@ import (
 // NewTraces creates the controller shared by the trace routes.
 func NewTraces(repo storage.Repository, cfg *query.Config, configured services.Config) *Traces {
 	return &Traces{
-		repo:              repo,
-		services:          configured.IDs(),
-		maxRange:          cfg.RecentRange(),
-		activityTimeoutMS: cfg.Timeout.Duration().Milliseconds(),
+		repo: repo, services: configured.IDs(), maxRange: cfg.RecentRange(),
 	}
 }
 
@@ -31,12 +28,10 @@ type Traces struct {
 	repo     storage.Repository
 	services []string
 	maxRange time.Duration
-	// activityTimeoutMS bounds the standalone browser chart request.
-	activityTimeoutMS int64
 }
 
-// Controller binds a full or partial traces view and its localized error view.
-func (t *Traces) Controller(view, errorView *mvc.View) mvc.Controller[model.TracePage] {
+// Controller binds a full or partial traces view.
+func (t *Traces) Controller(view *mvc.View) mvc.Controller[model.TracePage] {
 	return func(ctx context.Context) (*mvc.View, *model.TracePage, error) {
 		req, res := meta.Request(ctx), meta.Response(ctx)
 		res.Header().Set("Cache-Control", "no-store")
@@ -46,12 +41,12 @@ func (t *Traces) Controller(view, errorView *mvc.View) mvc.Controller[model.Trac
 		}
 
 		if err := req.ParseForm(); err != nil {
-			return errorView, nil, queryError(errors.Join(query.ErrInvalidQuery, err))
+			return nil, nil, queryError(errors.Join(query.ErrInvalidQuery, err))
 		}
 
 		filters, err := model.ParseFilters(req.Form, time.Now(), t.maxRange)
 		if err != nil {
-			return errorView, nil, queryError(err)
+			return nil, nil, queryError(err)
 		}
 
 		var page *model.TracePage
@@ -61,14 +56,13 @@ func (t *Traces) Controller(view, errorView *mvc.View) mvc.Controller[model.Trac
 			page, err = t.readFullPage(ctx, filters)
 		}
 		if err != nil {
-			return errorView, nil, queryError(err)
+			return nil, nil, queryError(err)
 		}
 
 		if partial && req.Header.Get("Hx-Request") == "true" {
 			res.Header().Set("Hx-Push-Url", page.QueryURL)
 		}
 		page.Services = t.services
-		page.ActivityTimeoutMS = t.activityTimeoutMS
 		return view, page, nil
 	}
 }
@@ -121,14 +115,14 @@ func (t *Traces) readTraces(ctx context.Context, filters model.Filters) (*model.
 
 func (t *Traces) readSearch(ctx context.Context, filters model.Filters) (*model.TracePage, error) {
 	filters.IncludeInstanceIDs = true
-	if meta.Request(ctx).Method == http.MethodPut && strings.IsEmpty(filters.PageToken) {
+	if meta.Request(ctx).Method != http.MethodPut || strings.IsEmpty(filters.PageToken) {
 		summaries, buckets, err := t.repo.ListWithActivity(ctx, filters.Search)
 		if err != nil {
 			return nil, err
 		}
 
 		page := model.NewSearchPage(filters, summaries, t.maxRange)
-		page.Activity = activity.New(buckets)
+		page.Activity = activity.New(buckets, filters.BucketURL)
 
 		return page, nil
 	}

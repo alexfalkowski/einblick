@@ -141,9 +141,10 @@ Keep nanosecond timestamps exact. Writes bind decimal strings to `UBIGINT`
 so the full unsigned OTLP range survives the trip through the driver.
 Each signal repository loads its SQL once and composes its logging decorator.
 
-Log Search and Auto-refresh call `ListWithActivity` to read the page and
-chart from one DuckDB snapshot. Initial pages and pagination call `List`.
-The initial chart and retries call `Activity`. All three signals share
+Full Logs and Traces pages, in-page searches, and timed refreshes call
+`ListWithActivity` to read the page and chart from one DuckDB snapshot.
+In-page pagination calls `List` and keeps the chart already displayed.
+All three signals share
 one query slot, including queue waits in their deadline. Ingestion writes
 enter through the signal repository independently of query admission.
 [Log query implementation](../internal/storage/duckdb/logs/list.go) ·
@@ -198,10 +199,11 @@ files are checked in; edit the proto source and regenerate them.
 ## 🖥️ Browser site
 
 The [site package](../internal/site) embeds the go-service MVC templates.
-`GET /metrics`, `GET /logs` and `GET /traces` render full pages. Their PUT
-routes return results fragments. Logs and Traces include activity in a new
-search and keep the current chart when paging. `GET /logs/activity` and
-`GET /traces/activity` load initial charts or retry them. [Shared activity view](../internal/site/activity/view/activity.tmpl)
+`GET /metrics`, `GET /logs` and `GET /traces` render the selected filters and
+results together. Search and Auto-refresh use PUT for in-page updates. Logs
+and Traces include activity in a new search and keep the current chart when
+paging in place. `GET /logs/activity` and `GET /traces/activity` also serve
+standalone chart fragments. [Shared activity view](../internal/site/activity/view/activity.tmpl)
 
 Put common layout and controls in [root/layout](../internal/site/root/layout)
 and user-facing strings in all [locale catalogs](../internal/site/locales).

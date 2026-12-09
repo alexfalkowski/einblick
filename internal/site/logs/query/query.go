@@ -89,6 +89,13 @@ func (s Search) NextURL(token string) string {
 	return "/logs?" + values.Encode()
 }
 
+// BucketURL searches one activity bucket with the applied signal filters.
+func (s Search) BucketURL(start, end time.Time) string {
+	values := s.filterValues()
+	timerange.Selection{StartTime: start, EndTime: end}.SetBounds(values)
+	return "/logs?" + values.Encode()
+}
+
 // ActivityURL requests counts for the exact search independently of pagination.
 func (s Search) ActivityURL() string {
 	return "/logs/activity?" + s.snapshotValues().Encode()

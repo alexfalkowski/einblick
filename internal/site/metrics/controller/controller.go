@@ -32,7 +32,7 @@ type Metrics struct {
 }
 
 // Controller renders the full page or the results fragment for one selection.
-func (o *Metrics) Controller(view, errorView *mvc.View) mvc.Controller[model.Dashboard] {
+func (o *Metrics) Controller(view *mvc.View) mvc.Controller[model.Dashboard] {
 	return func(ctx context.Context) (*mvc.View, *model.Dashboard, error) {
 		req, res := meta.Request(ctx), meta.Response(ctx)
 		res.Header().Set("Cache-Control", "no-store")
@@ -42,12 +42,12 @@ func (o *Metrics) Controller(view, errorView *mvc.View) mvc.Controller[model.Das
 		}
 
 		if err := req.ParseForm(); err != nil {
-			return errorView, nil, status.BadRequestError(err)
+			return nil, nil, status.BadRequestError(err)
 		}
 
-		dashboard, err := o.read(ctx, req.Form, req.Method)
+		dashboard, err := o.read(ctx, req.Form)
 		if err != nil {
-			return errorView, nil, err
+			return nil, nil, err
 		}
 
 		if partial && req.Header.Get("Hx-Request") == "true" {
@@ -58,14 +58,14 @@ func (o *Metrics) Controller(view, errorView *mvc.View) mvc.Controller[model.Das
 	}
 }
 
-func (o *Metrics) read(ctx context.Context, form url.Values, method string) (*model.Dashboard, error) {
+func (o *Metrics) read(ctx context.Context, form url.Values) (*model.Dashboard, error) {
 	now := time.Now()
 	filters, err := o.filters(form, now)
 	if err != nil {
 		return nil, err
 	}
 	service := o.services.Service(filters.Service)
-	if service != nil && (method == http.MethodPut || form.Get("charts") == "full") {
+	if service != nil {
 		readings, err := o.repo.ServiceMetrics(ctx, filters.Query(service))
 		if err != nil {
 			return nil, queryError(err)
@@ -79,17 +79,6 @@ func (o *Metrics) read(ctx context.Context, form url.Values, method string) (*mo
 
 	dashboard := model.NewDashboard(filters, o.services, nil)
 	dashboard.RetentionStart = o.config.RetentionStart(now)
-
-	if service != nil {
-		if err := o.config.ValidateRange(filters.StartTime, filters.EndTime); err != nil {
-			return nil, queryError(err)
-		}
-		if !filters.EndTime.After(dashboard.RetentionStart) {
-			return nil, queryError(query.ErrExpiredRange)
-		}
-
-		dashboard.LoadChartsURL = filters.FullPageURL()
-	}
 
 	return dashboard, nil
 }

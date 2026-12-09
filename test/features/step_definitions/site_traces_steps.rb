@@ -160,8 +160,8 @@ Then('both searches should show records from {string}') do |service|
   expect(@service_searches).to all(show_service_results(service))
 end
 
-Then('I should see one root span before activity loads') do
-  expect(@trace_activity_page).to show_trace_row_without_activity('e01-client')
+Then('I should see one root span with the activity chart') do
+  expect(@trace_activity_page).to show_trace_row_with_activity('e01-client')
 end
 
 Then('I should see how sampling affects the results and activity') do
@@ -170,12 +170,13 @@ end
 
 Then('Trace activity should count two matching roots in the first bucket and one in the next') do
   expect(@trace_activity_fragment.headers[:einblick_view]).to eq('traces-activity')
+  expect(@trace_activity_page).to count_distinct_trace_activity(3).and show_activity_counts([2, 1], @trace_activity_page)
   expect(@trace_activity_fragment).to count_distinct_trace_activity(3).and show_activity_counts([2, 1], @trace_activity_page)
   expect(@trace_activity_partial).to count_distinct_trace_activity(3)
 end
 
 Then('refreshing should show the same trace page and activity buckets') do
-  expect(@trace_activity_partial).to show_same_trace_page_and_activity(@trace_activity_page, @trace_activity_fragment)
+  expect(@trace_activity_partial).to show_same_trace_page_and_activity(@trace_activity_page)
 end
 
 Then('both views should keep the rolling range and its exact applied bounds') do
@@ -185,7 +186,7 @@ Then('both views should keep the rolling range and its exact applied bounds') do
 end
 
 Then('the {string} view should show a Spanish trace timeout with HTTP {int}') do |layout, status|
-  expect(@response).to show_trace_view(layout, 'es', status).and show_trace_timeout('Se agotó el tiempo de la consulta de trazas.')
+  expect(@response).to show_trace_view(layout, 'es', status).and show_browser_timeout('/traces')
 end
 
 Then('I should see the matching unset root span and one trace counted in activity') do

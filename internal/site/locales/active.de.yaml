@@ -47,7 +47,6 @@ metrics.invalid_range: "Wählen Sie ein unterstütztes Protokoll und einen gült
 metrics.expired: "Dieser Zeitraum liegt außerhalb der lokalen Aufbewahrung"
 metrics.cancelled: "Die Metrikabfrage wurde abgebrochen"
 metrics.timed_out: "Zeitüberschreitung bei der Metrikabfrage"
-metrics.load_charts: "Diagramme laden"
 metrics.unavailable: "Metriken konnten nicht geladen werden"
 
 # Request charts
@@ -198,8 +197,6 @@ logs.empty: 'Keine Treffer'
 logs.empty_hint: 'Wähle einen größeren Zeitraum.'
 logs.matching_count: '{{.Count}} Treffer'
 logs.one_match: '1 Treffer'
-logs.count_updating: Treffer werden gezählt …
-logs.count_unavailable: Trefferzahl nicht verfügbar
 logs.activity: Protokollaktivität
 logs.activity_search: Suchen
 logs.activity_interval: '{{.Size}} {{.Unit}} pro Balken'
@@ -211,9 +208,6 @@ logs.activity_seconds: s
 logs.activity_minutes: min
 logs.activity_hours: h
 logs.activity_days: T
-logs.activity_unavailable: 'Diagramm nicht verfügbar'
-logs.activity_timeout: 'Zeitlimit für Diagramm erreicht'
-logs.activity_retry: 'Erneut versuchen'
 
 # Log details
 logs.details: Protokolldetails
@@ -269,7 +263,6 @@ logs.invalid_dates: Gib einen gültigen Beginn und ein gültiges Ende ein.
 logs.date_order: Das Ende muss nach dem Beginn liegen.
 logs.date_range_too_wide: Dieser Zeitraum überschreitet das Suchlimit.
 logs.expired_range: Dieser Zeitraum liegt außerhalb der lokalen Protokollaufbewahrung.
-logs.search_timed_out: Zeitlimit erreicht
 logs.request_failed: Protokolle konnten nicht geladen werden
 logs.cancelled: Die Protokollabfrage wurde abgebrochen.
 logs.timed_out: Zeitlimit der Protokollabfrage überschritten. Einen kürzeren Zeitraum wählen.

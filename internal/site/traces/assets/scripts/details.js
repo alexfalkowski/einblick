@@ -16,7 +16,8 @@ async function fetchTraceInspector(url, signal, messages) {
   if (inspector) {
     return { inspector };
   }
-  const reason = { 499: "cancelled", 504: "timeout" }[response.status];
+  const reason = queryFailureReason(response);
+  if (reason === "timeout") return { timedOut: true };
   const message = fragment.querySelector("#results .query-alert p")?.textContent;
   return { error: messages[reason] || message || messages.request };
 }
@@ -30,6 +31,8 @@ function setupTraceDrawer(workspace) {
   const content = drawer.querySelector(".trace-drawer-results");
   const loading = drawer.querySelector(".trace-drawer-loading");
   const failure = drawer.querySelector(".trace-drawer-error");
+  const timeout = failure.querySelector(".trace-drawer-timeout");
+  const alert = failure.querySelector(".query-alert");
   let opener;
   let pending;
   let lookupURL;
@@ -69,8 +72,8 @@ function setupTraceDrawer(workspace) {
         return;
       }
 
-      if (page.error) {
-        showError(page.error);
+      if (page.timedOut || page.error) {
+        showError(page);
         return;
       }
 
@@ -84,7 +87,7 @@ function setupTraceDrawer(workspace) {
       }
     } catch {
       if (pending === request && !request.signal.aborted) {
-        showError(messages.request);
+        showError({ error: messages.request });
       }
     } finally {
       if (pending === request) {
@@ -94,8 +97,10 @@ function setupTraceDrawer(workspace) {
     }
   }
 
-  function showError(message) {
-    failure.querySelector("p").textContent = message;
+  function showError({ error, timedOut = false }) {
+    timeout.hidden = !timedOut;
+    alert.hidden = timedOut;
+    alert.querySelector("p").textContent = error ?? "";
     failure.hidden = false;
   }
 

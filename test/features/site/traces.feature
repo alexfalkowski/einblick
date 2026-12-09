@@ -98,7 +98,7 @@ Feature: Investigate a distributed trace in the browser
     And a third matching root starts in the next activity bucket
     And an acknowledged child span matches that operation without its root
     When I search for the operation with one trace per page
-    Then I should see one root span before activity loads
+    Then I should see one root span with the activity chart
     And I should see how sampling affects the results and activity
     And Trace activity should count two matching roots in the first bucket and one in the next
     And refreshing should show the same trace page and activity buckets
@@ -132,4 +132,4 @@ Feature: Investigate a distributed trace in the browser
     Examples:
       | layout  | status |
       | full    | 503    |
-      | partial | 504    |
+      | partial | 503    |
