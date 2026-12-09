@@ -7,7 +7,8 @@ module LogView
       results: 'Log query results', message: 'Message', duration: 'Duration', empty: 'No matches',
       unavailable: 'Log storage is unavailable',
       structured: 'Structured message', no_message: 'No message',
-      timing: 'Timing and IDs', search: 'Search messages', time_range: 'Time range', retry: 'Try again',
+      timing: 'Timing and IDs', time_range: 'Time range', retry: 'Try again',
+      message_hint: 'Search by message text', trace_id_hint: 'Search by exact trace ID',
       'broken link': 'This search link couldn’t be opened.', open_logs: 'Open Logs',
       related_logs: 'Find related logs', details: 'Log details', close_details: 'Close details',
       auto_refresh: 'Auto-refresh', refresh_off: 'Off',
@@ -24,7 +25,8 @@ module LogView
       empty: 'Keine Treffer',
       unavailable: 'Der Protokollspeicher ist nicht verfügbar', structured: 'Strukturierte Meldung',
       no_message: 'Keine Meldung', timing: 'Zeitangaben und IDs',
-      search: 'Meldungen durchsuchen', time_range: 'Zeitraum', retry: 'Erneut versuchen',
+      time_range: 'Zeitraum', retry: 'Erneut versuchen',
+      message_hint: 'Nach Meldungstext suchen', trace_id_hint: 'Nach exakter Trace-ID suchen',
       'dates out of order': 'Das Ende muss nach dem Beginn liegen.', related_logs: 'Zugehörige Protokolle finden',
       details: 'Protokolldetails', close_details: 'Details schließen',
       auto_refresh: 'Automatisch aktualisieren', refresh_off: 'Aus',
@@ -39,7 +41,8 @@ module LogView
       empty: 'Sin coincidencias',
       timeout: 'La consulta de registros agotó el tiempo de espera', structured: 'Mensaje estructurado',
       no_message: 'Sin mensaje', timing: 'Tiempos e identificadores',
-      search: 'Buscar mensajes', time_range: 'Intervalo', retry: 'Volver a intentar',
+      time_range: 'Intervalo', retry: 'Volver a intentar',
+      message_hint: 'Buscar por texto del mensaje', trace_id_hint: 'Buscar por ID de traza exacto',
       'broken link': 'No se pudo abrir este enlace de búsqueda.', open_logs: 'Abrir registros',
       related_logs: 'Buscar registros relacionados', details: 'Detalles del registro', close_details: 'Cerrar detalles',
       auto_refresh: 'Actualización automática', refresh_off: 'Desactivada',
@@ -127,7 +130,8 @@ RSpec::Matchers.define :show_full_log_layout do |language, labels, status|
       expect(actions.at_css('a + button.btn-primary[type=submit]').text).to eq(labels.fetch(:submit))
       expect(document.at_css('#query-progress[role=status]')['data-message']).to eq(labels.fetch(:searching))
       expect(document.at_css('#log-activity')).to show_log_activity_controls(labels)
-      expect(document.at_css('label[for=text]').text).to eq(labels.fetch(:search))
+      expect(document.at_css('label[for=text]').text).to eq(labels.fetch(:message))
+      expect(document.css('#text, #trace-id').map { |input| input['placeholder'] }).to eq(labels.values_at(:message_hint, :trace_id_hint))
       expect(document.at_css('.filters > #time-range-label').text).to eq(labels.fetch(:time_range))
       expect(document.at_css('#custom-range').text).to eq(labels.fetch(:custom))
       expect(document.at_css('label[for=refresh-interval]').text).to eq(labels.fetch(:auto_refresh))

@@ -8,6 +8,7 @@ site.instance_id: "Instanz-ID"
 site.instance_placeholder: "Nach exakter Instanz-ID suchen"
 site.instance_suggestions: "In diesem Zeitraum gemeldet"
 site.clear_instance: "Instanzfilter löschen"
+site.trace_id_placeholder: Nach exakter Trace-ID suchen
 
 # Time range
 time_range.recent: Letzte Einträge
@@ -172,7 +173,7 @@ logs.time_range: Zeitraum
 logs.current_range: Aktueller Zeitraum
 logs.auto_refresh: Automatisch aktualisieren
 logs.refresh_off: Aus
-logs.text: Meldungen durchsuchen
+logs.message_placeholder: Nach Meldungstext suchen
 logs.severity: Schweregrad
 logs.all_severities: Alle Schweregrade
 logs.level.debug: Debug
@@ -279,7 +280,9 @@ traces.heading: Traces
 traces.skip: Zu den Traces springen
 traces.open: Traces öffnen
 traces.operation: Operation
+traces.operation_placeholder: Nach exakter Operation suchen
 traces.min_duration: Min. Dauer
+traces.min_duration_placeholder: Dauer eingeben, z. B. 250ms
 traces.status: Span-Status
 traces.all_statuses: Alle Status
 traces.status_ok: OK
