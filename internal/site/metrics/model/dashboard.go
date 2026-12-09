@@ -51,6 +51,8 @@ type Dashboard struct {
 	Filters Filters
 	// HasSamples reports whether any configured metric matched the applied query.
 	HasSamples bool
+	// TimedOut keeps the configured charts visible with empty plots after a query deadline.
+	TimedOut bool
 }
 
 // PartialRange reports whether local retention clipped the selected service's dashboard.
@@ -72,19 +74,32 @@ func (d *Dashboard) SetMetrics(service *services.Service, readings *storage.Serv
 		return
 	}
 
-	transports := filters.transports(service)
-	if slices.Contains(transports, "http") {
-		charts := serverRequestCharts(filters, "http", readings.HTTP)
-		d.Inbound = append(d.Inbound, Panel{Label: "metrics.http", Protocol: "http", Charts: charts})
-	}
-	if slices.Contains(transports, "grpc") {
-		charts := serverRequestCharts(filters, "grpc", readings.GRPC)
-		d.Inbound = append(d.Inbound, Panel{Label: "metrics.grpc", Protocol: "grpc", Charts: charts})
-	}
-	d.System = append(d.System, runtimePanel(filters, readings.Runtime))
+	d.setStandardPanels(filters, service, readings)
 	if len(readings.Filesystems) > 0 {
 		d.System = append(d.System, filesystemPanel(filters, readings.Filesystems))
 	}
+}
+
+// SetTimeout shows the selected service's standard charts with just their headings and time axes.
+func (d *Dashboard) SetTimeout(service *services.Service, cutoff time.Time) {
+	d.TimedOut = true
+	d.RetentionStart = cutoff
+	if service != nil {
+		d.setStandardPanels(d.Filters, service, nil)
+	}
+}
+
+func (d *Dashboard) setStandardPanels(filters Filters, service *services.Service, readings *storage.ServiceMetrics) {
+	transports := filters.transports(service)
+	if slices.Contains(transports, "http") {
+		charts := serverRequestCharts(filters, "http", readings)
+		d.Inbound = append(d.Inbound, Panel{Label: "metrics.http", Protocol: "http", Charts: charts})
+	}
+	if slices.Contains(transports, "grpc") {
+		charts := serverRequestCharts(filters, "grpc", readings)
+		d.Inbound = append(d.Inbound, Panel{Label: "metrics.grpc", Protocol: "grpc", Charts: charts})
+	}
+	d.System = append(d.System, runtimePanel(filters, readings))
 }
 
 func (d *Dashboard) setOutbound(filters Filters, readings *storage.ServiceMetrics) {

@@ -120,12 +120,13 @@ log or trace rows, activity, and count from one DuckDB snapshot and retention
 cutoff. In-page pagination keeps the current chart and count. Full-page
 pagination renders the chart and count for the entire search.
 Browser query deadlines use HTTP 503 for full pages and fragments, including
-searches, trace lookups, and activity requests. Use the empty-results layout
-with a clock icon and localized timeout message, even if the HTTP request
-context has expired. Mark the response with
-`Einblick-Query-Error: timeout` so in-page requests distinguish deadline
-expiry from other service failures. Use the same layout in the trace drawer
-and offer **Try again** for the lookup.
+searches, trace lookups, and activity requests, even if the HTTP request
+context has expired. Mark the response with `Einblick-Query-Error: timeout`
+so in-page requests distinguish deadline expiry from other service failures.
+On a full-page timeout, keep the search controls and selected filters. Show a
+red **Query timed out** pill beside the heading and the usual no-matches state
+in Logs and Traces. The trace drawer shows a clock and offers **Try again**
+for the lookup.
 Show the exact count on the right of the chart heading. Stack it below the
 heading when space is tight.
 Show the bucket size beside the chart title and reuse the Custom time-zone label
@@ -151,9 +152,8 @@ contents update. Keep Search and Auto-refresh available, give the latest
 submitted search priority and skip timed refreshes while a search is active.
 Turning Auto-refresh off discards any timed update waiting to be displayed.
 If a search fails during an update, keep the last displayed rows and chart.
-Show a timed-out search above the results with the same clock and message
-as a full-page timeout, and use **Search** to retry. Use the shared failure
-banner with **Try again** for other errors.
+Show the timeout pill beside the heading and use **Search** to retry. Use the
+shared failure banner with **Try again** for other errors.
 Metrics and Traces retry completed HTTP timeouts and rate-limit responses
 on a later tick, waiting for a valid `Retry-After` deadline. Connection loss,
 other failures, and failed manual requests pause timed updates until a

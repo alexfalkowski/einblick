@@ -1,6 +1,7 @@
 # Shared navigation and filters
 site.title: Logs · Einblick
 site.skip: Skip to logs
+site.query_timed_out: Query timed out
 site.investigate: Investigate telemetry
 site.protocol: Protocol
 site.all_protocols: All protocols

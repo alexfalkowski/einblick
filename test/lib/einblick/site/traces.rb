@@ -81,10 +81,6 @@ module Einblick
         @trace_activity_partial = site_client.submit('/traces', filters, 'en')
       end
 
-      def submit_trace_with_expired_budget(layout)
-        with_server_profile('query_timeout') { investigate_trace(layout, 'es') }
-      end
-
       def acknowledge_correlated_log
         acknowledge_query_trace
         request = representative_export('logs')
@@ -96,10 +92,7 @@ module Einblick
       end
 
       def follow_trace_from_log
-        @log_range = @trace_range.merge('start_time' => query_time(@trace_records.last.start_time_unix_nano))
-        @log_filters = { 'service' => 'e01-client', 'severity' => 'INFO', 'text' => 'representative local log', 'trace_id' => @trace_id }
-        filters = @log_range.merge(@log_filters)
-        logs = site_client.open("/logs?#{URI.encode_www_form(filters)}", 'en')
+        logs = open_correlated_logs
         @linked_trace = follow_site_link(logs, '.log-timing .open-trace')
         @linked_logs = follow_site_link(@linked_trace, '.trace-inspector .related-logs')
       end
@@ -110,6 +103,14 @@ module Einblick
       end
 
       private
+
+      def open_correlated_logs
+        @log_range = @trace_range.merge('start_time' => query_time(@trace_records.last.start_time_unix_nano))
+        @log_filters = { 'service' => 'e01-client', 'page_size' => '1', 'severity' => 'INFO',
+                         'text' => 'representative local log', 'trace_id' => @trace_id }
+        filters = @log_range.merge(@log_filters)
+        site_client.open("/logs?#{URI.encode_www_form(filters)}", 'en')
+      end
 
       def follow_query_tab(page, view)
         follow_site_link(page, ".query-navigation [data-view='#{view}']")

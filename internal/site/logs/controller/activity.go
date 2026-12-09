@@ -22,7 +22,7 @@ func (l *Logs) Activity(view *mvc.View) mvc.Controller[activity.Fragment] {
 			return nil, nil, queryError(req, errors.Join(database.ErrInvalidQuery, err))
 		}
 
-		search, err := query.Parse(req.Form, time.Now(), l.maxRange)
+		search, err := query.Parse(req.Form, time.Now(), l.config.RecentRange())
 		if err != nil {
 			return nil, nil, queryError(req, err)
 		}

@@ -463,6 +463,20 @@ RSpec::Matchers.define :show_bounded_metrics_charts do
   end
 end
 
+RSpec::Matchers.define :show_empty_metrics_charts do |uri|
+  match(notify_expectation_failures: true) do |results|
+    protocol = URI.decode_www_form(uri.query.to_s).to_h.fetch('protocol', 'http')
+    expect(results.css('.metrics-panel[data-protocol]').map { |panel| panel['data-protocol'] }).to eq([protocol])
+    expect(results.css('figure[data-chart]').length).to eq(8)
+    expect(results.css('.metrics-runtime figure[data-chart]').length).to eq(4)
+    results.css('.metrics-chart').each do |chart|
+      expect(chart.css('.metrics-bucket, [data-value]')).to be_empty
+      expect(chart.css('.metrics-axis time').map { |time| time['datetime'] }).to eq([results['data-start-time'], results['data-end-time']])
+    end
+    true
+  end
+end
+
 RSpec::Matchers.define :show_localized_metrics do |layout, language|
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)

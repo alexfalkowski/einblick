@@ -186,7 +186,7 @@ Then('both views should keep the rolling range and its exact applied bounds') do
 end
 
 Then('the {string} view should show a Spanish trace timeout with HTTP {int}') do |layout, status|
-  expect(@response).to show_trace_view(layout, 'es', status).and show_browser_timeout('/traces')
+  expect(@response).to show_trace_view(layout, 'es', status).and show_browser_timeout('/traces', layout)
 end
 
 Then('I should see the matching unset root span and one trace counted in activity') do
@@ -219,4 +219,22 @@ end
 
 Then("the rolling bookmark's trace permalink and related logs should keep its displayed interval") do
   expect(@rolling_bookmark_page).to link_trace_context(@trace_id, @rolling_bookmark_range)
+end
+
+When("the log's trace link times out and I submit Search after recovery") do
+  retry_log_trace_after_timeout
+end
+
+When('a trace ID lookup times out and I clear the ID and edit both dates after recovery') do
+  edit_dates_after_lookup_timeout
+end
+
+Then('the trace lookup should have timed out before the retry') do
+  expect(@timed_out_trace.code).to eq(503)
+  expect(@timed_out_trace.headers[:einblick_query_error]).to eq('timeout')
+end
+
+Then('the trace search should use the edited dates') do
+  expect(@response.code).to eq(200)
+  expect(@response).to apply_trace_range(@edited_range)
 end

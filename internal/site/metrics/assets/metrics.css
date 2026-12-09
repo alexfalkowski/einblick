@@ -204,12 +204,12 @@
   white-space: nowrap;
 }
 
-.metrics-plot {
+.metrics-plot, .metrics-empty-plot {
   position: relative;
   block-size: var(--metrics-plot-height);
 }
 
-.metrics-buckets {
+.metrics-buckets, .metrics-empty-grid {
   display: flex;
   align-items: stretch;
   height: calc(var(--metrics-plot-height) - var(--metrics-axis-height));

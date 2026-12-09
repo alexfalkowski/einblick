@@ -1,12 +1,12 @@
 {{define "title"}}{{.Localizer.Text "traces.title"}}{{end}}
 {{define "skip"}}{{.Localizer.Text "traces.skip"}}{{end}}
-{{define "query-reload-url"}}{{if .Model.OpenTrace}}null{{else}}{{.Model.QueryURL}}{{end}}{{end}}
+{{define "query-reload-url"}}{{if or .Model.TimedOut .Model.OpenTrace}}null{{else}}{{.Model.QueryURL}}{{end}}{{end}}
 
 {{define "content"}}
   <div class="query-page">
     {{template "query-navigation" (dict "Page" "traces" "Localizer" .Localizer "Links" .Model.Navigation)}}
     <section class="workspace" aria-labelledby="traces-heading">
-      {{template "query-heading" (dict "Localizer" .Localizer "Page" "traces" "PartialRange" .Model.PartialRange)}}
+      {{template "query-heading" (dict "Localizer" .Localizer "Page" "traces" "PartialRange" .Model.PartialRange "TimedOut" .Model.TimedOut)}}
       {{template "query-form" (dict "Localizer" .Localizer "Model" .Model "FormID" "trace-filters" "Path" "/traces"
           "Sync" "#main:replace" "Swap" "outerHTML" "Service" .Model.Filters.Service "Services" .Model.Services
           "Filters" .Model.Filters "RetentionStart" .Model.RetentionStart "ExpiredLabel" "traces.expired_range")}}
@@ -51,7 +51,7 @@
         {{template "activity-chart" (dict "Activity" .Model.Activity "Localizer" .Localizer "BucketLabel" "traces.activity_bucket")}}
       </template>
     {{end}}
-    {{if .Model.Filters.TraceID}}
+    {{if and .Model.Filters.TraceID (not .Model.TimedOut)}}
       {{template "trace-inspector" (dict "Localizer" .Localizer "Model" .Model "ExactTime" $exact)}}
     {{else if .Model.SearchErrorLabel}}
       <p class="empty-state" role="status">{{.Localizer.Text .Model.SearchErrorLabel}}</p>
@@ -272,6 +272,9 @@
 {{end}}
 
 {{define "query-fields"}}
+  {{range $field, $value := .Model.Filters.LogControls}}
+    <input type="hidden" name="{{$field}}" value="{{$value}}">
+  {{end}}
   <div class="signal-filters">
       {{template "investigation-controls" (dict "Localizer" .Localizer "Protocol" .Model.Filters.Protocol "Instance" .Model.Filters.Instance)}}
       <div class="signal-filter">

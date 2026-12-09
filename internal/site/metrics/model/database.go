@@ -6,7 +6,7 @@ func databaseClientPanel(filters Filters, label string, client storage.ClientMet
 	failureVolume := Chart{Label: "metrics.operation_errors", Unit: "metrics.operations_per_second"}
 	panel := Panel{
 		Label: label, DetailsLabel: "metrics.connection_pool",
-		Charts: requestCharts(filters, "metrics.operations", failureVolume, client.Operations, milliseconds),
+		Charts: newRequestCharts("metrics.operations", failureVolume).withBuckets(filters, client.Operations, milliseconds),
 	}
 	if len(client.Connections) > 0 {
 		connections := Chart{Label: "metrics.open_connections", Unit: "metrics.connection_count"}

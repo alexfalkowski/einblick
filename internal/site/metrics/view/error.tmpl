@@ -19,7 +19,7 @@
   {{else if eq .Model.Message "metrics.timed_out"}}{{$label = "metrics.timed_out"}}{{end}}
   <section id="results" lang="{{.Localizer.Tag}}">
     {{if eq $label "metrics.timed_out"}}
-      {{template "query-timeout" (.Localizer.Text $label)}}
+      {{template "query-timeout-pill" (dict "Localizer" .Localizer "Visible" true)}}
     {{else}}
       <div class="query-alert" role="alert"><p>{{.Localizer.Text $label}}</p></div>
     {{end}}

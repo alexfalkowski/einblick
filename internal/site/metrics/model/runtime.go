@@ -14,18 +14,20 @@ var (
 	goMemoryGCGoalName   = goconv.MemoryGCGoal{}.Name()
 )
 
-func runtimePanel(filters Filters, readings map[string][]storage.MetricBucket) Panel {
+func runtimePanel(filters Filters, readings *storage.ServiceMetrics) Panel {
 	memory := Chart{Label: "metrics.memory", Unit: "metrics.mib"}
 	goroutines := Chart{Label: "metrics.goroutines", Unit: "metrics.goroutine_unit"}
 	allocations := Chart{Label: "metrics.allocations", Unit: "metrics.allocations_per_second"}
 	heapGoal := Chart{Label: "metrics.heap_goal", Unit: "metrics.mib"}
 
-	charts := []Chart{
-		buildSeriesChart(filters, memory, [][]storage.MetricBucket{readings[goMemoryUsedName]}, 1.0/bytesPerMebibyte),
-		buildSeriesChart(filters, goroutines, [][]storage.MetricBucket{readings[goGoroutineCountName]}, 1),
-		buildSeriesChart(filters, allocations, [][]storage.MetricBucket{readings[storage.GoMemoryAllocationsName]}, 1),
-		buildSeriesChart(filters, heapGoal, [][]storage.MetricBucket{readings[goMemoryGCGoalName]}, 1.0/bytesPerMebibyte),
+	if readings != nil {
+		runtime := readings.Runtime
+		memory = buildSeriesChart(filters, memory, [][]storage.MetricBucket{runtime[goMemoryUsedName]}, 1.0/bytesPerMebibyte)
+		goroutines = buildSeriesChart(filters, goroutines, [][]storage.MetricBucket{runtime[goGoroutineCountName]}, 1)
+		allocations = buildSeriesChart(filters, allocations, [][]storage.MetricBucket{runtime[storage.GoMemoryAllocationsName]}, 1)
+		heapGoal = buildSeriesChart(filters, heapGoal, [][]storage.MetricBucket{runtime[goMemoryGCGoalName]}, 1.0/bytesPerMebibyte)
 	}
+	charts := []Chart{memory, goroutines, allocations, heapGoal}
 	if strings.IsEmpty(filters.Instance) {
 		for i := range charts {
 			charts[i].Hint = charts[i].Label + "_overview_hint"

@@ -23,7 +23,7 @@ func (t *Traces) Activity(view *mvc.View) mvc.Controller[activity.Fragment] {
 			return nil, nil, queryError(errors.Join(query.ErrInvalidQuery, err))
 		}
 
-		filters, err := model.ParseFilters(req.Form, time.Now(), t.maxRange)
+		filters, err := model.ParseFilters(req.Form, time.Now(), t.config.RecentRange())
 		if err != nil {
 			return nil, nil, queryError(err)
 		}

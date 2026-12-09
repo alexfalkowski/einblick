@@ -15,19 +15,6 @@ module Einblick
         @response = site_client.open("/metrics?#{URI.encode_www_form(bounds)}", 'en')
       end
 
-      def request_views_with_expired_http_deadline(views)
-        config = YAML.safe_load_file(Startup.config_path)
-        config.fetch('transport').fetch('http')['timeout'] = '1ns'
-        with_config_file(config) do |path|
-          with_server_config(path) do
-            @expired_views = views.to_h do |view|
-              url = view.fetch('path')
-              [view, view.fetch('method') == 'GET' ? site_client.open(url, 'es') : site_client.submit(url, {}, 'es')]
-            end
-          end
-        end
-      end
-
       def prepare_linked_requests
         publish_metric_query_fixture
         root, @linked_spans = publish_linked_trace('grpc', 'worker-a')

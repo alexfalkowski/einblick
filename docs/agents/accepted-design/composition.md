@@ -28,6 +28,9 @@ Each package that provides a go-signal constructor or registration keeps its
 module in `module.go`. The Logs, Metrics and Traces controllers each hold their
 signal's repository and range limit.
 Each route package receives its controller and binds the MVC views.
+Full-page query timeout handlers pass the controller's page model through
+`mvc.Error[M]` so MVC renders the usual view with its selected filters and
+empty results.
 The Metrics site turns service measurements into chart groups, labels and links.
 Logs and Traces build their view models from query results. The site registers
 `root/layout/shared.tmpl` with the MVC layout so full pages and fragments can

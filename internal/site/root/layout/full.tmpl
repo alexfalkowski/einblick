@@ -79,13 +79,18 @@
     {{$start = $oldest}}
     <noscript><input type="hidden" name="rendered_start_utc" value="{{$start}}"></noscript>
   {{end}}
+  {{$end := .Filters.EndTime.Format $pickerTime}}
+  {{if .RetentionStart.After .Filters.EndTime}}
+    {{$end = $oldest}}
+    <noscript><input type="hidden" name="rendered_end_utc" value="{{$end}}"></noscript>
+  {{end}}
   <div id="custom-dates" class="custom-dates"{{if not .Filters.KeepExactBounds}} hidden{{end}}>
     <input id="start-utc" class="input input-sm" type="datetime-local" name="start_utc" step="1" min="{{$oldest}}" required
            aria-label="{{.Localizer.Text "time_range.from"}}"
            value="{{$start}}"{{if not .Filters.KeepExactBounds}} disabled{{end}}>
     <input id="end-utc" class="input input-sm" type="datetime-local" name="end_utc" step="1" min="{{$oldest}}" required
            aria-label="{{.Localizer.Text "time_range.to"}}"
-           value="{{.Filters.EndTime.Format $pickerTime}}"{{if not .Filters.KeepExactBounds}} disabled{{end}}>
+           value="{{$end}}"{{if not .Filters.KeepExactBounds}} disabled{{end}}>
   </div>
 {{end}}
 
@@ -93,6 +98,9 @@
   <label for="service">{{.Localizer.Text "logs.service"}}</label>
   <select id="service" class="select select-sm" name="service">
     {{if not .RequireService}}<option value="">{{.Localizer.Text "logs.all_services"}}</option>{{end}}
+    {{if and .Model.TimedOut .Service (not (has .Service .Services))}}
+      <option value="{{.Service}}" selected>{{.Service}}</option>
+    {{end}}
     {{range .Services}}
       {{$label := .}}
       {{with $.ServiceLabels}}{{with index . $label}}{{$label = .}}{{end}}{{end}}

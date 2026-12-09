@@ -1,10 +1,10 @@
-{{define "query-reload-url"}}{{.Model.QueryURL}}{{end}}
+{{define "query-reload-url"}}{{if .Model.TimedOut}}null{{else}}{{.Model.QueryURL}}{{end}}{{end}}
 
 {{define "content"}}
   <div class="query-page">
     {{template "query-navigation" (dict "Page" "logs" "Localizer" .Localizer "Links" .Model.Navigation)}}
     <section class="workspace" aria-labelledby="logs-heading" hx-swap:inherited="outerHTML settle:0">
-      {{template "query-heading" (dict "Localizer" .Localizer "Page" "logs" "PartialRange" .Model.PartialRange)}}
+      {{template "query-heading" (dict "Localizer" .Localizer "Page" "logs" "PartialRange" .Model.PartialRange "TimedOut" .Model.TimedOut)}}
       {{template "query-form" (dict "Localizer" .Localizer "Model" .Model "FormID" "log-filters" "Path" "/logs"
           "Sync" "#main:queue last" "Swap" "outerHTML settle:0" "Service" .Model.Filters.ServiceName "Services" .Model.Services
           "Filters" .Model.Filters "RetentionStart" .Model.RetentionStart "ExpiredLabel" "logs.expired_range")}}

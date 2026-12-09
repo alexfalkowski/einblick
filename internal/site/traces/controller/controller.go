@@ -12,6 +12,7 @@ import (
 	"github.com/alexfalkowski/go-service/v3/net/http/meta"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
 	"github.com/alexfalkowski/go-service/v3/net/http/status"
+	"github.com/alexfalkowski/go-service/v3/net/url"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
@@ -19,15 +20,15 @@ import (
 // NewTraces creates the controller shared by the trace routes.
 func NewTraces(repo storage.Repository, cfg *query.Config, configured services.Config) *Traces {
 	return &Traces{
-		repo: repo, services: configured.IDs(), maxRange: cfg.RecentRange(),
+		config: cfg, repo: repo, services: configured.IDs(),
 	}
 }
 
 // Traces serves trace search and lookup using shared query dependencies.
 type Traces struct {
+	config   *query.Config
 	repo     storage.Repository
 	services []string
-	maxRange time.Duration
 }
 
 // Controller binds a full or partial traces view.
@@ -44,7 +45,7 @@ func (t *Traces) Controller(view *mvc.View) mvc.Controller[model.TracePage] {
 			return nil, nil, queryError(errors.Join(query.ErrInvalidQuery, err))
 		}
 
-		filters, err := model.ParseFilters(req.Form, time.Now(), t.maxRange)
+		filters, err := model.ParseFilters(req.Form, time.Now(), t.config.RecentRange())
 		if err != nil {
 			return nil, nil, queryError(err)
 		}
@@ -65,6 +66,20 @@ func (t *Traces) Controller(view *mvc.View) mvc.Controller[model.TracePage] {
 		page.Services = t.services
 		return view, page, nil
 	}
+}
+
+// TimeoutPage builds the search controls with no traces or activity after a deadline.
+func (t *Traces) TimeoutPage(form url.Values) *model.TracePage {
+	now := time.Now()
+	maxRange := t.config.RecentRange()
+
+	filters := model.RetryFilters(form, now, maxRange)
+
+	summaries := &storage.TraceSummaries{RetentionStart: t.config.RetentionStart(now)}
+	page := model.NewSearchPage(filters, summaries, maxRange)
+	page.Services = t.services
+	page.TimedOut = true
+	return page
 }
 
 func (t *Traces) readFullPage(ctx context.Context, filters model.Filters) (*model.TracePage, error) {
@@ -92,7 +107,7 @@ func (t *Traces) readFullPage(ctx context.Context, filters model.Filters) (*mode
 		}
 
 		summaries := &storage.TraceSummaries{RetentionStart: selected.RetentionStart}
-		page = model.NewSearchPage(filters, summaries, t.maxRange)
+		page = model.NewSearchPage(filters, summaries, t.config.RecentRange())
 		page.SearchErrorLabel = label
 	}
 
@@ -121,7 +136,7 @@ func (t *Traces) readSearch(ctx context.Context, filters model.Filters) (*model.
 			return nil, err
 		}
 
-		page := model.NewSearchPage(filters, summaries, t.maxRange)
+		page := model.NewSearchPage(filters, summaries, t.config.RecentRange())
 		page.Activity = activity.New(buckets, filters.BucketURL)
 
 		return page, nil
@@ -132,7 +147,7 @@ func (t *Traces) readSearch(ctx context.Context, filters model.Filters) (*model.
 		return nil, err
 	}
 
-	return model.NewSearchPage(filters, summaries, t.maxRange), nil
+	return model.NewSearchPage(filters, summaries, t.config.RecentRange()), nil
 }
 
 func queryError(err error) error {

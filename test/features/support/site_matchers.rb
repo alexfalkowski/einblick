@@ -37,7 +37,7 @@ module LogView
       title: 'Registros · Einblick', heading: 'Registros', service: 'Servicio', submit: 'Buscar', reset: 'Restablecer',
       searching: 'Buscando…', results: 'Resultados de la consulta de registros', message: 'Mensaje', duration: 'Duración',
       empty: 'Sin coincidencias',
-      timeout: 'La consulta de registros agotó el tiempo de espera', structured: 'Mensaje estructurado',
+      structured: 'Mensaje estructurado',
       no_message: 'Sin mensaje', timing: 'Tiempos e identificadores',
       time_range: 'Intervalo', retry: 'Volver a intentar',
       message_hint: 'Buscar por texto del mensaje', trace_id_hint: 'Buscar por ID de traza exacto',
@@ -102,22 +102,70 @@ RSpec::Matchers.define :show_log_view do |layout, language, status|
   end
 end
 
-RSpec::Matchers.define :show_browser_timeout do |path|
+RSpec::Matchers.define :show_browser_timeout do |path, layout|
   match(notify_expectation_failures: true) do |response|
-    messages = {
-      'logs' => 'La consulta de registros agotó el tiempo de espera',
-      'metrics' => 'La consulta de métricas agotó el tiempo de espera',
-      'traces' => 'Se agotó el tiempo de la consulta de trazas.'
-    }
     expect(response.code).to eq(503)
     expect(response.headers[:einblick_query_error]).to eq('timeout')
     expect(response.headers).not_to have_key(:hx_push_url)
     expect(response.headers[:content_language]).to eq('es')
     expect(response.headers[:cache_control]).to eq('no-store')
     signal = URI(path).path.split('/')[1]
-    alert = Nokogiri::HTML5(response.body).at_css('#results .empty-state[role=alert]')
-    expect(alert&.text).to include(messages.fetch(signal))
-    expect(alert.at_css('.icon-clock')).not_to be_nil
+    document = Nokogiri::HTML5(response.body)
+    results = document.at_css('#results')
+    expect(results.css('table, .trace-inspector, .query-alert')).to be_empty
+    if layout == 'full'
+      alert = document.at_css(".workspace-title > h1##{signal}-heading + #query-timeout[role=alert]:not([hidden])")
+      expect(document).to show_timeout_controls(signal, URI(path))
+      empty = { 'logs' => 'Sin coincidencias', 'traces' => 'No hay trazas que coincidan' }[signal]
+      expect(results.at_css('.empty-state h2')&.text).to eq(empty)
+      expect(results).to show_empty_metrics_charts(URI(path)) if signal == 'metrics'
+      expect(results.css('figure, a:not([data-clear-instance]), button')).to be_empty if empty
+    else
+      expect(document.at_css('main, form')).to be_nil
+      expect(results.css('figure')).to be_empty
+      alert = results.at_css('.query-timeout-pill[role=alert]')
+    end
+    expect(alert&.text).to eq('Tiempo de espera agotado')
+    true
+  end
+end
+
+RSpec::Matchers.define :show_timeout_controls do |signal, uri|
+  match(notify_expectation_failures: true) do |document|
+    expect(document.at_css("nav a[data-view='#{signal}'][aria-current='page']")).not_to be_nil
+    expect(document.css('#log-activity:not([hidden])')).to be_empty
+    form = document.at_css("form[action='/#{signal}'][method=get]")
+    expect(form.at_css('button[data-search-submit]')).not_to be_nil
+    selection = URI.decode_www_form(uri.query.to_s).to_h
+    selection.slice('text', 'operation', 'trace_id', 'instance', 'min_duration').each do |filter, value|
+      expect(form.at_css("input[name='#{filter}']")['value']).to eq(value)
+    end
+    selection.slice('service', 'protocol', 'severity').each do |filter, value|
+      expect(form.at_css("select[name='#{filter}'] option[selected]")&.[]('value')).to eq(value)
+    end
+    expect(form.at_css('button[name=window][aria-pressed=true]')['value']).to eq('15m') if selection['window'] == '15m'
+    true
+  end
+end
+
+RSpec::Matchers.define :limit_custom_dates_to do |cutoff_range|
+  match(notify_expectation_failures: true) do |response|
+    document = Nokogiri::HTML5(response.body)
+    cutoff = Time.iso8601(document.at_css('#results')['data-retention-start'])
+    expect(cutoff_range).to cover(cutoff)
+    oldest = cutoff.strftime('%Y-%m-%dT%H:%M:%S')
+    expect(document.css('#custom-dates input').map { |date| date['min'] }).to eq([oldest, oldest])
+  end
+end
+
+RSpec::Matchers.define :preserve_expired_custom_dates do |bounds|
+  match(notify_expectation_failures: true) do |response|
+    form = Nokogiri::HTML5(response.body).at_css('#trace-filters')
+    %w[start end].each do |bound|
+      date = form.at_css("#custom-dates:not([hidden]) input[name='#{bound}_utc']:not([disabled])")
+      expect(date['value']).to eq(date['min'])
+      expect(form.at_css("input[name='#{bound}_time']")['value']).to eq(bounds.fetch("#{bound}_time"))
+    end
     true
   end
 end
@@ -486,12 +534,7 @@ end
 RSpec::Matchers.define :show_log_alert do |outcome, labels, full|
   match(notify_expectation_failures: true) do |results|
     alert = results.at_css('[role=alert]')
-    if outcome == 'timeout'
-      expect(alert.at_css('h2').text).to start_with(labels.fetch(:timeout))
-      expect(alert.at_css('.icon-clock')).not_to be_nil
-    else
-      expect(alert.at_css('p').text).to start_with(labels.fetch(outcome.to_sym))
-    end
+    expect(alert.at_css('p').text).to start_with(labels.fetch(outcome.to_sym))
     if full || outcome == 'broken link'
       expect(results.at_css('a[href="/logs"]').text).to eq(labels.fetch(:open_logs))
     else
@@ -659,7 +702,7 @@ RSpec::Matchers.define :show_partial_range_in_title do |view|
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
     document = Nokogiri::HTML5(response.body)
-    preceding = view == 'Traces' ? '#trace-sampling' : 'h1'
+    preceding = view == 'Traces' ? '#trace-sampling' : 'h1 + #query-timeout[hidden]'
     notice = document.at_css(".workspace-title > #{preceding} + #partial-range:not([hidden])[tabindex='0']")
     expect(notice.text).to eq('Partial range')
     expect(notice['aria-description']).to eq('Older data is outside local retention.')
