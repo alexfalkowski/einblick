@@ -29,6 +29,16 @@ module Einblick
         expect(send_metric_export(earlier).partial_success).to be_nil
       end
 
+      def request_metrics_with_expired_budget
+        query = metric_request(observed_metric('queue.depth'), 'LAST_VALUE')
+        with_server_profile('query_timeout') do
+          offset = File.size('reports/server.log')
+          @metric_discovery_timeout = metric_http_request('ListMetrics', @metric_range.merge('service' => @metric_service))
+          @metric_query_timeout = metric_http_request('QueryMetrics', query)
+          @query_diagnostics = local_diagnostics(offset)
+        end
+      end
+
       def publish_last_timestamp_allocation
         last = (2**64) - 1
         publish_metric_query_fixture('metric_runtime_precision') do |request|

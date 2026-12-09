@@ -53,6 +53,10 @@ module Einblick
         with_unwritable_log_directory { @response = export_telemetry('traces', @payload) }
       end
 
+      def export_repeated_span_names
+        export_with_conflicting_names(trace_spans(@request), 'spans', 'operation_name')
+      end
+
       def inspect_trace_storage
         with_log_database { |connection| @stored_spans = stored_spans(connection) }
       end

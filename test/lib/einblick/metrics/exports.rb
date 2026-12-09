@@ -4,6 +4,11 @@ module Einblick
   module Metrics
     # Builds OTLP test fixtures and exercises metric exports.
     module World
+      def export_repeated_metric_names
+        instruments = @request.resource_metrics.first.scope_metrics.flat_map { |scope| scope.metrics.to_a }
+        export_with_conflicting_names(instruments, 'metric_descriptors', 'metric_name')
+      end
+
       def prepare_mixed_metric_export
         prepare_metric_export
         scope = @request.resource_metrics.first.scope_metrics.first

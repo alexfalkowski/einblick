@@ -120,6 +120,9 @@ chart and its retry. Each controller supplies the bucket label. Explicit
 searches and timed refreshes return the rows, chart and count in one response
 using the same DuckDB snapshot and retention cutoff. Paging keeps the
 existing chart and count.
+Full-page query timeouts use the shared HTTP 503 response to show Einblick's
+localized message behind Cloudflare. Searches, lookups and activity requests
+that load a fragment report the deadline with HTTP 504.
 Show the exact count on the right of the chart heading. Stack it below the
 heading when space is tight.
 Show the bucket size beside the chart title and reuse the Custom time-zone label

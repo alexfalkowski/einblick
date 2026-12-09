@@ -41,6 +41,8 @@ type Dashboard struct {
 	Services []string
 	// ServiceLabels supplies optional display names for the service picker.
 	ServiceLabels map[string]string
+	// LoadChartsURL loads the selected charts when the page defers the query.
+	LoadChartsURL string
 	// Inbound contains the selected server panels.
 	Inbound []Panel
 	// Outbound contains client panels with observations in the selected range.

@@ -81,8 +81,8 @@ module Einblick
         @trace_activity_partial = site_client.submit('/traces', filters, 'en')
       end
 
-      def submit_trace_with_expired_budget
-        with_server_profile('query_timeout') { investigate_trace('partial', 'es') }
+      def submit_trace_with_expired_budget(layout)
+        with_server_profile('query_timeout') { investigate_trace(layout, 'es') }
       end
 
       def acknowledge_correlated_log
@@ -118,7 +118,7 @@ module Einblick
       def follow_site_link(page, selector)
         expect(page.code).to eq(200), "HTTP #{page.code} before following #{selector} (request #{page.headers[:request_id]})"
         link = Nokogiri::HTML5(page.body).at_css(selector) || raise("Missing link #{selector}")
-        site_client.open(link['href'], 'en')
+        site_client.open_query(link['href'], 'en')
       end
     end
   end

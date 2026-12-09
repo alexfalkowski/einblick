@@ -41,6 +41,14 @@ When('I request unsupported calculations and an expired metric range') do
   request_invalid_and_expired_metric_queries
 end
 
+When('I discover and query metrics with an expired query budget') do
+  request_metrics_with_expired_budget
+end
+
+Then('both metric API requests should time out') do
+  expect([@metric_discovery_timeout, @metric_query_timeout]).to all(have_attributes(code: 504))
+end
+
 Then('discovery should list the original instruments once') do
   expect(@metric_pages.map { |page| page.metrics.length }).to eq([1, 2, 2])
   expect(@metric_pages.last.next_page_token).to be_empty

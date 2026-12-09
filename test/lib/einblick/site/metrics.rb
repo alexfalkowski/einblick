@@ -12,9 +12,9 @@ module Einblick
         grpc = { 'id' => 'grpc-only', 'transports' => ['grpc'] }
         worker = { 'id' => 'worker', 'transports' => [] }
         with_service_choices([grpc, worker]) do
-          @default_metrics = site_client.open('/metrics', 'en')
+          @default_metrics = site_client.open_query('/metrics', 'en')
           @catalog_metrics = %w[web bezeichner worker].to_h do |service|
-            [service, site_client.open("/metrics?service=#{service}", 'en')]
+            [service, site_client.open_query("/metrics?service=#{service}", 'en')]
           end
           @catalog_metrics['grpc-only'] = submit_service_search(@catalog_metrics.fetch('web'), 'grpc-only')
         end
@@ -23,7 +23,7 @@ module Einblick
       def open_service_metrics(range, filters: {})
         form = range == 'fixed' ? @metric_range : { 'window' => '7d' }
         selection = form.merge('service' => @metric_service).merge(filters)
-        @response = site_client.open("/metrics?#{URI.encode_www_form(selection)}", 'en')
+        @response = site_client.open_query("/metrics?#{URI.encode_www_form(selection)}", 'en')
       end
 
       def open_metrics_with_result_limit(limit)
@@ -70,18 +70,21 @@ module Einblick
 
       def open_localized_metrics(layout, languages)
         @response = if layout == 'full'
-                      site_client.open('/metrics?service=web', languages)
+                      site_client.open_query('/metrics?service=web', languages)
                     else
                       site_client.submit('/metrics', { 'service' => 'web' }, languages)
                     end
       end
 
       def request_metrics_past_query_deadline
-        path = Startup.profile_config('query_timeout')
-        config = YAML.safe_load_file(path)
+        config = YAML.safe_load_file(Startup.profile_config('query_timeout'))
         config['services'] = [{ 'id' => 'web', 'transports' => ['http'] }]
         with_config_file(config) do |config_path|
-          with_server_config(config_path) { open_localized_metrics('partial', 'es') }
+          with_server_config(config_path) do
+            @metrics_page = site_client.open('/metrics?service=web', 'es')
+            @response, @metrics_full_timeout = site_client.request_initial_metrics(@metrics_page, 'es')
+            @metrics_failure = metrics_failure_for(@response.headers.fetch(:request_id))
+          end
         end
       end
 
@@ -95,6 +98,11 @@ module Einblick
       end
 
       private
+
+      def metrics_failure_for(request_id)
+        records = File.foreach('reports/server.log').lazy.filter_map { |line| JSON.parse(line) if line.start_with?('{') }
+        records.find { |record| record['msg'] == 'service metrics query failed' && record['request_id'] == request_id }
+      end
 
       def uncharted_filesystem_point?(point)
         point.attributes.any? do |attribute|

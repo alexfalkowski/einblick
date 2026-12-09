@@ -19,6 +19,14 @@ When('the client exports {word} using {string} compression') do |signal, compres
   @response = export_telemetry(signal, @payload, compression: compression)
 end
 
+When('the database rejects a repeated metric name from the export') do
+  export_repeated_metric_names
+end
+
+When('the database rejects a repeated span name from the export') do
+  export_repeated_span_names
+end
+
 When('a valid empty export follows') do
   @malformed_response = @response
   prepare_export(@signal, Einblick::OTLP.request_type(@signal).new)
@@ -32,6 +40,19 @@ end
 
 Then('the server should not print telemetry for this export') do
   expect(File.read('reports/server.log', nil, @receipt_offset)).to exclude_telemetry_payload(@signal, @export_marker)
+end
+
+Then('local diagnostics should report a {word} export error mentioning {string}') do |signal, cause|
+  message = "#{signal} export failed"
+  records = local_diagnostics(@receipt_offset).select { |record| record['msg'] == message }
+  diagnostic = a_hash_including(
+    'level' => 'error', 'component' => "#{signal}s", 'error' => a_string_including(cause)
+  )
+  expect(records).to include(diagnostic)
+end
+
+Then('local diagnostics should report {string} with {string}') do |message, cause|
+  expect(@query_diagnostics).to include(a_hash_including('msg' => message, 'error' => cause))
 end
 
 Then('the first export should fail with status {string}') do |status|

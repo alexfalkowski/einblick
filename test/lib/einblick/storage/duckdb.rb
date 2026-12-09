@@ -45,6 +45,20 @@ module Einblick
         ensure
           with_log_database { |connection| connection.query('ALTER TABLE unavailable_logs RENAME TO logs') }
         end
+
+        def export_with_conflicting_names(records, table, column)
+          records.each { |record| record.name = "redaction-fixture-#{@export_marker}" }
+          # Limit the unique index to fixture names so existing telemetry can stay in the database.
+          with_log_database do |connection|
+            connection.query(<<~SQL)
+              CREATE UNIQUE INDEX export_name_conflict ON #{table}
+                ((CASE WHEN starts_with(#{column}, 'redaction-fixture-') THEN #{column} END))
+            SQL
+          end
+          @response = export_telemetry(@signal, @request.class.encode(@request))
+        ensure
+          with_log_database { |connection| connection.query('DROP INDEX IF EXISTS export_name_conflict') }
+        end
       end
     end
   end

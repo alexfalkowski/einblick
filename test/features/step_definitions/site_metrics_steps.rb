@@ -72,6 +72,10 @@ When('I open Metrics with a result limit of {int}') do |limit|
   open_metrics_with_result_limit(limit)
 end
 
+When('I open a Metrics link from {int} days ago to {int} days ago') do |start_days, end_days|
+  open_metrics_range_link(start_days, end_days)
+end
+
 When('I open Metrics for filesystem instance {string}') do |instance|
   open_service_metrics('fixed', filters: { 'instance' => instance })
 end
@@ -112,7 +116,7 @@ When('I open the {string} Metrics with browser languages {string}') do |layout, 
   open_localized_metrics(layout, languages)
 end
 
-When('the Metrics refresh exceeds the local query deadline') do
+When('the initial Metrics chart query exceeds the local query deadline') do
   request_metrics_past_query_deadline
 end
 
@@ -155,6 +159,11 @@ end
 
 Then('the investigation link should report an invalid request') do
   expect(@response.code).to eq(400)
+end
+
+Then('the Metrics page should show {string} with HTTP {int}') do |message, status|
+  expect(@response.code).to eq(status)
+  expect(Nokogiri::HTML5(@response.body).at_css('#results [role=alert]').text).to eq(message)
 end
 
 Then('each service should show the configured server panels and runtime context') do
@@ -253,8 +262,26 @@ Then('the Metrics {string} should render in {string} with matching language meta
   expect(@response).to show_localized_metrics(layout, language)
 end
 
-Then('the refresh should report the timeout in Spanish') do
+Then('the Metrics page should offer chart loading for its displayed range') do
+  expect(@metrics_page).to offer_metrics_chart_loading
+end
+
+Then('the chart query should report the timeout in Spanish') do
   expect(@response).to show_metrics_timeout
+end
+
+Then('the full-page fallback should show the timeout in Spanish') do
+  expect(@metrics_full_timeout).to show_metrics_timeout(503)
+end
+
+Then('the Metrics failure log should identify the timed-out query') do
+  expect(@metrics_failure).to include(
+    'component' => 'metrics',
+    'error' => 'context deadline exceeded',
+    'queried_service' => 'web',
+    'query_range' => '1h0m0s',
+    'duration' => match(/\A\d.*s\z/)
+  )
 end
 
 Then('startup should fail with the catalog error {string}') do |diagnostic|

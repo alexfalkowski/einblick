@@ -58,3 +58,4 @@ Feature: Query a retained distributed trace
     Given an acknowledged trace crosses services and UTC midnight
     When I look up the trace with an expired query budget
     Then the trace lookup should time out without returning any spans
+    And local diagnostics should report "trace query failed" with "context deadline exceeded"

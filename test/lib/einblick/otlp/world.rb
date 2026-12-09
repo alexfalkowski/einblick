@@ -34,6 +34,10 @@ module Einblick
       rescue GRPC::BadStatus => e
         e
       end
+
+      def local_diagnostics(offset)
+        File.read('reports/server.log', nil, offset).each_line.filter_map { |line| JSON.parse(line) if line.start_with?('{') }
+      end
     end
   end
 end

@@ -29,7 +29,7 @@
     {{$label = "logs.expired_range"}}
   {{else if eq .Model.Code 499}}
     {{$label = "logs.cancelled"}}
-  {{else if eq .Model.Code 504}}
+  {{else if or (eq .Model.Code 504) (eq $message "logs.timed_out")}}
     {{$label = "logs.timed_out"}}
   {{else if eq .Model.Code 503}}
     {{$label = "logs.unavailable"}}

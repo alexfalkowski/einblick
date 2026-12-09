@@ -47,6 +47,7 @@ metrics.invalid_range: "Elige un protocolo compatible y un intervalo válido den
 metrics.expired: "Este intervalo está fuera de la retención local"
 metrics.cancelled: "Se canceló la consulta de métricas"
 metrics.timed_out: "La consulta de métricas agotó el tiempo de espera"
+metrics.load_charts: "Cargar gráficos"
 metrics.unavailable: "No se pudieron cargar las métricas"
 
 # Request charts

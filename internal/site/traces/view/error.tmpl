@@ -19,7 +19,7 @@
   {{if eq .Model.Code 400}}{{$label = "traces.invalid"}}
   {{else if eq .Model.Code 410}}{{$label = "traces.expired_range"}}
   {{else if eq .Model.Code 499}}{{$label = "traces.cancelled"}}
-  {{else if eq .Model.Code 504}}{{$label = "traces.timed_out"}}
+  {{else if or (eq .Model.Code 504) (eq .Model.Message "traces.timed_out")}}{{$label = "traces.timed_out"}}
   {{end}}
   <section id="results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "traces.results"}}">
     <div class="query-alert" role="alert"><p>{{.Localizer.Text $label}}</p></div>

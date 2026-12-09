@@ -107,6 +107,7 @@ function renderMetricsPlot(element, language, instanceColors) {
         selectedRange = true;
         const range = new URL(element.closest(".metrics-results").dataset.queryUrl, location.href);
         range.searchParams.delete("window");
+        if (!window.htmx) range.searchParams.set("charts", "full");
         range.searchParams.set("start_time", first.dataset.start);
         range.searchParams.set("end_time", last.dataset.end);
         const protocol = element.closest(".metrics-panel").dataset.protocol;
@@ -237,6 +238,7 @@ function setupMetrics(form) {
   const zone = browserTimeZone();
   const workspace = form.closest(".workspace");
   let results = document.querySelector("#results");
+  const loadCharts = results.querySelector("[data-load-charts]");
   const instancePicker = setupInstancePicker(form, () => results, timeFilters);
   const plots = new Map();
   let active;
@@ -316,7 +318,8 @@ function setupMetrics(form) {
   }
 
   function isMetricsRequest({ sourceElement }) {
-    return sourceElement === form || sourceElement.matches("[data-instance-options]") || sourceElement === refresh || sourceElement === retry;
+    return sourceElement === form || sourceElement === loadCharts || sourceElement.matches("[data-instance-options]") ||
+      sourceElement === refresh || sourceElement === retry;
   }
 
   workspace.addEventListener("toggle", ({ target }) => {
@@ -431,7 +434,7 @@ function setupMetrics(form) {
     const message = isFragment && !reason
       ? new DOMParser().parseFromString(text, "text/html").querySelector("p[role=alert]")?.textContent
       : undefined;
-    const retryAt = ctx.metricsAutomatic ? queryRefreshRetryAt(response) : Infinity;
+    const retryAt = ctx.metricsAutomatic || ctx.sourceElement === loadCharts ? queryRefreshRetryAt(response) : Infinity;
     showFailure(ctx, message || feedback.dataset[reason ?? "request"], retryAt);
   });
   document.addEventListener("htmx:error", ({ detail: { ctx } }) => {
@@ -444,7 +447,7 @@ function setupMetrics(form) {
     }
   });
   document.addEventListener("htmx:before:history:update", (event) => {
-    if (active?.metricsAutomatic || event.detail.history.path === location.pathname + location.search) {
+    if (active?.sourceElement === loadCharts || active?.metricsAutomatic || event.detail.history.path === location.pathname + location.search) {
       event.preventDefault();
     }
   });
@@ -481,6 +484,10 @@ function setupMetrics(form) {
       progress.textContent = "";
     }
   });
+  if (loadCharts) {
+    loadCharts.hidden = true;
+    htmx.ajax("PUT", loadCharts.href, { source: loadCharts, target: results, swap });
+  }
 }
 
 const metricsForm = document.querySelector("#metrics-filters");

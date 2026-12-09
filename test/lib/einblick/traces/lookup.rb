@@ -58,7 +58,9 @@ module Einblick
 
       def query_trace_with_expired_budget
         with_server_profile('query_timeout') do
+          offset = File.size('reports/server.log')
           @trace_timeout = trace_http.query('GetTrace', { 'trace_id' => @trace_id })
+          @query_diagnostics = local_diagnostics(offset)
         end
       end
 

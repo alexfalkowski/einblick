@@ -247,14 +247,22 @@ searches, while editing Custom dates or while focus is in the results. Open
 log and trace drawers also pause updates.
 **Search** applies new filters and takes priority over a timed update.
 Metrics and Traces keep the last results visible after a failed timed update.
-Auto-refresh retries timeouts and rate limits reported in an HTTP response, and
-honors any valid `Retry-After` delay. After a connection loss or another failed
+Auto-refresh retries timeouts and rate limits reported in an HTTP response,
+including on the initial Metrics chart request. It honors any valid
+`Retry-After` delay. After a connection loss or another failed
 update, use **Search** or **Try again** to resume timed updates.
 The initial Logs and Traces activity chart and its retries use `queries.timeout`
 for the entire browser request. If the request times out, retry the chart or
 submit a new search.
-On Metrics, existing charts stay visible until the new results are ready.
+Metrics opens with the selected filters while the charts load. If the chart
+request times out, select **Try again** or run a shorter search. Existing
+charts stay visible until new results are ready. If the charts do not start
+loading automatically, select **Load charts** to open the full dashboard.
+Selecting a bucket there opens its readings directly, even without JavaScript.
 With the CDN unavailable, full-page searches and paging remain available.
+When a full-page query times out, Einblick shows its localized timeout page
+with HTTP 503. In-page requests report the timeout with HTTP 504 and keep
+the browser on the current page.
 Switching views uses a brief fade in browsers that support page transitions
 when your system allows motion. The chart areas keep their space as they load.
 

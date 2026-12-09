@@ -64,7 +64,7 @@ func buildChart(filters Filters, chart Chart, count int, measure func(int) (stor
 			Start: bucket.StartTime, End: bucket.EndTime, Coverage: coverageLabel(bucket.Coverage), Values: values,
 		}
 		if strings.IsEmpty(filters.Instance) {
-			chart.Buckets[i].URL = filters.rangeURL(bucket.StartTime, bucket.EndTime)
+			chart.Buckets[i].URL = filters.bucketURL(bucket.StartTime, bucket.EndTime)
 		}
 	}
 	if top > 0 {

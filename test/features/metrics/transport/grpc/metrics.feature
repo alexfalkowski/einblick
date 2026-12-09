@@ -104,8 +104,18 @@ Feature: Durable metric ingestion
     Given a representative local metric export
     When the client exports metrics while local storage cannot commit and retries after repair
     Then the failed metric commit should be retryable without leaving partial data
+    And local diagnostics should report a metric export error mentioning "permission denied"
+    And the server should not print telemetry for this export
     And the metric export should succeed without partial success
     And the complete supported metric points should be stored once
+
+  @duckdb
+  Scenario: Omit the rejected metric name from constraint diagnostics
+    Given a representative local metric export
+    When the database rejects a repeated metric name from the export
+    Then the metric export should fail with "UNAVAILABLE"
+    And local diagnostics should report a metric export error mentioning "DuckDB constraint violation"
+    And the server should not print telemetry for this export
 
   @duckdb
   Scenario: Replaying readings under two scope schemas preserves each original point
