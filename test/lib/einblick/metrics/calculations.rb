@@ -20,6 +20,20 @@ module Einblick
         end
       end
 
+      def publish_requests_started_before_retention
+        publish_grpc_request_readings { |points| prepare_requests_without_retained_baseline(points) }
+      end
+
+      def publish_requests_with_decreasing_bucket
+        publish_grpc_request_readings do |points|
+          predecessor, current = points.to_a
+          predecessor.count = 4
+          predecessor.bucket_counts[0] = 4
+          current.bucket_counts[0] = 3
+          current.bucket_counts[1] = 2
+        end
+      end
+
       def publish_job_durations_with_gap(temporality)
         @metric_base = (Time.now.to_i.div(60) - 4) * 60 * 1_000_000_000
         expect(send_metric_export(job_duration_fixture(temporality)).partial_success).to be_nil
@@ -55,6 +69,25 @@ module Einblick
       end
 
       private
+
+      def publish_grpc_request_readings
+        publish_metric_query_fixture('metric_fast_requests') do |request|
+          grpc = request.resource_metrics.first.scope_metrics.last.metrics.first
+          yield grpc.histogram.data_points
+        end
+      end
+
+      def prepare_requests_without_retained_baseline(points)
+        start = retention_cutoff - 60_000_000_000
+        finishes = [@metric_base + 2_000_000_000, @metric_base + 2_500_000_000]
+        points.zip(finishes).each do |point, finish|
+          point.start_time_unix_nano = start
+          point.time_unix_nano = finish
+          # Both readings include one slower call from the unknown interval.
+          point.bucket_counts[0] -= 1
+          point.bucket_counts[1] += 1
+        end
+      end
 
       def runtime_levels(scale)
         types = Opentelemetry::Proto::Metrics::V1

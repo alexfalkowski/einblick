@@ -1,10 +1,6 @@
-WITH RECURSIVE parameters AS (
-    SELECT ?::UBIGINT AS retention_start, ?::UBIGINT AS start_time, ?::UBIGINT AS last_time,
-           ?::HUGEINT AS bucket_offset, ?::HUGEINT AS bucket_width,
-           ?::VARCHAR AS service_name, ?::VARCHAR AS instance_id,
-           string_split(?::VARCHAR, ',') AS server_transports, ?::JSON AS resource_attributes,
-           ?::INTEGER AS cumulative_temporality
-), profile(metric_name, metric_unit, metric_kind, scope_name, is_monotonic, uses_lookback, series_group) AS (
+-- $1 through $5 are the retention cutoff, inclusive range bounds, bucket offset and bucket width in nanoseconds.
+-- $6 through $10 are the service, instance, transports, resource selector and cumulative temporality.
+WITH RECURSIVE profile(metric_name, metric_unit, metric_kind, scope_name, is_monotonic, uses_lookback, series_group) AS (
     VALUES
         ('http.server.request.duration', 's', 'histogram', 'go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp', false, true, 'service'),
         ('rpc.server.call.duration', 's', 'histogram', 'go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc', false, true, 'service'),
@@ -30,27 +26,25 @@ WITH RECURSIVE parameters AS (
     JOIN metric_scopes s ON s.id = d.scope_id
     JOIN metric_resources r ON r.id = s.resource_id
     JOIN profile p USING (metric_name, metric_unit, metric_kind, scope_name, is_monotonic)
-    CROSS JOIN parameters q
-    WHERE r.service_name = q.service_name
-      AND (q.instance_id = '' OR r.service_instance_id = q.instance_id)
-      AND (p.metric_name <> 'http.server.request.duration' OR list_contains(q.server_transports, 'http'))
-      AND (p.metric_name <> 'rpc.server.call.duration' OR list_contains(q.server_transports, 'grpc'))
+    WHERE r.service_name = $6::VARCHAR
+      AND ($7::VARCHAR = '' OR r.service_instance_id = $7::VARCHAR)
+      AND (p.metric_name <> 'http.server.request.duration' OR list_contains(string_split($8::VARCHAR, ','), 'http'))
+      AND (p.metric_name <> 'rpc.server.call.duration' OR list_contains(string_split($8::VARCHAR, ','), 'grpc'))
       AND NOT EXISTS (
-          SELECT 1 FROM json_each(q.resource_attributes) AS required
+          SELECT 1 FROM json_each($9::JSON) AS required
           WHERE NOT EXISTS (
               SELECT 1 FROM json_each(r.content, '$.resource.attributes') AS actual
               WHERE (actual.value->>'$.key') = required.key
                 AND (actual.value->'$.value.stringValue') = required.value))
       -- Non-monotonic sums in this profile describe levels only with cumulative temporality.
-      AND (p.metric_kind <> 'sum' OR p.is_monotonic OR d.aggregation_temporality = q.cumulative_temporality)
+      AND (p.metric_kind <> 'sum' OR p.is_monotonic OR d.aggregation_temporality = $10::INTEGER)
 ), in_range AS (
     -- Carry the sequence-generated point ID for payload lookups after row selection.
     SELECT m.id AS point_id, m.stream_identity, m.descriptor_id, m.start_timestamp_ns, m.event_timestamp_ns,
-           ((m.event_timestamp_ns::HUGEINT - q.start_time::HUGEINT + q.bucket_offset) // q.bucket_width)::BIGINT AS bucket
+           ((m.event_timestamp_ns::HUGEINT - $2::HUGEINT + $4::HUGEINT) // $5::HUGEINT)::BIGINT AS bucket
     FROM metric_points m
     JOIN matching_descriptors d ON d.id = m.descriptor_id
-    CROSS JOIN parameters q
-    WHERE m.event_timestamp_ns BETWEEN q.start_time AND q.last_time
+    WHERE m.event_timestamp_ns BETWEEN $2::UBIGINT AND $3::UBIGINT
 ), attribute_tree(attributes, path, node) AS (
     -- Attribute maps are unordered, including nested kvlistValue maps. Ordinary arrays retain their indexes.
     SELECT DISTINCT attributes, []::VARCHAR[], attributes
@@ -113,67 +107,131 @@ WITH RECURSIVE parameters AS (
     SELECT m.stream_identity, max(m.event_timestamp_ns) AS event_timestamp_ns
     FROM metric_points m
     JOIN streams s ON s.stream_identity = m.stream_identity AND s.uses_lookback
-    CROSS JOIN parameters q
-    WHERE m.event_timestamp_ns >= q.retention_start AND m.event_timestamp_ns < q.start_time
+    WHERE m.event_timestamp_ns >= $1::UBIGINT AND m.event_timestamp_ns < $2::UBIGINT
     GROUP BY m.stream_identity
 ), filesystem_bucket_points AS (
     -- All measurements in a bucket come from the same reporting instance and device.
-    SELECT a.point_id, a.stream_identity, a.start_timestamp_ns, a.event_timestamp_ns, a.bucket, s.mount_key, s.measurement
+    SELECT a.point_id, a.stream_identity, a.start_timestamp_ns, a.event_timestamp_ns, a.bucket, s.mount_key, s.measurement, s.metric_name
     FROM in_range a JOIN streams s USING (stream_identity)
     WHERE s.mount_key IS NOT NULL
     QUALIFY s.source_key = first_value(s.source_key) OVER (
         PARTITION BY s.mount_key, a.bucket ORDER BY a.event_timestamp_ns DESC, s.source_key)
+), filesystem_readings AS (
+    -- Capacity is a separate instrument. Used and available must come from the same usage sample.
+    SELECT * FROM filesystem_bucket_points
+    QUALIFY event_timestamp_ns = max(event_timestamp_ns) OVER (PARTITION BY mount_key, bucket, measurement = 'capacity')
 ), selected_points AS (
-    SELECT a.point_id, a.stream_identity, a.start_timestamp_ns, a.event_timestamp_ns, a.bucket
+    SELECT a.point_id, a.stream_identity, a.start_timestamp_ns, a.event_timestamp_ns, a.bucket, false AS starts_mount
     FROM in_range a JOIN streams s USING (stream_identity)
     WHERE s.mount_key IS NULL
     QUALIFY s.uses_lookback OR a.event_timestamp_ns = max(a.event_timestamp_ns) OVER (PARTITION BY a.stream_identity, a.bucket)
     UNION ALL
-    -- Capacity is a separate instrument. Used and available must come from the same usage sample.
-    SELECT point_id, stream_identity, start_timestamp_ns, event_timestamp_ns, bucket
-    FROM filesystem_bucket_points
-    QUALIFY event_timestamp_ns = max(event_timestamp_ns) OVER (PARTITION BY mount_key, bucket, measurement = 'capacity')
+    SELECT point_id, stream_identity, start_timestamp_ns, event_timestamp_ns, bucket,
+           row_number() OVER (PARTITION BY mount_key ORDER BY metric_name, stream_identity, event_timestamp_ns, start_timestamp_ns) = 1
+    FROM filesystem_readings
     UNION ALL
-    SELECT m.id, m.stream_identity, m.start_timestamp_ns, m.event_timestamp_ns, -1
+    SELECT m.id, m.stream_identity, m.start_timestamp_ns, m.event_timestamp_ns, -1, false
     FROM metric_points m JOIN predecessors USING (stream_identity, event_timestamp_ns)
 ), observations AS (
-    SELECT *, count(*) OVER (PARTITION BY stream_identity, event_timestamp_ns) > 1 AS ambiguous
+    SELECT arg_min(point_id, start_timestamp_ns) AS point_id, stream_identity, min(start_timestamp_ns) AS start_timestamp_ns,
+           event_timestamp_ns, any_value(bucket) AS bucket, bool_or(starts_mount) AS starts_mount, count(*) > 1 AS ambiguous
     FROM selected_points
-    QUALIFY row_number() OVER (PARTITION BY stream_identity, event_timestamp_ns ORDER BY start_timestamp_ns) = 1
-), ordered AS (
+    GROUP BY stream_identity, event_timestamp_ns
+), readings AS (
     SELECT o.*, s.metric_name, s.metric_kind, s.aggregation_temporality, s.instance_key, s.series_group,
            s.mount_key, s.measurement,
-           lag(s.mount_key) OVER instance_rows IS DISTINCT FROM s.mount_key AS starts_mount,
-           lag(o.stream_identity) OVER instance_rows IS DISTINCT FROM o.stream_identity AS starts_stream
-    FROM observations o JOIN streams s USING (stream_identity)
-    WINDOW instance_rows AS (PARTITION BY s.series_group, s.instance_key
-        ORDER BY s.mount_key, s.metric_name, o.stream_identity, o.event_timestamp_ns)
-), readings AS (
-    SELECT o.*, f.mountpoint,
            json_transform(m.content, '{"flags":"UINTEGER","asInt":"BIGINT","asDouble":"DOUBLE",
-                                       "count":"UBIGINT","explicitBounds":["DOUBLE"],"bucketCounts":["UBIGINT"]}') AS point,
-           -- Classify histogram outcomes once per stream.
-           CASE WHEN o.starts_stream AND o.metric_kind = 'histogram' THEN
-               json_transform(m.content, '{"attributes":[{"key":"VARCHAR","value":{
-                   "intValue":"BIGINT","stringValue":"VARCHAR","boolValue":"BOOLEAN"}}]}').attributes
-           END AS attributes
-    FROM ordered o
+                                       "count":"UBIGINT","explicitBounds":["DOUBLE"],"bucketCounts":["UBIGINT"]}') AS point
+    FROM observations o
+    JOIN streams s USING (stream_identity)
     JOIN metric_points m ON m.id = o.point_id
-    LEFT JOIN filesystem_mounts f ON o.starts_mount AND f.mount_key = o.mount_key
+), histogram_streams AS (
+    -- A reset anywhere in the selected readings rules out endpoint subtraction for the stream.
+    SELECT stream_identity, min(event_timestamp_ns) AS first_event_ns, arg_min(point_id, event_timestamp_ns) AS first_point_id,
+           min(start_timestamp_ns) = max(start_timestamp_ns) AS fixed_start
+    FROM readings WHERE metric_kind = 'histogram'
+    GROUP BY stream_identity
+), histogram_attributes AS (
+    -- Classify outcomes from the first observation, including a retained predecessor.
+    SELECT h.stream_identity, h.first_event_ns,
+           json_transform(m.content, '{"attributes":[{"key":"VARCHAR","value":{
+               "intValue":"BIGINT","stringValue":"VARCHAR","boolValue":"BOOLEAN"}}]}').attributes AS attributes
+    FROM histogram_streams h JOIN metric_points m ON m.id = h.first_point_id
+), cumulative_readings AS (
+    SELECT stream_identity, bucket, start_timestamp_ns, event_timestamp_ns, ambiguous, point,
+           coalesce(point.count, 0) AS sample_count,
+           lag(coalesce(point.count, 0)) OVER stream_readings AS previous_count,
+           lag(coalesce(point.explicitBounds, []::DOUBLE[])) OVER stream_readings AS previous_bounds,
+           lag(point.bucketCounts) OVER stream_readings AS previous_counts
+    FROM readings JOIN histogram_streams h USING (stream_identity)
+    WHERE h.fixed_start AND metric_kind = 'histogram' AND aggregation_temporality = $10::INTEGER
+    WINDOW stream_readings AS (PARTITION BY stream_identity ORDER BY event_timestamp_ns)
+), histogram_endpoints AS (
+    -- Differences telescope over a single cumulative sequence with nondecreasing counts and fixed bounds.
+    SELECT stream_identity, bucket, min(start_timestamp_ns) AS start_ns,
+           arg_min(struct_pack(end_ns := event_timestamp_ns, count := sample_count, counts := point.bucketCounts),
+                   event_timestamp_ns) AS first_reading,
+           arg_max(struct_pack(end_ns := event_timestamp_ns, count := sample_count, counts := point.bucketCounts),
+                   event_timestamp_ns) AS last_reading,
+           any_value(point.explicitBounds) AS bounds,
+           bool_and(coalesce(NOT ambiguous AND (coalesce(point.flags, 0) & 1) = 0 AND start_timestamp_ns > 0
+                    AND start_timestamp_ns < event_timestamp_ns AND len(point.bucketCounts) > 0
+                    AND (previous_count IS NULL OR
+                        (sample_count >= previous_count
+                         AND coalesce(point.explicitBounds, []::DOUBLE[]) = previous_bounds
+                         AND len(point.bucketCounts) = len(previous_counts)
+                         AND list_bool_and(list_transform(point.bucketCounts, lambda count, i: count >= previous_counts[i])))), false)) AS can_aggregate
+    FROM cumulative_readings
+    GROUP BY stream_identity, bucket
+), histogram_baselines AS (
+    SELECT *, lag(last_reading) OVER stream_buckets AS previous_reading
+    FROM histogram_endpoints
+    WINDOW stream_buckets AS (PARTITION BY stream_identity ORDER BY bucket)
+    QUALIFY bool_and(can_aggregate) OVER (PARTITION BY stream_identity)
+), histogram_buckets AS (
+    -- Before the retention boundary, a collection without a retained predecessor has unknown coverage.
+    SELECT b.*,
+           -- Only the first visible summary carries the outcome from the first observation.
+           CASE WHEN previous_reading IS NULL THEN first_reading.end_ns
+                WHEN previous_reading.end_ns < $2::UBIGINT THEN previous_reading.end_ns END AS outcome_timestamp_ns,
+           previous_reading IS NULL AND start_ns < $1::UBIGINT AS missing_baseline,
+           coalesce(previous_reading, CASE WHEN start_ns < $1::UBIGINT THEN first_reading END) AS baseline
+    FROM histogram_baselines b
+    WHERE bucket >= 0
 ), histogram_states AS (
     -- An unchanged cumulative histogram adds elapsed time without adding calls or distribution counts.
     -- Keep both endpoints so Go still sees the full interval and the boundaries of resets and gaps.
     -- Bit 0 is the OTLP no-recorded-value flag.
     SELECT readings.*,
-           CASE WHEN metric_kind = 'histogram' AND aggregation_temporality = q.cumulative_temporality
+           CASE WHEN metric_kind = 'histogram' AND aggregation_temporality = $10::INTEGER
                   AND bucket >= 0 AND NOT ambiguous AND coalesce(point.flags & 1, 0) = 0
                   AND start_timestamp_ns > 0 AND start_timestamp_ns < event_timestamp_ns
                 THEN struct_pack(start_ns := start_timestamp_ns, count := coalesce(point.count, 0),
                                  bounds := point.explicitBounds, counts := point.bucketCounts)
            END AS cumulative_histogram
-    FROM readings CROSS JOIN parameters q
+    FROM readings
+    ANTI JOIN histogram_buckets USING (stream_identity)
+), service_readings AS (
+    SELECT stream_identity, start_timestamp_ns, event_timestamp_ns, aggregation_temporality,
+           bucket, ambiguous, metric_name, metric_kind, series_group, instance_key, mount_key, measurement,
+           point, NULL::DOUBLE AS elapsed_seconds, false AS missing_baseline, starts_mount, event_timestamp_ns AS outcome_timestamp_ns
+    FROM histogram_states
+    WINDOW bucket_readings AS (PARTITION BY stream_identity, bucket ORDER BY event_timestamp_ns)
+    QUALIFY cumulative_histogram IS NULL
+        OR cumulative_histogram IS DISTINCT FROM lag(cumulative_histogram) OVER bucket_readings
+        OR cumulative_histogram IS DISTINCT FROM lead(cumulative_histogram) OVER bucket_readings
+    UNION ALL
+    SELECT b.stream_identity, b.start_ns, b.last_reading.end_ns, s.aggregation_temporality,
+           b.bucket, false, s.metric_name, s.metric_kind, s.series_group, s.instance_key, NULL, NULL,
+           struct_pack(flags := 0::UINTEGER, asInt := NULL::BIGINT, asDouble := NULL::DOUBLE,
+                       count := b.last_reading.count - coalesce(b.baseline.count, 0), explicitBounds := b.bounds,
+                       bucketCounts := list_transform(b.last_reading.counts,
+                                                     lambda count, i: count - coalesce(b.baseline.counts[i], 0))),
+           (b.last_reading.end_ns - coalesce(b.baseline.end_ns, b.start_ns))::DOUBLE / 1000000000,
+           b.missing_baseline, false, b.outcome_timestamp_ns
+    FROM histogram_buckets b JOIN streams s USING (stream_identity)
 )
-SELECT hex(stream_identity), start_timestamp_ns, event_timestamp_ns, aggregation_temporality,
+SELECT hex(r.stream_identity), start_timestamp_ns, r.event_timestamp_ns, aggregation_temporality,
        bucket, ambiguous, metric_name, metric_kind, instance_key,
        coalesce(point.flags, 0), point.asInt, CASE WHEN isfinite(point.asDouble) THEN point.asDouble END,
        coalesce(point.count, 0), point.explicitBounds, point.bucketCounts,
@@ -182,10 +240,9 @@ SELECT hex(stream_identity), start_timestamp_ns, event_timestamp_ns, aggregation
        coalesce(list_first(list_filter(attributes, lambda a: a.key = 'status')).value.stringValue, ''),
        coalesce(list_first(list_filter(attributes, lambda a: a.key = 'error.type')).value.stringValue, ''),
        coalesce(len(list_filter(attributes, lambda a: a.key = 'otel.metric.overflow' AND a.value.boolValue)) > 0, false),
-       coalesce(mount_key, 0), coalesce(mountpoint, ''), coalesce(measurement, '')
-FROM histogram_states
-WINDOW bucket_readings AS (PARTITION BY stream_identity, bucket ORDER BY event_timestamp_ns)
-QUALIFY cumulative_histogram IS NULL
-    OR cumulative_histogram IS DISTINCT FROM lag(cumulative_histogram) OVER bucket_readings
-    OR cumulative_histogram IS DISTINCT FROM lead(cumulative_histogram) OVER bucket_readings
-ORDER BY series_group, instance_key, mount_key, metric_name, stream_identity, event_timestamp_ns;
+       coalesce(r.mount_key, 0), coalesce(mountpoint, ''), coalesce(measurement, ''), elapsed_seconds, missing_baseline
+FROM service_readings r
+LEFT JOIN histogram_attributes h ON h.stream_identity = r.stream_identity
+    AND r.outcome_timestamp_ns = h.first_event_ns
+LEFT JOIN filesystem_mounts f ON r.starts_mount AND f.mount_key = r.mount_key
+ORDER BY series_group, instance_key, r.mount_key, metric_name, r.stream_identity, r.event_timestamp_ns;

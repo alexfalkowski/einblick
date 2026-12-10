@@ -64,6 +64,14 @@ Given('a service reports SQL operations with overflowed attributes') do
   publish_client_readings(end_second: 5)
 end
 
+Given('request histograms started before retention without a retained predecessor') do
+  publish_requests_started_before_retention
+end
+
+Given('a gRPC histogram reports more calls but fewer in its fastest bucket than its retained predecessor') do
+  publish_requests_with_decreasing_bucket
+end
+
 When('I select and clear the suggestion for {string} on a {word}-range Metrics page') do |id, range|
   select_and_clear_metric_instance(id, range)
 end
@@ -304,6 +312,20 @@ Then('the idle HTTP rate should show zero in all three reporting buckets') do
     bucket = MetricsView.bucket_at(panel, 'traffic', metric_time(second))
     expect(bucket['aria-label']).to end_with(' · 0 req/s')
   end
+end
+
+Then('gRPC should show the usable interval with partial rate and latency coverage') do
+  expect(MetricsView.bucket_labels(@response, 'grpc', 'traffic'))
+    .to include(a_string_including('8 calls/s · Partial coverage'))
+  expect(MetricsView.bucket_labels(@response, 'grpc', 'latency'))
+    .to include(a_string_including('p50 2.5 ms', 'p95 4.75 ms', 'p99 4.95 ms', 'Partial coverage'))
+end
+
+Then('the affected gRPC bucket should show 0.5 calls per second and unavailable latency') do
+  expect(@response.code).to eq(200)
+  panel = Nokogiri::HTML5(@response.body).at_css('[data-protocol="grpc"]')
+  expect(MetricsView.bucket_at(panel, 'traffic', metric_time(2))['aria-label']).to end_with(' · 0.5 calls/s')
+  expect(MetricsView.bucket_at(panel, 'latency', metric_time(2))['aria-label']).to end_with(' · Value unavailable')
 end
 
 Then('SQL traffic and latency should include overflow while error coverage distinguishes unknown and partial outcomes') do

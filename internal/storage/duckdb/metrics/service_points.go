@@ -27,7 +27,7 @@ func nextServicePoint(rows *sql.Rows) (*servicePoint, error) {
 		&point.bucket, &point.ambiguous, &point.name, &kind, &point.instanceKey,
 		&flags, &intValue, &doubleValue, &count, &bounds, &counts,
 		&point.outcome.httpCode, &point.outcome.rpcCode, &point.outcome.redisStatus, &point.outcome.errorType, &point.outcome.overflow,
-		&point.mountKey, &point.mountpoint, &point.filesystemMeasurement)
+		&point.mountKey, &point.mountpoint, &point.filesystemMeasurement, &point.elapsedSeconds, &point.missingBaseline)
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +49,7 @@ func nextServicePoint(rows *sql.Rows) (*servicePoint, error) {
 type servicePoint struct {
 	// name identifies the native instrument.
 	name string
-	// mountpoint holds the mounted directory on the first row of each filesystem series.
+	// mountpoint holds the mounted directory on the first row for each mount.
 	mountpoint string
 	// filesystemMeasurement distinguishes total capacity, free space and used space.
 	filesystemMeasurement string
@@ -60,6 +60,10 @@ type servicePoint struct {
 	instanceKey int64
 	// mountKey groups observations for a selected mount and is zero for other instruments.
 	mountKey int64
+	// elapsedSeconds is set for a cumulative histogram summary, which can cover zero seconds.
+	elapsedSeconds sql.NullFloat64
+	// missingBaseline marks an initial cumulative reading whose start precedes retention.
+	missingBaseline bool
 }
 
 func (p *servicePoint) isFilesystem() bool {
