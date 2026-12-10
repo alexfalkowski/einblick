@@ -11,6 +11,12 @@ site.instance_suggestions: "Con datos en este intervalo"
 site.clear_instance: "Quitar filtro de instancia"
 site.trace_id_placeholder: Buscar por ID de traza exacto
 
+# Not found page
+not_found.title: Página no encontrada · Einblick
+not_found.skip: Ir al contenido de la página
+not_found.heading: Página no encontrada
+not_found.message: Comprueba la dirección o elige una vista en la navegación.
+
 # Time range
 time_range.recent: Reciente
 time_range.custom: Personalizado

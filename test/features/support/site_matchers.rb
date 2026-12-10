@@ -102,6 +102,39 @@ RSpec::Matchers.define :show_log_view do |layout, language, status|
   end
 end
 
+RSpec::Matchers.define :show_not_found_page do |heading, language, action|
+  match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(404)
+    expect(response.headers).to include(content_type: 'text/html; charset=utf-8', content_language: language,
+                                        cache_control: 'no-store')
+    expect(response.headers.fetch(:vary).downcase.split(/,\s*/)).to include('accept', 'accept-language', 'hx-request')
+
+    document = Nokogiri::HTML5(response.body)
+    expect(document.at_css('html')['lang']).to eq(language)
+    expect(document.at_css('title').text).to eq("#{heading} · Einblick")
+    expect(document.at_css('main h1').text).to eq(heading)
+    expect(document.at_css('main code').text).to eq('404')
+    expect(document.at_css('main a.btn-primary[href="/logs"]').text).to eq(action)
+    navigation = document.css('nav a')
+    expect(navigation.map { |link| link['href'] }).to eq(%w[/metrics /logs /traces])
+    expect(document.css('nav a[aria-current]')).to be_empty
+    true
+  end
+end
+
+RSpec::Matchers.define :show_not_found_fragment do
+  match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(404)
+    expect(response.headers).to include(content_type: 'text/html; charset=utf-8', content_language: 'en',
+                                        einblick_view: 'not-found')
+    results = Nokogiri::HTML5.fragment(response.body).element_children
+    expect(results.map { |node| node['id'] }).to eq(['results'])
+    expect(results.first.at_css('[role="alert"] p').text).to eq('Page not found')
+    expect(results.first.at_css('a[href="/logs"]').text).to eq('Open Logs')
+    true
+  end
+end
+
 RSpec::Matchers.define :show_browser_timeout do |path, layout|
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(503)
@@ -238,7 +271,9 @@ end
 RSpec::Matchers.define :show_log_failure_status do |retry_label|
   match(notify_expectation_failures: true) do |failure|
     expect(failure.at_css('#retry-query[type=button]').text).to eq(retry_label)
-    expect(failure.text.strip).to eq(retry_label)
+    expect(failure.at_css('#open-logs[href="/logs"][hidden]').text).not_to be_empty
+    expect(failure.at_css('#query-failure-message').text).to be_empty
+    expect(failure['data-not-found']).not_to be_empty
     true
   end
 end

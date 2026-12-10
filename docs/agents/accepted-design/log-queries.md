@@ -153,7 +153,8 @@ submitted search priority and skip timed refreshes while a search is active.
 Turning Auto-refresh off discards any timed update waiting to be displayed.
 If a search fails during an update, keep the last displayed rows and chart.
 Show the timeout pill beside the heading and use **Search** to retry. Use the
-shared failure banner with **Try again** for other errors.
+shared failure banner with **Open Logs** when Einblick reports a missing page
+and **Try again** for other errors.
 Metrics and Traces retry completed HTTP timeouts and rate-limit responses
 on a later tick, waiting for a valid `Retry-After` deadline. Connection loss,
 other failures, and failed manual requests pause timed updates until a

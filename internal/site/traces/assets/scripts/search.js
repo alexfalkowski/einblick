@@ -5,7 +5,6 @@ function setupTraceSearch(form) {
   const progress = document.querySelector("#query-progress");
   const timeout = document.querySelector("#query-timeout");
   const failure = document.querySelector("#query-failure");
-  const failureMessage = failure.querySelector("p");
   const retry = failure.querySelector("button");
   const refresh = document.querySelector("#refresh-interval");
   const workspace = form.closest(".workspace");
@@ -42,8 +41,7 @@ function setupTraceSearch(form) {
     failed = ctx;
     refreshAfter = retryAt;
     timeout.hidden = true;
-    if (failureMessage.textContent !== message) failureMessage.textContent = message;
-    failure.hidden = false;
+    showQueryFailure(failure, message, ctx.response);
   }
 
   function showTimeout(ctx, retryAt = Infinity) {

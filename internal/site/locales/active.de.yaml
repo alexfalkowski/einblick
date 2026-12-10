@@ -11,6 +11,12 @@ site.instance_suggestions: "In diesem Zeitraum gemeldet"
 site.clear_instance: "Instanzfilter löschen"
 site.trace_id_placeholder: Nach exakter Trace-ID suchen
 
+# Not found page
+not_found.title: Seite nicht gefunden · Einblick
+not_found.skip: Zum Seiteninhalt
+not_found.heading: Seite nicht gefunden
+not_found.message: Prüfe die Adresse oder wähle eine Ansicht in der Navigation.
+
 # Time range
 time_range.recent: Letzte Einträge
 time_range.custom: Benutzerdefiniert

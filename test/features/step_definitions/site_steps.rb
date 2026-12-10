@@ -52,6 +52,18 @@ When('I open a mistyped page address') do
   @mistyped_page = site_client.open('/logz', 'en', max_redirects: 0)
 end
 
+When('I open a mistyped page address with browser languages {string}') do |preferences|
+  @mistyped_page = site_client.open('/logz', preferences, max_redirects: 0)
+end
+
+When('I submit an in-page search to a mistyped page address') do
+  @mistyped_page = site_client.submit('/logz', {}, 'en')
+end
+
+When('a client requests a mistyped page address as protobuf JSON') do
+  @mistyped_page = site_client.open('/logz', 'en', headers: { accept: 'application/pbjson' }, max_redirects: 0)
+end
+
 When('I open the Logs page and load its assets') do
   open_logs_with_assets
 end
@@ -195,6 +207,20 @@ end
 
 Then('the mistyped page should return 404') do
   expect(@mistyped_page.code).to eq(404)
+end
+
+Then('the missing page should show {string} in {string} with a link labelled {string} to Logs') do |heading, language, action|
+  expect(@mistyped_page).to show_not_found_page(heading, language, action)
+end
+
+Then('the missing search should offer to open Logs in a 404 fragment') do
+  expect(@mistyped_page).to show_not_found_fragment
+end
+
+Then('the mistyped page should return the standard 404 error') do
+  expect(@mistyped_page.code).to eq(404)
+  expect(@mistyped_page.headers[:content_type]).to eq('text/error; charset=utf-8')
+  expect(@mistyped_page.body.strip).to eq('http: not found')
 end
 
 Then('I should see the recent log controls without a sign-in flow') do

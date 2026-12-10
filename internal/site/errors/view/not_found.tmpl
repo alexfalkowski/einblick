@@ -1,0 +1,23 @@
+{{define "title"}}{{.Localizer.Text "not_found.title"}}{{end}}
+{{define "skip"}}{{.Localizer.Text "not_found.skip"}}{{end}}
+
+{{define "content"}}
+  <div class="not-found-page">
+    {{template "query-navigation" (dict "Page" "not-found" "Localizer" .Localizer)}}
+    <section class="not-found" aria-labelledby="not-found-heading">
+      <div class="not-found-status">
+        <span class="site-icon-badge not-found-icon">{{template "site-icon" "file-question-mark"}}</span>
+        <code class="not-found-code">404</code>
+      </div>
+      <div class="not-found-message">
+        <h1 id="not-found-heading">{{.Localizer.Text "not_found.heading"}}</h1>
+        <p>{{.Localizer.Text "not_found.message"}}</p>
+        <a class="btn btn-primary not-found-action" href="/logs">{{.Localizer.Text "logs.open"}}{{template "site-icon" "arrow-right"}}</a>
+      </div>
+    </section>
+  </div>
+{{end}}
+
+{{define "results"}}
+  {{template "query-error-results" (dict "Localizer" .Localizer "Label" "not_found.heading" "ResultsLabel" "not_found.heading" "OpenLabel" "logs.open" "OpenURL" "/logs")}}
+{{end}}
