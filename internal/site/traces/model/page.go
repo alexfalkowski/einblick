@@ -66,6 +66,8 @@ type TracePage struct {
 	Spans []SpanRow
 	// Filters are the applied filter values and time controls.
 	Filters Filters
+	// TimedOut reports that the full page shows the empty results for an expired query.
+	TimedOut bool
 }
 
 // PartialRange reports whether local retention clipped the span search.

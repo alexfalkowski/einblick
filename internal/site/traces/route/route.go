@@ -5,6 +5,8 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/errors"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/controller"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/model"
+	"github.com/alexfalkowski/go-service/v3/context"
+	"github.com/alexfalkowski/go-service/v3/net/http/meta"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
 )
 
@@ -15,10 +17,27 @@ func Register(server *mvc.Server, traces *controller.Traces) {
 	chartView := server.NewPartialView("activity/view/activity.tmpl")
 
 	const timeoutLabel = "traces.timed_out"
-	onFullError := errors.NewHandler(fullError, timeoutLabel)
-	onPartialError := errors.NewHandler(partialError, timeoutLabel)
 	unauthenticated := mvc.WithRouteUnauthenticated()
-	server.Get("/traces", mvc.Action[model.TracePage]{Handle: traces.Controller(full), OnError: onFullError}, unauthenticated)
-	server.Put("/traces", mvc.Action[model.TracePage]{Handle: traces.Controller(partial), OnError: onPartialError}, unauthenticated)
-	server.Get("/traces/activity", mvc.Action[activity.Fragment]{Handle: traces.Activity(chartView), OnError: onPartialError}, unauthenticated)
+
+	server.Get("/traces", mvc.Action[model.TracePage]{
+		Handle: traces.Controller(full),
+		OnError: func(ctx context.Context, err error) (*mvc.View, *mvc.Error[model.TracePage]) {
+			response, timedOut := errors.Response[model.TracePage](ctx, err)
+			if timedOut {
+				response.Model = traces.TimeoutPage(meta.Request(ctx).URL.Query())
+				return full, response
+			}
+			return fullError, response
+		},
+	}, unauthenticated)
+
+	server.Put("/traces", mvc.Action[model.TracePage]{
+		Handle:  traces.Controller(partial),
+		OnError: errors.NewHandler[model.TracePage](partialError, timeoutLabel),
+	}, unauthenticated)
+
+	server.Get("/traces/activity", mvc.Action[activity.Fragment]{
+		Handle:  traces.Activity(chartView),
+		OnError: errors.NewHandler[activity.Fragment](partialError, timeoutLabel),
+	}, unauthenticated)
 }

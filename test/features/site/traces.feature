@@ -133,3 +133,15 @@ Feature: Investigate a distributed trace in the browser
       | layout  | status |
       | full    | 503    |
       | partial | 503    |
+
+  Scenario: Retry a trace link from a filtered Logs search after a timeout
+    Given an acknowledged log correlates with the distributed trace
+    When the log's trace link times out and I submit Search after recovery
+    Then the trace lookup should have timed out before the retry
+    And the linked trace and logs should keep the original trace and exact range
+
+  Scenario: Edit Custom dates after an ID-only trace lookup times out
+    Given an acknowledged trace crosses services and UTC midnight
+    When a trace ID lookup times out and I clear the ID and edit both dates after recovery
+    Then the trace lookup should have timed out before the retry
+    And the trace search should use the edited dates

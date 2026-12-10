@@ -58,6 +58,26 @@ func (o *Metrics) Controller(view *mvc.View) mvc.Controller[model.Dashboard] {
 	}
 }
 
+// TimeoutPage builds the dashboard controls and empty charts after a deadline.
+func (o *Metrics) TimeoutPage(form url.Values) *model.Dashboard {
+	now := time.Now()
+
+	maxRange := o.config.RecentRange()
+	selection, exact, err := timerange.ResolveForm(metricBounds(form), strings.Empty, now, maxRange)
+	if err != nil {
+		selection = timerange.Default(now, maxRange)
+	}
+	protocol := form.Get("protocol")
+	if !query.IsProtocolValid(protocol) {
+		protocol = strings.Empty
+	}
+	filters := model.NewFilters(selection, exact, maxRange, o.selectedService(form), protocol, form.Get("instance"))
+
+	dashboard := model.NewDashboard(filters, o.services, nil)
+	dashboard.SetTimeout(o.services.Service(filters.Service), o.config.RetentionStart(now))
+	return dashboard
+}
+
 func (o *Metrics) read(ctx context.Context, form url.Values) (*model.Dashboard, error) {
 	now := time.Now()
 	filters, err := o.filters(form, now)
@@ -84,28 +104,32 @@ func (o *Metrics) read(ctx context.Context, form url.Values) (*model.Dashboard, 
 }
 
 func (o *Metrics) filters(form url.Values, now time.Time) (model.Filters, error) {
-	bounds := form
-	if form.Has("bucket") {
-		start, end, _ := strings.Cut(form.Get("bucket"), "/")
-		bounds = url.Values{"start_time": {start}, "end_time": {end}}
-	}
 	maxRange := o.config.RecentRange()
-	selection, keepExactBounds, err := timerange.ResolveForm(bounds, strings.Empty, now, maxRange)
+	selection, exact, err := timerange.ResolveForm(metricBounds(form), strings.Empty, now, maxRange)
 	if err != nil {
 		return model.Filters{}, status.BadRequestError(err)
 	}
-
-	id := form.Get("service")
-	if strings.IsEmpty(id) && len(o.services) > 0 {
-		id = o.services[0].ID
-	}
-
 	protocol := form.Get("protocol")
 	if !query.IsProtocolValid(protocol) {
 		return model.Filters{}, status.BadRequestError(query.ErrInvalidQuery)
 	}
+	return model.NewFilters(selection, exact, maxRange, o.selectedService(form), protocol, form.Get("instance")), nil
+}
 
-	return model.NewFilters(selection, keepExactBounds, maxRange, id, protocol, form.Get("instance")), nil
+func (o *Metrics) selectedService(form url.Values) string {
+	id := form.Get("service")
+	if strings.IsEmpty(id) && len(o.services) > 0 {
+		return o.services[0].ID
+	}
+	return id
+}
+
+func metricBounds(form url.Values) url.Values {
+	if !form.Has("bucket") {
+		return form
+	}
+	start, end, _ := strings.Cut(form.Get("bucket"), "/")
+	return url.Values{"start_time": {start}, "end_time": {end}}
 }
 
 func queryError(err error) error {

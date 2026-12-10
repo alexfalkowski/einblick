@@ -176,8 +176,12 @@ When('my Spanish log query exhausts its budget in the {string} view') do |layout
   submit_logs_with_expired_budget(layout)
 end
 
-When('the HTTP deadline expires while I request these views in Spanish') do |views|
-  request_views_with_expired_http_deadline(views.hashes)
+When('the HTTP deadline expires while I request these views in Spanish with {int} hours of retention') do |hours, views|
+  request_views_with_expired_http_deadline(views.hashes, hours)
+end
+
+When('I open these malformed saved searches during an HTTP timeout and submit their forms after recovery') do |searches|
+  retry_malformed_searches(searches.hashes)
 end
 
 When('I open the initial {word} search for the last 15 minutes') do |view|
@@ -397,9 +401,39 @@ Then('the failed query should show that log storage is unavailable in German') d
   expect(@unavailable_response).to show_log_view('partial', 'de', 503).and show_log_outcome('unavailable', 'de')
 end
 
+Then('the {string} view should show the Spanish log timeout with HTTP {int}') do |layout, status|
+  expect(@response).to show_log_view(layout, 'es', status).and show_browser_timeout("/logs?#{URI.encode_www_form(@query)}", layout)
+end
+
+When('I retry the timed-out log search without JavaScript') do
+  retry_timed_out_logs
+end
+
+Then('the recovered log search should keep the selected service and its matching records') do
+  expect(@response).to show_investigation_selection('service' => @query_service)
+    .and show_selected_logs(@query_service, @expected_query_records, @query_receipt_windows)
+end
+
 Then('each view should show its Spanish timeout with HTTP 503') do
   @expired_views.each do |view, response|
-    expect(response).to show_browser_timeout(view.fetch('path')), "#{view.fetch('method')} #{view.fetch('path')} did not show its timeout"
+    path = view.fetch('path')
+    method = view.fetch('method')
+    layout = method == 'GET' && URI(path).path.count('/') == 1 ? 'full' : 'partial'
+    expect(response).to show_browser_timeout(path, layout), "#{method} #{path} did not show its timeout"
+    expect(response).to limit_custom_dates_to(@cutoff_range) if layout == 'full'
+  end
+end
+
+Then('submitting the saved trace form without its trace ID should keep the original time range') do
+  expect(@retried_trace_search).to show_browser_timeout('/traces?trace_id=', 'full')
+  expect([@saved_trace_page, @retried_trace_search]).to all(preserve_expired_custom_dates(@saved_trace_bounds))
+end
+
+Then('each retry should succeed with its expected filters') do
+  expect(@malformed_searches.values.map(&:code)).to all(eq(503))
+  @recovered_searches.each do |search, response|
+    expected = URI.decode_www_form(search.fetch('expected filters')).to_h
+    expect(response).to show_investigation_selection(expected)
   end
 end
 

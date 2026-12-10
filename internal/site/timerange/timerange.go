@@ -92,22 +92,28 @@ var presets = []Preset{
 // A supplied window takes precedence over exact bounds. With neither, Resolve uses the default window.
 // The query repository validates whether the resulting exact bounds are usable for its data.
 func Resolve(values url.Values, now time.Time, maxRange time.Duration) (Selection, error) {
-	requestedWindow := values.Get("window")
-	var window string
-	if strings.IsEmpty(requestedWindow) {
+	window := values.Get("window")
+	if strings.IsEmpty(window) {
 		if values.Has("start_time") || values.Has("end_time") {
 			return exactSelection(values.Get("start_time"), values.Get("end_time"))
 		}
-		window = defaultWindow(maxRange)
-	} else {
-		window = requestedWindow
+		return Default(now, maxRange), nil
 	}
 
 	duration := Duration(window, maxRange)
 	if duration == 0 {
 		return Selection{}, errors.New("unsupported time window")
 	}
+	return rollingSelection(window, duration, now), nil
+}
 
+// Default returns the rolling interval used when no time controls were submitted.
+func Default(now time.Time, maxRange time.Duration) Selection {
+	window := defaultWindow(maxRange)
+	return rollingSelection(window, Duration(window, maxRange), now)
+}
+
+func rollingSelection(window string, duration time.Duration, now time.Time) Selection {
 	end := now.UTC()
 	requestedStart := end.Add(-duration.Duration())
 	epoch := time.Unix(0).UTC()
@@ -118,7 +124,7 @@ func Resolve(values url.Values, now time.Time, maxRange time.Duration) (Selectio
 		start = requestedStart
 	}
 
-	return Selection{StartTime: start, EndTime: end, SearchWindow: window}, nil
+	return Selection{StartTime: start, EndTime: end, SearchWindow: window}
 }
 
 // ReloadWindow returns the preset for the address bar. An exact selection without

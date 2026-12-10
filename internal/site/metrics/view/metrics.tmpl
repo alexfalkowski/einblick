@@ -1,6 +1,6 @@
 {{define "title"}}{{.Localizer.Text "metrics.heading"}} · Einblick{{end}}
 {{define "skip"}}{{.Localizer.Text "metrics.skip"}}{{end}}
-{{define "query-reload-url"}}{{if .Model.Services}}{{.Model.Filters.ReloadURL}}{{else}}null{{end}}{{end}}
+{{define "query-reload-url"}}{{if and (not .Model.TimedOut) .Model.Services}}{{.Model.Filters.ReloadURL}}{{else}}null{{end}}{{end}}
 {{define "page-assets"}}
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/uplot@1.6.32/dist/uPlot.min.css"
         integrity="sha384-IfV0B7MIOYuO95kO9G5ySKPz/85zqFNOAs8iy4tkK5zd9izhJAB8b7lHrwYqqmYE" crossorigin="anonymous">
@@ -11,7 +11,7 @@
   <div class="query-page">
     {{template "query-navigation" (dict "Page" "metrics" "Localizer" .Localizer "Links" .Model.Navigation)}}
     <section class="workspace" aria-labelledby="metrics-heading">
-      {{template "query-heading" (dict "Localizer" .Localizer "Page" "metrics" "PartialRange" .Model.PartialRange)}}
+      {{template "query-heading" (dict "Localizer" .Localizer "Page" "metrics" "PartialRange" .Model.PartialRange "TimedOut" .Model.TimedOut)}}
       {{if .Model.Services}}
         {{template "query-form" (dict "Localizer" .Localizer "Model" .Model "FormID" "metrics-filters" "Path" "/metrics"
             "Sync" "#main:replace" "Swap" "outerMorph settle:0" "Service" .Model.Filters.Service "Services" .Model.Services
@@ -44,7 +44,7 @@
       {{if $filters.Instance}}
         {{template "metric-bucket-form" (dict "ID" "metrics-bucket-filters" "Filters" $filters "Protocol" $filters.Protocol)}}
       {{end}}
-      {{if not .Model.HasSamples}}
+      {{if not (or .Model.HasSamples .Model.TimedOut)}}
         {{template "empty-results" (dict "Icon" "search-x" "Message" (.Localizer.Text "metrics.no_metrics"))}}
       {{else}}
         {{template "metric-direction" (dict "Label" "metrics.inbound" "Icon" "arrow-down-right" "Groups" .Model.Inbound "Localizer" .Localizer "Filters" $filters)}}
@@ -54,7 +54,7 @@
           <div class="log-activity">
             <div class="metrics-system">
               {{range .Model.System}}
-                {{template "metric-series-panel" (dict "Panel" . "Localizer" $.Localizer "Overview" (not $filters.Instance))}}
+                {{template "metric-series-panel" (dict "Panel" . "Localizer" $.Localizer "Overview" (not $filters.Instance) "Filters" $filters)}}
               {{end}}
             </div>
           </div>
@@ -97,7 +97,7 @@
       {{$bucketForm = printf "metrics-bucket-%s" .Panel.Protocol}}
       {{template "metric-bucket-form" (dict "ID" $bucketForm "Filters" .Filters "Protocol" .Panel.Protocol)}}
     {{end}}
-    {{template "metric-panel-charts" (dict "Panel" .Panel "Localizer" .Localizer "BucketForm" $bucketForm)}}
+    {{template "metric-panel-charts" (dict "Panel" .Panel "Localizer" .Localizer "BucketForm" $bucketForm "Filters" .Filters)}}
   </section>
 {{end}}
 
@@ -107,7 +107,7 @@
            aria-labelledby="{{$heading}}">
     {{template "metric-panel-title" (dict "ID" $heading "Label" .Panel.Label "Localizer" .Localizer "Overview" .Overview)}}
     {{template "metric-panel-charts" (dict "Panel" .Panel "Localizer" .Localizer
-        "SeriesLabels" .Panel.Series "Heading" $heading "BucketForm" "metrics-bucket-filters")}}
+        "SeriesLabels" .Panel.Series "Heading" $heading "BucketForm" "metrics-bucket-filters" "Filters" .Filters)}}
   </section>
 {{end}}
 
@@ -124,7 +124,7 @@
 {{define "metric-panel-charts"}}
   {{if .Panel.Charts}}
     {{template "metric-charts" (dict "Charts" .Panel.Charts "Panel" .Panel.Label "Localizer" .Localizer
-        "SeriesLabels" .SeriesLabels "BucketForm" .BucketForm)}}
+        "SeriesLabels" .SeriesLabels "BucketForm" .BucketForm "Filters" .Filters)}}
   {{end}}
   {{with .SeriesLabels}}
     <ul class="metrics-series-legend" aria-labelledby="{{$.Heading}}">
@@ -142,7 +142,7 @@
     <details id="{{.Panel.Label}}-details" class="metrics-details">
       <summary>{{.Localizer.Text .Panel.DetailsLabel}}</summary>
       {{template "metric-charts" (dict "Charts" .Panel.Details "Panel" .Panel.Label "Localizer" .Localizer
-          "SeriesLabels" .SeriesLabels "BucketForm" .BucketForm)}}
+          "SeriesLabels" .SeriesLabels "BucketForm" .BucketForm "Filters" .Filters)}}
     </details>
   {{end}}
 {{end}}
@@ -158,7 +158,7 @@
   <div class="metrics-charts">
     {{range .Charts}}
       {{template "metric-chart" (dict "Chart" . "Panel" $.Panel "Localizer" $.Localizer "SeriesLabels" $.SeriesLabels
-          "BucketForm" $.BucketForm "Icon" (index $icons .Label))}}
+          "BucketForm" $.BucketForm "Filters" $.Filters "Icon" (index $icons .Label))}}
     {{end}}
   </div>
 {{end}}
@@ -183,28 +183,36 @@
         </span>
       </h4>
     </figcaption>
-    <div class="metrics-plot">
-      <div class="metrics-canvas" aria-hidden="true" hx-morph-skip></div>
-      <div class="metrics-buckets" role="group" aria-label="{{.Localizer.Text "metrics.bucket_navigation"}}">
-        {{range $i, $bucket := $chart.Buckets}}
-          {{$reading := dict "Bucket" $bucket "SeriesLabels" $.SeriesLabels "Localizer" $.Localizer "Suffix" $suffix}}
-          {{if .URL}}<a href="{{.URL}}"{{else}}<button type="submit" form="{{$.BucketForm}}" name="bucket" value="{{.Start.Format $exact}}/{{.End.Format $exact}}"{{end}} class="metrics-bucket"{{if $i}} tabindex="-1"{{end}}
-             data-start="{{.Start.Format $exact}}" data-end="{{.End.Format $exact}}" data-coverage="{{.Coverage}}"
-             {{with .Coverage}}data-note="{{$.Localizer.Text .}}"{{end}}
-             aria-label="{{template "metric-bucket-label" $reading}}" title="{{template "metric-bucket-label" $reading}}">
-            {{range $j, $value := .Values}}
-              <span aria-hidden="true" data-value="{{.Text}}"{{with .Label}} data-label="{{$.Localizer.Text .}}"{{end}}{{with .Coverage}} data-coverage="{{.}}" data-note="{{$.Localizer.Text .}}"{{end}}{{if .Text}} style="--height: {{.Height}}%;{{if $.SeriesLabels}} --instance-index: {{$j}}{{end}}"{{else}} hidden{{end}}></span>
-            {{end}}
-          {{if .URL}}</a>{{else}}</button>{{end}}
-        {{end}}
-      </div>
+    <div class="{{if $chart.Buckets}}metrics-plot{{else}}metrics-empty-plot{{end}}">
+      {{if $chart.Buckets}}
+        <div class="metrics-canvas" aria-hidden="true" hx-morph-skip></div>
+        <div class="metrics-buckets" role="group" aria-label="{{.Localizer.Text "metrics.bucket_navigation"}}">
+          {{range $i, $bucket := $chart.Buckets}}
+            {{$reading := dict "Bucket" $bucket "SeriesLabels" $.SeriesLabels "Localizer" $.Localizer "Suffix" $suffix}}
+            {{if .URL}}<a href="{{.URL}}"{{else}}<button type="submit" form="{{$.BucketForm}}" name="bucket" value="{{.Start.Format $exact}}/{{.End.Format $exact}}"{{end}} class="metrics-bucket"{{if $i}} tabindex="-1"{{end}}
+               data-start="{{.Start.Format $exact}}" data-end="{{.End.Format $exact}}" data-coverage="{{.Coverage}}"
+               {{with .Coverage}}data-note="{{$.Localizer.Text .}}"{{end}}
+               aria-label="{{template "metric-bucket-label" $reading}}" title="{{template "metric-bucket-label" $reading}}">
+              {{range $j, $value := .Values}}
+                <span aria-hidden="true" data-value="{{.Text}}"{{with .Label}} data-label="{{$.Localizer.Text .}}"{{end}}{{with .Coverage}} data-coverage="{{.}}" data-note="{{$.Localizer.Text .}}"{{end}}{{if .Text}} style="--height: {{.Height}}%;{{if $.SeriesLabels}} --instance-index: {{$j}}{{end}}"{{else}} hidden{{end}}></span>
+              {{end}}
+            {{if .URL}}</a>{{else}}</button>{{end}}
+          {{end}}
+        </div>
+      {{else}}
+        <div class="metrics-empty-grid" aria-hidden="true"></div>
+      {{end}}
+      {{$start := .Filters.StartTime}}
+      {{$end := .Filters.EndTime}}
+      {{with $chart.Buckets}}
+        {{$start = (index . 0).Start}}
+        {{$end = (index . (sub (len .) 1)).End}}
+      {{end}}
       <div class="metrics-axis">
-        {{$first := index $chart.Buckets 0}}
-        {{$last := index $chart.Buckets (sub (len $chart.Buckets) 1)}}
-        <time datetime="{{$first.Start.Format $exact}}">{{$first.Start.Format "02 Jan 15:04"}} UTC</time>
-        <time datetime="{{$last.End.Format $exact}}">{{$last.End.Format "02 Jan 15:04"}} UTC</time>
+        <time datetime="{{$start.Format $exact}}">{{$start.Format "02 Jan 15:04"}} UTC</time>
+        <time datetime="{{$end.Format $exact}}">{{$end.Format "02 Jan 15:04"}} UTC</time>
       </div>
-      {{template "metric-hover"}}
+      {{if $chart.Buckets}}{{template "metric-hover"}}{{end}}
     </div>
   </figure>
 {{end}}

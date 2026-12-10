@@ -78,7 +78,7 @@ func pickerSelection(form url.Values) (Selection, error) {
 		return Selection{}, errors.Join(ErrInvalidDates, err)
 	}
 
-	end, err := parsePickerBound(form.Get("end_time"), form.Get("end_utc"), strings.Empty)
+	end, err := parsePickerBound(form.Get("end_time"), form.Get("end_utc"), form.Get("rendered_end_utc"))
 	if err != nil {
 		return Selection{}, errors.Join(ErrInvalidDates, err)
 	}

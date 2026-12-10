@@ -132,7 +132,7 @@
   gap: .4rem .65rem;
 }
 
-.time-zone-pill, .activity-interval:not(:empty), .partial-range, .trace-sampling,
+.time-zone-pill, .activity-interval:not(:empty), .partial-range, .trace-sampling, .query-timeout-pill,
 #query-progress:not(:empty) {
   padding: .1rem .5rem;
   border: var(--border) solid var(--color-base-300);
@@ -154,6 +154,12 @@
   background: color-mix(in srgb, var(--severity-warn) 8%, var(--color-base-100));
   color: var(--severity-warn);
   cursor: help;
+}
+
+.query-timeout-pill {
+  border-color: color-mix(in srgb, var(--color-error) 25%, var(--color-base-100));
+  background: color-mix(in srgb, var(--color-error) 10%, var(--color-base-100));
+  color: var(--color-error);
 }
 
 .workspace {

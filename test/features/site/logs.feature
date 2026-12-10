@@ -271,31 +271,47 @@ Feature: Investigate recent logs in the browser
     Then the failed query should show that log storage is unavailable in German
     And the later query should show the selected service's log messages and exact event times
 
-  Scenario Outline: An expired query shows a localized timeout
+  Scenario: Retry a timed-out search for a service outside the catalog
     Given acknowledged searchable logs
-    When my Spanish log query exhausts its budget in the "<layout>" view
-    Then the "<layout>" view should show "timeout" in "es" with HTTP <status>
+    When my Spanish log query exhausts its budget in the "full" view
+    Then the "full" view should show the Spanish log timeout with HTTP 503
+    When I retry the timed-out log search without JavaScript
+    Then the recovered log search should keep the selected service and its matching records
 
-    Examples:
-      | layout  | status |
-      | full    | 503    |
-      | partial | 503    |
+  Scenario: An expired in-page log query shows a localized timeout
+    Given acknowledged searchable logs
+    When my Spanish log query exhausts its budget in the "partial" view
+    Then the "partial" view should show the Spanish log timeout with HTTP 503
 
   Scenario: Report localized browser timeouts after the HTTP deadline
-    When the HTTP deadline expires while I request these views in Spanish
-      | method | path                                              |
-      | GET    | /logs                                             |
-      | PUT    | /logs                                             |
-      | GET    | /logs?window=invalid                              |
-      | GET    | /logs/activity                                    |
-      | GET    | /metrics?service=web                              |
-      | PUT    | /metrics?service=web                              |
-      | PUT    | /metrics?service=uncatalogued                     |
-      | GET    | /traces                                           |
-      | PUT    | /traces                                           |
-      | GET    | /traces/activity                                  |
-      | PUT    | /traces?trace_id=00000000000000000000000000000001 |
+    When the HTTP deadline expires while I request these views in Spanish with 216 hours of retention
+      | method | path                                                                                                            |
+      | GET    | /logs?text=delayed&window=15m                                                                                   |
+      | PUT    | /logs                                                                                                           |
+      | GET    | /logs?window=invalid&service=external&protocol=grpc&instance=a&severity=WARN&text=slow                          |
+      | GET    | /logs/activity                                                                                                  |
+      | GET    | /metrics?service=web&window=15m                                                                                 |
+      | GET    | /metrics?window=invalid&service=web&protocol=http&instance=a                                                    |
+      | GET    | /metrics?service=einblick&protocol=grpc&window=15m                                                              |
+      | PUT    | /metrics?service=web                                                                                            |
+      | GET    | /traces?window=invalid&service=external&protocol=http&operation=slow&min_duration=2ms                           |
+      | PUT    | /metrics?service=uncatalogued                                                                                   |
+      | GET    | /traces?operation=delayed&window=15m                                                                            |
+      | GET    | /traces?trace_id=00000000000000000000000000000001&start_time=2020-01-01T00:00:00Z&end_time=2020-01-01T00:15:00Z |
+      | PUT    | /traces                                                                                                         |
+      | GET    | /traces/activity                                                                                                |
+      | PUT    | /traces?trace_id=00000000000000000000000000000001                                                               |
     Then each view should show its Spanish timeout with HTTP 503
+    And submitting the saved trace form without its trace ID should keep the original time range
+
+  Scenario: Retry the usable parts of a malformed saved search after an HTTP timeout
+    When I open these malformed saved searches during an HTTP timeout and submit their forms after recovery
+      | link                                                                     | expected filters                       |
+      | /logs?service=web&text=slow&page_size=invalid                            | service=web&text=slow                  |
+      | /metrics?service=web&instance=a&protocol=invalid                         | service=web&instance=a                 |
+      | /traces?service=web&operation=slow&min_duration=invalid&page_size=2      | service=web&operation=slow&page_size=2 |
+      | /traces?service=web&min_duration=2ms&page_size=9999999999999999999999999 | service=web&min_duration=2ms           |
+    Then each retry should succeed with its expected filters
 
   Scenario Outline: Open each investigation with a complete response
     When I open the initial <view> search for the last 15 minutes

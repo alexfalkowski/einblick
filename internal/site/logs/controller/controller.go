@@ -12,6 +12,7 @@ import (
 	"github.com/alexfalkowski/go-service/v3/net/http"
 	"github.com/alexfalkowski/go-service/v3/net/http/meta"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
+	"github.com/alexfalkowski/go-service/v3/net/url"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
@@ -19,15 +20,15 @@ import (
 // NewLogs creates the controller shared by the log routes.
 func NewLogs(repo storage.Repository, cfg *database.Config, configured services.Config) *Logs {
 	return &Logs{
-		repo: repo, services: configured.IDs(), maxRange: cfg.RecentRange(),
+		config: cfg, repo: repo, services: configured.IDs(),
 	}
 }
 
 // Logs serves log results and activity using shared query dependencies.
 type Logs struct {
+	config   *database.Config
 	repo     storage.Repository
 	services []string
-	maxRange time.Duration
 }
 
 // Controller binds a full or partial logs view.
@@ -43,7 +44,7 @@ func (l *Logs) Controller(view *mvc.View) mvc.Controller[model.LogPage] {
 		if err := req.ParseForm(); err != nil {
 			return nil, nil, queryError(req, errors.Join(database.ErrInvalidQuery, err))
 		}
-		search, err := query.Parse(req.Form, time.Now(), l.maxRange)
+		search, err := query.Parse(req.Form, time.Now(), l.config.RecentRange())
 		if err != nil {
 			return nil, nil, queryError(req, err)
 		}
@@ -60,6 +61,15 @@ func (l *Logs) Controller(view *mvc.View) mvc.Controller[model.LogPage] {
 		page.Services = l.services
 		return view, page, nil
 	}
+}
+
+// TimeoutPage builds the search controls with no rows or activity after a deadline.
+func (l *Logs) TimeoutPage(form url.Values) *model.LogPage {
+	now := time.Now()
+	maxRange := l.config.RecentRange()
+
+	search := query.RetrySearch(form, now, maxRange)
+	return model.NewTimeoutPage(search, l.services, l.config.RetentionStart(now), maxRange)
 }
 
 func (l *Logs) readLogs(ctx context.Context, search query.Search) (*model.LogPage, error) {
@@ -79,7 +89,7 @@ func (l *Logs) readLogs(ctx context.Context, search query.Search) (*model.LogPag
 		return nil, err
 	}
 
-	logs, err := model.NewLogs(ctx, search, records, l.maxRange)
+	logs, err := model.NewLogs(ctx, search, records, l.config.RecentRange())
 	if err != nil {
 		return nil, err
 	}

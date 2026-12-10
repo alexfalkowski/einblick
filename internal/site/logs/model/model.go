@@ -16,6 +16,8 @@ type LogPage struct {
 	Activity *activity.Activity
 	// Services contains the names available in the service filter.
 	Services []string
+	// TimedOut reports that the full page shows the empty results for an expired query.
+	TimedOut bool
 }
 
 // Logs contains the filters and results for the full and partial views.

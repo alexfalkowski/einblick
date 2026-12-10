@@ -28,6 +28,41 @@ type Search struct {
 
 // Parse binds the Logs form and resolves its time selection against now.
 func Parse(form url.Values, now time.Time, maxRange time.Duration) (Search, error) {
+	search, form := submittedSearch(form)
+	if size := form.Get("page_size"); !strings.IsEmpty(size) {
+		pageSize, err := strconv.Atoi(size)
+		if err != nil {
+			return Search{}, errors.Join(query.ErrInvalidQuery, err)
+		}
+		search.filters.PageSize = pageSize
+	}
+	selection, exact, err := timerange.ResolveForm(form, search.filters.PageToken, now, maxRange)
+	if err != nil {
+		return Search{}, errors.Join(query.ErrInvalidQuery, err)
+	}
+	search.Time, search.KeepExactBounds = selection, exact
+	return search, nil
+}
+
+// RetrySearch keeps usable form controls after a timeout, defaulting malformed dates or page size.
+func RetrySearch(form url.Values, now time.Time, maxRange time.Duration) Search {
+	search, form := submittedSearch(form)
+	selection, exact, err := timerange.ResolveForm(form, search.filters.PageToken, now, maxRange)
+	if err != nil {
+		selection = timerange.Default(now, maxRange)
+	}
+	search.Time, search.KeepExactBounds = selection, exact
+	if value := form.Get("page_size"); !strings.IsEmpty(value) {
+		size, err := strconv.Atoi(value)
+		if err != nil {
+			return search
+		}
+		search.filters.PageSize = size
+	}
+	return search
+}
+
+func submittedSearch(form url.Values) (Search, url.Values) {
 	filters := storage.Query{
 		Service: form.Get("service"), Instance: form.Get("instance"), Protocol: form.Get("protocol"),
 		Severity: form.Get("severity"),
@@ -39,18 +74,7 @@ func Parse(form url.Values, now time.Time, maxRange time.Duration) (Search, erro
 		form.Del("start_utc")
 		form.Del("end_utc")
 	}
-	if size := form.Get("page_size"); !strings.IsEmpty(size) {
-		var err error
-		if filters.PageSize, err = strconv.Atoi(size); err != nil {
-			return Search{}, errors.Join(query.ErrInvalidQuery, err)
-		}
-	}
-
-	selection, keepExactBounds, err := timerange.ResolveForm(form, filters.PageToken, now, maxRange)
-	if err != nil {
-		return Search{}, errors.Join(query.ErrInvalidQuery, err)
-	}
-	return Search{Time: selection, KeepExactBounds: keepExactBounds, filters: filters}, nil
+	return Search{filters: filters}, form
 }
 
 // Query returns the repository request with the applied filters and exact bounds.

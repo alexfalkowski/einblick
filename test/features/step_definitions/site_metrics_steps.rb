@@ -263,11 +263,11 @@ Then('the Metrics {string} should render in {string} with matching language meta
 end
 
 Then('the full Metrics page should show the timeout in Spanish') do
-  expect(@metrics_page).to show_browser_timeout('/metrics')
+  expect(@metrics_page).to show_browser_timeout('/metrics', 'full')
 end
 
 Then('the in-page Metrics query should show the timeout in Spanish') do
-  expect(@response).to show_browser_timeout('/metrics')
+  expect(@response).to show_browser_timeout('/metrics', 'partial')
 end
 
 Then('the Metrics failure log should identify the timed-out query') do

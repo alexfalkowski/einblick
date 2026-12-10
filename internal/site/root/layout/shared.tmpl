@@ -46,6 +46,7 @@
   <header class="workspace-header">
     <div class="workspace-title">
       {{template "query-title" .}}
+      {{template "query-timeout-pill" (dict "Localizer" .Localizer "Heading" true "Visible" .TimedOut)}}
       {{block "query-heading-detail" .}}{{end}}
       <span id="partial-range" class="partial-range" role="status" tabindex="0"
             aria-description="{{.Localizer.Text "time_range.partial_range_detail"}}"{{if not .PartialRange}} hidden{{end}}>{{.Localizer.Text "time_range.partial_range"}}</span>
@@ -111,10 +112,13 @@
   {{template "empty-results" (dict "Icon" "clock" "Message" . "Role" "alert")}}
 {{end}}
 
+{{define "query-timeout-pill"}}
+  <span class="query-timeout-pill" role="alert"{{if .Heading}} id="query-timeout"{{end}}{{if not .Visible}} hidden{{end}}>{{.Localizer.Text "site.query_timed_out"}}</span>
+{{end}}
+
 {{define "query-status"}}
   <div class="query-status">
     <p id="query-progress" role="status" data-message="{{.Localizer.Text "logs.loading"}}"></p>
-    <div id="query-timeout" hidden>{{template "query-timeout" (.Localizer.Text (printf "%s.timed_out" .Page))}}</div>
     <div id="query-failure" class="query-alert" hidden
          data-request="{{.Localizer.Text .RequestLabel}}"
          data-cancelled="{{.Localizer.Text (printf "%s.cancelled" .Page)}}">

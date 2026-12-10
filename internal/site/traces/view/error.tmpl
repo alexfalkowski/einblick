@@ -23,7 +23,7 @@
   {{end}}
   <section id="results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "traces.results"}}">
     {{if eq $label "traces.timed_out"}}
-      {{template "query-timeout" (.Localizer.Text $label)}}
+      {{template "query-timeout-pill" (dict "Localizer" .Localizer "Visible" true)}}
     {{else}}
       <div class="query-alert" role="alert"><p>{{.Localizer.Text $label}}</p></div>
     {{end}}

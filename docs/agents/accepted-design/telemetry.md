@@ -80,13 +80,17 @@ fallback carries the same bucket controls. Show numeric readings and coverage in
 the popup when hovering over or focusing a bucket. Leave empty buckets as gaps,
 including the newest bucket in a rolling range. On hover or keyboard focus,
 show **No samples** once with the bucket's exact interval. When the entire
-selection has no dashboard readings, show **No metrics for this service and
-time range.** once beneath the filters and omit the chart grid.
+selection has no dashboard readings after a successful query, show **No metrics
+for this service and time range.** once beneath the filters and omit the chart grid.
 Render the applied filters and charts together when opening Metrics.
 Without JavaScript, **Search** requests the full dashboard. A full-page query
-deadline returns HTTP 503 with the empty-results layout, a clock icon, and a
-localized timeout message. An in-page timeout shows the same message and
-layout above the current charts. Use **Search** to try again.
+deadline returns HTTP 503 with the dashboard controls and selected filters,
+a red **Query timed out** pill beside the heading, and empty plots for the
+selected inbound transports and Go runtime. Show the requested axis endpoints
+on those plots. Build interactive buckets only after a completed query.
+Outbound and filesystem panels depend on observations returned by a successful query.
+An in-page timeout shows the pill and keeps the current charts visible.
+Use **Search** to try again.
 Keep the current charts visible during Search and update compatible plots in
 place when the results arrive. Reserve the same chart height for the
 HTML chart and the interactive plot so loading uPlot leaves the dashboard in

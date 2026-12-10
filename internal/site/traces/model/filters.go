@@ -17,7 +17,7 @@ import (
 type Filters struct {
 	// logFilters restores the originating Logs search when following a correlation link.
 	logFilters url.Values
-	// minDuration is the parsed duration formatted for generated URLs.
+	// minDuration is the canonical duration used in search links.
 	minDuration string
 	// TraceID selects a lookup across services when present.
 	TraceID string
@@ -37,57 +37,89 @@ type Filters struct {
 
 // ParseFilters reads the shared time controls and trace search inputs.
 func ParseFilters(form url.Values, now time.Time, maxRange time.Duration) (Filters, error) {
-	var bounds storage.SearchBounds
-	bounds.PageToken = form.Get("page_token")
-	traceID := strings.ToLower(form.Get("trace_id"))
-
-	var selection timerange.Selection
-	var keepExactBounds bool
-	var err error
-	if strings.IsEmpty(traceID) {
-		selection, keepExactBounds, err = timerange.ResolveForm(form, bounds.PageToken, now, maxRange)
-	} else {
-		selection, err = timerange.ResolveLookup(form, now, maxRange)
-		keepExactBounds = true
-	}
+	selection, exact, err := traceInterval(form, now, maxRange)
 	if err != nil {
 		return Filters{}, errors.Join(query.ErrInvalidQuery, err)
 	}
-
-	bounds.StartTime, bounds.EndTime = selection.StartTime, selection.EndTime
-
-	if value := form.Get("page_size"); !strings.IsEmpty(value) {
-		bounds.PageSize, err = strconv.Atoi(value)
+	filters := submittedFilters(form, selection, exact, maxRange)
+	if size := form.Get("page_size"); !strings.IsEmpty(size) {
+		filters.PageSize, err = strconv.Atoi(size)
 		if err != nil {
 			return Filters{}, errors.Join(query.ErrInvalidQuery, err)
 		}
 	}
+	return filters.withMinDuration(form.Get("min_duration"))
+}
 
-	minDurationInput := form.Get("min_duration")
-	var duration time.Duration
-	var minDuration string
-	if !strings.IsEmpty(minDurationInput) {
-		duration, err = time.ParseDuration(minDurationInput)
-		if err != nil || duration < 0 {
-			return Filters{}, query.ErrInvalidQuery
-		}
-		minDuration = duration.String()
+// RetryFilters restores valid trace controls even when another field was malformed at the deadline.
+func RetryFilters(form url.Values, now time.Time, maxRange time.Duration) Filters {
+	selection, exact, err := traceInterval(form, now, maxRange)
+	if err != nil {
+		selection = timerange.Default(now, maxRange)
 	}
+	filters := submittedFilters(form, selection, exact, maxRange)
+	if size := form.Get("page_size"); !strings.IsEmpty(size) {
+		filters.PageSize, err = strconv.Atoi(size)
+		if err != nil {
+			filters.PageSize = 0
+		}
+	}
+	parsed, err := filters.withMinDuration(form.Get("min_duration"))
+	if err != nil {
+		return filters
+	}
+	return parsed
+}
 
+func traceInterval(form url.Values, now time.Time, maxRange time.Duration) (timerange.Selection, bool, error) {
+	if strings.IsEmpty(form.Get("trace_id")) {
+		return timerange.ResolveForm(form, form.Get("page_token"), now, maxRange)
+	}
+	selection, err := timerange.ResolveLookup(form, now, maxRange)
+	return selection, true, err
+}
+
+func submittedFilters(form url.Values, selection timerange.Selection, exact bool, maxRange time.Duration) Filters {
+	if exact {
+		selection.SearchWindow = strings.Empty
+	}
 	windows, selected := selection.Presets(maxRange)
+	bounds := storage.SearchBounds{StartTime: selection.StartTime, EndTime: selection.EndTime, PageToken: form.Get("page_token")}
 	search := storage.Search{
 		SearchBounds: bounds, Service: form.Get("service"), Instance: form.Get("instance"), Protocol: form.Get("protocol"),
-		Operation:     form.Get("operation"),
-		MinDurationNS: uint64(duration), Status: form.Get("status"),
-		SpanSelection: storage.RootSpans,
+		Operation: form.Get("operation"), Status: form.Get("status"), SpanSelection: storage.RootSpans,
 	}
-	filters := Filters{
-		Search: search, logFilters: originatingLogs(form),
-		MinDurationInput: minDurationInput, minDuration: minDuration,
-		TraceID: traceID, Windows: windows,
-		SelectedWindow: selected, RecentWindow: selection.SearchWindow, KeepExactBounds: keepExactBounds,
+	return Filters{
+		Search: search, logFilters: originatingLogs(form), TraceID: strings.ToLower(form.Get("trace_id")),
+		Windows: windows, SelectedWindow: selected, RecentWindow: selection.SearchWindow, KeepExactBounds: exact,
 	}
-	return filters, nil
+}
+
+func (f Filters) withMinDuration(value string) (Filters, error) {
+	if strings.IsEmpty(value) {
+		return f, nil
+	}
+	duration, err := time.ParseDuration(value)
+	if err != nil || duration < 0 {
+		return Filters{}, query.ErrInvalidQuery
+	}
+	f.MinDurationInput, f.minDuration = value, duration.String()
+	f.MinDurationNS = uint64(duration)
+	return f, nil
+}
+
+// LogControls carries the originating Logs fields without corresponding Traces controls.
+func (f Filters) LogControls() map[string]string {
+	if strings.IsEmpty(f.TraceID) || f.logFilters == nil {
+		return nil
+	}
+	values := map[string]string{"from": "logs"}
+	for _, field := range []string{"severity", "text"} {
+		if f.logFilters.Has(field) {
+			values[field] = f.logFilters.Get(field)
+		}
+	}
+	return values
 }
 
 func originatingLogs(form url.Values) url.Values {
@@ -95,7 +127,7 @@ func originatingLogs(form url.Values) url.Values {
 		return nil
 	}
 	values := url.Values{}
-	for _, key := range []string{"service", "severity", "text", "page_size"} {
+	for _, key := range []string{"severity", "text"} {
 		if form.Has(key) {
 			values.Set(key, form.Get(key))
 		}
@@ -167,6 +199,9 @@ func (f Filters) relatedLogsURL() string {
 		"trace_id":   {f.TraceID},
 	}
 	maps.Copy(values, f.logFilters)
+	if f.logFilters != nil && f.PageSize > 0 {
+		values.Set("page_size", strconv.Itoa(f.PageSize))
+	}
 	for key, value := range map[string]string{"service": f.Service, "instance": f.Instance, "protocol": f.Protocol} {
 		if !strings.IsEmpty(value) {
 			values.Set(key, value)

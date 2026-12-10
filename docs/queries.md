@@ -254,12 +254,17 @@ Logs, Metrics, and Traces open with the selected filters and results together.
 Without htmx or JavaScript, **Search** and pagination open full pages.
 On Logs and Traces, each activity bar links to the same filters over its exact
 interval. Metrics bucket links and direct trace links also work.
-Einblick returns HTTP 503 with localized timeout feedback. Logs, Metrics,
-and Traces use the same empty-results layout with a clock icon for full-page
-and in-page timeouts. An in-page timeout keeps the filters and last successful
-results visible. Select **Search** to repeat the timed-out request, or edit
-the filters and select **Search** to run a new query. A timed-out trace lookup uses
-the same clock and message in the drawer, where **Try again** repeats the lookup.
+Einblick returns HTTP 503 and shows a red **Query timed out** pill beside the
+page heading. A full-page timeout keeps the search controls and selected
+filters, including a service outside the catalog. If a saved time preset is
+unavailable, the form uses the default interval and keeps the other valid
+filters. Logs and Traces show the usual no-matches state. Metrics shows the
+requested time axis for each selected inbound and Go runtime plot. Bucket
+links become available after a successful query. Use **Search** to retry or
+change the filters.
+An in-page timeout keeps the displayed charts and tables. Select **Search**
+to repeat the timed-out request, or edit the filters and select **Search** to
+run a new query. In the trace drawer, **Try again** repeats a timed-out lookup.
 Switching views uses a brief fade in browsers that support page transitions
 when your system allows motion. The chart areas keep their space as they load.
 

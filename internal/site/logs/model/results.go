@@ -27,9 +27,35 @@ var severityOptions = []FilterOption{
 
 // NewLogs builds the view model for a page of logs.
 func NewLogs(ctx context.Context, search query.Search, results *storage.LogRecords, maxRange time.Duration) (*Logs, error) {
+	viewModel := logControls(search, results, maxRange)
+	viewModel.Rows = make([]LogRow, len(results.Logs))
+	for i, stored := range results.Logs {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+
+		row, err := newLogRow(stored, viewModel.Filters.MessageText)
+		if err != nil {
+			return nil, err
+		}
+
+		row.TraceURL = search.TraceURL(row.TraceID)
+		row.RelatedLogsURL = search.RelatedLogsURL(row.TraceID)
+		viewModel.Rows[i] = row
+	}
+	return viewModel, nil
+}
+
+// NewTimeoutPage shows the search controls and retention cutoff after a query deadline.
+func NewTimeoutPage(search query.Search, services []string, cutoff time.Time, maxRange time.Duration) *LogPage {
+	logs := logControls(search, &storage.LogRecords{RetentionStart: cutoff}, maxRange)
+	return &LogPage{Logs: logs, Services: services, TimedOut: true}
+}
+
+func logControls(search query.Search, results *storage.LogRecords, maxRange time.Duration) *Logs {
 	filters := search.Query()
 	windows, selectedWindow := search.Time.Presets(maxRange)
-	viewModel := &Logs{
+	return &Logs{
 		Instances:      search.InstancePicker(results.InstanceIDs),
 		Navigation:     search.Time.Navigation(filters.Service, filters.Protocol, filters.Instance),
 		QueryURL:       search.ReloadURL(maxRange),
@@ -52,23 +78,7 @@ func NewLogs(ctx context.Context, search query.Search, results *storage.LogRecor
 			RecentWindow:    search.Time.SearchWindow,
 			PageSize:        filters.PageSize,
 		},
-		Rows: make([]LogRow, len(results.Logs)),
 	}
-	for i, stored := range results.Logs {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-
-		row, err := newLogRow(stored, filters.Text)
-		if err != nil {
-			return nil, err
-		}
-
-		row.TraceURL = search.TraceURL(row.TraceID)
-		row.RelatedLogsURL = search.RelatedLogsURL(row.TraceID)
-		viewModel.Rows[i] = row
-	}
-	return viewModel, nil
 }
 
 func newLogRow(stored *storage.Log, search string) (LogRow, error) {
