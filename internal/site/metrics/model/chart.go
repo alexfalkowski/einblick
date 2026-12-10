@@ -20,6 +20,10 @@ type Chart struct {
 	Unit string
 	// Hint optionally identifies mode-specific tooltip text.
 	Hint string
+	// Start is the first time shown on the chart axis.
+	Start time.Time
+	// End is the last time shown on the chart axis.
+	End time.Time
 	// Series identifies the localized value labels in each bucket.
 	Series []string
 	// Buckets contains time-ordered values and coverage.
@@ -39,6 +43,7 @@ func (chart *Chart) setHeights(top float64) {
 }
 
 func buildChart(filters Filters, chart Chart, count int, measure func(int) (storage.MetricBucket, []Value)) Chart {
+	chart.Start, chart.End = filters.StartTime, filters.EndTime
 	// Instruments without observations use the same retained time axis as their siblings.
 	if count == 0 {
 		periods := query.NewActivity(filters.StartTime, filters.EndTime).Buckets
@@ -69,6 +74,9 @@ func buildChart(filters Filters, chart Chart, count int, measure func(int) (stor
 	}
 	if top > 0 {
 		chart.setHeights(top)
+	}
+	if len(chart.Buckets) > 0 {
+		chart.Start, chart.End = chart.Buckets[0].Start, chart.Buckets[len(chart.Buckets)-1].End
 	}
 	return chart
 }

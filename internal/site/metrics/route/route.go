@@ -4,8 +4,6 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/errors"
 	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/controller"
 	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/model"
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/net/http/meta"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
 )
 
@@ -17,19 +15,12 @@ func Register(server *mvc.Server, metrics *controller.Metrics) {
 	unauthenticated := mvc.WithRouteUnauthenticated()
 
 	server.Get("/metrics", mvc.Action[model.Dashboard]{
-		Handle: metrics.Controller(full),
-		OnError: func(ctx context.Context, err error) (*mvc.View, *mvc.Error[model.Dashboard]) {
-			response, timedOut := errors.Response[model.Dashboard](ctx, err)
-			if timedOut {
-				response.Model = metrics.TimeoutPage(meta.Request(ctx).URL.Query())
-				return full, response
-			}
-			return fullError, response
-		},
+		Handle:    metrics.Controller(full),
+		OnFailure: errors.NewPageHandler[model.Dashboard](fullError),
 	}, unauthenticated)
 
 	server.Put("/metrics", mvc.Action[model.Dashboard]{
-		Handle:  metrics.Controller(partial),
-		OnError: errors.NewHandler[model.Dashboard](partialError, "metrics.timed_out"),
+		Handle:    metrics.Controller(partial),
+		OnFailure: errors.NewFragmentHandler[model.Dashboard](partialError),
 	}, unauthenticated)
 }

@@ -294,7 +294,7 @@ Feature: Investigate recent logs in the browser
       | GET    | /metrics?window=invalid&service=web&protocol=http&instance=a                                                    |
       | GET    | /metrics?service=einblick&protocol=grpc&window=15m                                                              |
       | PUT    | /metrics?service=web                                                                                            |
-      | GET    | /traces?window=invalid&service=external&protocol=http&operation=slow&min_duration=2ms                           |
+      | GET    | /traces?window=invalid&service=external&protocol=http&instance=a&operation=slow&min_duration=2ms                |
       | PUT    | /metrics?service=uncatalogued                                                                                   |
       | GET    | /traces?operation=delayed&window=15m                                                                            |
       | GET    | /traces?trace_id=00000000000000000000000000000001&start_time=2020-01-01T00:00:00Z&end_time=2020-01-01T00:15:00Z |

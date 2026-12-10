@@ -5,7 +5,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/site/logs/query"
+	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/bytes"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/encoding/proto"
@@ -17,68 +18,90 @@ import (
 
 const matchContextRunes = 12
 
-var severityOptions = []FilterOption{
-	{Value: "DEBUG", Label: "logs.level.debug"},
-	{Value: "INFO", Label: "logs.level.info"},
-	{Value: "WARN", Label: "logs.level.warn"},
-	{Value: "ERROR", Label: "logs.level.error"},
-	{Value: "FATAL", Label: "logs.level.fatal"},
+// Results holds the rows, activity and continuation for a completed search.
+type Results struct {
+	// Activity contains the chart for a full page or an in-page search.
+	Activity *activity.Activity
+	// NextURL continues the current search. It is empty on the last page.
+	NextURL string
+
+	retentionStart time.Time
+
+	// Rows contains matching logs in newest-first order.
+	Rows []LogRow
 }
 
-// NewLogs builds the view model for a page of logs.
-func NewLogs(ctx context.Context, search query.Search, results *storage.LogRecords, maxRange time.Duration) (*Logs, error) {
-	viewModel := logControls(search, results, maxRange)
-	viewModel.Rows = make([]LogRow, len(results.Logs))
-	for i, stored := range results.Logs {
+// LogRow contains the table values and expandable details for a result.
+type LogRow struct {
+	// EventTime is the event timestamp in UTC, with its original precision.
+	EventTime time.Time
+
+	// ServiceName identifies the service that produced the log, when known.
+	ServiceName string
+
+	// Severity is the normalized level used for the table label and color.
+	Severity string
+
+	// ReportedSeverity preserves the level label supplied by the producing service.
+	ReportedSeverity string
+
+	// Message preserves the text of a nonblank string message.
+	Message string
+
+	// MessageLabel identifies the localized summary for an empty or structured message.
+	MessageLabel string
+
+	// TraceID is the hexadecimal trace identifier, when present.
+	TraceID string
+
+	// TraceURL opens the distributed trace in the applied range when a valid ID is present.
+	TraceURL string
+
+	// RelatedLogsURL opens the current search with the row's trace as a filter.
+	RelatedLogsURL string
+
+	// Match holds a preview of the first literal message match, when present.
+	Match *MessageMatch
+
+	// Details contains the fields shown when the row is expanded.
+	Details LogDetails
+}
+
+// MessageMatch provides the parts of a message preview around the search text.
+type MessageMatch struct {
+	// Before is the visible context before the match.
+	Before string
+
+	// Text is the matching text as it appears in the original message.
+	Text string
+
+	// After is the visible context after the match.
+	After string
+}
+
+// SetResults prepares log rows and adds them to the page with the query's activity.
+func (l *LogPage) SetResults(ctx context.Context, records *storage.LogRecords, buckets *query.Activity) error {
+	rows := make([]LogRow, len(records.Logs))
+	for i, stored := range records.Logs {
 		if err := ctx.Err(); err != nil {
-			return nil, err
+			return err
 		}
 
-		row, err := newLogRow(stored, viewModel.Filters.MessageText)
+		row, err := newLogRow(stored, l.Filters.MessageText)
 		if err != nil {
-			return nil, err
+			return err
 		}
 
-		row.TraceURL = search.TraceURL(row.TraceID)
-		row.RelatedLogsURL = search.RelatedLogsURL(row.TraceID)
-		viewModel.Rows[i] = row
+		row.TraceURL = l.search.TraceURL(row.TraceID)
+		row.RelatedLogsURL = l.search.RelatedLogsURL(row.TraceID)
+		rows[i] = row
 	}
-	return viewModel, nil
-}
-
-// NewTimeoutPage shows the search controls and retention cutoff after a query deadline.
-func NewTimeoutPage(search query.Search, services []string, cutoff time.Time, maxRange time.Duration) *LogPage {
-	logs := logControls(search, &storage.LogRecords{RetentionStart: cutoff}, maxRange)
-	return &LogPage{Logs: logs, Services: services, TimedOut: true}
-}
-
-func logControls(search query.Search, results *storage.LogRecords, maxRange time.Duration) *Logs {
-	filters := search.Query()
-	windows, selectedWindow := search.Time.Presets(maxRange)
-	return &Logs{
-		Instances:      search.InstancePicker(results.InstanceIDs),
-		Navigation:     search.Time.Navigation(filters.Service, filters.Protocol, filters.Instance),
-		QueryURL:       search.ReloadURL(maxRange),
-		ActivityURL:    search.ActivityURL(),
-		NextURL:        search.NextURL(results.NextPageToken),
-		RetentionStart: results.RetentionStart,
-		Filters: Filters{
-			KeepExactBounds: search.KeepExactBounds,
-			StartTime:       filters.StartTime,
-			EndTime:         filters.EndTime,
-			ServiceName:     filters.Service,
-			Instance:        filters.Instance,
-			Protocol:        filters.Protocol,
-			MessageText:     filters.Text,
-			Severity:        filters.Severity,
-			TraceID:         filters.TraceID,
-			SeverityOptions: severityOptions,
-			Windows:         windows,
-			SelectedWindow:  selectedWindow,
-			RecentWindow:    search.Time.SearchWindow,
-			PageSize:        filters.PageSize,
-		},
+	l.Results = Results{
+		Rows: rows, Activity: activity.New(buckets, l.search.BucketURL), NextURL: l.search.NextURL(records.NextPageToken),
+		retentionStart: records.RetentionStart,
 	}
+	l.setLinks(records.InstanceIDs)
+	return nil
 }
 
 func newLogRow(stored *storage.Log, search string) (LogRow, error) {
@@ -105,6 +128,7 @@ func newLogRow(stored *storage.Log, search string) (LogRow, error) {
 	} else {
 		severity = strings.Empty
 	}
+
 	message, messageLabel := logMessage(entry.GetBody())
 
 	return LogRow{

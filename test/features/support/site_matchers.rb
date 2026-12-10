@@ -133,10 +133,20 @@ end
 RSpec::Matchers.define :show_timeout_controls do |signal, uri|
   match(notify_expectation_failures: true) do |document|
     expect(document.at_css("nav a[data-view='#{signal}'][aria-current='page']")).not_to be_nil
+    expect(document.at_css('.trace-drawer-timeout h2')&.text).to eq('Tiempo de espera agotado') if %w[logs traces].include?(signal)
     expect(document.css('#log-activity:not([hidden])')).to be_empty
+    expect(document.css('[data-initial-trace], form[id^="metrics-bucket-"]')).to be_empty
     form = document.at_css("form[action='/#{signal}'][method=get]")
     expect(form.at_css('button[data-search-submit]')).not_to be_nil
     selection = URI.decode_www_form(uri.query.to_s).to_h
+    expect(document.css('[data-instance-options] a')).to be_empty
+    if selection.key?('instance') && !selection.key?('trace_id')
+      clear = URI(document.at_css('a[data-clear-instance]')['href'])
+      expect(clear.path).to eq(uri.path)
+      filters = URI.decode_www_form(clear.query).to_h
+      expect(filters).not_to have_key('instance')
+      expect(filters).to include(selection.slice('service', 'protocol', 'text', 'operation'))
+    end
     selection.slice('text', 'operation', 'trace_id', 'instance', 'min_duration').each do |filter, value|
       expect(form.at_css("input[name='#{filter}']")['value']).to eq(value)
     end

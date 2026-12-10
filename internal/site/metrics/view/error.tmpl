@@ -13,15 +13,9 @@
 
 {{define "results"}}
   {{$label := "metrics.unavailable"}}
-  {{if eq .Model.Code 400}}{{$label = "metrics.invalid_range"}}
-  {{else if eq .Model.Code 410}}{{$label = "metrics.expired"}}
-  {{else if eq .Model.Code 499}}{{$label = "metrics.cancelled"}}
-  {{else if eq .Model.Message "metrics.timed_out"}}{{$label = "metrics.timed_out"}}{{end}}
-  <section id="results" lang="{{.Localizer.Tag}}">
-    {{if eq $label "metrics.timed_out"}}
-      {{template "query-timeout-pill" (dict "Localizer" .Localizer "Visible" true)}}
-    {{else}}
-      <div class="query-alert" role="alert"><p>{{.Localizer.Text $label}}</p></div>
-    {{end}}
-  </section>
+  {{if eq .Error.Code 400}}{{$label = "metrics.invalid_range"}}
+  {{else if eq .Error.Code 410}}{{$label = "metrics.expired"}}
+  {{else if eq .Error.Code 499}}{{$label = "metrics.cancelled"}}
+  {{else if eq .Error.Message "site.query_timed_out"}}{{$label = "site.query_timed_out"}}{{end}}
+  {{template "query-error-results" (dict "Localizer" .Localizer "Label" $label)}}
 {{end}}

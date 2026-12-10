@@ -19,50 +19,14 @@ type Search struct {
 	// Time describes the applied bounds and the browser's next search window.
 	Time timerange.Selection
 
-	// filters is the validated search sent to the log repository.
 	filters storage.Query
 
 	// KeepExactBounds preserves the applied start and end on reload.
 	KeepExactBounds bool
 }
 
-// Parse binds the Logs form and resolves its time selection against now.
+// Parse binds the Logs form, preserving usable controls when an input is malformed.
 func Parse(form url.Values, now time.Time, maxRange time.Duration) (Search, error) {
-	search, form := submittedSearch(form)
-	if size := form.Get("page_size"); !strings.IsEmpty(size) {
-		pageSize, err := strconv.Atoi(size)
-		if err != nil {
-			return Search{}, errors.Join(query.ErrInvalidQuery, err)
-		}
-		search.filters.PageSize = pageSize
-	}
-	selection, exact, err := timerange.ResolveForm(form, search.filters.PageToken, now, maxRange)
-	if err != nil {
-		return Search{}, errors.Join(query.ErrInvalidQuery, err)
-	}
-	search.Time, search.KeepExactBounds = selection, exact
-	return search, nil
-}
-
-// RetrySearch keeps usable form controls after a timeout, defaulting malformed dates or page size.
-func RetrySearch(form url.Values, now time.Time, maxRange time.Duration) Search {
-	search, form := submittedSearch(form)
-	selection, exact, err := timerange.ResolveForm(form, search.filters.PageToken, now, maxRange)
-	if err != nil {
-		selection = timerange.Default(now, maxRange)
-	}
-	search.Time, search.KeepExactBounds = selection, exact
-	if value := form.Get("page_size"); !strings.IsEmpty(value) {
-		size, err := strconv.Atoi(value)
-		if err != nil {
-			return search
-		}
-		search.filters.PageSize = size
-	}
-	return search
-}
-
-func submittedSearch(form url.Values) (Search, url.Values) {
 	filters := storage.Query{
 		Service: form.Get("service"), Instance: form.Get("instance"), Protocol: form.Get("protocol"),
 		Severity: form.Get("severity"),
@@ -74,7 +38,24 @@ func submittedSearch(form url.Values) (Search, url.Values) {
 		form.Del("start_utc")
 		form.Del("end_utc")
 	}
-	return Search{filters: filters}, form
+
+	selection, exact, dateErr := timerange.ResolveForm(form, filters.PageToken, now, maxRange)
+	if dateErr != nil {
+		selection = timerange.Default(now, maxRange)
+	}
+
+	search := Search{Time: selection, filters: filters, KeepExactBounds: exact}
+	if value := form.Get("page_size"); !strings.IsEmpty(value) {
+		size, err := strconv.Atoi(value)
+		if err != nil {
+			return search, errors.Join(query.ErrInvalidQuery, err)
+		}
+		search.filters.PageSize = size
+	}
+	if dateErr != nil {
+		return search, errors.Join(query.ErrInvalidQuery, dateErr)
+	}
+	return search, nil
 }
 
 // Query returns the repository request with the applied filters and exact bounds.
@@ -116,7 +97,10 @@ func (s Search) NextURL(token string) string {
 // BucketURL searches one activity bucket with the applied signal filters.
 func (s Search) BucketURL(start, end time.Time) string {
 	values := s.filterValues()
-	timerange.Selection{StartTime: start, EndTime: end}.SetBounds(values)
+
+	selection := timerange.Selection{StartTime: start, EndTime: end}
+	selection.SetBounds(values)
+
 	return "/logs?" + values.Encode()
 }
 

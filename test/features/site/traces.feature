@@ -119,10 +119,15 @@ Feature: Investigate a distributed trace in the browser
       | 1000003ns  | 1     |
       | 1.000004ms | 0     |
 
-  Scenario: Share the same trace links for equivalent minimum durations
+  Scenario Outline: Share the same trace links for equivalent minimum durations
     Given two acknowledged traces have multiple spans matching the operation
-    When I search for the operation with minimum durations "1ms" and "0.001s"
-    Then both searches should link to the same two traces with minimum duration "1ms"
+    When I search for the operation with minimum durations "<first>" and "<second>"
+    Then both searches should link to the same two traces with minimum duration "<canonical>"
+
+    Examples:
+      | first | second | canonical |
+      | 1ms   | 0.001s | 1ms       |
+      | 0     | 0ns    | 0s        |
 
   Scenario Outline: Report a localized timeout for a trace lookup
     Given an acknowledged trace crosses services and UTC midnight

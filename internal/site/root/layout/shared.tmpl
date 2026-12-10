@@ -32,13 +32,14 @@
 {{end}}
 
 {{define "instance-options"}}
-  {{if and .Model.Filters.Instance .Model.Instances.ClearURL}}
-    <a data-clear-instance href="{{.Model.Instances.ClearURL}}">{{.Localizer.Text "site.clear_instance"}}</a>
+  {{$instances := .Model.Instances}}
+  {{if and .Model.Filters.Instance $instances.ClearURL}}
+    <a data-clear-instance href="{{$instances.ClearURL}}">{{.Localizer.Text "site.clear_instance"}}</a>
   {{end}}
-  <details data-instance-options data-clear-instance-url="{{.Model.Instances.ClearURL}}" hx-sync="#main:replace"
-           {{if not .Model.Instances.Options}}hidden{{end}}>
+  <details data-instance-options data-clear-instance-url="{{$instances.ClearURL}}" hx-sync="#main:replace"
+           {{if not $instances.Options}}hidden{{end}}>
     <summary>{{.Localizer.Text "site.instance_suggestions"}}</summary>
-    <ul>{{range .Model.Instances.Options}}<li><a href="{{.URL}}">{{.ID}}</a></li>{{end}}</ul>
+    <ul>{{range $instances.Options}}<li><a href="{{.URL}}">{{.ID}}</a></li>{{end}}</ul>
   </details>
 {{end}}
 
@@ -46,7 +47,9 @@
   <header class="workspace-header">
     <div class="workspace-title">
       {{template "query-title" .}}
-      {{template "query-timeout-pill" (dict "Localizer" .Localizer "Heading" true "Visible" .TimedOut)}}
+      {{$message := "site.query_timed_out"}}
+      {{with .Error}}{{$message = .Message}}{{end}}
+      {{template "query-timeout-pill" (dict "Localizer" .Localizer "Heading" true "Visible" .Error "Message" $message)}}
       {{block "query-heading-detail" .}}{{end}}
       <span id="partial-range" class="partial-range" role="status" tabindex="0"
             aria-description="{{.Localizer.Text "time_range.partial_range_detail"}}"{{if not .PartialRange}} hidden{{end}}>{{.Localizer.Text "time_range.partial_range"}}</span>
@@ -113,7 +116,19 @@
 {{end}}
 
 {{define "query-timeout-pill"}}
-  <span class="query-timeout-pill" role="alert"{{if .Heading}} id="query-timeout"{{end}}{{if not .Visible}} hidden{{end}}>{{.Localizer.Text "site.query_timed_out"}}</span>
+  <span class="query-timeout-pill" role="alert"{{if .Heading}} id="query-timeout"{{end}}{{if not .Visible}} hidden{{end}}>{{.Localizer.Text .Message}}</span>
+{{end}}
+
+{{define "query-error-results"}}
+  <section id="results" lang="{{.Localizer.Tag}}"{{with .ResultsLabel}} aria-label="{{$.Localizer.Text .}}"{{end}}>
+    {{if eq .Label "site.query_timed_out"}}
+      {{template "query-timeout-pill" (dict "Localizer" .Localizer "Message" .Label "Visible" true)}}
+    {{else}}
+      <div class="query-alert" role="alert"><p>{{.Localizer.Text .Label}}</p>
+        {{- with .OpenLabel}}<a class="btn btn-outline btn-sm" href="{{$.OpenURL}}">{{$.Localizer.Text .}}</a>{{end -}}
+      </div>
+    {{end}}
+  </section>
 {{end}}
 
 {{define "query-status"}}
@@ -218,7 +233,7 @@
     <div class="log-details-content">
       <p class="trace-drawer-loading" role="status" hidden>{{.Localizer.Text "traces.loading"}}</p>
       <div class="trace-drawer-error" hidden>
-        <div class="trace-drawer-timeout" hidden>{{template "query-timeout" (.Localizer.Text "traces.timed_out")}}</div>
+        <div class="trace-drawer-timeout" hidden>{{template "query-timeout" (.Localizer.Text "site.query_timed_out")}}</div>
         <div class="query-alert" hidden><p role="alert"></p></div>
         <button type="button" class="btn btn-outline btn-sm">{{.Localizer.Text "logs.retry"}}</button>
       </div>

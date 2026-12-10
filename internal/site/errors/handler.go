@@ -1,6 +1,7 @@
 package errors
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/http"
@@ -9,27 +10,57 @@ import (
 	"github.com/alexfalkowski/go-service/v3/net/http/status"
 )
 
-// NewHandler selects the route's error view and uses timeoutLabel for query and request deadlines.
-func NewHandler[Model any](view *mvc.View, timeoutLabel string) mvc.ErrorHandler[Model] {
-	return func(ctx context.Context, err error) (*mvc.View, *mvc.Error[Model]) {
-		response, timedOut := Response[Model](ctx, err)
-		if timedOut {
-			response.Message = timeoutLabel
+// QueryError maps repository errors to HTTP responses while preserving cancellation and deadlines.
+func QueryError(err error) error {
+	switch {
+	case errors.Is(err, query.ErrExpiredRange):
+		return status.SafeError(http.StatusGone, err)
+	case errors.Is(err, query.ErrInvalidQuery):
+		return status.SafeError(http.StatusBadRequest, err)
+	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+		return err
+	default:
+		return status.ServiceUnavailableError(err)
+	}
+}
+
+// NewPageHandler uses the submitted page on a timeout when its results can be cleared.
+// Otherwise it renders the supplied error view.
+func NewPageHandler[Model any](view *mvc.View) mvc.FailureHandler[Model] {
+	return func(ctx context.Context, failure mvc.Failure[Model]) (*mvc.View, *mvc.Error[Model]) {
+		response, timedOut := failureResponse[Model](ctx, failure.Err)
+		if !timedOut || failure.View == nil || failure.Model == nil {
+			return view, response
 		}
+
+		page, ok := any(failure.Model).(interface{ ClearResults() })
+		if !ok {
+			return view, response
+		}
+
+		page.ClearResults()
+		response.Model = failure.Model
+		return failure.View, response
+	}
+}
+
+// NewFragmentHandler renders localized failures in the supplied fragment.
+func NewFragmentHandler[Model any](view *mvc.View) mvc.FailureHandler[Model] {
+	return func(ctx context.Context, failure mvc.Failure[Model]) (*mvc.View, *mvc.Error[Model]) {
+		response, _ := failureResponse[Model](ctx, failure.Err)
 		return view, response
 	}
 }
 
-// Response builds the MVC error response and reports whether the query or request timed out.
-// For timeouts it sets the response headers and leaves the message and model to the route.
-func Response[Model any](ctx context.Context, err error) (*mvc.Error[Model], bool) {
+func failureResponse[Model any](ctx context.Context, err error) (*mvc.Error[Model], bool) {
 	if errors.Is(err, context.DeadlineExceeded) {
 		header := meta.Response(ctx).Header()
 		header.Del("Hx-Push-Url")
 		header.Set("Einblick-Query-Error", "timeout")
-		return &mvc.Error[Model]{Code: http.StatusServiceUnavailable}, true
+		return &mvc.Error[Model]{Code: http.StatusServiceUnavailable, Message: "site.query_timed_out"}, true
 	}
 
 	code := status.Code(err)
-	return &mvc.Error[Model]{Code: code, Message: errors.SafeMessage(err, status.DefaultMessage(code))}, false
+	message := errors.SafeMessage(err, status.DefaultMessage(code))
+	return &mvc.Error[Model]{Code: code, Message: message}, false
 }

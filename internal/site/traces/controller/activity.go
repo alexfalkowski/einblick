@@ -2,6 +2,7 @@ package controller
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
+	siteerrors "github.com/alexfalkowski/einblick/v2/internal/site/errors"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/model"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
@@ -20,20 +21,20 @@ func (t *Traces) Activity(view *mvc.View) mvc.Controller[activity.Fragment] {
 		res.Header().Set("Einblick-View", "traces-activity")
 
 		if err := req.ParseForm(); err != nil {
-			return nil, nil, queryError(errors.Join(query.ErrInvalidQuery, err))
+			return nil, nil, siteerrors.QueryError(errors.Join(query.ErrInvalidQuery, err))
 		}
 
 		filters, err := model.ParseFilters(req.Form, time.Now(), t.config.RecentRange())
 		if err != nil {
-			return nil, nil, queryError(err)
+			return nil, nil, siteerrors.QueryError(err)
 		}
 		if !strings.IsEmpty(filters.TraceID) {
-			return nil, nil, queryError(query.ErrInvalidQuery)
+			return nil, nil, siteerrors.QueryError(query.ErrInvalidQuery)
 		}
 
 		buckets, err := t.repo.Activity(ctx, filters.Search)
 		if err != nil {
-			return nil, nil, queryError(err)
+			return nil, nil, siteerrors.QueryError(err)
 		}
 
 		return view, &activity.Fragment{Activity: activity.New(buckets, filters.BucketURL), BucketLabel: "traces.activity_bucket"}, nil

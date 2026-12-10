@@ -16,16 +16,10 @@
 
 {{define "trace-query-error"}}
   {{$label := "traces.unavailable"}}
-  {{if eq .Model.Code 400}}{{$label = "traces.invalid"}}
-  {{else if eq .Model.Code 410}}{{$label = "traces.expired_range"}}
-  {{else if eq .Model.Code 499}}{{$label = "traces.cancelled"}}
-  {{else if eq .Model.Message "traces.timed_out"}}{{$label = "traces.timed_out"}}
+  {{if eq .Error.Code 400}}{{$label = "traces.invalid"}}
+  {{else if eq .Error.Code 410}}{{$label = "traces.expired_range"}}
+  {{else if eq .Error.Code 499}}{{$label = "traces.cancelled"}}
+  {{else if eq .Error.Message "site.query_timed_out"}}{{$label = "site.query_timed_out"}}
   {{end}}
-  <section id="results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "traces.results"}}">
-    {{if eq $label "traces.timed_out"}}
-      {{template "query-timeout-pill" (dict "Localizer" .Localizer "Visible" true)}}
-    {{else}}
-      <div class="query-alert" role="alert"><p>{{.Localizer.Text $label}}</p></div>
-    {{end}}
-  </section>
+  {{template "query-error-results" (dict "Localizer" .Localizer "Label" $label "ResultsLabel" "traces.results")}}
 {{end}}

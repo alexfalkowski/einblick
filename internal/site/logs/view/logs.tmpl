@@ -1,17 +1,17 @@
-{{define "query-reload-url"}}{{if .Model.TimedOut}}null{{else}}{{.Model.QueryURL}}{{end}}{{end}}
+{{define "query-reload-url"}}{{if .Error}}null{{else}}{{.Model.QueryURL}}{{end}}{{end}}
 
 {{define "content"}}
   <div class="query-page">
     {{template "query-navigation" (dict "Page" "logs" "Localizer" .Localizer "Links" .Model.Navigation)}}
     <section class="workspace" aria-labelledby="logs-heading" hx-swap:inherited="outerHTML settle:0">
-      {{template "query-heading" (dict "Localizer" .Localizer "Page" "logs" "PartialRange" .Model.PartialRange "TimedOut" .Model.TimedOut)}}
-      {{template "query-form" (dict "Localizer" .Localizer "Model" .Model "FormID" "log-filters" "Path" "/logs"
+      {{template "query-heading" (dict "Localizer" .Localizer "Page" "logs" "PartialRange" .Model.PartialRange "Error" .Error)}}
+      {{template "query-form" (dict "Localizer" .Localizer "Model" .Model "Error" .Error "FormID" "log-filters" "Path" "/logs"
           "Sync" "#main:queue last" "Swap" "outerHTML settle:0" "Service" .Model.Filters.ServiceName "Services" .Model.Services
           "Filters" .Model.Filters "RetentionStart" .Model.RetentionStart "ExpiredLabel" "logs.expired_range")}}
 
       {{/* Keep request feedback and activity outside the results swap target. */}}
       {{template "query-status" (dict "Localizer" .Localizer "Page" "logs" "RequestLabel" "logs.request_failed" "Sync" "#main:queue last")}}
-      {{template "activity-panel" (dict "Localizer" .Localizer "Label" "logs.activity" "Activity" .Model.Activity "BucketLabel" "logs.activity_bucket")}}
+      {{template "activity-panel" (dict "Localizer" .Localizer "Label" "logs.activity" "Activity" .Model.Results.Activity "BucketLabel" "logs.activity_bucket")}}
       <div aria-live="polite">
         {{template "log-results" (dict "Localizer" .Localizer "Model" .Model)}}
       </div>
@@ -43,12 +43,12 @@
            data-window="{{.Model.Filters.SelectedWindow}}"
            data-recent-window="{{.Model.Filters.RecentWindow}}">
     {{template "instance-options" .}}
-    {{if and .Fragment .Model.Activity}}
+    {{if and .Fragment .Model.Results.Activity}}
       <template data-log-activity>
-        {{template "activity-chart" (dict "Activity" .Model.Activity "Localizer" .Localizer "BucketLabel" "logs.activity_bucket")}}
+        {{template "activity-chart" (dict "Activity" .Model.Results.Activity "Localizer" .Localizer "BucketLabel" "logs.activity_bucket")}}
       </template>
     {{end}}
-    {{if .Model.Rows}}
+    {{if .Model.Results.Rows}}
       <div class="table-card" tabindex="0" role="region" aria-label="{{.Localizer.Text "logs.results"}}">
         <table class="table table-sm">
           <thead>
@@ -61,7 +61,7 @@
             </tr>
           </thead>
           <tbody>
-            {{range $index, $row := .Model.Rows}}
+            {{range $index, $row := .Model.Results.Rows}}
               <tr class="log-row" data-severity="{{.Severity}}">
                 <td>
                   <time datetime="{{.EventTime.Format $exactTime}}" data-display-time>{{.EventTime.Format $eventFormat}} UTC</time>
@@ -101,10 +101,10 @@
             "Title" "logs.details" "Close" "logs.close_details")}}
         <div class="log-details-content"></div>
       </dialog>
-      {{if .Model.NextURL}}
+      {{if .Model.Results.NextURL}}
         <div class="pagination">
-          <a class="next btn btn-outline btn-primary btn-sm" href="{{.Model.NextURL}}"
-             hx-put="{{.Model.NextURL}}" hx-target="#results"
+          <a class="next btn btn-outline btn-primary btn-sm" href="{{.Model.Results.NextURL}}"
+             hx-put="{{.Model.Results.NextURL}}" hx-target="#results"
              hx-sync="#main:queue last">{{.Localizer.Text "logs.next"}}</a>
         </div>
       {{end}}

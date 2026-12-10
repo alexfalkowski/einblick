@@ -28,8 +28,11 @@ func runtimePanel(filters Filters, readings *storage.ServiceMetrics) Panel {
 		heapGoal = buildSeriesChart(filters, heapGoal, [][]storage.MetricBucket{runtime[goMemoryGCGoalName]}, 1.0/bytesPerMebibyte)
 	}
 	charts := []Chart{memory, goroutines, allocations, heapGoal}
-	if strings.IsEmpty(filters.Instance) {
-		for i := range charts {
+	for i := range charts {
+		if readings == nil {
+			charts[i].Start, charts[i].End = filters.StartTime, filters.EndTime
+		}
+		if strings.IsEmpty(filters.Instance) {
 			charts[i].Hint = charts[i].Label + "_overview_hint"
 		}
 	}

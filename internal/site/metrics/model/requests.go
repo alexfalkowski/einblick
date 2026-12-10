@@ -17,7 +17,11 @@ func serverRequestCharts(filters Filters, protocol string, readings *storage.Ser
 	}
 	charts := newRequestCharts("metrics.traffic", failureVolume)
 	if readings == nil {
-		return charts.panelCharts()
+		empty := charts.panelCharts()
+		for i := range empty {
+			empty[i].Start, empty[i].End = filters.StartTime, filters.EndTime
+		}
+		return empty
 	}
 	buckets := readings.GRPC
 	if protocol == "http" {

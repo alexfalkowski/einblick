@@ -1,25 +1,26 @@
 {{define "title"}}{{.Localizer.Text "traces.title"}}{{end}}
 {{define "skip"}}{{.Localizer.Text "traces.skip"}}{{end}}
-{{define "query-reload-url"}}{{if or .Model.TimedOut .Model.OpenTrace}}null{{else}}{{.Model.QueryURL}}{{end}}{{end}}
+{{define "query-reload-url"}}{{if or .Error .Model.Results.Waterfall}}null{{else}}{{.Model.QueryURL}}{{end}}{{end}}
 
 {{define "content"}}
   <div class="query-page">
     {{template "query-navigation" (dict "Page" "traces" "Localizer" .Localizer "Links" .Model.Navigation)}}
     <section class="workspace" aria-labelledby="traces-heading">
-      {{template "query-heading" (dict "Localizer" .Localizer "Page" "traces" "PartialRange" .Model.PartialRange "TimedOut" .Model.TimedOut)}}
-      {{template "query-form" (dict "Localizer" .Localizer "Model" .Model "FormID" "trace-filters" "Path" "/traces"
+      {{$search := .Model.Results.Search}}
+      {{template "query-heading" (dict "Localizer" .Localizer "Page" "traces" "PartialRange" .Model.PartialRange "Error" .Error)}}
+      {{template "query-form" (dict "Localizer" .Localizer "Model" .Model "Error" .Error "FormID" "trace-filters" "Path" "/traces"
           "Sync" "#main:replace" "Swap" "outerHTML" "Service" .Model.Filters.Service "Services" .Model.Services
           "Filters" .Model.Filters "RetentionStart" .Model.RetentionStart "ExpiredLabel" "traces.expired_range")}}
 
       {{template "query-status" (dict "Localizer" .Localizer "Page" "traces" "RequestLabel" "traces.unavailable" "Sync" "#main:replace")}}
-      {{template "activity-panel" (dict "Localizer" .Localizer "Label" "traces.activity" "Activity" .Model.Activity "BucketLabel" "traces.activity_bucket")}}
+      {{template "activity-panel" (dict "Localizer" .Localizer "Label" "traces.activity" "Activity" (and $search $search.Activity) "BucketLabel" "traces.activity_bucket")}}
       <div aria-live="polite">
         {{template "trace-results" (dict "Localizer" .Localizer "Model" .Model)}}
       </div>
-      {{if .Model.OpenTrace}}
+      {{if .Model.Results.Waterfall}}
         {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
         <div data-initial-trace>
-          {{template "trace-inspector" (dict "Localizer" .Localizer "Model" .Model.OpenTrace "ExactTime" $exact)}}
+          {{template "trace-inspector" (dict "Localizer" .Localizer "Model" .Model.Results.Waterfall "ExactTime" $exact)}}
         </div>
       {{end}}
       {{template "trace-drawer" .}}
@@ -33,7 +34,8 @@
 
 {{define "trace-results"}}
   {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
-  {{$canSearch := not (or .Model.Filters.TraceID .Model.SearchErrorLabel)}}
+  {{$search := .Model.Results.Search}}
+  {{$canSearch := not (or .Model.Filters.TraceID (and $search $search.ErrorLabel))}}
   <section id="results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "traces.results"}}"
            data-service="{{.Model.Filters.Service}}" data-instance="{{.Model.Filters.Instance}}" data-protocol="{{.Model.Filters.Protocol}}"
            data-query-url="{{.Model.QueryURL}}" data-lookup-url="{{.Model.Filters.TraceURL ""}}"
@@ -46,16 +48,16 @@
            {{if .Model.PartialRange}}data-partial-range{{end}}
            data-window="{{.Model.Filters.SelectedWindow}}" data-recent-window="{{.Model.Filters.RecentWindow}}">
     {{if not .Model.Filters.TraceID}}{{template "instance-options" .}}{{end}}
-    {{if and .Fragment .Model.Activity}}
+    {{if and .Fragment $search $search.Activity}}
       <template data-trace-activity>
-        {{template "activity-chart" (dict "Activity" .Model.Activity "Localizer" .Localizer "BucketLabel" "traces.activity_bucket")}}
+        {{template "activity-chart" (dict "Activity" $search.Activity "Localizer" .Localizer "BucketLabel" "traces.activity_bucket")}}
       </template>
     {{end}}
-    {{if and .Model.Filters.TraceID (not .Model.TimedOut)}}
-      {{template "trace-inspector" (dict "Localizer" .Localizer "Model" .Model "ExactTime" $exact)}}
-    {{else if .Model.SearchErrorLabel}}
-      <p class="empty-state" role="status">{{.Localizer.Text .Model.SearchErrorLabel}}</p>
-    {{else if .Model.Traces}}
+    {{if and .Fragment .Model.Results.Waterfall}}
+      {{template "trace-inspector" (dict "Localizer" .Localizer "Model" .Model.Results.Waterfall "ExactTime" $exact)}}
+    {{else if and $search $search.ErrorLabel}}
+      <p class="empty-state" role="status">{{.Localizer.Text $search.ErrorLabel}}</p>
+    {{else if and $search $search.Traces}}
       {{$protocols := dict "otelhttp" "HTTP" "otelgrpc" "gRPC" "otelsql" "SQL" "sql" "SQL"}}
       <div class="table-card" tabindex="0" role="region" aria-label="{{.Localizer.Text "traces.results"}}">
         <table class="table table-sm">
@@ -67,7 +69,7 @@
             <th class="duration-column" scope="col" title="{{.Localizer.Text "traces.duration"}}">{{.Localizer.Text "logs.duration"}}</th>
           </tr></thead>
           <tbody>
-            {{range .Model.Traces}}
+            {{range $search.Traces}}
               <tr class="trace-row" data-status="{{.Status}}">
                 <td><time datetime="{{.StartTime.Format $exact}}" data-display-time>{{.StartTime.Format ($.Localizer.Text "logs.event_format")}} UTC</time></td>
                 <td class="service">{{if .Service}}{{.Service}}{{else}}{{$.Localizer.Text "logs.no_service"}}{{end}}</td>
@@ -93,17 +95,15 @@
     {{else}}
       {{template "empty-results" (dict "Icon" "search-x" "Message" (.Localizer.Text "traces.empty"))}}
     {{end}}
-    {{if not .Model.Filters.TraceID}}{{template "trace-pagination" .}}{{end}}
+    {{if and $search $search.NextURL}}{{template "trace-pagination" (dict "NextURL" $search.NextURL "Localizer" .Localizer)}}{{end}}
   </section>
 {{end}}
 
 {{define "trace-pagination"}}
-  {{if .Model.NextURL}}
-    <div class="pagination">
-      <a class="next btn btn-outline btn-primary btn-sm" href="{{.Model.NextURL}}"
-         hx-put="{{.Model.NextURL}}" hx-target="#results" hx-swap="outerHTML settle:0" hx-sync="#main:drop">{{.Localizer.Text "logs.next"}}</a>
-    </div>
-  {{end}}
+  <div class="pagination">
+    <a class="next btn btn-outline btn-primary btn-sm" href="{{.NextURL}}"
+       hx-put="{{.NextURL}}" hx-target="#results" hx-swap="outerHTML settle:0" hx-sync="#main:drop">{{.Localizer.Text "logs.next"}}</a>
+  </div>
 {{end}}
 
 {{define "trace-inspector"}}
@@ -152,7 +152,7 @@
                   </span>
                   {{if $span.Parent.IsMissing}}<span class="trace-parent-missing">{{$.Localizer.Text "traces.missing_parent"}}</span>{{end}}
                 </summary>
-                {{template "span-inspector" (dict "Span" $span "Operation" $operation "Context" $context "TraceID" $.Model.Filters.TraceID "Localizer" $.Localizer "ExactTime" $.ExactTime)}}
+                {{template "span-inspector" (dict "Span" $span "Operation" $operation "Context" $context "TraceID" $.Model.TraceID "Localizer" $.Localizer "ExactTime" $.ExactTime)}}
               </details>
             </div>
           {{end}}
