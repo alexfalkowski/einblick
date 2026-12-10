@@ -148,16 +148,17 @@ Feature: Open the Metrics page for a configured service
     Then SQL should show four empty request charts and a pool reading of 0 connections
 
   @dashboard
-  Scenario: Read fast requests while another instance reports no new requests
+  Scenario: Read fast requests through a counter reset while another instance stays idle
     Given a busy and an idle instance report request durations using different histogram boundaries
     When I open its fixed-range Metrics page
-    Then HTTP and gRPC should show latency estimates within the first 5 ms bucket
+    Then HTTP and gRPC should show two observed calls per second and latency within the first 5 ms bucket
 
   @dashboard
   Scenario: Display observed zero traffic for an idle instance
     Given a busy and an idle instance report request durations using different histogram boundaries
     When I open its Metrics page for instance "idle"
     Then idle request charts should show zero traffic and failures with no failure percentage
+    And the idle HTTP rate should show zero in all three reporting buckets
 
   @worker_dashboard
   Scenario: Compare outbound calls for a worker without a server panel

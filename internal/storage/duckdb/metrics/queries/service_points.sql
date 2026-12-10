@@ -44,7 +44,8 @@ WITH RECURSIVE parameters AS (
       -- Non-monotonic sums in this profile describe levels only with cumulative temporality.
       AND (p.metric_kind <> 'sum' OR p.is_monotonic OR d.aggregation_temporality = q.cumulative_temporality)
 ), in_range AS (
-    SELECT m.stream_identity, m.descriptor_id, m.start_timestamp_ns, m.event_timestamp_ns,
+    -- Carry the sequence-generated point ID for payload lookups after row selection.
+    SELECT m.id AS point_id, m.stream_identity, m.descriptor_id, m.start_timestamp_ns, m.event_timestamp_ns,
            ((m.event_timestamp_ns::HUGEINT - q.start_time::HUGEINT + q.bucket_offset) // q.bucket_width)::BIGINT AS bucket
     FROM metric_points m
     JOIN matching_descriptors d ON d.id = m.descriptor_id
@@ -72,8 +73,7 @@ WITH RECURSIVE parameters AS (
           WHERE series_group = 'runtime' AND id IN (SELECT descriptor_id FROM in_range))
 ), filesystem_stream_samples AS (
     -- Stream identity includes the attributes, so one in-range sample identifies each stream.
-    SELECT a.stream_identity,
-           first(struct_pack(descriptor_id := a.descriptor_id, start_ns := a.start_timestamp_ns, event_ns := a.event_timestamp_ns)) AS sample
+    SELECT a.stream_identity, first(a.point_id) AS point_id
     FROM in_range a JOIN descriptors d ON d.id = a.descriptor_id
     WHERE d.series_group = 'filesystem'
     GROUP BY a.stream_identity
@@ -82,9 +82,8 @@ WITH RECURSIVE parameters AS (
            json_transform(m.content, '{"attributes":[{"key":"VARCHAR","value":{
                "stringValue":"VARCHAR","boolValue":"BOOLEAN"}}]}').attributes AS attributes
     FROM filesystem_stream_samples a
-    JOIN descriptors d ON d.id = a.sample.descriptor_id
-    JOIN metric_points m ON m.stream_identity = a.stream_identity AND m.start_timestamp_ns = a.sample.start_ns
-        AND m.event_timestamp_ns = a.sample.event_ns
+    JOIN metric_points m ON m.id = a.point_id
+    JOIN descriptors d ON d.id = m.descriptor_id
 ), filesystem_streams AS (
     SELECT stream_identity, reporter,
            list_first(list_filter(attributes, lambda a: a.key = 'system.filesystem.mountpoint')).value.stringValue AS mountpoint,
@@ -119,23 +118,23 @@ WITH RECURSIVE parameters AS (
     GROUP BY m.stream_identity
 ), filesystem_bucket_points AS (
     -- All measurements in a bucket come from the same reporting instance and device.
-    SELECT a.stream_identity, a.start_timestamp_ns, a.event_timestamp_ns, a.bucket, s.mount_key, s.measurement
+    SELECT a.point_id, a.stream_identity, a.start_timestamp_ns, a.event_timestamp_ns, a.bucket, s.mount_key, s.measurement
     FROM in_range a JOIN streams s USING (stream_identity)
     WHERE s.mount_key IS NOT NULL
     QUALIFY s.source_key = first_value(s.source_key) OVER (
         PARTITION BY s.mount_key, a.bucket ORDER BY a.event_timestamp_ns DESC, s.source_key)
 ), selected_points AS (
-    SELECT a.stream_identity, a.start_timestamp_ns, a.event_timestamp_ns, a.bucket
+    SELECT a.point_id, a.stream_identity, a.start_timestamp_ns, a.event_timestamp_ns, a.bucket
     FROM in_range a JOIN streams s USING (stream_identity)
     WHERE s.mount_key IS NULL
     QUALIFY s.uses_lookback OR a.event_timestamp_ns = max(a.event_timestamp_ns) OVER (PARTITION BY a.stream_identity, a.bucket)
     UNION ALL
     -- Capacity is a separate instrument. Used and available must come from the same usage sample.
-    SELECT stream_identity, start_timestamp_ns, event_timestamp_ns, bucket
+    SELECT point_id, stream_identity, start_timestamp_ns, event_timestamp_ns, bucket
     FROM filesystem_bucket_points
     QUALIFY event_timestamp_ns = max(event_timestamp_ns) OVER (PARTITION BY mount_key, bucket, measurement = 'capacity')
     UNION ALL
-    SELECT m.stream_identity, m.start_timestamp_ns, m.event_timestamp_ns, -1
+    SELECT m.id, m.stream_identity, m.start_timestamp_ns, m.event_timestamp_ns, -1
     FROM metric_points m JOIN predecessors USING (stream_identity, event_timestamp_ns)
 ), observations AS (
     SELECT *, count(*) OVER (PARTITION BY stream_identity, event_timestamp_ns) > 1 AS ambiguous
@@ -159,8 +158,20 @@ WITH RECURSIVE parameters AS (
                    "intValue":"BIGINT","stringValue":"VARCHAR","boolValue":"BOOLEAN"}}]}').attributes
            END AS attributes
     FROM ordered o
-    JOIN metric_points m USING (stream_identity, start_timestamp_ns, event_timestamp_ns)
+    JOIN metric_points m ON m.id = o.point_id
     LEFT JOIN filesystem_mounts f ON o.starts_mount AND f.mount_key = o.mount_key
+), histogram_states AS (
+    -- An unchanged cumulative histogram adds elapsed time without adding calls or distribution counts.
+    -- Keep both endpoints so Go still sees the full interval and the boundaries of resets and gaps.
+    -- Bit 0 is the OTLP no-recorded-value flag.
+    SELECT readings.*,
+           CASE WHEN metric_kind = 'histogram' AND aggregation_temporality = q.cumulative_temporality
+                  AND bucket >= 0 AND NOT ambiguous AND coalesce(point.flags & 1, 0) = 0
+                  AND start_timestamp_ns > 0 AND start_timestamp_ns < event_timestamp_ns
+                THEN struct_pack(start_ns := start_timestamp_ns, count := coalesce(point.count, 0),
+                                 bounds := point.explicitBounds, counts := point.bucketCounts)
+           END AS cumulative_histogram
+    FROM readings CROSS JOIN parameters q
 )
 SELECT hex(stream_identity), start_timestamp_ns, event_timestamp_ns, aggregation_temporality,
        bucket, ambiguous, metric_name, metric_kind, instance_key,
@@ -172,5 +183,9 @@ SELECT hex(stream_identity), start_timestamp_ns, event_timestamp_ns, aggregation
        coalesce(list_first(list_filter(attributes, lambda a: a.key = 'error.type')).value.stringValue, ''),
        coalesce(len(list_filter(attributes, lambda a: a.key = 'otel.metric.overflow' AND a.value.boolValue)) > 0, false),
        coalesce(mount_key, 0), coalesce(mountpoint, ''), coalesce(measurement, '')
-FROM readings
+FROM histogram_states
+WINDOW bucket_readings AS (PARTITION BY stream_identity, bucket ORDER BY event_timestamp_ns)
+QUALIFY cumulative_histogram IS NULL
+    OR cumulative_histogram IS DISTINCT FROM lag(cumulative_histogram) OVER bucket_readings
+    OR cumulative_histogram IS DISTINCT FROM lead(cumulative_histogram) OVER bucket_readings
 ORDER BY series_group, instance_key, mount_key, metric_name, stream_identity, event_timestamp_ns;

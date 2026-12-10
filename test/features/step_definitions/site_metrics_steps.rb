@@ -285,8 +285,10 @@ Then('startup should fail with the catalog error {string}') do |diagnostic|
   expect(@startup_output).to include(diagnostic)
 end
 
-Then('HTTP and gRPC should show latency estimates within the first 5 ms bucket') do
+Then('HTTP and gRPC should show two observed calls per second and latency within the first 5 ms bucket') do
   %w[http grpc].each do |protocol|
+    rate = MetricsView.chart(@response, protocol, 'traffic')
+    expect(rate.at_css('.metrics-bucket:not([data-note]):has([data-value="2"])')).not_to be_nil
     expect(MetricsView.bucket_labels(@response, protocol, 'latency'))
       .to include(a_string_including('p50 2.5 ms', 'p95 4.75 ms', 'p99 4.95 ms'))
   end
@@ -294,6 +296,14 @@ end
 
 Then('idle request charts should show zero traffic and failures with no failure percentage') do
   expect(@response).to show_idle_request_metrics
+end
+
+Then('the idle HTTP rate should show zero in all three reporting buckets') do
+  panel = Nokogiri::HTML5(@response.body).at_css('[data-protocol="http"]')
+  (2..4).each do |second|
+    bucket = MetricsView.bucket_at(panel, 'traffic', metric_time(second))
+    expect(bucket['aria-label']).to end_with(' · 0 req/s')
+  end
 end
 
 Then('SQL traffic and latency should include overflow while error coverage distinguishes unknown and partial outcomes') do
