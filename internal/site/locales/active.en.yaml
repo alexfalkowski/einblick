@@ -11,6 +11,12 @@ site.instance_suggestions: "Reported in this time range"
 site.clear_instance: "Clear instance filter"
 site.trace_id_placeholder: Search by exact trace ID
 
+# Not found page
+not_found.title: Page not found · Einblick
+not_found.skip: Skip to page content
+not_found.heading: Page not found
+not_found.message: Check the address or choose a view from the navigation.
+
 # Time range
 time_range.recent: Recent
 time_range.custom: Custom

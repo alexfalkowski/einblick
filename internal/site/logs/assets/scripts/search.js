@@ -51,9 +51,10 @@ function setupLogSearch(form) {
     failedQuery = ctx;
     progress.textContent = "";
     timeout.hidden = Boolean(message);
-    failure.hidden = !message;
-    if (message && failureMessage.textContent !== message) {
-      failureMessage.textContent = message;
+    if (message) {
+      showQueryFailure(failure, message, ctx.response);
+    } else {
+      failure.hidden = true;
     }
   }
 

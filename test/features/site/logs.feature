@@ -8,6 +8,24 @@ Feature: Investigate recent logs in the browser
     Then I should be redirected to Logs
     And the mistyped page should return 404
 
+  Scenario Outline: Recover from a missing page in the preferred browser language
+    When I open a mistyped page address with browser languages "<preferences>"
+    Then the missing page should show "<heading>" in "<language>" with a link labelled "<action>" to Logs
+
+    Examples:
+      | preferences     | language | heading              | action            |
+      | de-AT, en;q=0.5 | de       | Seite nicht gefunden | Protokolle öffnen |
+      | es-MX, en;q=0.5 | es       | Página no encontrada | Abrir registros   |
+      | fr-CA, it;q=0.8 | en       | Page not found       | Open Logs         |
+
+  Scenario: Return a browser fragment for a missing in-page search address
+    When I submit an in-page search to a mistyped page address
+    Then the missing search should offer to open Logs in a 404 fragment
+
+  Scenario: Return the standard error to a client requesting protobuf JSON
+    When a client requests a mistyped page address as protobuf JSON
+    Then the mistyped page should return the standard 404 error
+
   Scenario: Open recent logs without a sign-in flow
     When I open the Logs page and load its assets
     Then I should see the recent log controls without a sign-in flow

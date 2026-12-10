@@ -1,0 +1,97 @@
+.not-found-page {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-block-size: 100svh;
+}
+
+.not-found {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .8fr);
+  grid-template-areas: "message status";
+  align-content: center;
+  align-items: center;
+  gap: clamp(2rem, 6vw, 6rem);
+  inline-size: min(100%, 76rem);
+  margin-inline: auto;
+  padding: clamp(3rem, 7vw, 7rem) clamp(1.25rem, 6vw, 6rem);
+}
+
+.not-found-status {
+  grid-area: status;
+  display: grid;
+  justify-items: center;
+  gap: .75rem;
+  padding-inline: clamp(1rem, 4vw, 3rem);
+  border-inline-start: var(--border) solid var(--color-base-300);
+}
+
+.not-found-icon {
+  inline-size: clamp(3rem, 6vw, 4.75rem);
+  block-size: clamp(3rem, 6vw, 4.75rem);
+  border-radius: var(--radius-box);
+  --site-icon-size: clamp(1.65rem, 3vw, 2.5rem);
+}
+
+.not-found-code {
+  padding-inline-end: .095em;
+  color: var(--color-primary);
+  font-size: clamp(4.75rem, 13vw, 10rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.095em;
+}
+
+.not-found-message {
+  grid-area: message;
+  max-inline-size: 34rem;
+}
+
+.not-found-message h1 {
+  font-size: clamp(2.1rem, 4.8vw, 4rem);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.not-found-message p {
+  max-inline-size: 29rem;
+  margin: 1rem 0 1.75rem;
+  color: var(--muted);
+  font-size: clamp(1rem, 1.6vw, 1.125rem);
+}
+
+.not-found-action {
+  display: inline-flex;
+  align-items: center;
+  gap: .625rem;
+  min-block-size: 2.75rem;
+  padding-inline: 1rem;
+  border-radius: var(--radius-field);
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+  font-size: var(--text-body);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.not-found-action:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 47rem) {
+  .not-found {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "status" "message";
+    align-content: start;
+    gap: 1.5rem;
+  }
+
+  .not-found-status {
+    grid-template-columns: auto auto;
+    justify-content: start;
+    align-items: center;
+    padding: 0;
+    border: 0;
+  }
+
+  .not-found-code { font-size: clamp(3.25rem, 10vw, 4.75rem); }
+}

@@ -227,7 +227,6 @@ function setupMetrics(form) {
   const progress = document.querySelector("#query-progress");
   const timeout = document.querySelector("#query-timeout");
   const feedback = document.querySelector("#query-failure");
-  const failureMessage = feedback.querySelector("p");
   const retry = feedback.querySelector("button");
   const refresh = document.querySelector("#refresh-interval");
   const timeFilters = setupTimeFilters(form);
@@ -314,8 +313,7 @@ function setupMetrics(form) {
     failed = ctx;
     refreshAfter = retryAt;
     timeout.hidden = true;
-    if (failureMessage.textContent !== message) failureMessage.textContent = message;
-    feedback.hidden = false;
+    showQueryFailure(feedback, message, ctx.response);
   }
 
   function showTimeout(ctx, retryAt = Infinity) {

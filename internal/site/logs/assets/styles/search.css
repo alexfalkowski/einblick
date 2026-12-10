@@ -100,7 +100,7 @@ label, #time-range-label {
   overflow-wrap: anywhere;
 }
 
-.query-alert[hidden] {
+.query-alert[hidden], .query-alert .btn[hidden] {
   display: none;
 }
 

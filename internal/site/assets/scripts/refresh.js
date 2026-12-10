@@ -103,6 +103,16 @@ function queryFailureMessage(response, text, view, feedback) {
   return alert?.textContent || feedback.dataset[reason ?? "request"];
 }
 
+function showQueryFailure(feedback, message, response) {
+  const notFound = response?.status === 404 && isQueryFragment(response, "not-found");
+  const output = feedback.querySelector("#query-failure-message");
+  const label = notFound ? feedback.dataset.notFound : message;
+  if (output.textContent !== label) output.textContent = label;
+  feedback.querySelector("#retry-query").hidden = notFound;
+  feedback.querySelector("#open-logs").hidden = !notFound;
+  feedback.hidden = false;
+}
+
 function queryRefreshRetryAt(response) {
   // Retry only an explicit timeout or rate limit response.
   if (response.status !== 429 && queryFailureReason(response) !== "timeout") return Infinity;

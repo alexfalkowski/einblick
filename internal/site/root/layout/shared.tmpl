@@ -136,10 +136,12 @@
     <p id="query-progress" role="status" data-message="{{.Localizer.Text "logs.loading"}}"></p>
     <div id="query-failure" class="query-alert" hidden
          data-request="{{.Localizer.Text .RequestLabel}}"
-         data-cancelled="{{.Localizer.Text (printf "%s.cancelled" .Page)}}">
+         data-cancelled="{{.Localizer.Text (printf "%s.cancelled" .Page)}}"
+         data-not-found="{{.Localizer.Text "not_found.heading"}}">
       <p id="query-failure-message" role="alert"></p>
       <button id="retry-query" type="button" class="btn btn-outline btn-sm"
               hx-target="#results" hx-sync="{{.Sync}}">{{.Localizer.Text "logs.retry"}}</button>
+      <a id="open-logs" class="btn btn-outline btn-sm" href="/logs" hidden>{{.Localizer.Text "logs.open"}}</a>
     </div>
   </div>
 {{end}}
