@@ -160,6 +160,18 @@ Feature: Open the Metrics page for a configured service
     Then idle request charts should show zero traffic and failures with no failure percentage
     And the idle HTTP rate should show zero in all three reporting buckets
 
+  @dashboard
+  Scenario: Read a cumulative histogram whose first interval starts outside retention
+    Given request histograms started before retention without a retained predecessor
+    When I open its Metrics page for instance "busy"
+    Then gRPC should show the usable interval with partial rate and latency coverage
+
+  @dashboard
+  Scenario: Read a request rate when one cumulative histogram bucket decreases
+    Given a gRPC histogram reports more calls but fewer in its fastest bucket than its retained predecessor
+    When I open its Metrics page for instance "busy"
+    Then the affected gRPC bucket should show 0.5 calls per second and unavailable latency
+
   @worker_dashboard
   Scenario: Compare outbound calls for a worker without a server panel
     Given a worker reports outbound HTTP and gRPC metrics

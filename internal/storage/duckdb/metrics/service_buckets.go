@@ -57,11 +57,14 @@ func (g *instrumentGroup) read(rows *sql.Rows, first *servicePoint) (*servicePoi
 }
 
 func (g *instrumentGroup) addSeries(rows *sql.Rows, first *servicePoint) (*servicePoint, error) {
-	var series, distribution seriesBucket
-	var previous *storedPoint
 	status := first.responseStatus()
 	g.streams++
+	if first.elapsedSeconds.Valid {
+		return g.addHistogramBuckets(rows, first, status)
+	}
 
+	var series, distribution seriesBucket
+	var previous *storedPoint
 	point := first
 	for point != nil && point.seriesKey == first.seriesKey {
 		p := &point.storedPoint
@@ -86,6 +89,39 @@ func (g *instrumentGroup) addSeries(rows *sql.Rows, first *servicePoint) (*servi
 	if g.distributions != nil {
 		g.addStatus(series, status)
 		distribution.addTo(g.distributions)
+	}
+	return point, nil
+}
+
+func (g *instrumentGroup) addHistogramBuckets(rows *sql.Rows, first *servicePoint, status responseStatus) (*servicePoint, error) {
+	point := first
+	for point != nil && point.seriesKey == first.seriesKey {
+		rate := &g.values.totals[point.bucket]
+		latency := &g.distributions.totals[point.bucket]
+		rate.reportingSeries++
+		latency.reportingSeries++
+
+		if point.missingBaseline {
+			rate.coverage = rate.coverage.Merge(storage.Unavailable)
+			latency.coverage = latency.coverage.Merge(storage.Unavailable)
+		}
+		if point.elapsedSeconds.Float64 > 0 {
+			series := seriesBucket{
+				index: point.bucket, value: float64(point.histogram.GetCount()),
+				duration: point.elapsedSeconds.Float64, coverage: storage.Observed,
+			}
+			series.addTo(g.values)
+			g.addStatus(series, status)
+		}
+		if !latency.addHistogram(&point.storedPoint, nil) {
+			latency.coverage = latency.coverage.Merge(storage.Unavailable)
+		}
+
+		var err error
+		point, err = nextServicePoint(rows)
+		if err != nil {
+			return nil, err
+		}
 	}
 	return point, nil
 }
