@@ -15,10 +15,6 @@ import (
 
 // Filters binds the browser form to the repository operations and the shared time controls.
 type Filters struct {
-	// logFilters restores the originating Logs search when following a correlation link.
-	logFilters url.Values
-	// minDuration is the canonical duration used in search links.
-	minDuration string
 	// TraceID selects a lookup across services when present.
 	TraceID string
 	// MinDurationInput keeps the operator’s original Go duration expression for the search form.
@@ -29,46 +25,42 @@ type Filters struct {
 	RecentWindow string
 	// Windows are the allowed rolling presets for this installation.
 	Windows []timerange.Preset
+
+	// logFilters restores the originating Logs search when following a correlation link.
+	logFilters url.Values
+
 	// Search carries the applied bounds, pagination and span filters.
 	storage.Search
 	// KeepExactBounds preserves the applied start and end on reload.
 	KeepExactBounds bool
 }
 
-// ParseFilters reads the shared time controls and trace search inputs.
+// ParseFilters reads trace search inputs, preserving usable controls on validation errors.
 func ParseFilters(form url.Values, now time.Time, maxRange time.Duration) (Filters, error) {
-	selection, exact, err := traceInterval(form, now, maxRange)
-	if err != nil {
-		return Filters{}, errors.Join(query.ErrInvalidQuery, err)
-	}
-	filters := submittedFilters(form, selection, exact, maxRange)
-	if size := form.Get("page_size"); !strings.IsEmpty(size) {
-		filters.PageSize, err = strconv.Atoi(size)
-		if err != nil {
-			return Filters{}, errors.Join(query.ErrInvalidQuery, err)
-		}
-	}
-	return filters.withMinDuration(form.Get("min_duration"))
-}
-
-// RetryFilters restores valid trace controls even when another field was malformed at the deadline.
-func RetryFilters(form url.Values, now time.Time, maxRange time.Duration) Filters {
-	selection, exact, err := traceInterval(form, now, maxRange)
-	if err != nil {
+	selection, exact, dateErr := traceInterval(form, now, maxRange)
+	if dateErr != nil {
 		selection = timerange.Default(now, maxRange)
 	}
+
 	filters := submittedFilters(form, selection, exact, maxRange)
-	if size := form.Get("page_size"); !strings.IsEmpty(size) {
-		filters.PageSize, err = strconv.Atoi(size)
-		if err != nil {
-			filters.PageSize = 0
+	var sizeErr error
+	if value := form.Get("page_size"); !strings.IsEmpty(value) {
+		var size int
+		size, sizeErr = strconv.Atoi(value)
+		if sizeErr == nil {
+			filters.PageSize = size
 		}
 	}
-	parsed, err := filters.withMinDuration(form.Get("min_duration"))
-	if err != nil {
-		return filters
+
+	filters, durationErr := filters.withMinDuration(form.Get("min_duration"))
+	switch {
+	case dateErr != nil:
+		return filters, errors.Join(query.ErrInvalidQuery, dateErr)
+	case sizeErr != nil:
+		return filters, errors.Join(query.ErrInvalidQuery, sizeErr)
+	default:
+		return filters, durationErr
 	}
-	return parsed
 }
 
 func traceInterval(form url.Values, now time.Time, maxRange time.Duration) (timerange.Selection, bool, error) {
@@ -99,11 +91,13 @@ func (f Filters) withMinDuration(value string) (Filters, error) {
 	if strings.IsEmpty(value) {
 		return f, nil
 	}
+
 	duration, err := time.ParseDuration(value)
 	if err != nil || duration < 0 {
-		return Filters{}, query.ErrInvalidQuery
+		return f, query.ErrInvalidQuery
 	}
-	f.MinDurationInput, f.minDuration = value, duration.String()
+
+	f.MinDurationInput = value
 	f.MinDurationNS = uint64(duration)
 	return f, nil
 }
@@ -171,7 +165,10 @@ func (f Filters) navigation() timerange.Navigation {
 // BucketURL searches one activity bucket with the applied signal filters.
 func (f Filters) BucketURL(start, end time.Time) string {
 	values := f.values()
-	timerange.Selection{StartTime: start, EndTime: end}.SetBounds(values)
+
+	selection := timerange.Selection{StartTime: start, EndTime: end}
+	selection.SetBounds(values)
+
 	return tracesURL(values)
 }
 
@@ -225,12 +222,16 @@ func (f Filters) values() url.Values {
 	}
 	optional := map[string]string{
 		"service": f.Service, "instance": f.Instance, "protocol": f.Protocol, "operation": f.Operation, "trace_id": f.TraceID,
-		"status": f.Status, "min_duration": f.minDuration,
+		"status": f.Status,
 	}
 	for key, value := range optional {
 		if !strings.IsEmpty(value) {
 			values.Set(key, value)
 		}
+	}
+	if !strings.IsEmpty(f.MinDurationInput) {
+		//nolint:gosec // withMinDuration sets MinDurationNS from a nonnegative time.Duration.
+		values.Set("min_duration", time.Duration(f.MinDurationNS).String())
 	}
 	if f.PageSize > 0 {
 		values.Set("page_size", strconv.Itoa(f.PageSize))

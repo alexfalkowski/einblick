@@ -47,7 +47,6 @@ metrics.no_metrics: "Keine Metriken für diesen Dienst im ausgewählten Zeitraum
 metrics.invalid_range: "Wählen Sie ein unterstütztes Protokoll und einen gültigen Zeitraum innerhalb des konfigurierten Limits"
 metrics.expired: "Dieser Zeitraum liegt außerhalb der lokalen Aufbewahrung"
 metrics.cancelled: "Die Metrikabfrage wurde abgebrochen"
-metrics.timed_out: "Zeitüberschreitung bei der Metrikabfrage"
 metrics.unavailable: "Metriken konnten nicht geladen werden"
 
 # Request charts
@@ -266,7 +265,6 @@ logs.date_range_too_wide: Dieser Zeitraum überschreitet das Suchlimit.
 logs.expired_range: Dieser Zeitraum liegt außerhalb der lokalen Protokollaufbewahrung.
 logs.request_failed: Protokolle konnten nicht geladen werden
 logs.cancelled: Die Protokollabfrage wurde abgebrochen.
-logs.timed_out: Zeitlimit der Protokollabfrage überschritten. Einen kürzeren Zeitraum wählen.
 logs.unavailable: Der Protokollspeicher ist nicht verfügbar. Erneut versuchen.
 
 # Traces search and results
@@ -315,5 +313,4 @@ traces.empty_lookup: Keine gespeicherten Spans für diese Trace-ID
 traces.invalid: Prüfen Sie die Trace-Filter und den Zeitraum.
 traces.expired_range: Dieser Zeitraum liegt außerhalb der lokalen Aufbewahrung für Traces.
 traces.cancelled: Trace-Abfrage abgebrochen.
-traces.timed_out: Zeitlimit der Trace-Abfrage überschritten.
 traces.unavailable: Trace-Abfragen sind vorübergehend nicht verfügbar.

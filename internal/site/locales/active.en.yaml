@@ -47,7 +47,6 @@ metrics.no_metrics: "No metrics for this service and time range."
 metrics.invalid_range: "Choose a supported protocol and a valid time range within the configured limit"
 metrics.expired: "This range is outside local retention"
 metrics.cancelled: "Metrics query was cancelled"
-metrics.timed_out: "Metrics query timed out"
 metrics.unavailable: "Couldn’t load metrics"
 
 # Request charts
@@ -266,7 +265,6 @@ logs.date_range_too_wide: This time range exceeds the search limit.
 logs.expired_range: This time range is outside local log retention.
 logs.request_failed: Couldn’t load logs
 logs.cancelled: The log query was cancelled.
-logs.timed_out: The log query timed out. Try a narrower time range.
 logs.unavailable: Log storage is unavailable. Try again.
 
 # Traces search and results
@@ -315,5 +313,4 @@ traces.empty_lookup: No retained spans for this trace
 traces.invalid: Check the trace filters and time range.
 traces.expired_range: This time range is outside local trace retention.
 traces.cancelled: Trace query cancelled.
-traces.timed_out: Trace query timed out.
 traces.unavailable: Trace queries are temporarily unavailable.

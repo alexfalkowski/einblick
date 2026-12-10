@@ -47,7 +47,6 @@ metrics.no_metrics: "No hay métricas para este servicio en el intervalo selecci
 metrics.invalid_range: "Elige un protocolo compatible y un intervalo válido dentro del límite configurado"
 metrics.expired: "Este intervalo está fuera de la retención local"
 metrics.cancelled: "Se canceló la consulta de métricas"
-metrics.timed_out: "La consulta de métricas agotó el tiempo de espera"
 metrics.unavailable: "No se pudieron cargar las métricas"
 
 # Request charts
@@ -266,7 +265,6 @@ logs.date_range_too_wide: Este intervalo supera el límite de búsqueda.
 logs.expired_range: Este intervalo está fuera del período de retención local.
 logs.request_failed: No se pudieron cargar los registros
 logs.cancelled: Se canceló la consulta de registros.
-logs.timed_out: La consulta de registros agotó el tiempo de espera. Prueba con un intervalo más corto.
 logs.unavailable: El almacenamiento de registros no está disponible. Vuelve a intentarlo.
 
 # Traces search and results
@@ -315,5 +313,4 @@ traces.empty_lookup: No hay segmentos retenidos para esta traza
 traces.invalid: Revisa los filtros de trazas y el intervalo.
 traces.expired_range: Este intervalo queda fuera de la retención local de trazas.
 traces.cancelled: Consulta de trazas cancelada.
-traces.timed_out: Se agotó el tiempo de la consulta de trazas.
 traces.unavailable: Las consultas de trazas no están disponibles temporalmente.

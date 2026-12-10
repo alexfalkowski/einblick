@@ -9,6 +9,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/slices"
+	"github.com/alexfalkowski/go-service/v3/time"
 	trace "go.opentelemetry.io/proto/otlp/trace/v1"
 )
 
@@ -55,13 +56,34 @@ type TraceScope struct {
 	Fields []fields.Field
 }
 
-// NewLookupPage builds a waterfall from the original start and end times of all retained spans.
-func NewLookupPage(ctx context.Context, filters Filters, result *storage.Trace) (*TracePage, error) {
-	page := &TracePage{
-		Navigation: filters.navigation(),
-		Filters:    filters, QueryURL: filters.TraceURL(filters.TraceID),
-		RetentionStart: result.RetentionStart,
-		BackURL:        filters.backURL(), RelatedLogsURL: filters.relatedLogsURL(),
+// Waterfall presents the retained spans for one trace ID.
+type Waterfall struct {
+	// TraceID identifies the selected trace across services.
+	TraceID string
+	// QueryURL opens this lookup with its exact search context.
+	QueryURL string
+	// BackURL returns from lookup to the originating trace search.
+	BackURL string
+	// RelatedLogsURL searches logs for the same trace within the same dates.
+	RelatedLogsURL string
+	// TimelineTicks labels the start, midpoint and end in a shared time unit.
+	TimelineTicks [3]string
+	// Resources holds the shared source details referenced by waterfall rows.
+	Resources []*TraceResource
+	// Scopes holds the instrumentation fields referenced by waterfall rows.
+	Scopes []*TraceScope
+
+	retentionStart time.Time
+
+	// Spans contains all retained spans in chronological order.
+	Spans []SpanRow
+}
+
+// NewWaterfall builds a waterfall from the original start and end times of all retained spans.
+func NewWaterfall(ctx context.Context, filters Filters, result *storage.Trace) (*Waterfall, error) {
+	page := &Waterfall{
+		TraceID: filters.TraceID, QueryURL: filters.TraceURL(filters.TraceID),
+		retentionStart: result.RetentionStart, BackURL: filters.backURL(), RelatedLogsURL: filters.relatedLogsURL(),
 	}
 	if len(result.Spans) == 0 {
 		return page, ctx.Err()
@@ -90,7 +112,7 @@ func NewLookupPage(ctx context.Context, filters Filters, result *storage.Trace) 
 	return page, nil
 }
 
-func (p *TracePage) setSpanRows(ctx context.Context, spans []storage.Span, origin, width uint64) error {
+func (p *Waterfall) setSpanRows(ctx context.Context, spans []storage.Span, origin, width uint64) error {
 	resources := make(map[*trace.ResourceSpans]*TraceResource)
 	scopes := make(map[*trace.ScopeSpans]*TraceScope)
 	p.Spans = make([]SpanRow, len(spans))

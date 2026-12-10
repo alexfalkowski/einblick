@@ -98,7 +98,7 @@
   <label for="service">{{.Localizer.Text "logs.service"}}</label>
   <select id="service" class="select select-sm" name="service">
     {{if not .RequireService}}<option value="">{{.Localizer.Text "logs.all_services"}}</option>{{end}}
-    {{if and .Model.TimedOut .Service (not (has .Service .Services))}}
+    {{if and .Error .Service (not (has .Service .Services))}}
       <option value="{{.Service}}" selected>{{.Service}}</option>
     {{end}}
     {{range .Services}}

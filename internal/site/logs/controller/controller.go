@@ -3,7 +3,6 @@ package controller
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/services"
-	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
 	"github.com/alexfalkowski/einblick/v2/internal/site/logs/model"
 	"github.com/alexfalkowski/einblick/v2/internal/site/logs/query"
 	database "github.com/alexfalkowski/einblick/v2/internal/storage/query"
@@ -12,7 +11,6 @@ import (
 	"github.com/alexfalkowski/go-service/v3/net/http"
 	"github.com/alexfalkowski/go-service/v3/net/http/meta"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
-	"github.com/alexfalkowski/go-service/v3/net/url"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
@@ -41,57 +39,43 @@ func (l *Logs) Controller(view *mvc.View) mvc.Controller[model.LogPage] {
 			res.Header().Set("Einblick-View", "logs-results")
 		}
 
-		if err := req.ParseForm(); err != nil {
-			return nil, nil, queryError(req, errors.Join(database.ErrInvalidQuery, err))
+		formErr := req.ParseForm()
+		now, maxRange := time.Now(), l.config.RecentRange()
+		search, err := query.Parse(req.Form, now, maxRange)
+		page := model.NewLogPage(search, l.services, l.config.RetentionStart(now), maxRange)
+		if formErr != nil {
+			return view, page, queryError(req, errors.Join(database.ErrInvalidQuery, formErr))
 		}
-		search, err := query.Parse(req.Form, time.Now(), l.config.RecentRange())
 		if err != nil {
-			return nil, nil, queryError(req, err)
+			return view, page, queryError(req, err)
 		}
 
-		page, err := l.readLogs(ctx, search)
-		if err != nil {
-			return nil, nil, queryError(req, err)
+		if err := l.readLogs(ctx, page, search.Query(), partial); err != nil {
+			return view, page, queryError(req, err)
 		}
 
 		if partial && req.Header.Get("Hx-Request") == "true" {
 			res.Header().Set("Hx-Push-Url", page.QueryURL)
 		}
 
-		page.Services = l.services
 		return view, page, nil
 	}
 }
 
-// TimeoutPage builds the search controls with no rows or activity after a deadline.
-func (l *Logs) TimeoutPage(form url.Values) *model.LogPage {
-	now := time.Now()
-	maxRange := l.config.RecentRange()
-
-	search := query.RetrySearch(form, now, maxRange)
-	return model.NewTimeoutPage(search, l.services, l.config.RetentionStart(now), maxRange)
-}
-
-func (l *Logs) readLogs(ctx context.Context, search query.Search) (*model.LogPage, error) {
-	filters := search.Query()
+func (l *Logs) readLogs(ctx context.Context, page *model.LogPage, filters storage.Query, partial bool) error {
 	filters.IncludeInstanceIDs = true
 	var (
 		records *storage.LogRecords
 		buckets *database.Activity
 		err     error
 	)
-	if meta.Request(ctx).Method != http.MethodPut || strings.IsEmpty(filters.PageToken) {
+	if !partial || strings.IsEmpty(filters.PageToken) {
 		records, buckets, err = l.repo.ListWithActivity(ctx, filters)
 	} else {
 		records, err = l.repo.List(ctx, filters)
 	}
 	if err != nil {
-		return nil, err
+		return err
 	}
-
-	logs, err := model.NewLogs(ctx, search, records, l.config.RecentRange())
-	if err != nil {
-		return nil, err
-	}
-	return &model.LogPage{Logs: logs, Activity: activity.New(buckets, search.BucketURL)}, nil
+	return page.SetResults(ctx, records, buckets)
 }
