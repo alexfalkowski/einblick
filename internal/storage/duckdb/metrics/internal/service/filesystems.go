@@ -1,8 +1,9 @@
-package metrics
+package service
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/go-service/v3/time"
 )
 
 type filesystemMount struct {
@@ -27,11 +28,11 @@ func (m *filesystemMounts) add(point *servicePoint, periodCount int) {
 	}
 
 	mount := &m.mounts[len(m.mounts)-1]
-	if point.bucket < 0 {
+	if point.Bucket < 0 {
 		mount.lookback.add(point)
 		return
 	}
-	bucket := &mount.buckets[point.bucket]
+	bucket := &mount.buckets[point.Bucket]
 	switch point.measurement {
 	case "prior_free":
 		bucket.priorAvailable.update(point)
@@ -128,7 +129,8 @@ func (b *filesystemBucket) consumption(previous filesystemSample) filesystemRead
 	if !current.comparable(prior) {
 		return filesystemReading{coverage: storage.Unavailable}
 	}
-	value := (*prior.value - *current.value) / seconds(current.timestamp-prior.timestamp)
+	elapsed := float64(current.timestamp-prior.timestamp) / float64(time.Second)
+	value := (*prior.value - *current.value) / elapsed
 	return filesystemReading{value: &value, coverage: storage.Observed}
 }
 
@@ -150,12 +152,12 @@ func (r *filesystemReading) update(point *servicePoint) {
 		*r = filesystemReading{coverage: storage.Unavailable}
 		return
 	}
-	value, ok := numericValue(point.number)
+	value, ok := point.NumericValue()
 	switch {
-	case point.stale():
+	case point.Stale():
 		r.coverage = storage.Stale
-	case point.recorded() && ok && value >= 0:
-		*r = filesystemReading{value: &value, timestamp: point.endNS, capacitySinceNS: point.capacitySinceNS, coverage: storage.Observed}
+	case point.Recorded() && ok && value >= 0:
+		*r = filesystemReading{value: &value, timestamp: point.EndNS, capacitySinceNS: point.capacitySinceNS, coverage: storage.Observed}
 	default:
 		r.coverage = storage.Unavailable
 	}

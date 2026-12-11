@@ -1,2 +1,2 @@
-// Package model prepares metric chart buckets and time navigation for Metrics.
+// Package model prepares the Metrics page and its navigation.
 package model

@@ -6,6 +6,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/services"
 	"github.com/alexfalkowski/einblick/v2/internal/site/errors"
+	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/internal/filter"
 	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/model"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
@@ -50,14 +51,14 @@ func (o *Metrics) Controller(view *mvc.View) mvc.Controller[model.Dashboard] {
 			return view, dashboard, status.BadRequestError(err)
 		}
 
+		var readings *storage.ServiceMetrics
 		if service != nil {
-			readings, err := o.repo.ServiceMetrics(ctx, filters.Query(service))
+			readings, err = o.repo.ServiceMetrics(ctx, filters.Query(service))
 			if err != nil {
 				return view, dashboard, errors.QueryError(err)
 			}
-			dashboard.SetMetrics(service, readings)
 		}
-		dashboard.SetLinks()
+		dashboard.SetMetrics(readings)
 
 		if partial && req.Header.Get("Hx-Request") == "true" {
 			res.Header().Set("Hx-Push-Url", dashboard.Filters.ReloadURL())
@@ -67,7 +68,7 @@ func (o *Metrics) Controller(view *mvc.View) mvc.Controller[model.Dashboard] {
 	}
 }
 
-func (o *Metrics) filters(form url.Values, now time.Time) (model.Filters, error) {
+func (o *Metrics) filters(form url.Values, now time.Time) (filter.Selection, error) {
 	maxRange := o.config.RecentRange()
 	selection, exact, err := timerange.ResolveForm(metricBounds(form), strings.Empty, now, maxRange)
 	if err != nil {
@@ -79,7 +80,7 @@ func (o *Metrics) filters(form url.Values, now time.Time) (model.Filters, error)
 		protocol = strings.Empty
 		err = cmp.Or(err, query.ErrInvalidQuery)
 	}
-	return model.NewFilters(selection, exact, maxRange, o.selectedService(form), protocol, form.Get("instance")), err
+	return filter.New(selection, exact, maxRange, o.selectedService(form), protocol, form.Get("instance")), err
 }
 
 func (o *Metrics) selectedService(form url.Values) string {

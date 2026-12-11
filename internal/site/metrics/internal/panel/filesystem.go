@@ -1,7 +1,8 @@
-package model
+package panel
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/internal/filter"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
@@ -10,7 +11,7 @@ const (
 	secondsPerHour   = float64(time.Hour / time.Second)
 )
 
-func filesystemPanel(filters Filters, mounts []storage.FilesystemSeries) Panel {
+func filesystemPanel(filters filter.Selection, mounts []storage.FilesystemSeries) Panel {
 	labels := make([]string, len(mounts))
 	utilization := make([][]storage.MetricBucket, len(mounts))
 	available := make([][]storage.MetricBucket, len(mounts))

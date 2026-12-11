@@ -45,7 +45,7 @@
       {{if $bucketFilters}}
         {{template "metric-bucket-form" (dict "ID" "metrics-bucket-filters" "Filters" $filters "Protocol" $filters.Protocol)}}
       {{end}}
-      {{if not (or .Model.HasSamples .Error)}}
+      {{if not .Model.Panels}}
         {{template "empty-results" (dict "Icon" "search-x" "Message" (.Localizer.Text "metrics.no_metrics"))}}
       {{else}}
         {{$panels := .Model.Panels}}

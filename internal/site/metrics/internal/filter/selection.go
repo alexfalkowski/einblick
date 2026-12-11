@@ -1,4 +1,4 @@
-package model
+package filter
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
@@ -10,8 +10,8 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-// Filters contains the applied service and the shared time controls.
-type Filters struct {
+// Selection contains the applied service and the shared time controls.
+type Selection struct {
 	// Selection holds the exact time bounds and selected preset.
 	timerange.Selection
 	// Service is the catalog entry selected by its exact ID.
@@ -30,29 +30,30 @@ type Filters struct {
 	KeepExactBounds bool
 }
 
-// NewFilters presents the selected query in the browser time controls.
-func NewFilters(selection timerange.Selection, keepExactBounds bool, maxRange time.Duration, service, protocol, instance string) Filters {
+// New presents the selected query in the browser time controls.
+func New(selection timerange.Selection, keepExactBounds bool, maxRange time.Duration, service, protocol, instance string) Selection {
 	windows, selected := selection.Presets(maxRange)
 	var recent string
 	if !keepExactBounds {
 		recent = selection.ReloadWindow(maxRange)
 	}
 
-	return Filters{
+	return Selection{
 		Selection: selection, Service: service, Protocol: protocol, Instance: instance,
 		Windows: windows, SelectedWindow: selected, RecentWindow: recent, KeepExactBounds: keepExactBounds,
 	}
 }
 
 // Query builds the native profile selection from the chosen catalog entry.
-func (f Filters) Query(service *services.Service) storage.ServiceQuery {
+func (f Selection) Query(service *services.Service) storage.ServiceQuery {
 	return storage.ServiceQuery{
-		Service: service.ID, Instance: f.Instance, Transports: f.transports(service), ResourceAttributes: service.ResourceAttributes,
+		Service: service.ID, Instance: f.Instance, Transports: f.Transports(service), ResourceAttributes: service.ResourceAttributes,
 		StartTime: f.StartTime, EndTime: f.EndTime,
 	}
 }
 
-func (f Filters) transports(service *services.Service) []string {
+// Transports selects catalog transports that match the applied protocol.
+func (f Selection) Transports(service *services.Service) []string {
 	if strings.IsEmpty(f.Protocol) {
 		return service.Transports
 	}
@@ -63,8 +64,8 @@ func (f Filters) transports(service *services.Service) []string {
 }
 
 // ReloadURL keeps rolling selections fresh and Custom ranges fixed.
-func (f Filters) ReloadURL() string {
-	values := f.queryValues()
+func (f Selection) ReloadURL() string {
+	values := f.Values()
 	if f.KeepExactBounds {
 		f.SetBounds(values)
 	} else {
@@ -73,14 +74,16 @@ func (f Filters) ReloadURL() string {
 	return "/metrics?" + values.Encode()
 }
 
-func (f Filters) bucketURL(start, end time.Time) string {
+// BucketURL links to a fixed interval within the current selection.
+func (f Selection) BucketURL(start, end time.Time) string {
 	f.Selection = timerange.Selection{StartTime: start, EndTime: end}
-	values := f.queryValues()
+	values := f.Values()
 	f.SetBounds(values)
 	return "/metrics?" + values.Encode()
 }
 
-func (f Filters) queryValues() url.Values {
+// Values returns the service, instance and protocol for a Metrics link.
+func (f Selection) Values() url.Values {
 	values := url.Values{"service": {f.Service}}
 	if !strings.IsEmpty(f.Instance) {
 		values.Set("instance", f.Instance)

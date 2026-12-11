@@ -1,11 +1,11 @@
-package metrics
+package service
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 )
 
-func (w *pointWindow) readHostReporter(rows *sql.Rows, first *servicePoint, s *storage.ServiceMetrics) (*servicePoint, error) {
+func (w *queryWindow) readHostReporter(rows *sql.Rows, first *servicePoint, s *storage.ServiceMetrics) (*servicePoint, error) {
 	measurements := make(map[string][]storage.MetricBucket)
 	point := first
 	for point != nil && point.group == first.group && point.instanceKey == first.instanceKey {
@@ -13,7 +13,7 @@ func (w *pointWindow) readHostReporter(rows *sql.Rows, first *servicePoint, s *s
 		switch point.measurement {
 		case "active", "idle", "receive", "transmit":
 			// Host CPU and interface totals include activity before the reporter started.
-			group.values.requireCounterBaseline = true
+			group.values.RequireBaseline()
 		}
 		next, err := group.read(rows, point)
 		if err != nil {
@@ -38,11 +38,11 @@ func mergeHostReporter(s *storage.ServiceMetrics, reporter *storage.HostMetrics)
 	}
 	highest := func(a, b float64) float64 { return max(a, b) }
 	lowest := func(a, b float64) float64 { return min(a, b) }
-	s.Host.ProcessCPU = mergeSystemBuckets(s.Host.ProcessCPU, reporter.ProcessCPU, highest)
-	s.Host.CPU = mergeSystemBuckets(s.Host.CPU, reporter.CPU, highest)
-	s.Host.MemoryAvailable = mergeSystemBuckets(s.Host.MemoryAvailable, reporter.MemoryAvailable, lowest)
-	s.Host.NetworkReceive = mergeSystemBuckets(s.Host.NetworkReceive, reporter.NetworkReceive, highest)
-	s.Host.NetworkTransmit = mergeSystemBuckets(s.Host.NetworkTransmit, reporter.NetworkTransmit, highest)
+	s.Host.ProcessCPU = storage.MergeBuckets(s.Host.ProcessCPU, reporter.ProcessCPU, highest)
+	s.Host.CPU = storage.MergeBuckets(s.Host.CPU, reporter.CPU, highest)
+	s.Host.MemoryAvailable = storage.MergeBuckets(s.Host.MemoryAvailable, reporter.MemoryAvailable, lowest)
+	s.Host.NetworkReceive = storage.MergeBuckets(s.Host.NetworkReceive, reporter.NetworkReceive, highest)
+	s.Host.NetworkTransmit = storage.MergeBuckets(s.Host.NetworkTransmit, reporter.NetworkTransmit, highest)
 }
 
 func hostCPUUtilization(active, idle []storage.MetricBucket) []storage.MetricBucket {

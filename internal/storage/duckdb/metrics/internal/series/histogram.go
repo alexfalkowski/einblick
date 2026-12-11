@@ -1,4 +1,4 @@
-package metrics
+package series
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
@@ -13,26 +13,26 @@ const (
 )
 
 // A delta histogram reports its distribution even when the interval duration is unknown.
-func (p *storedPoint) hasUsableDistribution(previous *storedPoint, cutoff uint64) bool {
-	if p.temporality == metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_DELTA && p.startNS == 0 {
-		return p.recorded()
+func (p *Point) hasUsableDistribution(previous *Point, cutoff uint64) bool {
+	if p.Temporality == metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_DELTA && p.StartNS == 0 {
+		return p.Recorded()
 	}
-	_, valid := p.elapsedNS(previous, cutoff)
+	_, valid := p.ElapsedNS(previous, cutoff)
 	return valid
 }
 
-func (t *bucketTotals) addHistogram(point, previous *storedPoint) bool {
-	histogram := point.histogram
+func (t *bucketTotals) addHistogram(point, previous *Point) bool {
+	histogram := point.Histogram
 	bounds, counts := histogram.GetExplicitBounds(), histogram.GetBucketCounts()
 	var prior []uint64
-	if point.sameCumulativeStart(previous) {
-		if !canSubtractHistogram(histogram, previous.histogram) {
+	if point.SameCumulativeStart(previous) {
+		if !canSubtractHistogram(histogram, previous.Histogram) {
 			return false
 		}
-		if histogram.GetCount() == previous.histogram.GetCount() {
+		if histogram.GetCount() == previous.Histogram.GetCount() {
 			return true
 		}
-		prior = previous.histogram.GetBucketCounts()
+		prior = previous.Histogram.GetBucketCounts()
 	} else if histogram.GetCount() == 0 {
 		return true
 	}

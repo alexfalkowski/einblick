@@ -1,10 +1,11 @@
-package model
+package panel
 
 import (
 	"math"
 	"strconv"
 
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/internal/filter"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
@@ -44,7 +45,7 @@ func (chart *Chart) setHeights(bottom, top float64) {
 	}
 }
 
-func buildChart(filters Filters, chart Chart, count int, measure func(int) (storage.MetricBucket, []Value)) Chart {
+func buildChart(filters filter.Selection, chart Chart, count int, measure func(int) (storage.MetricBucket, []Value)) Chart {
 	chart.Start, chart.End = filters.StartTime, filters.EndTime
 	// Instruments without observations use the same retained time axis as their siblings.
 	if count == 0 {
@@ -72,7 +73,7 @@ func buildChart(filters Filters, chart Chart, count int, measure func(int) (stor
 			Start: bucket.StartTime, End: bucket.EndTime, Coverage: coverageLabel(bucket.Coverage), Values: values,
 		}
 		if strings.IsEmpty(filters.Instance) {
-			chart.Buckets[i].URL = filters.bucketURL(bucket.StartTime, bucket.EndTime)
+			chart.Buckets[i].URL = filters.BucketURL(bucket.StartTime, bucket.EndTime)
 		}
 	}
 	if top > bottom {
@@ -84,7 +85,7 @@ func buildChart(filters Filters, chart Chart, count int, measure func(int) (stor
 	return chart
 }
 
-func buildSeriesChart(filters Filters, chart Chart, series [][]storage.MetricBucket, factor float64) Chart {
+func buildSeriesChart(filters filter.Selection, chart Chart, series [][]storage.MetricBucket, factor float64) Chart {
 	var periods []storage.MetricBucket
 	for _, samples := range series {
 		if len(samples) > 0 {

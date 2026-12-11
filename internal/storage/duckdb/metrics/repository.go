@@ -5,12 +5,14 @@ import (
 
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/ingest"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/service"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/time"
 	"github.com/alexfalkowski/go-signal/v2"
+	collector "go.opentelemetry.io/proto/otlp/collector/metrics/v1"
 )
 
 //go:embed queries
@@ -51,7 +53,8 @@ func NewRepository(params RepositoryParams) (Repository, error) {
 		admission:  params.Admission,
 		db:         params.DB,
 		statements: statements,
-		Writer:     ingest.NewWriter(params.DB, statements),
+		writer:     ingest.NewWriter(params.DB, statements),
+		service:    service.NewReader(params.DB, statements, params.Config, params.Admission),
 	}
 	return &loggingRepository{Repository: repo, logger: params.Logger}, nil
 }
@@ -64,7 +67,14 @@ type repository struct {
 
 	db         *sql.DB
 	statements sql.Statements
+	writer     *ingest.Writer
+	service    *service.Reader
+}
 
-	// Writer commits incoming exports in a single transaction.
-	*ingest.Writer
+func (r *repository) Add(ctx context.Context, req *collector.ExportMetricsServiceRequest) (storage.PointCounts, error) {
+	return r.writer.Add(ctx, req)
+}
+
+func (r *repository) ServiceMetrics(ctx context.Context, filters storage.ServiceQuery) (*storage.ServiceMetrics, error) {
+	return r.service.Query(ctx, filters)
 }
