@@ -1,4 +1,13 @@
-function showTraceTimes(container) {
+import { queryFailureReason } from "../../../assets/scripts/query.js";
+import { localizeLogTimes, showDetailsDrawer } from "../../../logs/assets/scripts/details.js";
+import {
+  browserTimeZone,
+  detailTimeFormatter,
+  exactLocalTime,
+} from "../../../logs/assets/scripts/time.js";
+import { setupSpanSelection } from "./timeline.js";
+
+export function showTraceTimes(container) {
   localizeLogTimes(container);
   const formatter = detailTimeFormatter(document.documentElement.lang);
   const zone = browserTimeZone();
@@ -22,7 +31,7 @@ async function fetchTraceInspector(url, signal, messages) {
   return { error: messages[reason] || message || messages.request };
 }
 
-function setupTraceDrawer(workspace) {
+export function setupTraceDrawer(workspace) {
   const drawer = workspace.querySelector(".trace-drawer");
   if (!drawer?.showModal) {
     return;

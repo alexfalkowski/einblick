@@ -1,0 +1,364 @@
+import {
+  browserTimeZone,
+  calendarFields,
+  clockFields,
+  detailTimeFormatter,
+  exactLocalTime,
+  logDate,
+  timeZoneAt,
+} from "../../logs/assets/scripts/time.js";
+
+function metricsPlotData(element, language) {
+  const links = Array.from(element.querySelectorAll(".metrics-bucket"));
+  const times = links.map((link) => {
+    const start = logDate(link.dataset.start).getTime();
+    const end = logDate(link.dataset.end).getTime();
+    return (start + (end - start) / 2) / 1000;
+  });
+  const values = Array.from(links[0].children, (_, i) => links.map((link) => {
+    const value = link.children[i].dataset.value;
+    return value === "" ? null : Number(value);
+  }));
+  const start = logDate(links[0].dataset.start).getTime() / 1000;
+  const end = logDate(links.at(-1).dataset.end).getTime() / 1000;
+  const useTime = end > start && times.every((value, i) => i === 0 || value > times[i - 1]);
+  const largeRange = end - start >= 24 * 60 * 60;
+  const dates = new Intl.DateTimeFormat(language, largeRange ? calendarFields : {
+    ...clockFields, ...(end - start < 60 && { second: "2-digit" }),
+  });
+  return { links, times, values, start, end, useTime, dates, data: [useTime ? times : links.map((_, i) => i), ...values] };
+}
+
+function renderMetricsPlot(element, language, instanceColors) {
+  const surface = element.querySelector(".metrics-canvas");
+  let readings = metricsPlotData(element, language);
+  const { useTime } = readings;
+  const seriesCount = readings.values.length;
+  const numbers = new Intl.NumberFormat(language, { notation: "compact", maximumFractionDigits: 2 });
+  const style = getComputedStyle(element);
+  const muted = style.getPropertyValue("--muted").trim();
+  const grid = style.getPropertyValue("--color-base-300").trim();
+  const axisHeight = Number.parseFloat(style.getPropertyValue("--metrics-axis-height"));
+  const colors = instanceColors ?? [1, 2, 3].map((i) => style.getPropertyValue(`--series-${i}`).trim());
+  const comparingSeries = Boolean(instanceColors) && seriesCount > 1;
+  const card = element.closest(".metrics-chart");
+  const primarySeries = Number(card.dataset.primary ?? 0);
+  const dashedSeries = Number(style.getPropertyValue("--metrics-dashed-series"));
+  const scaleMaximum = Number(card.dataset.yMax);
+  const ceiling = card.hasAttribute("data-percentage") ? 100 : Infinity;
+  let focusedInstance = null;
+  let selectedRange = false;
+
+  const chart = new window.uPlot({
+    width: surface.clientWidth,
+    height: surface.clientHeight,
+    focus: { alpha: 0.24 },
+    legend: { show: false },
+    cursor: { sync: { key: "metrics" }, drag: { x: true, y: false, setScale: false } },
+    scales: {
+      x: {
+        time: useTime,
+        range: () => useTime ? [readings.start, readings.end] : [-0.5, readings.links.length - 0.5],
+      },
+      y: {
+        range: (_, min, max) => {
+          const bottom = Math.min(0, min || 0);
+          // A lowered SQL pool limit can leave more connections borrowed than the new maximum.
+          if (card.dataset.chart === "metrics.pool_utilization") return [bottom, Math.max(scaleMaximum, max || 0)];
+          const top = Math.min(ceiling, Math.max(0, max || 0) * 1.12);
+          return [bottom, scaleMaximum || (bottom === top ? 1 : top)];
+        },
+      },
+    },
+    axes: [
+      {
+        size: axisHeight, space: 50, font: "10px system-ui", stroke: muted,
+        grid: { show: false }, ticks: { show: false },
+        values: (_, ticks) => ticks.map((tick) => {
+          const seconds = useTime ? tick : readings.times[Math.round(tick)];
+          return Number.isFinite(seconds) ? readings.dates.format(seconds * 1000) : "";
+        }),
+      },
+      {
+        size: 39, space: 28, font: "10px system-ui", stroke: muted,
+        grid: { stroke: grid, width: 1 }, ticks: { show: false },
+        values: (_, ticks) => ticks.map((tick) => numbers.format(tick)),
+      },
+    ],
+    series: [{}, ...readings.values.map((_, i) => {
+      const primary = !comparingSeries && i === primarySeries;
+      const color = colors[i];
+      const shade = `color-mix(in srgb, ${color} 8%, transparent)`;
+      return {
+        stroke: color,
+        width: primary ? 2 : 1.25,
+        dash: !primary && !comparingSeries && i === dashedSeries ? [4, 3] : undefined,
+        fill: () => primary || focusedInstance === i + 1 ? shade : null,
+        points: {
+          show: true, size: 4, width: 0, fill: color,
+          filter: () => {
+            const series = readings.values[i];
+            return series.flatMap((value, index) => {
+              const isolated = value != null && series[index - 1] == null && series[index + 1] == null;
+              return isolated ? [index] : [];
+            });
+          },
+        },
+      };
+    })],
+    hooks: {
+      setCursor: [(plot) => {
+        const link = readings.links[plot.cursor.idx];
+        if (!link || !plot.over.matches(":hover")) return;
+        let series;
+        if (comparingSeries) {
+          series = focusedInstance === null ? closestMetricSeries(plot, readings.values) : focusedInstance - 1;
+        }
+        showMetricsBucket(element, link, series);
+      }],
+      setSelect: [(plot) => {
+        // uPlot also sends selections to synced charts, with no mouse event.
+        if (plot.cursor.event?.type !== "mouseup" || plot.select.width < 6) return;
+        const first = readings.links[plot.posToIdx(plot.select.left)];
+        const last = readings.links[plot.posToIdx(plot.select.left + plot.select.width)];
+        if (!first || !last) return;
+        selectedRange = true;
+        const range = new URL(element.closest(".metrics-results").dataset.queryUrl, location.href);
+        range.searchParams.delete("window");
+        range.searchParams.set("start_time", first.dataset.start);
+        range.searchParams.set("end_time", last.dataset.end);
+        const protocol = element.closest(".metrics-panel").dataset.protocol;
+        if (protocol) range.searchParams.set("protocol", protocol);
+        location.assign(range);
+      }],
+    },
+  }, readings.data, surface);
+  surface.classList.add("plot-ready");
+
+  chart.over.addEventListener("pointerdown", () => { selectedRange = false; });
+  chart.over.addEventListener("click", () => {
+    const link = readings.links[chart.cursor.idx];
+    if (!selectedRange && link) link.click();
+  });
+  const resize = new ResizeObserver(() => {
+    const { clientWidth: width, clientHeight: height } = surface;
+    if (width > 0 && height > 0 && (width !== chart.width || height !== chart.height)) {
+      chart.setSize({ width, height });
+    }
+  });
+  resize.observe(surface);
+  return {
+    comparingSeries,
+    update() {
+      const next = metricsPlotData(element, language);
+      if (next.useTime !== useTime || next.values.length !== seriesCount) return false;
+      readings = next;
+      chart.batch(() => chart.setData(readings.data));
+      return true;
+    },
+    focus(index) {
+      focusedInstance = index;
+      chart.setSeries(index, { focus: true });
+    },
+    destroy() {
+      resize.disconnect();
+      chart.destroy();
+      surface.classList.remove("plot-ready");
+    },
+  };
+}
+
+function closestMetricSeries(plot, values) {
+  const { idx, top } = plot.cursor;
+  let closest;
+  let distance = Infinity;
+  for (const [i, series] of values.entries()) {
+    const value = series[idx];
+    if (value == null) continue;
+    const delta = Math.abs(plot.valToPos(value, "y") - top);
+    if (delta < distance) {
+      closest = i;
+      distance = delta;
+    }
+  }
+  return closest;
+}
+
+function showMetricsBucket(element, link, selectedSeries) {
+  const card = element.closest(".metrics-chart");
+  const output = element.querySelector(".metrics-hover");
+  if (!link) {
+    output.hidden = true;
+    return;
+  }
+
+  const { noSamples, readingSuffix } = card.dataset;
+  const panel = card.closest(".metrics-series-panel");
+  const labels = panel?.querySelectorAll(".metrics-series-label");
+  const template = card.closest(".metrics-results").querySelector("[data-metric-value]");
+  const points = link.dataset.coverage === "metrics.no_samples" ? [] : Array.from(link.children);
+  const values = points.flatMap((point, i) => {
+    const value = point.dataset.value;
+    if ((!panel && !value) || (selectedSeries !== undefined && selectedSeries !== i)) return [];
+    const item = template.content.firstElementChild.cloneNode(true);
+    const label = item.querySelector(".metrics-value-label");
+    label.textContent = panel ? labels[i].textContent.trim() : point.dataset.label ?? "";
+    label.hidden = !label.textContent;
+    item.querySelector(".metrics-number").textContent = value || point.dataset.note || noSamples;
+    item.querySelector(".metrics-reading-unit").textContent = value ? readingSuffix : "";
+    if (panel) item.style.setProperty("--instance-index", i);
+    else item.style.setProperty("--reading-color", `var(--series-${i + 1})`);
+    return [item];
+  });
+  const inspected = (panel && points[selectedSeries]) || link;
+  if (inspected.dataset.coverage === "metrics.partial") {
+    const badge = document.createElement("span");
+    badge.className = "metrics-value-label metrics-partial";
+    badge.textContent = inspected.dataset.note;
+    values.push(badge);
+  } else if (!values.length) {
+    values.push(link.dataset.note || noSamples);
+  }
+  output.querySelector(".metrics-values").replaceChildren(...values);
+  output.querySelector("time").textContent = link.dataset.previewTime;
+  output.hidden = false;
+  const bucket = link.getBoundingClientRect();
+  const plot = element.getBoundingClientRect();
+  const left = bucket.left - plot.left + bucket.width / 2;
+  output.style.left = `${Math.max(0, Math.min(left, plot.width - output.offsetWidth))}px`;
+}
+
+function metricGapInterval(start, end, clock, zone, fullInterval) {
+  const first = logDate(start);
+  const last = logDate(end);
+  if (first.toDateString() !== last.toDateString() || first.getTimezoneOffset() !== last.getTimezoneOffset()) {
+    return fullInterval;
+  }
+  // The UTC bucket bounds carry the original fraction beyond JavaScript's millisecond precision.
+  const startClock = clock.format(first) + start.slice(19, -1);
+  const endClock = clock.format(last) + end.slice(19, -1);
+  return `${startClock} – ${endClock} ${timeZoneAt(zone, last)}`;
+}
+
+export function setupMetricsCharts(workspace) {
+  const timeFormat = detailTimeFormatter(document.documentElement.lang);
+  const shortTime = new Intl.DateTimeFormat(document.documentElement.lang, { ...calendarFields, ...clockFields });
+  const clock = new Intl.DateTimeFormat(document.documentElement.lang, clockFields);
+  const secondsClock = new Intl.DateTimeFormat(document.documentElement.lang, { ...clockFields, second: "2-digit" });
+  const zone = browserTimeZone();
+  const plots = new Map();
+  let results;
+
+  function mountPlot(element) {
+    if (plots.has(element)) return;
+    const panel = element.closest(".metrics-series-panel");
+    const colors = panel && Array.from(panel.querySelectorAll(".metrics-series-swatch"), (swatch) => {
+      return getComputedStyle(swatch).backgroundColor;
+    });
+    plots.set(element, renderMetricsPlot(element, results.lang, colors?.length ? colors : undefined));
+  }
+
+  function drawPlots(recreate = false) {
+    if (typeof window.uPlot !== "function") return;
+    const elements = new Set(results.querySelectorAll(".metrics-plot"));
+    // Morphing keeps existing canvas nodes mounted while their bucket controls are updated.
+    for (const [element, plot] of plots) {
+      if (!recreate && elements.has(element) && plot.update()) continue;
+      plot.destroy();
+      plots.delete(element);
+    }
+    for (const element of elements) mountPlot(element);
+  }
+
+  function highlightInstance(entry) {
+    const panel = entry?.closest(".metrics-series-panel");
+    const index = entry ? Number(entry.dataset.instanceIndex) + 1 : null;
+    for (const [element, plot] of plots) {
+      if (plot.comparingSeries) plot.focus(element.closest(".metrics-series-panel") === panel ? index : null);
+    }
+  }
+
+  function update(nextResults) {
+    results = nextResults;
+    for (const time of results.querySelectorAll("time[datetime]")) {
+      const date = logDate(time.dateTime);
+      time.setAttribute("aria-description", exactLocalTime(timeFormat, zone, time.dateTime));
+      time.tabIndex = 0;
+      time.textContent = shortTime.format(date);
+    }
+    const span = logDate(results.dataset.endTime) - logDate(results.dataset.startTime);
+    let previewTime = clock;
+    if (span >= 86400000) previewTime = shortTime;
+    else if (span < 60000) previewTime = secondsClock;
+    for (const link of results.querySelectorAll(".metrics-bucket")) {
+      const { start, end } = link.dataset;
+      // An open tab can receive a title-only bucket after a server rollback.
+      const label = link.getAttribute("aria-label") ?? link.title;
+      const readings = label.split(" · ").slice(1);
+      const interval = `${exactLocalTime(timeFormat, zone, start)} – ${exactLocalTime(timeFormat, zone, end)}`;
+      if (link.dataset.coverage === "metrics.no_samples") {
+        link.dataset.previewTime = span >= 86400000 ? interval : metricGapInterval(start, end, secondsClock, zone, interval);
+      } else {
+        link.dataset.previewTime = previewTime.format(logDate(end));
+      }
+      link.setAttribute("aria-label", [interval, ...readings].join(" · "));
+      link.removeAttribute("title");
+    }
+    drawPlots();
+  }
+
+  workspace.addEventListener("focusin", ({ target }) => {
+    if (target.matches(".metrics-bucket")) showMetricsBucket(target.closest(".metrics-plot"), target);
+    if (target.matches("[data-instance-index]")) highlightInstance(target);
+  });
+  workspace.addEventListener("focusout", ({ target, relatedTarget }) => {
+    const plot = target.closest(".metrics-plot");
+    if (plot && !plot.querySelector(".metrics-buckets").contains(relatedTarget) &&
+        !plot.querySelector(".u-over:hover, .metrics-buckets:hover")) {
+      showMetricsBucket(plot);
+    }
+    if (target.matches("[data-instance-index]")) highlightInstance(workspace.querySelector("[data-instance-index]:hover"));
+  });
+  workspace.addEventListener("pointerover", ({ target }) => {
+    const bucket = target.closest(".metrics-bucket");
+    if (bucket) showMetricsBucket(bucket.closest(".metrics-plot"), bucket);
+    const entry = target.closest("[data-instance-index]");
+    if (entry) highlightInstance(entry);
+  });
+  workspace.addEventListener("pointerout", ({ target, relatedTarget }) => {
+    const area = target.closest(".u-over, .metrics-buckets");
+    if (area && !area.contains(relatedTarget)) {
+      const plot = area.closest(".metrics-plot");
+      if (!plot.querySelector(".metrics-hover").hidden) {
+        showMetricsBucket(plot, plot.querySelector(".metrics-bucket:focus"));
+      }
+    }
+    if (!target.closest("[data-instance-index]")) return;
+    const entry = relatedTarget?.closest?.("[data-instance-index]") ?? workspace.querySelector("[data-instance-index]:focus");
+    highlightInstance(entry);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      for (const output of results.querySelectorAll(".metrics-hover:not([hidden])")) {
+        showMetricsBucket(output.closest(".metrics-plot"));
+      }
+      return;
+    }
+    const link = event.target.closest(".metrics-bucket");
+    if (!link) return;
+    const next = {
+      ArrowLeft: link.previousElementSibling,
+      ArrowRight: link.nextElementSibling,
+      Home: link.parentElement.firstElementChild,
+      End: link.parentElement.lastElementChild,
+    }[event.key];
+    if (!next) return;
+    event.preventDefault();
+    link.tabIndex = -1;
+    next.tabIndex = 0;
+    next.focus();
+  });
+
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => drawPlots(true));
+  return { update };
+}

@@ -1,4 +1,13 @@
-function localizeLogTimes(results) {
+import {
+  browserTimeZone,
+  calendarFields,
+  clockFields,
+  detailTimeFormatter,
+  exactLocalTime,
+  logDate,
+} from "./time.js";
+
+export function localizeLogTimes(results) {
   const times = results.querySelectorAll("time[data-display-time]");
   if (!times.length) {
     return;
@@ -23,7 +32,7 @@ function localizeLogTimes(results) {
   }
 }
 
-function showDetailsDrawer(panel, container) {
+export function showDetailsDrawer(panel, container) {
   const column = container.querySelector("[data-details-column]");
   panel.showModal();
   if (!column) {
@@ -41,7 +50,7 @@ function showDetailsDrawer(panel, container) {
   panel.addEventListener("close", () => window.removeEventListener("resize", align), { once: true });
 }
 
-function setupLogDetails(results) {
+export function setupLogDetails(results) {
   localizeLogTimes(results);
   const panel = results.querySelector(".log-details-panel");
   if (!panel?.showModal) {

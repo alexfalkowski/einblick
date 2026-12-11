@@ -1,4 +1,4 @@
-function setupLogTooltips() {
+export function setupLogTooltips() {
   const selector = "[aria-description]";
   const tooltip = document.createElement("span");
   tooltip.className = "log-tooltip anchored-tooltip";
