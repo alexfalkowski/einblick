@@ -6,6 +6,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
 	duck "github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/go-service/v3/bytes"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/encoding/json"
@@ -178,6 +179,6 @@ func resourceSelector(attrs map[string]string) (*string, error) {
 		return nil, err
 	}
 
-	resource := string(data)
+	resource := bytes.String(data)
 	return &resource, nil
 }
