@@ -13,7 +13,6 @@ function setupTraceSearch(form) {
   const showActivity = setupActivity(panel, new URL(form.action).pathname, () => results.dataset.activityUrl);
   let active;
   let failed;
-  let refreshAfter = 0;
   let refreshVersion = 0;
 
   function displayActivity() {
@@ -36,18 +35,16 @@ function setupTraceSearch(form) {
       panel.contains(focused) || timeFilters.isEditingCustom() || instancePicker.isOpen();
   }
 
-  function showFailure(ctx, message, retryAt = Infinity) {
+  function showFailure(ctx, message) {
     rememberTimeout();
     failed = ctx;
-    refreshAfter = retryAt;
     timeout.hidden = true;
     showQueryFailure(failure, message, ctx.response);
   }
 
-  function showTimeout(ctx, retryAt = Infinity) {
+  function showTimeout(ctx) {
     rememberTimeout(ctx);
     failed = ctx;
-    refreshAfter = retryAt;
     failure.hidden = true;
     timeout.hidden = false;
   }
@@ -78,8 +75,8 @@ function setupTraceSearch(form) {
   if (!window.htmx) return;
 
   const rememberTimeout = bindTimeoutSearch(form, refresh);
-  bindQueryRefresh(refresh, () => {
-    if (!active && performance.now() >= refreshAfter && !refreshPaused()) {
+  const autoRefresh = bindQueryRefresh(refresh, () => {
+    if (!active && !refreshPaused()) {
       htmx.ajax("PUT", results.dataset.queryUrl, { source: refresh, swap: "outerHTML settle:0" });
     }
   }, () => {
@@ -87,7 +84,7 @@ function setupTraceSearch(form) {
     if (active?.traceAutomatic) {
       active.request.abort("superseded");
     }
-  });
+  }, rememberTimeout);
   retry.addEventListener("click", () => {
     const { method, action, body } = failed.request;
     htmx.ajax(method, action, { source: retry, target: results, swap: "outerHTML", values: Object.fromEntries(body ?? []) });
@@ -114,8 +111,7 @@ function setupTraceSearch(form) {
     if (!isTraceRequest(ctx)) {
       return;
     }
-    if (ctx !== active || drawer.open ||
-        (ctx.traceAutomatic && (ctx.traceRefreshVersion !== refreshVersion || refreshPaused()))) {
+    if (ctx !== active || (ctx.traceAutomatic ? ctx.traceRefreshVersion !== refreshVersion : drawer.open)) {
       event.preventDefault();
       return;
     }
@@ -123,14 +119,16 @@ function setupTraceSearch(form) {
     const { response, text } = ctx;
     const fragment = isQueryFragment(response, "traces-results") && text.trim();
     if (fragment && response.status < 400) {
+      if (ctx.traceAutomatic && refreshPaused()) event.preventDefault();
       return;
     }
     event.preventDefault();
-    const retryAt = ctx.traceAutomatic ? queryRefreshRetryAt(response) : Infinity;
+    autoRefresh.failed(ctx, ctx.traceAutomatic);
+    if (ctx.traceAutomatic) return;
     if (queryFailureReason(response) === "timeout") {
-      showTimeout(ctx, retryAt);
+      showTimeout(ctx);
     } else {
-      showFailure(ctx, queryFailureMessage(response, text, "traces-results", failure), retryAt);
+      showFailure(ctx, queryFailureMessage(response, text, "traces-results", failure));
     }
   });
   document.addEventListener("htmx:error", ({ detail: { ctx } }) => {
@@ -138,9 +136,12 @@ function setupTraceSearch(form) {
       return;
     }
     const { aborted, reason } = ctx.request.signal;
+    if (aborted && reason !== "timeout") return;
+    autoRefresh.failed(ctx, ctx.traceAutomatic);
+    if (ctx.traceAutomatic) return;
     if (reason === "timeout") {
       showTimeout(ctx);
-    } else if (!aborted) {
+    } else {
       showFailure(ctx, failure.dataset.request);
     }
   });
@@ -159,7 +160,7 @@ function setupTraceSearch(form) {
     if (ctx === active) {
       rememberTimeout();
       failed = undefined;
-      refreshAfter = 0;
+      autoRefresh.succeeded();
       if (document.activeElement === retry) {
         form.querySelector("button[data-search-submit]").focus({ preventScroll: true });
       }

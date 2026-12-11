@@ -2,14 +2,21 @@ function updatePartialRange(results) {
   document.querySelector("#partial-range").hidden = !results.hasAttribute("data-partial-range");
 }
 
-function bindQueryRefresh(control, refresh, invalidate) {
+function bindQueryRefresh(control, refresh, invalidate, rememberTimeout) {
   const storageKey = "einblick.refreshInterval";
+  const timeout = document.querySelector("#query-timeout");
+  const failure = document.querySelector("#query-refresh-failed");
   let timer;
+  let retryAt = 0;
 
   function restartTimer() {
     clearInterval(timer);
     const interval = window.htmx.parseInterval(control.value);
-    if (interval) timer = setInterval(refresh, interval);
+    if (interval) {
+      timer = setInterval(() => {
+        if (performance.now() >= retryAt) refresh();
+      }, interval);
+    }
   }
 
   function restoreInterval() {
@@ -42,6 +49,25 @@ function bindQueryRefresh(control, refresh, invalidate) {
   window.addEventListener("pageshow", ({ persisted }) => {
     if (persisted) restoreInterval();
   });
+
+  return {
+    failed(ctx, automatic) {
+      retryAt = automatic ? queryRefreshRetryAt(ctx.response) : Infinity;
+      if (!automatic) {
+        failure.hidden = true;
+        return;
+      }
+      const timedOut = ctx.request.signal.reason === "timeout" ||
+        (ctx.response && queryFailureReason(ctx.response) === "timeout");
+      rememberTimeout(timedOut ? ctx : undefined);
+      timeout.hidden = !timedOut;
+      failure.hidden = Boolean(timedOut);
+    },
+    succeeded() {
+      retryAt = 0;
+      failure.hidden = true;
+    },
+  };
 }
 
 function bindTimeoutSearch(form, refresh) {
@@ -114,8 +140,7 @@ function showQueryFailure(feedback, message, response) {
 }
 
 function queryRefreshRetryAt(response) {
-  // Retry only an explicit timeout or rate limit response.
-  if (response.status !== 429 && queryFailureReason(response) !== "timeout") return Infinity;
+  if (![408, 429, 503, 504].includes(response?.status)) return 0;
 
   const value = response.headers.get("Retry-After")?.trim() ?? "";
   if (/^\d+$/.test(value)) return performance.now() + Number(value) * 1000;

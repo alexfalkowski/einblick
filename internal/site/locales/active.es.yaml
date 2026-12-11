@@ -2,6 +2,7 @@
 site.title: Registros · Einblick
 site.skip: Ir a los registros
 site.query_timed_out: Tiempo de espera agotado
+site.refresh_failed: Error de actualización
 site.investigate: Investigar telemetría
 site.protocol: Protocolo
 site.all_protocols: Todos los protocolos

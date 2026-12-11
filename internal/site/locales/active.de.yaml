@@ -2,6 +2,7 @@
 site.title: Protokolle · Einblick
 site.skip: Zu den Protokollen
 site.query_timed_out: Zeitlimit überschritten
+site.refresh_failed: Aktualisierung fehlgeschlagen
 site.investigate: Telemetrie untersuchen
 site.protocol: Protokoll
 site.all_protocols: Alle Protokolle

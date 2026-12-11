@@ -151,14 +151,18 @@ Keep the chart, match count and search status areas in the layout while their
 contents update. Keep Search and Auto-refresh available, give the latest
 submitted search priority and skip timed refreshes while a search is active.
 Turning Auto-refresh off discards any timed update waiting to be displayed.
-If a search fails during an update, keep the last displayed rows and chart.
-Show the timeout pill beside the heading and use **Search** to retry. Use the
+Keep the last displayed results when an update fails. On a manual timeout,
+show the timeout pill beside the heading and use **Search** to retry. Use the
 shared failure banner with **Open Logs** when Einblick reports a missing page
-and **Try again** for other errors.
-Metrics and Traces retry completed HTTP timeouts and rate-limit responses
-on a later tick, waiting for a valid `Retry-After` deadline. Connection loss,
-other failures, and failed manual requests pause timed updates until a
-manual search or retry succeeds.
+and **Try again** for other manual errors. Failed manual requests pause timed
+updates until a manual search or retry succeeds.
+For timed updates, share the retry schedule and heading pills across all three
+views so a transient failure recovers without user intervention. Use
+**Query timed out** for deadlines and **Refresh failed** for other errors,
+including connection loss. Keep retrying on later ticks and wait for valid
+`Retry-After` delays on HTTP 408, 429, 503 and 504 responses. A 503 without
+Einblick's timeout marker shows **Refresh failed**. Clear the pill after a
+successful update.
 
 ## Search sources
 

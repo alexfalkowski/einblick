@@ -22,7 +22,6 @@ function setupLogSearch(form) {
   let latestSearch;
   let progressTimer;
   let failedQuery;
-  let manualQueryFailed = false;
   let refreshVersion = 0;
   const requests = new WeakMap();
 
@@ -44,9 +43,8 @@ function setupLogSearch(form) {
   }
 
   function showFailure(ctx, request, message) {
-    if (!request.automatic) {
-      manualQueryFailed = true;
-    }
+    autoRefresh.failed(ctx, request.automatic);
+    if (request.automatic) return;
     rememberTimeout(message ? undefined : ctx);
     failedQuery = ctx;
     progress.textContent = "";
@@ -101,14 +99,11 @@ function setupLogSearch(form) {
   }
 
   function isSuperseded(ctx, request) {
-    if (traceDrawer.open) {
-      return true;
-    }
     if (request.automatic) {
       // Changing the refresh interval invalidates any timed result still in flight.
-      return Boolean(latestSearch) || request.refreshVersion !== refreshVersion || refreshPaused();
+      return Boolean(latestSearch) || request.refreshVersion !== refreshVersion;
     }
-    return latestSearch !== ctx;
+    return latestSearch !== ctx || traceDrawer.open;
   }
 
   function afterRequest(event) {
@@ -126,6 +121,7 @@ function setupLogSearch(form) {
     // Gateways can return HTML error pages. Only swap Einblick's fragment.
     const hasFragment = isQueryFragment(response, "logs-results") && text.trim();
     if (hasFragment && response.status < 400) {
+      if (request.automatic && refreshPaused()) event.preventDefault();
       return;
     }
 
@@ -179,7 +175,7 @@ function setupLogSearch(form) {
     if (!request) {
       return;
     }
-    if (!request.automatic) manualQueryFailed = false;
+    autoRefresh.succeeded();
     // Preserve picker edits made while the request was in flight.
     const preserveAppliedPicker = request.refreshing || request.paging || request.instanceSelection;
     const pickerChanged = request.pickerVersion !== timeFilters.version();
@@ -214,25 +210,25 @@ function setupLogSearch(form) {
   }
 
   const htmx = window.htmx;
-  if (htmx) {
-    refreshInterval.closest(".refresh-control").hidden = false;
-    bindQueryRefresh(refreshInterval, () => {
-      if (!activeRequest && !latestSearch && !manualQueryFailed && !refreshPaused()) {
-        htmx.ajax("PUT", queryURL, { source: refreshInterval });
-      }
-    }, () => {
-      refreshVersion += 1;
-      const request = requests.get(activeRequest);
-      if (request?.automatic) {
-        activeRequest.request.abort("superseded");
-      }
-    });
-    retryButton.addEventListener("click", () => {
-      const { method, action, body } = failedQuery.request;
-      const logRetry = requests.get(failedQuery);
-      htmx.ajax(method, action, { source: retryButton, values: Object.fromEntries(body ?? []), logRetry });
-    });
-  }
+  if (!htmx) return;
+
+  refreshInterval.closest(".refresh-control").hidden = false;
+  const autoRefresh = bindQueryRefresh(refreshInterval, () => {
+    if (!activeRequest && !latestSearch && !refreshPaused()) {
+      htmx.ajax("PUT", queryURL, { source: refreshInterval });
+    }
+  }, () => {
+    refreshVersion += 1;
+    const request = requests.get(activeRequest);
+    if (request?.automatic) {
+      activeRequest.request.abort("superseded");
+    }
+  }, rememberTimeout);
+  retryButton.addEventListener("click", () => {
+    const { method, action, body } = failedQuery.request;
+    const logRetry = requests.get(failedQuery);
+    htmx.ajax(method, action, { source: retryButton, values: Object.fromEntries(body ?? []), logRetry });
+  });
 
   document.addEventListener("htmx:config:request", configureRequest);
   document.addEventListener("htmx:before:request", beforeRequest);

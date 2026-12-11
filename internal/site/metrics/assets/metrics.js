@@ -249,7 +249,6 @@ function setupMetrics(form) {
   const plots = new Map();
   let active;
   let failed;
-  let refreshAfter = 0;
 
   function mountPlot(element) {
     if (plots.has(element)) return;
@@ -316,18 +315,16 @@ function setupMetrics(form) {
       instancePicker.isOpen();
   }
 
-  function showFailure(message, ctx, retryAt = Infinity) {
+  function showFailure(message, ctx) {
     rememberTimeout();
     failed = ctx;
-    refreshAfter = retryAt;
     timeout.hidden = true;
     showQueryFailure(feedback, message, ctx.response);
   }
 
-  function showTimeout(ctx, retryAt = Infinity) {
+  function showTimeout(ctx) {
     rememberTimeout(ctx);
     failed = ctx;
-    refreshAfter = retryAt;
     feedback.hidden = true;
     timeout.hidden = false;
   }
@@ -398,13 +395,13 @@ function setupMetrics(form) {
   const rememberTimeout = bindTimeoutSearch(form, refresh);
   const swap = form.getAttribute("hx-swap");
   refresh.closest(".refresh-control").hidden = false;
-  bindQueryRefresh(refresh, () => {
-    if (!active && performance.now() >= refreshAfter && !refreshPaused()) {
+  const autoRefresh = bindQueryRefresh(refresh, () => {
+    if (!active && !refreshPaused()) {
       htmx.ajax("PUT", results.dataset.queryUrl, { source: refresh, swap });
     }
   }, () => {
     if (active?.metricsAutomatic) active.request.abort("superseded");
-  });
+  }, rememberTimeout);
   retry.addEventListener("click", () => {
     const { method, action, body } = failed.request;
     htmx.ajax(method, action, { source: retry, target: results, swap, values: Object.fromEntries(body ?? []) });
@@ -427,26 +424,33 @@ function setupMetrics(form) {
   document.addEventListener("htmx:after:request", (event) => {
     const { ctx } = event.detail;
     if (!isMetricsRequest(ctx)) return;
-    if (ctx !== active || ctx.request.signal.aborted || (ctx.metricsAutomatic && refreshPaused())) {
+    if (ctx !== active || ctx.request.signal.aborted) {
       event.preventDefault();
       return;
     }
     const { response, text } = ctx;
-    if (isQueryFragment(response, "metrics-results") && response.status < 400 && text.trim()) return;
+    if (isQueryFragment(response, "metrics-results") && response.status < 400 && text.trim()) {
+      if (ctx.metricsAutomatic && refreshPaused()) event.preventDefault();
+      return;
+    }
     event.preventDefault();
-    const retryAt = ctx.metricsAutomatic ? queryRefreshRetryAt(response) : Infinity;
+    autoRefresh.failed(ctx, ctx.metricsAutomatic);
+    if (ctx.metricsAutomatic) return;
     if (queryFailureReason(response) === "timeout") {
-      showTimeout(ctx, retryAt);
+      showTimeout(ctx);
     } else {
-      showFailure(queryFailureMessage(response, text, "metrics-results", feedback), ctx, retryAt);
+      showFailure(queryFailureMessage(response, text, "metrics-results", feedback), ctx);
     }
   });
   document.addEventListener("htmx:error", ({ detail: { ctx } }) => {
     if (ctx !== active) return;
     const { aborted, reason } = ctx.request.signal;
+    if (aborted && reason !== "timeout") return;
+    autoRefresh.failed(ctx, ctx.metricsAutomatic);
+    if (ctx.metricsAutomatic) return;
     if (reason === "timeout") {
       showTimeout(ctx);
-    } else if (!aborted) {
+    } else {
       showFailure(feedback.dataset.request, ctx);
     }
   });
@@ -465,7 +469,7 @@ function setupMetrics(form) {
     results = document.querySelector("#results");
     rememberTimeout();
     failed = undefined;
-    refreshAfter = 0;
+    autoRefresh.succeeded();
     if (document.activeElement === retry) {
       form.querySelector("button[data-search-submit]").focus({ preventScroll: true });
     }
