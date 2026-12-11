@@ -1,2 +1,2 @@
-// Package model prepares trace queries and bounded results for the Traces views.
+// Package model assembles search and lookup responses for the Traces views.
 package model

@@ -1,4 +1,4 @@
-package traces
+package search
 
 import (
 	"strconv"
@@ -14,7 +14,8 @@ import (
 	trace "go.opentelemetry.io/proto/otlp/trace/v1"
 )
 
-func (r *repository) List(ctx context.Context, search storage.Search) (*storage.TraceSummaries, error) {
+// List reads one summary per matching trace.
+func (r *Reader) List(ctx context.Context, search storage.Search) (*storage.TraceSummaries, error) {
 	q, err := r.summaryQuery(search)
 	if err != nil {
 		return nil, err
@@ -37,7 +38,7 @@ type summaryQuery struct {
 	search   storage.Search
 }
 
-func (r *repository) summaryQuery(search storage.Search) (*summaryQuery, error) {
+func (r *Reader) summaryQuery(search storage.Search) (*summaryQuery, error) {
 	if err := search.Prepare(r.config); err != nil {
 		return nil, err
 	}
@@ -51,7 +52,7 @@ func (r *repository) summaryQuery(search storage.Search) (*summaryQuery, error) 
 	return &summaryQuery{search: search, cursor: cursor}, nil
 }
 
-func (r *repository) list(ctx context.Context, q *summaryQuery, cutoff time.Time) (*storage.TraceSummaries, error) {
+func (r *Reader) list(ctx context.Context, q *summaryQuery, cutoff time.Time) (*storage.TraceSummaries, error) {
 	search, cursor := q.search, q.cursor
 	statement, args := r.traceStatement("queries/trace_summaries.sql", search, cutoff, cursor.TimestampNS, cursor.ID, search.PageSize+1)
 
@@ -83,7 +84,7 @@ func (r *repository) list(ctx context.Context, q *summaryQuery, cutoff time.Time
 	return summaries, nil
 }
 
-func (r *repository) traceStatement(path string, search storage.Search, cutoff time.Time, extra ...any) (string, []any) {
+func (r *Reader) traceStatement(path string, search storage.Search, cutoff time.Time, extra ...any) (string, []any) {
 	matches := r.statements.MustLookup("queries/trace_matches.sql")
 	statement := r.statements.MustLookup(path)
 	start := effectiveStart(search, cutoff)

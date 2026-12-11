@@ -3,6 +3,8 @@ package controller
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/services"
 	site "github.com/alexfalkowski/einblick/v2/internal/site/errors"
+	"github.com/alexfalkowski/einblick/v2/internal/site/traces/internal/filter"
+	"github.com/alexfalkowski/einblick/v2/internal/site/traces/internal/row"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/model"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
@@ -41,8 +43,8 @@ func (t *Traces) Controller(view *mvc.View) mvc.Controller[model.TracePage] {
 
 		formErr := req.ParseForm()
 		now, maxRange := time.Now(), t.config.RecentRange()
-		filters, err := model.ParseFilters(req.Form, now, maxRange)
-		page := model.NewTracePage(filters, t.services, t.config.RetentionStart(now), maxRange)
+		search, err := filter.Parse(req.Form, now, maxRange)
+		page := model.NewTracePage(search, t.services, t.config.RetentionStart(now), maxRange)
 		if formErr != nil {
 			return view, page, site.QueryError(errors.Join(query.ErrInvalidQuery, formErr))
 		}
@@ -50,11 +52,11 @@ func (t *Traces) Controller(view *mvc.View) mvc.Controller[model.TracePage] {
 			return view, page, site.QueryError(err)
 		}
 
-		if err := t.readPage(ctx, page, filters, partial); err != nil {
+		if err := t.readPage(ctx, page, search, partial); err != nil {
 			return view, page, site.QueryError(err)
 		}
 
-		page.SetLinks()
+		page.PrepareResponse()
 		if partial && req.Header.Get("Hx-Request") == "true" {
 			res.Header().Set("Hx-Push-Url", page.QueryURL)
 		}
@@ -62,23 +64,22 @@ func (t *Traces) Controller(view *mvc.View) mvc.Controller[model.TracePage] {
 	}
 }
 
-func (t *Traces) readPage(ctx context.Context, page *model.TracePage, filters model.Filters, partial bool) error {
-	if strings.IsEmpty(filters.TraceID) {
-		return t.readSearch(ctx, page, filters, partial)
+func (t *Traces) readPage(ctx context.Context, page *model.TracePage, search filter.Search, partial bool) error {
+	if strings.IsEmpty(search.TraceID) {
+		return t.readSearch(ctx, page, search, partial)
 	}
 
-	result, err := t.repo.Get(ctx, filters.TraceID)
+	result, err := t.repo.Get(ctx, search.TraceID)
 	if err != nil {
 		return err
 	}
 
-	page.Results.Waterfall, err = model.NewWaterfall(ctx, filters, result)
+	page.Results.Waterfall, err = row.NewWaterfall(ctx, search, result)
 	if err != nil || partial {
 		return err
 	}
 
-	filters.TraceID, filters.PageToken = strings.Empty, strings.Empty
-	err = t.readSearch(ctx, page, filters, partial)
+	err = t.readSearch(ctx, page, search.WithoutLookup(), partial)
 	// Lookup can succeed independently of its saved search range.
 	switch {
 	case errors.Is(err, query.ErrTimeRangeTooWide):
@@ -91,7 +92,8 @@ func (t *Traces) readPage(ctx context.Context, page *model.TracePage, filters mo
 	return nil
 }
 
-func (t *Traces) readSearch(ctx context.Context, page *model.TracePage, filters model.Filters, partial bool) error {
+func (t *Traces) readSearch(ctx context.Context, page *model.TracePage, search filter.Search, partial bool) error {
+	filters := search.Query()
 	filters.IncludeInstanceIDs = true
 	var (
 		summaries *storage.TraceSummaries
@@ -99,14 +101,14 @@ func (t *Traces) readSearch(ctx context.Context, page *model.TracePage, filters 
 		err       error
 	)
 	if !partial || strings.IsEmpty(filters.PageToken) {
-		summaries, buckets, err = t.repo.ListWithActivity(ctx, filters.Search)
+		summaries, buckets, err = t.repo.ListWithActivity(ctx, filters)
 	} else {
-		summaries, err = t.repo.List(ctx, filters.Search)
+		summaries, err = t.repo.List(ctx, filters)
 	}
 	if err != nil {
 		return err
 	}
 
-	page.SetSearch(filters, summaries, buckets)
+	page.SetSearch(search, summaries, buckets)
 	return nil
 }

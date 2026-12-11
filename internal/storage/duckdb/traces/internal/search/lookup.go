@@ -1,4 +1,4 @@
-package traces
+package search
 
 import (
 	"encoding/hex"
@@ -15,7 +15,8 @@ import (
 	trace "go.opentelemetry.io/proto/otlp/trace/v1"
 )
 
-func (r *repository) Get(ctx context.Context, traceID string) (*storage.Trace, error) {
+// Get reads all retained spans for the trace ID from one snapshot.
+func (r *Reader) Get(ctx context.Context, traceID string) (*storage.Trace, error) {
 	id, err := hex.DecodeString(traceID)
 	if err != nil || len(id) != len(tracer.TraceID{}) || !tracer.TraceID(id).IsValid() {
 		return nil, query.ErrInvalidQuery
@@ -32,7 +33,7 @@ func (r *repository) Get(ctx context.Context, traceID string) (*storage.Trace, e
 	return result, nil
 }
 
-func (r *repository) get(ctx context.Context, id []byte, cutoff time.Time) (*storage.Trace, error) {
+func (r *Reader) get(ctx context.Context, id []byte, cutoff time.Time) (*storage.Trace, error) {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err

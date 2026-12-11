@@ -35,13 +35,12 @@
 {{define "trace-results"}}
   {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
   {{$search := .Model.Results.Search}}
-  {{$canSearch := not (or .Model.Filters.TraceID (and $search $search.ErrorLabel))}}
   <section id="results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "traces.results"}}"
            data-service="{{.Model.Filters.Service}}" data-instance="{{.Model.Filters.Instance}}" data-protocol="{{.Model.Filters.Protocol}}"
-           data-query-url="{{.Model.QueryURL}}" data-lookup-url="{{.Model.Filters.TraceURL ""}}"
+           data-query-url="{{.Model.QueryURL}}" data-lookup-url="{{.Model.LookupURL}}"
            data-metrics-url="{{.Model.Navigation.Metrics}}"
            data-logs-url="{{.Model.Navigation.Logs}}" data-traces-url="{{.Model.Navigation.Traces}}"
-           {{if $canSearch}}data-activity-url="{{.Model.Filters.ActivityURL}}"{{end}}
+           {{if .Model.ActivityURL}}data-activity-url="{{.Model.ActivityURL}}"{{end}}
            data-start-time="{{.Model.Filters.StartTime.Format $exact}}"
            data-end-time="{{.Model.Filters.EndTime.Format $exact}}"
            data-retention-start="{{.Model.RetentionStart.Format $exact}}" data-keep-exact-bounds="{{.Model.Filters.KeepExactBounds}}"

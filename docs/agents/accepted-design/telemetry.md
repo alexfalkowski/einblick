@@ -241,4 +241,9 @@ those spans by source, and the drawer consumes them in timeline order.
 Count each matching trace once in Trace activity, using its latest matching
 root span's start. Refresh the first result page and chart together from one local
 snapshot. Keep the chart as the operator pages through results.
-[Trace query behavior](../../queries.md#-search-and-look-up-traces)
+The browser's trace filter package prepares controls and links for a completed
+query or a full-page timeout. The trace row package prepares the search table
+and waterfall from repository results.
+[Trace query behavior](../../queries.md#-search-and-look-up-traces) ·
+[Browser filters](../../../internal/site/traces/internal/filter) ·
+[Trace rows and waterfall](../../../internal/site/traces/internal/row)

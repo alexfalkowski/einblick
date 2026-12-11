@@ -5,6 +5,7 @@ import (
 
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/traces/internal/ingest"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/traces/internal/search"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
@@ -49,24 +50,35 @@ func NewRepository(params RepositoryParams) (Repository, error) {
 	}
 
 	repo := &repository{
-		config:     params.Config,
-		admission:  params.Admission,
 		db:         params.DB,
 		statements: statements,
 		Writer:     ingest.NewWriter(params.DB, statements),
+		reader:     search.NewReader(params.DB, statements, params.Config, params.Admission),
 	}
 	return &loggingRepository{Repository: repo, logger: params.Logger}, nil
 }
 
 type repository struct {
-	config *query.Config
-
-	// admission shares query concurrency and deadlines across signals.
-	admission *query.Admission
-
 	db         *sql.DB
 	statements sql.Statements
+	reader     *search.Reader
 
 	// Writer commits incoming exports in a single transaction.
 	*ingest.Writer
+}
+
+func (r *repository) List(ctx context.Context, filters storage.Search) (*storage.TraceSummaries, error) {
+	return r.reader.List(ctx, filters)
+}
+
+func (r *repository) ListWithActivity(ctx context.Context, filters storage.Search) (*storage.TraceSummaries, *query.Activity, error) {
+	return r.reader.ListWithActivity(ctx, filters)
+}
+
+func (r *repository) Activity(ctx context.Context, filters storage.Search) (*query.Activity, error) {
+	return r.reader.Activity(ctx, filters)
+}
+
+func (r *repository) Get(ctx context.Context, traceID string) (*storage.Trace, error) {
+	return r.reader.Get(ctx, traceID)
 }
