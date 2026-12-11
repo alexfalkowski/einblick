@@ -1,12 +1,11 @@
-package model
+package row
 
 import (
 	"encoding/hex"
 	"unicode/utf8"
 
 	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v2/internal/site/logs/internal/filter"
 	"github.com/alexfalkowski/go-service/v3/bytes"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/encoding/proto"
@@ -16,23 +15,12 @@ import (
 	logs "go.opentelemetry.io/proto/otlp/logs/v1"
 )
 
-const matchContextRunes = 12
+const (
+	matchContextRunes = 12
+)
 
-// Results holds the rows, activity and continuation for a completed search.
-type Results struct {
-	// Activity contains the chart for a full page or an in-page search.
-	Activity *activity.Activity
-	// NextURL continues the current search. It is empty on the last page.
-	NextURL string
-
-	retentionStart time.Time
-
-	// Rows contains matching logs in newest-first order.
-	Rows []LogRow
-}
-
-// LogRow contains the table values and expandable details for a result.
-type LogRow struct {
+// Log contains the table values and expandable details for a matching record.
+type Log struct {
 	// EventTime is the event timestamp in UTC, with its original precision.
 	EventTime time.Time
 
@@ -64,7 +52,7 @@ type LogRow struct {
 	Match *MessageMatch
 
 	// Details contains the fields shown when the row is expanded.
-	Details LogDetails
+	Details Details
 }
 
 // MessageMatch provides the parts of a message preview around the search text.
@@ -79,47 +67,43 @@ type MessageMatch struct {
 	After string
 }
 
-// SetResults prepares log rows and adds them to the page with the query's activity.
-func (l *LogPage) SetResults(ctx context.Context, records *storage.LogRecords, buckets *query.Activity) error {
-	rows := make([]LogRow, len(records.Logs))
-	for i, stored := range records.Logs {
+// Build prepares rows in storage order and links them to the applied search.
+func Build(ctx context.Context, records []*storage.Log, search filter.Search) ([]Log, error) {
+	rows := make([]Log, len(records))
+	text := search.Query().Text
+	for i, stored := range records {
 		if err := ctx.Err(); err != nil {
-			return err
+			return nil, err
 		}
 
-		row, err := newLogRow(stored, l.Filters.MessageText)
+		row, err := newLog(stored, text)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
-		row.TraceURL = l.search.TraceURL(row.TraceID)
-		row.RelatedLogsURL = l.search.RelatedLogsURL(row.TraceID)
+		row.TraceURL = search.TraceURL(row.TraceID)
+		row.RelatedLogsURL = search.RelatedLogsURL(row.TraceID)
 		rows[i] = row
 	}
-	l.Results = Results{
-		Rows: rows, Activity: activity.New(buckets, l.search.BucketURL), NextURL: l.search.NextURL(records.NextPageToken),
-		retentionStart: records.RetentionStart,
-	}
-	l.setLinks(records.InstanceIDs)
-	return nil
+	return rows, nil
 }
 
-func newLogRow(stored *storage.Log, search string) (LogRow, error) {
+func newLog(stored *storage.Log, search string) (Log, error) {
 	var entry logs.LogRecord
 	var source logs.ResourceLogs
 	var scope logs.ScopeLogs
 	decoder := proto.NewJSON()
 
 	if err := decoder.Decode(bytes.NewReader(stored.Record), &entry); err != nil {
-		return LogRow{}, err
+		return Log{}, err
 	}
 
 	if err := decoder.Decode(bytes.NewReader(stored.Resource), &source); err != nil {
-		return LogRow{}, err
+		return Log{}, err
 	}
 
 	if err := decoder.Decode(bytes.NewReader(stored.Scope), &scope); err != nil {
-		return LogRow{}, err
+		return Log{}, err
 	}
 
 	var severity string
@@ -131,7 +115,7 @@ func newLogRow(stored *storage.Log, search string) (LogRow, error) {
 
 	message, messageLabel := logMessage(entry.GetBody())
 
-	return LogRow{
+	return Log{
 		EventTime:        stored.EventTime.UTC(),
 		ServiceName:      stringAttribute(source.GetResource().GetAttributes(), "service.name"),
 		Severity:         severity,

@@ -93,9 +93,9 @@ part of a day.
 
 Reuse the [browser time selection package](../../../internal/site/timerange) for
 presets, exact bounds and reload durations. The
-[Logs query package](../../../internal/site/logs/query) binds log-specific filters
-and builds continuation links. The repository validates the cursor against the
-executed query.
+[Logs filter package](../../../internal/site/logs/internal/filter) binds
+log-specific filters and builds continuation links. The repository validates
+the cursor against the executed query.
 
 When adding a custom range, reveal its date-and-time fields below the
 preset buttons. Size both inputs to fill the available form width and give

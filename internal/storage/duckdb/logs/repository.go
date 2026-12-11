@@ -4,6 +4,7 @@ import (
 	"embed"
 
 	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/logs/internal/search"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
@@ -52,8 +53,8 @@ func NewRepository(params RepositoryParams) (Repository, error) {
 		config:     params.Config,
 		db:         params.DB,
 		pool:       params.Pool,
-		admission:  params.Admission,
 		statements: statements,
+		reader:     search.NewReader(params.DB, statements, params.Config, params.Admission),
 	}
 	return &loggingRepository{Repository: repo, logger: params.Logger}, nil
 }
@@ -62,6 +63,18 @@ type repository struct {
 	config     *query.Config
 	db         *sql.DB
 	pool       *sync.BufferPool
-	admission  *query.Admission
 	statements sql.Statements
+	reader     *search.Reader
+}
+
+func (r *repository) List(ctx context.Context, filters storage.Query) (*storage.LogRecords, error) {
+	return r.reader.List(ctx, filters)
+}
+
+func (r *repository) ListWithActivity(ctx context.Context, filters storage.Query) (*storage.LogRecords, *query.Activity, error) {
+	return r.reader.ListWithActivity(ctx, filters)
+}
+
+func (r *repository) Activity(ctx context.Context, filters storage.Query) (*query.Activity, error) {
+	return r.reader.Activity(ctx, filters)
 }
