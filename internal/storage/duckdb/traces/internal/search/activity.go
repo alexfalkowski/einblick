@@ -1,4 +1,4 @@
-package traces
+package search
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
@@ -9,7 +9,8 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-func (r *repository) Activity(ctx context.Context, search storage.Search) (*query.Activity, error) {
+// Activity counts matching traces over the applied interval.
+func (r *Reader) Activity(ctx context.Context, search storage.Search) (*query.Activity, error) {
 	if !strings.IsEmpty(search.PageToken) {
 		return nil, query.ErrInvalidQuery
 	}
@@ -29,7 +30,8 @@ func (r *repository) Activity(ctx context.Context, search storage.Search) (*quer
 	return buckets, nil
 }
 
-func (r *repository) ListWithActivity(ctx context.Context, s storage.Search) (*storage.TraceSummaries, *query.Activity, error) {
+// ListWithActivity reads the summaries and activity from one snapshot.
+func (r *Reader) ListWithActivity(ctx context.Context, s storage.Search) (*storage.TraceSummaries, *query.Activity, error) {
 	q, err := r.summaryQuery(s)
 	if err != nil {
 		return nil, nil, err
@@ -48,7 +50,7 @@ func (r *repository) ListWithActivity(ctx context.Context, s storage.Search) (*s
 	return summaries, q.activity, nil
 }
 
-func (r *repository) readActivity(ctx context.Context, search storage.Search, cutoff time.Time) (*query.Activity, error) {
+func (r *Reader) readActivity(ctx context.Context, search storage.Search, cutoff time.Time) (*query.Activity, error) {
 	activity := query.NewActivity(effectiveStart(search, cutoff), search.EndTime)
 	statement, args := r.traceStatement("queries/trace_activity.sql", search, cutoff, sql.ActivityArguments(activity)...)
 

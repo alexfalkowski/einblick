@@ -3,65 +3,74 @@ package model
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/instances"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
+	"github.com/alexfalkowski/einblick/v2/internal/site/traces/internal/filter"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-// NewTracePage prepares the search or lookup controls for the submitted filters.
-func NewTracePage(filters Filters, services []string, cutoff time.Time, maxRange time.Duration) *TracePage {
+// NewTracePage keeps the submitted search for the results or a timeout response.
+func NewTracePage(search filter.Search, services []string, cutoff time.Time, maxRange time.Duration) *TracePage {
 	return &TracePage{
-		filters: filters, Services: services, configuredStart: cutoff, maxRange: maxRange,
+		search: search, Services: services, configuredStart: cutoff, maxRange: maxRange,
 	}
 }
 
 // TracePage presents trace search matches, a retained trace waterfall, or both for a saved trace link.
 type TracePage struct {
+	// Filters contains the active selections displayed in the form.
+	Filters filter.Controls
 	// Instances offers reporting IDs for the applied service and interval.
 	Instances instances.Picker
 	// Navigation carries the service and applied time range between views.
 	Navigation timerange.Navigation
 	// QueryURL opens the first page or the selected trace lookup.
 	QueryURL string
+	// LookupURL carries the exact search context for opening a trace by ID.
+	LookupURL string
+	// ActivityURL requests counts for the displayed search when available.
+	ActivityURL string
 	// Results contains the data from the completed search and lookup.
 	Results Results
 	// Services contains the names available in the service filter.
 	Services []string
 
 	configuredStart time.Time
-	filters         Filters
+	search          filter.Search
 	maxRange        time.Duration
 }
 
 // ClearResults discards query data and restores the submitted lookup controls.
 func (p *TracePage) ClearResults() {
 	p.Results = Results{}
-	p.SetLinks()
+	p.PrepareResponse()
 }
 
-// Filters returns the controls for the search behind a completed lookup or the submitted filters.
-func (p *TracePage) Filters() Filters {
-	filters := p.filters
-	if p.Results.Search != nil && p.Results.Waterfall != nil {
-		filters.TraceID, filters.PageToken = strings.Empty, strings.Empty
+// PrepareResponse builds controls and links for the displayed search or lookup.
+func (p *TracePage) PrepareResponse() {
+	search, waterfall := p.Results.Search, p.Results.Waterfall
+	applied := p.search
+	if search != nil && waterfall != nil {
+		applied = applied.WithoutLookup()
 	}
-	return filters
-}
 
-// SetLinks prepares navigation and reporting-instance links for the displayed search or lookup.
-func (p *TracePage) SetLinks() {
-	filters := p.Filters()
-	p.Navigation = filters.navigation()
-	search := p.Results.Search
-	if search == nil && p.Results.Waterfall != nil {
-		p.QueryURL = p.Results.Waterfall.QueryURL
+	p.Filters = applied.Controls(p.maxRange)
+	p.Navigation = applied.Navigation()
+	p.LookupURL = applied.TraceURL(strings.Empty)
+	p.ActivityURL = strings.Empty
+	if strings.IsEmpty(applied.TraceID) && (search == nil || strings.IsEmpty(search.ErrorLabel)) {
+		p.ActivityURL = applied.ActivityURL()
+	}
+	if search == nil && waterfall != nil {
+		p.QueryURL = waterfall.QueryURL
 		return
 	}
-	p.QueryURL = filters.ReloadURL(p.maxRange)
+
+	p.QueryURL = applied.ReloadURL(p.maxRange)
 	var ids []string
 	if search != nil {
 		ids = search.instanceIDs
 	}
-	p.Instances = instances.New(ids, "/traces", filters.values(), filters.selection())
+	p.Instances = applied.InstancePicker(ids)
 }
 
 // RetentionStart returns the query cutoff when available, or the configured cutoff.
@@ -70,13 +79,13 @@ func (p *TracePage) RetentionStart() time.Time {
 		return p.Results.Search.retentionStart
 	}
 	if p.Results.Waterfall != nil {
-		return p.Results.Waterfall.retentionStart
+		return p.Results.Waterfall.RetentionStart
 	}
 	return p.configuredStart
 }
 
 // PartialRange reports whether local retention clipped the span search.
 func (p *TracePage) PartialRange() bool {
-	return strings.IsEmpty(p.Filters().TraceID) && (p.Results.Search == nil || strings.IsEmpty(p.Results.Search.ErrorLabel)) &&
-		p.RetentionStart().After(p.filters.StartTime)
+	return strings.IsEmpty(p.Filters.TraceID) && (p.Results.Search == nil || strings.IsEmpty(p.Results.Search.ErrorLabel)) &&
+		p.RetentionStart().After(p.Filters.StartTime)
 }

@@ -148,6 +148,7 @@ All three signals share
 one query slot, including queue waits in their deadline. Ingestion writes
 enter through the signal repository independently of query admission.
 [Log query implementation](../internal/storage/duckdb/logs/internal/search) ·
+[Trace query implementation](../internal/storage/duckdb/traces/internal/search) ·
 [Pagination behavior](queries.md#-results-and-pagination)
 
 Restore runs before the live DuckDB connector opens. The startup ping and

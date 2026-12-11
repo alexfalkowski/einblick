@@ -1,4 +1,4 @@
-package model
+package row
 
 import (
 	"encoding/hex"
@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/alexfalkowski/einblick/v2/internal/site/fields"
+	"github.com/alexfalkowski/einblick/v2/internal/site/traces/internal/filter"
 	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/slices"
@@ -73,17 +74,18 @@ type Waterfall struct {
 	// Scopes holds the instrumentation fields referenced by waterfall rows.
 	Scopes []*TraceScope
 
-	retentionStart time.Time
+	// RetentionStart is the cutoff used for this lookup.
+	RetentionStart time.Time
 
 	// Spans contains all retained spans in chronological order.
 	Spans []SpanRow
 }
 
 // NewWaterfall builds a waterfall from the original start and end times of all retained spans.
-func NewWaterfall(ctx context.Context, filters Filters, result *storage.Trace) (*Waterfall, error) {
+func NewWaterfall(ctx context.Context, search filter.Search, result *storage.Trace) (*Waterfall, error) {
 	page := &Waterfall{
-		TraceID: filters.TraceID, QueryURL: filters.TraceURL(filters.TraceID),
-		retentionStart: result.RetentionStart, BackURL: filters.backURL(), RelatedLogsURL: filters.relatedLogsURL(),
+		TraceID: search.TraceID, QueryURL: search.TraceURL(search.TraceID),
+		RetentionStart: result.RetentionStart, BackURL: search.BackURL(), RelatedLogsURL: search.RelatedLogsURL(),
 	}
 	if len(result.Spans) == 0 {
 		return page, ctx.Err()
