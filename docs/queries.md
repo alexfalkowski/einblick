@@ -286,11 +286,13 @@ Traces refresh the rows, chart and count together. Updates pause during
 searches, while editing Custom dates or while focus is in the results. Open
 log and trace drawers also pause updates.
 **Search** applies new filters and takes priority over a timed update.
-Metrics and Traces keep the last results visible after a failed timed update.
-Auto-refresh retries timeouts and rate limits reported in an HTTP response.
-It honors any valid
-`Retry-After` delay. After a connection loss or another failed
-update, use **Search** or **Try again** to resume timed updates.
+After a failed timed update, all three views keep the last results visible.
+A red pill beside the title shows **Query timed out** when a request times out
+or **Refresh failed** for other failures, including connection loss.
+Auto-refresh keeps retrying at the selected interval and honors valid
+`Retry-After` delays on timeout, rate-limit and service-unavailable responses.
+The pill clears after a successful update. After a failed manual update,
+use **Search** or **Try again** to resume timed updates.
 Logs, Metrics, and Traces open with the selected filters and results together.
 Without htmx or JavaScript, **Search** and pagination open full pages.
 On Logs and Traces, each activity bar links to the same filters over its exact

@@ -195,8 +195,12 @@ respect local lookback and maximum interval length.
 
 Show the rows, activity chart and count together when opening Logs and
 Traces and on Search and refresh. Keep the previous result if an in-page
-update fails and offer a retry. In-page pagination retains the chart and
-count. Auto-refresh defaults to Off and offers 5s, 10s and 15s.
+update fails. Offer a retry for failed manual searches. In-page pagination
+retains the chart and count. Auto-refresh defaults to Off and offers 5s, 10s
+and 15s. After a failed timed update, show a localized **Refresh failed** or
+**Query timed out** pill beside the page title and keep retrying. Honor valid
+`Retry-After` delays on HTTP 408, 429, 503 and 504 responses. Clear the pill after
+a successful update.
 Remember the selected interval across navigation and reloads in the same
 browser tab.
 Refresh the applied query in place, prioritize the latest explicit search

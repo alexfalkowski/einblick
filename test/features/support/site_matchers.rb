@@ -747,8 +747,11 @@ RSpec::Matchers.define :show_partial_range_in_title do |view|
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
     document = Nokogiri::HTML5(response.body)
-    preceding = view == 'Traces' ? '#trace-sampling' : 'h1 + #query-timeout[hidden]'
-    notice = document.at_css(".workspace-title > #{preceding} + #partial-range:not([hidden])[tabindex='0']")
+    expect(document.at_css('.workspace-title > #query-timeout[role=alert][hidden]')).not_to be_nil
+    badges = document.css('.workspace-title > h1:not([hidden]) ~ :not([hidden])')
+    expected = view == 'Traces' ? %w[trace-sampling partial-range] : ['partial-range']
+    expect(badges.map { |badge| badge['id'] }).to start_with(*expected)
+    notice = document.at_css("#partial-range[role=status][tabindex='0']")
     expect(notice.text).to eq('Partial range')
     expect(notice['aria-description']).to eq('Older data is outside local retention.')
     expect(document.css('#partial-range').length).to eq(1)

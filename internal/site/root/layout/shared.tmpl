@@ -49,7 +49,8 @@
       {{template "query-title" .}}
       {{$message := "site.query_timed_out"}}
       {{with .Error}}{{$message = .Message}}{{end}}
-      {{template "query-timeout-pill" (dict "Localizer" .Localizer "Heading" true "Visible" .Error "Message" $message)}}
+      {{template "query-error-pill" (dict "Localizer" .Localizer "ID" "query-timeout" "Class" "query-timeout-pill" "Visible" .Error "Message" $message)}}
+      {{template "query-error-pill" (dict "Localizer" .Localizer "ID" "query-refresh-failed" "Message" "site.refresh_failed")}}
       {{block "query-heading-detail" .}}{{end}}
       <span id="partial-range" class="partial-range" role="status" tabindex="0"
             aria-description="{{.Localizer.Text "time_range.partial_range_detail"}}"{{if not .PartialRange}} hidden{{end}}>{{.Localizer.Text "time_range.partial_range"}}</span>
@@ -115,14 +116,14 @@
   {{template "empty-results" (dict "Icon" "clock" "Message" . "Role" "alert")}}
 {{end}}
 
-{{define "query-timeout-pill"}}
-  <span class="query-timeout-pill" role="alert"{{if .Heading}} id="query-timeout"{{end}}{{if not .Visible}} hidden{{end}}>{{.Localizer.Text .Message}}</span>
+{{define "query-error-pill"}}
+  <span class="query-error-pill{{with .Class}} {{.}}{{end}}" role="alert"{{with .ID}} id="{{.}}"{{end}}{{if not .Visible}} hidden{{end}}>{{.Localizer.Text .Message}}</span>
 {{end}}
 
 {{define "query-error-results"}}
   <section id="results" lang="{{.Localizer.Tag}}"{{with .ResultsLabel}} aria-label="{{$.Localizer.Text .}}"{{end}}>
     {{if eq .Label "site.query_timed_out"}}
-      {{template "query-timeout-pill" (dict "Localizer" .Localizer "Message" .Label "Visible" true)}}
+      {{template "query-error-pill" (dict "Localizer" .Localizer "Class" "query-timeout-pill" "Message" .Label "Visible" true)}}
     {{else}}
       <div class="query-alert" role="alert"><p>{{.Localizer.Text .Label}}</p>
         {{- with .OpenLabel}}<a class="btn btn-outline btn-sm" href="{{$.OpenURL}}">{{$.Localizer.Text .}}</a>{{end -}}
