@@ -1,0 +1,69 @@
+{
+  "resourceMetrics": [{
+    "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "fixture-service"}}, {"key": "service.instance.id", "value": {"stringValue": "worker-a"}}]},
+    "scopeMetrics": [
+      {
+        "scope": {"name": "github.com/alexfalkowski/go-service/v3/telemetry/metrics"},
+        "metrics": [
+          {
+            "name": "system.filesystem.usage", "unit": "By",
+            "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+              {"timeUnixNano": "1795086000000000000", "asInt": "8589934592", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+              {"timeUnixNano": "1795086000000000000", "asInt": "4294967296", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "used"}}]},
+              {"timeUnixNano": "1795086001000000000", "asInt": "7516192768", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+              {"timeUnixNano": "1795086001000000000", "asInt": "5368709120", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "used"}}]}
+            ]}
+          },
+          {
+            "name": "system.filesystem.limit", "unit": "By",
+            "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+              {"timeUnixNano": "1795086000000000000", "asInt": "12884901888", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]},
+              {"timeUnixNano": "1795086001000000000", "asInt": "12884901888", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]}
+            ]}
+          }
+        ]
+      },
+      {
+        "scope": {"name": "github.com/alexfalkowski/go-service/v3/telemetry/metrics"},
+        "metrics": [
+          {
+            "name": "system.filesystem.usage", "unit": "By",
+            "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+              {"timeUnixNano": "1795086002000000000", "asInt": "12884901888", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+              {"timeUnixNano": "1795086002000000000", "asInt": "1073741824", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "used"}}]}
+            ]}
+          }
+        ]
+      },
+      {
+        "scope": {"name": "github.com/alexfalkowski/go-service/v3/telemetry/metrics"},
+        "metrics": [
+          {
+            "name": "system.filesystem.limit", "unit": "By",
+            "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+              {"timeUnixNano": "1795086002000001000", "asInt": "13958643712", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]}
+            ]}
+          }
+        ]
+      },
+      {
+        "scope": {"name": "github.com/alexfalkowski/go-service/v3/telemetry/metrics"},
+        "metrics": [
+          {
+            "name": "system.filesystem.usage", "unit": "By",
+            "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+              {"timeUnixNano": "1795086003000000000", "asInt": "11811160064", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+              {"timeUnixNano": "1795086003000000000", "asInt": "2147483648", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "used"}}]}
+            ]}
+          },
+          {
+            "name": "system.filesystem.limit", "unit": "By",
+            "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+              {"timeUnixNano": "1795086003000000000", "asInt": "13958643712", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]}
+            ]}
+          }
+        ]
+      }
+    ]
+  }]
+}

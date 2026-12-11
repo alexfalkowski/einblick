@@ -101,6 +101,15 @@ module Einblick
         export_telemetry('metrics', request.class.encode(request))
       end
 
+      def export_metric_fixture(request, separate_instruments)
+        if separate_instruments
+          export_metric_instruments(request)
+        else
+          prepare_export('metrics', request)
+          expect(export_telemetry('metrics', @payload).partial_success).to be_nil
+        end
+      end
+
       def metric_points(request)
         request.resource_metrics.flat_map do |resource|
           resource.scope_metrics.flat_map do |scope|

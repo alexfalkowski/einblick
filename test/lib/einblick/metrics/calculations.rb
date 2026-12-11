@@ -91,10 +91,11 @@ module Einblick
 
       def runtime_levels(scale)
         types = Opentelemetry::Proto::Metrics::V1
-        readings = [['go.memory.used', 'By', 150 << 20], ['go.goroutine.count', '{goroutine}', 6], ['go.memory.gc.goal', 'By', 200 << 20]]
+        readings = [['go.memory.used', 'By', 150 << 20], ['go.goroutine.count', '{goroutine}', 6], ['go.memory.allocated', 'By', 2 << 20]]
         readings.map do |name, unit, value|
           points = runtime_samples(name, value, scale)
-          sum = types::Sum.new(aggregation_temporality: :AGGREGATION_TEMPORALITY_CUMULATIVE, data_points: points)
+          sum = types::Sum.new(aggregation_temporality: :AGGREGATION_TEMPORALITY_CUMULATIVE, data_points: points,
+                               is_monotonic: name == 'go.memory.allocated')
           types::Metric.new(name: name, unit: unit, sum: sum)
         end
       end
@@ -102,6 +103,7 @@ module Einblick
       def runtime_samples(name, value, scale)
         type = Opentelemetry::Proto::Metrics::V1::NumberDataPoint
         points = [type.new(time_unix_nano: @metric_base + 2_000_000_000, as_int: value * scale)]
+        points.first.start_time_unix_nano = @metric_base + 1_000_000_000 if name == 'go.memory.allocated'
         if name == 'go.memory.used'
           reading = scale == 1 ? Float::INFINITY : value * scale
           points << type.new(time_unix_nano: @metric_base + 3_000_000_000, as_double: reading)

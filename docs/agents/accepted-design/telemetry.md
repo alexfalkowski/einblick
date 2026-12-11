@@ -17,7 +17,7 @@ integrity pattern as htmx. Keep full-page queries and bucket navigation availabl
 when the CDN is unavailable. After the shared search controls, group HTTP and
 gRPC server panels under Inbound. Group HTTP client, gRPC client, SQL and Redis
 under Outbound. Give Inbound, Outbound and System peer section headings. Put
-Go runtime and Filesystem in System, after the request sections.
+Go runtime, Filesystem and Host in System, after the request sections.
 Show each outbound panel when the selected range contains its metrics,
 including for services without server transports.
 Honor the service, instance and time selection for all charts. Apply the Protocol
@@ -27,9 +27,15 @@ shows a percentage only with positive traffic and complete outcome coverage.
 Failure volume shows recorded failures per second and identifies partial coverage.
 Separate HTTP 4xx and 5xx for inbound HTTP, include recorded transport failures
 for outbound HTTP, and use non-OK statuses for gRPC. Include command and pipeline
-observations in Redis, with missing keys treated as successful. Show open
-connections for SQL and Redis in a Connection pool disclosure when reported.
-If only connection counts are reported, keep all four request charts visible
+observations in Redis, with missing keys treated as successful. Add a visible pool row beneath the operation charts inside each reporting SQL or Redis panel.
+Include Open connections with total, idle and in-use readings, Connection waits,
+Average wait, and either SQL Pool utilization or Redis Pool timeouts. Match
+readings by reporter and pool before calculating ratios. Combine mean waits
+using the paired rates of elapsed wait time and wait events. Show the highest
+SQL utilization among pools with a positive limit. Query numeric pool metrics
+within the dashboard read transaction and reduce stable counters to bucket
+endpoints before sending them to the renderer.
+If only pool metrics are reported, keep all four request charts visible
 with gaps. Show **No samples** when a bucket is hovered or focused.
 
 Use OpenTelemetry semantic conventions `v1.45.0` for Einblick's direct imports,
@@ -45,24 +51,26 @@ server-rendered links. Selecting or clearing an ID preserves the applied
 interval and other filters and starts at the first page.
 
 Search Metrics by exact `service.instance.id` within a service. Show memory,
-goroutines, allocation rate, and the garbage collector's heap goal under Go
-runtime. Feature memory and goroutines, and put allocation rate and heap goal
-under Runtime details. Default to Service overview with one series per chart. For each
-bucket, take the highest reported per-instance memory, goroutine count and
-heap goal, and sum allocation rates after calculating them per instance.
-Include all matching instances in the overview. Go runtime shows
-one series when an instance is selected. Show readings on bucket hover or
-focus and explain both kinds of readings in chart heading tooltips.
+goroutines, allocation rate and garbage collection pause p95 under Go runtime.
+Use heap allocation throughput as the fourth chart when the selection contains
+no pause histograms. The service overview takes the highest per-instance
+memory, goroutine count and GC pause p95 in each bucket. Sum allocation rates
+and throughput after calculating them per instance. Include all matching
+instances in the overview.
 Show Filesystem when the selection contains mount readings from go-service’s
-Linux collector. Read utilization, available space, used space and total
+Linux collector. Read utilization, available space, space consumption rate and total
 capacity, with one legend entry per mount path across the selected instances.
 Choose one instance and device per path and bucket using the newest reading.
 Use its latest capacity and usage samples. Calculate utilization from used
 and available readings from the same usage sample and keep a gap when the
 pair is unavailable. The exact instance filter lets the operator isolate
 volumes mounted at the same path by separate pods. Include all paths with
-capacity, used-space or free-space observations. Feature utilization and
-available space in the System grid. Put used space and capacity under Filesystem details.
+capacity, used-space or free-space observations. Calculate consumption from
+successive available-space samples with the same reporter, device and capacity.
+Show Host when the selected range has host instrumentation. Calculate process
+CPU, host CPU outside idle, available host memory, and receive and transmit
+network rates per reporter. The overview takes the highest CPU and network
+rates and the lowest available memory per bucket.
 
 The dashboard includes these mount paths and reporting instance IDs independently
 of the `queries.max_results` pagination limit. Chart memory grows with the
@@ -74,9 +82,7 @@ tooltip on section, panel and chart headings to explain the scope, measures and
 patterns worth investigating. Highlight p95 in Duration. Align the tops of plots
 in each row and keep their height consistent across refreshes. Show four request
 charts per row at wide widths, wrapping into pairs or a single column as space
-narrows. Place the filesystem mount legend below its primary plots. Create uPlot
-instances for disclosure charts only while their disclosure is open. The HTML
-fallback carries the same bucket controls. Show numeric readings and coverage in
+narrows. Place the filesystem mount legend below its plots. The HTML fallback carries the same bucket controls. Show numeric readings and coverage in
 the popup when hovering over or focusing a bucket. Leave empty buckets as gaps,
 including the newest bucket in a rolling range. On hover or keyboard focus,
 show **No samples** once with the bucket's exact interval. When the entire
@@ -88,7 +94,7 @@ deadline returns HTTP 503 with the dashboard controls and selected filters,
 a red **Query timed out** pill beside the heading, and empty plots for the
 selected inbound transports and Go runtime. Show the requested axis endpoints
 on those plots. Build interactive buckets only after a completed query.
-Outbound and filesystem panels depend on observations returned by a successful query.
+Outbound, Filesystem and Host panels depend on observations returned by a successful query.
 An in-page timeout shows the pill and keeps the current charts visible.
 Use **Search** to try again.
 Keep the current charts visible during Search and update compatible plots in

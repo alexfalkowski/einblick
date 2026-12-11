@@ -1,0 +1,37 @@
+{
+  "resourceMetrics": [{
+    "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "fixture-service"}}, {"key": "service.instance.id", "value": {"stringValue": "worker-a"}}]},
+    "scopeMetrics": [{
+      "scope": {"name": "github.com/alexfalkowski/go-service/v3/telemetry/metrics"},
+      "metrics": [{
+        "name": "system.filesystem.usage", "unit": "By",
+        "sum": {
+          "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+          "dataPoints": [
+            {"timeUnixNano": "1795086011000000000", "asInt": "7516192768", "attributes": [
+              {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/work"}},
+              {"key": "system.device.name", "value": {"stringValue": "/dev/work"}},
+              {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+              {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+              {"key": "system.filesystem.state", "value": {"stringValue": "free"}}
+            ]},
+            {"timeUnixNano": "1795086012000000000", "asInt": "2147483648", "attributes": [
+              {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/work"}},
+              {"key": "system.device.name", "value": {"stringValue": "/dev/work"}},
+              {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+              {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+              {"key": "system.filesystem.state", "value": {"stringValue": "used"}}
+            ]},
+            {"timeUnixNano": "1795086012000000000", "asInt": "8589934592", "attributes": [
+              {"key": "system.filesystem.mountpoint", "value": {"stringValue": "/work"}},
+              {"key": "system.device.name", "value": {"stringValue": "/dev/work"}},
+              {"key": "system.filesystem.mode", "value": {"stringValue": "rw"}},
+              {"key": "system.filesystem.type", "value": {"stringValue": "ext4"}},
+              {"key": "system.filesystem.state", "value": {"stringValue": "free"}}
+            ]}
+          ]
+        }
+      }]
+    }]
+  }]
+}

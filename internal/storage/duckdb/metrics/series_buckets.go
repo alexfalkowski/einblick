@@ -12,6 +12,8 @@ type bucketAggregation struct {
 	periods     []query.ActivityBucket
 	totals      []bucketTotals
 	cutoffNS    uint64
+	// requireCounterBaseline excludes the first absolute host reading of each sequence.
+	requireCounterBaseline bool
 }
 
 func newBucketAggregation(w *pointWindow, calculation storage.Calculation) *bucketAggregation {
@@ -125,7 +127,7 @@ func (s *seriesBucket) addInterval(point, previous *storedPoint, a *bucketAggreg
 	}
 
 	duration, valid := point.elapsedNS(previous, a.cutoffNS)
-	if !valid {
+	if !valid || (a.requireCounterBaseline && !point.hasCounterBaseline(previous)) {
 		s.coverage = s.coverage.Merge(storage.Unavailable)
 		return
 	}

@@ -1,0 +1,48 @@
+{
+  "resourceMetrics": [{
+    "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "fixture-service"}}]},
+    "scopeMetrics": [{
+      "scope": {"name": "github.com/XSAM/otelsql"},
+      "metrics": [
+        {
+          "name": "db.sql.connection.open",
+          "gauge": {"dataPoints": [
+            {"timeUnixNano": "1795086000000000000", "asInt": "1", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}, {"key": "status", "value": {"stringValue": "idle"}}]},
+            {"timeUnixNano": "1795086001000000000", "asInt": "4", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
+            {"timeUnixNano": "1795086001000000000", "asInt": "1", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}, {"key": "status", "value": {"stringValue": "idle"}}]},
+            {"timeUnixNano": "1795086001000000000", "asInt": "3", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}, {"key": "status", "value": {"stringValue": "inuse"}}]},
+            {"timeUnixNano": "1795086002000000000", "asInt": "4", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
+            {"timeUnixNano": "1795086002000000000", "asInt": "1", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}, {"key": "status", "value": {"stringValue": "idle"}}]},
+            {"timeUnixNano": "1795086002000000000", "asInt": "3", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}, {"key": "status", "value": {"stringValue": "inuse"}}]},
+            {"timeUnixNano": "1795086001000000000", "asInt": "1", "attributes": [{"key": "pool.name", "value": {"stringValue": "beta"}}, {"key": "status", "value": {"stringValue": "idle"}}]},
+            {"timeUnixNano": "1795086001000000000", "asInt": "4", "attributes": [{"key": "pool.name", "value": {"stringValue": "beta"}}, {"key": "status", "value": {"stringValue": "inuse"}}]}
+          ]}
+        },
+        {
+          "name": "db.sql.connection.max_open",
+          "gauge": {"dataPoints": [
+            {"timeUnixNano": "1795086001000000000", "asInt": "12", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
+            {"timeUnixNano": "1795086002000000000", "asInt": "12", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
+            {"timeUnixNano": "1795086001000000000", "asInt": "5", "attributes": [{"key": "pool.name", "value": {"stringValue": "beta"}}]}
+          ]}
+        },
+        {
+          "name": "db.sql.connection.wait",
+          "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "isMonotonic": true, "dataPoints": [
+            {"timeUnixNano": "1795086001000000000", "startTimeUnixNano": "1795086000000000000", "asInt": "0", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
+            {"timeUnixNano": "1795086002000000000", "startTimeUnixNano": "1795086000000000000", "asInt": "1", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
+            {"timeUnixNano": "1795086001000000000", "startTimeUnixNano": "1795086000000000000", "asInt": "1", "attributes": [{"key": "pool.name", "value": {"stringValue": "beta"}}]}
+          ]}
+        },
+        {
+          "name": "db.sql.connection.wait_duration", "unit": "ms",
+          "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "isMonotonic": true, "dataPoints": [
+            {"timeUnixNano": "1795086001000000000", "startTimeUnixNano": "1795086000000000000", "asDouble": 100, "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
+            {"timeUnixNano": "1795086002000000000", "startTimeUnixNano": "1795086000000000000", "asDouble": 110, "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
+            {"timeUnixNano": "1795086001000000000", "startTimeUnixNano": "1795086000000000000", "asDouble": 10, "attributes": [{"key": "pool.name", "value": {"stringValue": "beta"}}]}
+          ]}
+        }
+      ]
+    }]
+  }]
+}

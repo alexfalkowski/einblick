@@ -4,6 +4,11 @@ module Einblick
   module Metrics
     # Builds OTLP test fixtures and exercises metric exports.
     module World
+      def publish_pool_overflow
+        publish_metric_query_fixture('metric_pool_coverage')
+        expect(send_metric_export(metric_query_fixture('metric_pool_overflow')).partial_success).to be_nil
+      end
+
       def export_repeated_metric_names
         instruments = @request.resource_metrics.first.scope_metrics.flat_map { |scope| scope.metrics.to_a }
         export_with_conflicting_names(instruments, 'metric_descriptors', 'metric_name')

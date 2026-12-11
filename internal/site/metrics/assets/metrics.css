@@ -42,36 +42,6 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.metrics-system .metrics-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-@container log-activity (width > 63rem) {
-  .metrics-system:has(> .metrics-filesystem) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .metrics-system:has(> .metrics-filesystem) > .metrics-panel {
-    display: grid;
-    grid-template-rows: subgrid;
-    grid-row: span 5;
-  }
-  .metrics-system:has(> .metrics-filesystem) > .metrics-panel > .metrics-charts {
-    grid-template-rows: subgrid;
-    grid-row: 2 / span 2;
-  }
-  .metrics-system:has(> .metrics-filesystem) > .metrics-panel > .metrics-series-legend { grid-row: 4; }
-  .metrics-system:has(> .metrics-filesystem) > .metrics-panel > .metrics-details { grid-row: 5; }
-}
-
-.metrics-details { margin-block-start: .45rem; }
-.metrics-details > summary {
-  width: fit-content;
-  padding-block: .25rem;
-  color: var(--color-primary);
-  font-size: var(--text-small);
-  font-weight: 650;
-  cursor: pointer;
-}
-.metrics-details .metrics-charts:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
-
 .metrics-charts {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -84,7 +54,7 @@
 }
 
 @container log-activity (max-width: 31rem) {
-  .metrics-charts, .metrics-system .metrics-charts { grid-template-columns: minmax(0, 1fr); }
+  .metrics-charts { grid-template-columns: minmax(0, 1fr); }
 }
 
 .metrics-chart {
@@ -234,6 +204,11 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
   min-height: 2px;
   height: clamp(0%, var(--height), 100%);
   background: var(--series-1);
+}
+
+.metrics-chart[data-chart="metrics.filesystem_consumption"] .metrics-bucket span {
+  position: relative;
+  bottom: var(--bottom, 0%);
 }
 
 .metrics-bucket span:nth-child(2) { background: var(--series-2); }

@@ -15,12 +15,8 @@ import (
 )
 
 const (
-	// otelsql constructs this instrument name when registering database connection statistics.
-	sqlConnections = "db.sql.connection.open"
-
 	// redisotel still emits the v1.24.0 connection metric names.
 	redisConnectionsUseTimeName = semconv.DBClientConnectionsUseTimeName
-	redisConnectionsUsageName   = semconv.DBClientConnectionsUsageName
 )
 
 var (
@@ -87,35 +83,50 @@ func (w *pointWindow) readServiceMetrics(rows *sql.Rows, s *storage.ServiceMetri
 
 	periods := w.activity.Buckets
 	var filesystems filesystemMounts
+	instruments := serviceInstruments{metrics: s}
+	var sqlPools, redisPools poolOverview
 	for point != nil {
-		if point.isFilesystem() {
+		switch point.group {
+		case "filesystem":
 			filesystems.add(point, len(periods))
-
 			point, err = nextServicePoint(rows)
-			if err != nil {
-				return err
-			}
-
-			continue
+		case "host":
+			point, err = w.readHostReporter(rows, point, s)
+		case "sql_pool":
+			point, err = sqlPools.readPool(rows, point, w)
+		case "redis_pool":
+			point, err = redisPools.readPool(rows, point, w)
+		default:
+			point, err = instruments.read(rows, point, w)
 		}
-
-		group := newInstrumentGroup(point.name, w, point.histogram != nil)
-
-		next, err := group.read(rows, point)
 		if err != nil {
 			return err
 		}
-
-		if point.instanceKey == 0 {
-			addGroup(s, point.name, &group)
-		} else {
-			addRuntime(s, point.name, group.metricBuckets())
-		}
-		point = next
 	}
 
 	s.Filesystems = filesystems.series(periods)
+	s.SQL.Pool, s.Redis.Pool = sqlPools.metrics, redisPools.metrics
 	return nil
+}
+
+type serviceInstruments struct {
+	metrics *storage.ServiceMetrics
+	// missingGC records omitted intervals even when every observed distribution so far was empty.
+	missingGC []bool
+}
+
+func (r *serviceInstruments) read(rows *sql.Rows, first *servicePoint, w *pointWindow) (*servicePoint, error) {
+	group := newInstrumentGroup(first, w)
+	next, err := group.read(rows, first)
+	if err != nil {
+		return nil, err
+	}
+	if first.group == "service" {
+		addGroup(r.metrics, first.name, &group)
+	} else {
+		r.addRuntime(first.name, &group)
+	}
+	return next, nil
 }
 
 func addGroup(s *storage.ServiceMetrics, name string, group *instrumentGroup) {
@@ -132,10 +143,6 @@ func addGroup(s *storage.ServiceMetrics, name string, group *instrumentGroup) {
 		s.SQL.Operations = group.requestBuckets()
 	case redisConnectionsUseTimeName:
 		s.Redis.Operations = group.requestBuckets()
-	case sqlConnections:
-		s.SQL.Connections = group.metricBuckets()
-	case redisConnectionsUsageName:
-		s.Redis.Connections = group.metricBuckets()
 	}
 }
 

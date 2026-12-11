@@ -14,6 +14,22 @@
             ]}
           },
           {
+            "name": "db.sql.connection.max_open",
+            "gauge": {"dataPoints": [{"timeUnixNano": "1795086002000000000", "asInt": "8"}]}
+          },
+          {
+            "name": "db.sql.connection.wait",
+            "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "isMonotonic": true, "dataPoints": [
+              {"startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086002000000000", "asInt": "4"}
+            ]}
+          },
+          {
+            "name": "db.sql.connection.wait_duration", "unit": "ms",
+            "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "isMonotonic": true, "dataPoints": [
+              {"startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086002000000000", "asDouble": 12}
+            ]}
+          },
+          {
             "name": "db.client.operation.duration", "unit": "s",
             "histogram": {
               "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
@@ -80,6 +96,24 @@
                 }
               ]
             }
+          },
+          {
+            "name": "db.client.connections.waits",
+            "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+              {"startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086002000000000", "asInt": "2"}
+            ]}
+          },
+          {
+            "name": "db.client.connections.waits_duration", "unit": "ns",
+            "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+              {"startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086002000000000", "asInt": "12000000"}
+            ]}
+          },
+          {
+            "name": "db.client.connections.timeouts",
+            "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+              {"startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086002000000000", "asInt": "1"}
+            ]}
           },
           {
             "name": "db.client.connections.usage",

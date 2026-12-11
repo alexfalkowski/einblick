@@ -11,23 +11,27 @@ const bytesPerMebibyte = 1024 * 1024
 var (
 	goMemoryUsedName     = goconv.MemoryUsed{}.Name()
 	goGoroutineCountName = goconv.GoroutineCount{}.Name()
-	goMemoryGCGoalName   = goconv.MemoryGCGoal{}.Name()
 )
 
 func runtimePanel(filters Filters, readings *storage.ServiceMetrics) Panel {
 	memory := Chart{Label: "metrics.memory", Unit: "metrics.mib"}
 	goroutines := Chart{Label: "metrics.goroutines", Unit: "metrics.goroutine_unit"}
 	allocations := Chart{Label: "metrics.allocations", Unit: "metrics.allocations_per_second"}
-	heapGoal := Chart{Label: "metrics.heap_goal", Unit: "metrics.mib"}
+	gc := Chart{Label: "metrics.allocation_throughput", Unit: "metrics.mib_per_second"}
 
 	if readings != nil {
 		runtime := readings.Runtime
 		memory = buildSeriesChart(filters, memory, [][]storage.MetricBucket{runtime[goMemoryUsedName]}, 1.0/bytesPerMebibyte)
 		goroutines = buildSeriesChart(filters, goroutines, [][]storage.MetricBucket{runtime[goGoroutineCountName]}, 1)
 		allocations = buildSeriesChart(filters, allocations, [][]storage.MetricBucket{runtime[storage.GoMemoryAllocationsName]}, 1)
-		heapGoal = buildSeriesChart(filters, heapGoal, [][]storage.MetricBucket{runtime[goMemoryGCGoalName]}, 1.0/bytesPerMebibyte)
+		if pauses := runtime[storage.GoGCPauseDurationName]; len(pauses) > 0 {
+			gc = Chart{Label: "metrics.gc_pause", Unit: "metrics.ms"}
+			gc = buildSeriesChart(filters, gc, [][]storage.MetricBucket{pauses}, millisecondsPerSecond)
+		} else {
+			gc = buildSeriesChart(filters, gc, [][]storage.MetricBucket{runtime[storage.GoMemoryAllocatedName]}, 1.0/bytesPerMebibyte)
+		}
 	}
-	charts := []Chart{memory, goroutines, allocations, heapGoal}
+	charts := []Chart{memory, goroutines, allocations, gc}
 	for i := range charts {
 		if readings == nil {
 			charts[i].Start, charts[i].End = filters.StartTime, filters.EndTime
@@ -36,5 +40,5 @@ func runtimePanel(filters Filters, readings *storage.ServiceMetrics) Panel {
 			charts[i].Hint = charts[i].Label + "_overview_hint"
 		}
 	}
-	return Panel{Label: "metrics.runtime", Charts: charts[:2], Details: charts[2:], DetailsLabel: "metrics.runtime_details"}
+	return Panel{Label: "metrics.runtime", Charts: charts}
 }

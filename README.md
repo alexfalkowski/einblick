@@ -47,7 +47,7 @@ hour across all services.
 
 | Page | What you can do |
 | --- | --- |
-| [Metrics](http://localhost:11000/metrics) | Read built-in request, Go runtime and filesystem charts. Select a chart interval and carry it into Logs or Traces. |
+| [Metrics](http://localhost:11000/metrics) | Read built-in request, Go runtime, filesystem and host charts. Select a chart interval and carry it into Logs or Traces. |
 | [Logs](http://localhost:11000/logs) | Filter messages and inspect structured fields, timings and linked trace IDs. |
 | [Traces](http://localhost:11000/traces) | Search sampled traces, inspect spans in a waterfall and find related logs. |
 

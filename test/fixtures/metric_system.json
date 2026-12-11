@@ -1,0 +1,251 @@
+{
+  "resourceMetrics": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "fixture-service"
+            }
+          },
+          {
+            "key": "service.instance.id",
+            "value": {
+              "stringValue": "worker-a"
+            }
+          }
+        ]
+      },
+      "scopeMetrics": [
+        {
+          "scope": {
+            "name": "go.opentelemetry.io/contrib/instrumentation/host"
+          },
+          "metrics": [
+            {
+              "name": "process.cpu.time",
+              "unit": "s",
+              "sum": {
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+                "isMonotonic": true,
+                "dataPoints": [
+                  {"timeUnixNano": "1795086002000000000", "asDouble": 1, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "user"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086003000000000", "asDouble": 2, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "user"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086002000000000", "asDouble": 0.5, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "system"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086003000000000", "asDouble": 1.0, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "system"}}], "startTimeUnixNano": "1795086001000000000"}
+                ]
+              }
+            },
+            {
+              "name": "system.cpu.time",
+              "unit": "s",
+              "sum": {
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA",
+                "isMonotonic": true,
+                "dataPoints": [
+                  {"timeUnixNano": "1795086002000000000", "asDouble": 1002, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "user"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086003000000000", "asDouble": 2, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "user"}}], "startTimeUnixNano": "1795086002000000000"},
+                  {"timeUnixNano": "1795086004000000000", "asDouble": 2, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "user"}}], "startTimeUnixNano": "1795086003000000000"},
+                  {"timeUnixNano": "1795086006000000000", "asDouble": 2004, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "user"}}], "startTimeUnixNano": "1795086005000000000"},
+                  {"timeUnixNano": "1795086007000000000", "asDouble": 1, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "user"}}], "startTimeUnixNano": "1795086006000000000"},
+                  {"timeUnixNano": "1795086002000000000", "asDouble": 1001, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "system"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086003000000000", "asDouble": 1, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "system"}}], "startTimeUnixNano": "1795086002000000000"},
+                  {"timeUnixNano": "1795086004000000000", "asDouble": 1, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "system"}}], "startTimeUnixNano": "1795086003000000000"},
+                  {"timeUnixNano": "1795086006000000000", "asDouble": 2002, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "system"}}], "startTimeUnixNano": "1795086005000000000"},
+                  {"timeUnixNano": "1795086007000000000", "asDouble": 0, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "system"}}], "startTimeUnixNano": "1795086006000000000"},
+                  {"timeUnixNano": "1795086002000000000", "asDouble": 1001, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "other"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086003000000000", "asDouble": 1, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "other"}}], "startTimeUnixNano": "1795086002000000000"},
+                  {"timeUnixNano": "1795086004000000000", "asDouble": 1, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "other"}}], "startTimeUnixNano": "1795086003000000000"},
+                  {"timeUnixNano": "1795086006000000000", "asDouble": 2002, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "other"}}], "startTimeUnixNano": "1795086005000000000"},
+                  {"timeUnixNano": "1795086007000000000", "asDouble": 0, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "other"}}], "startTimeUnixNano": "1795086006000000000"},
+                  {"timeUnixNano": "1795086002000000000", "asDouble": 6004, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "idle"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086003000000000", "asDouble": 4, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "idle"}}], "startTimeUnixNano": "1795086002000000000"},
+                  {"timeUnixNano": "1795086004000000000", "asDouble": 4, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "idle"}}], "startTimeUnixNano": "1795086003000000000"},
+                  {"timeUnixNano": "1795086006000000000", "asDouble": 12008, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "idle"}}], "startTimeUnixNano": "1795086005000000000"},
+                  {"timeUnixNano": "1795086007000000000", "asDouble": 3, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "idle"}}], "startTimeUnixNano": "1795086006000000000"}
+                ]
+              }
+            },
+            {
+              "name": "system.memory.usage",
+              "unit": "By",
+              "sum": {
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+                "isMonotonic": false,
+                "dataPoints": [
+                  {"timeUnixNano": "1795086002000000000", "asInt": "8589934592", "attributes": [{"key": "system.memory.state", "value": {"stringValue": "available"}}]},
+                  {"timeUnixNano": "1795086003000000000", "asInt": "8589934592", "attributes": [{"key": "system.memory.state", "value": {"stringValue": "available"}}]},
+                  {"timeUnixNano": "1795086002000000000", "asInt": "17179869184", "attributes": [{"key": "system.memory.state", "value": {"stringValue": "used"}}]},
+                  {"timeUnixNano": "1795086003000000000", "asInt": "17179869184", "attributes": [{"key": "system.memory.state", "value": {"stringValue": "used"}}]}
+                ]
+              }
+            },
+            {
+              "name": "system.network.io",
+              "unit": "By",
+              "sum": {
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_DELTA",
+                "isMonotonic": true,
+                "dataPoints": [
+                  {"timeUnixNano": "1795086002000000000", "asInt": "1074790400", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "receive"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086003000000000", "asInt": "1048576", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "receive"}}], "startTimeUnixNano": "1795086002000000000"},
+                  {"timeUnixNano": "1795086004000000000", "asInt": "1048576", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "receive"}}], "startTimeUnixNano": "1795086003000000000"},
+                  {"timeUnixNano": "1795086006000000000", "asInt": "2149580800", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "receive"}}], "startTimeUnixNano": "1795086005000000000"},
+                  {"timeUnixNano": "1795086007000000000", "asInt": "3145728", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "receive"}}], "startTimeUnixNano": "1795086006000000000"},
+                  {"timeUnixNano": "1795086002000000000", "asInt": "2149580800", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "transmit"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086003000000000", "asInt": "2097152", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "transmit"}}], "startTimeUnixNano": "1795086002000000000"},
+                  {"timeUnixNano": "1795086004000000000", "asInt": "2097152", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "transmit"}}], "startTimeUnixNano": "1795086003000000000"},
+                  {"timeUnixNano": "1795086006000000000", "asInt": "4299161600", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "transmit"}}], "startTimeUnixNano": "1795086005000000000"},
+                  {"timeUnixNano": "1795086007000000000", "asInt": "1048576", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "transmit"}}], "startTimeUnixNano": "1795086006000000000"}
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "go.opentelemetry.io/contrib/instrumentation/runtime"
+          },
+          "metrics": [
+            {
+              "name": "go.memory.gc.pause.duration",
+              "unit": "s",
+              "histogram": {
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+                "dataPoints": [
+                  {"startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086002000000000", "count": "4", "explicitBounds": [0.001, 0.005, 0.01], "bucketCounts": ["0", "4", "0", "0"]},
+                  {"startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086003000000000", "count": "8", "explicitBounds": [0.001, 0.005, 0.01], "bucketCounts": ["0", "4", "4", "0"]},
+                  {"startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086004000000000", "count": "12", "explicitBounds": [0.001, 0.005, 0.01], "bucketCounts": ["0", "4", "8", "0"]},
+                  {"startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086006000000000", "count": "12", "explicitBounds": [0.001, 0.005, 0.01], "bucketCounts": ["0", "4", "8", "0"]},
+                  {"startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086007000000000", "count": "12", "explicitBounds": [0.001, 0.005, 0.01], "bucketCounts": ["0", "4", "8", "0"]}
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "fixture-service"
+            }
+          },
+          {
+            "key": "service.instance.id",
+            "value": {
+              "stringValue": "worker-b"
+            }
+          }
+        ]
+      },
+      "scopeMetrics": [
+        {
+          "scope": {
+            "name": "go.opentelemetry.io/contrib/instrumentation/host"
+          },
+          "metrics": [
+            {
+              "name": "process.cpu.time",
+              "unit": "s",
+              "sum": {
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+                "isMonotonic": true,
+                "dataPoints": [
+                  {"timeUnixNano": "1795086002000000000", "asDouble": 2, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "user"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086003000000000", "asDouble": 4, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "user"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086002000000000", "asDouble": 0.5, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "system"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086003000000000", "asDouble": 1.0, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "system"}}], "startTimeUnixNano": "1795086001000000000"}
+                ]
+              }
+            },
+            {
+              "name": "system.cpu.time",
+              "unit": "s",
+              "sum": {
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+                "isMonotonic": true,
+                "dataPoints": [
+                  {"timeUnixNano": "1795086002000000000", "asDouble": 1003, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "user"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086003000000000", "asDouble": 1006, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "user"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086004000000000", "asDouble": 2000, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "user"}}], "startTimeUnixNano": "1795086003000000000"},
+                  {"timeUnixNano": "1795086005000000000", "asDouble": 2001, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "user"}}], "startTimeUnixNano": "1795086003000000000"},
+                  {"timeUnixNano": "1795086002000000000", "asDouble": 1002, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "system"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086003000000000", "asDouble": 1004, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "system"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086004000000000", "asDouble": 2000, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "system"}}], "startTimeUnixNano": "1795086003000000000"},
+                  {"timeUnixNano": "1795086005000000000", "asDouble": 2001, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "system"}}], "startTimeUnixNano": "1795086003000000000"},
+                  {"timeUnixNano": "1795086002000000000", "asDouble": 1001, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "other"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086003000000000", "asDouble": 1002, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "other"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086004000000000", "asDouble": 2000, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "other"}}], "startTimeUnixNano": "1795086003000000000"},
+                  {"timeUnixNano": "1795086005000000000", "asDouble": 2000, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "other"}}], "startTimeUnixNano": "1795086003000000000"},
+                  {"timeUnixNano": "1795086002000000000", "asDouble": 6002, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "idle"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086003000000000", "asDouble": 6004, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "idle"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086004000000000", "asDouble": 12000, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "idle"}}], "startTimeUnixNano": "1795086003000000000"},
+                  {"timeUnixNano": "1795086005000000000", "asDouble": 12002, "attributes": [{"key": "cpu.mode", "value": {"stringValue": "idle"}}], "startTimeUnixNano": "1795086003000000000"}
+                ]
+              }
+            },
+            {
+              "name": "system.memory.usage",
+              "unit": "By",
+              "sum": {
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+                "isMonotonic": false,
+                "dataPoints": [
+                  {"timeUnixNano": "1795086002000000000", "asInt": "4294967296", "attributes": [{"key": "system.memory.state", "value": {"stringValue": "available"}}]},
+                  {"timeUnixNano": "1795086003000000000", "asInt": "4294967296", "attributes": [{"key": "system.memory.state", "value": {"stringValue": "available"}}]},
+                  {"timeUnixNano": "1795086002000000000", "asInt": "17179869184", "attributes": [{"key": "system.memory.state", "value": {"stringValue": "used"}}]},
+                  {"timeUnixNano": "1795086003000000000", "asInt": "17179869184", "attributes": [{"key": "system.memory.state", "value": {"stringValue": "used"}}]}
+                ]
+              }
+            },
+            {
+              "name": "system.network.io",
+              "unit": "By",
+              "sum": {
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+                "isMonotonic": true,
+                "dataPoints": [
+                  {"timeUnixNano": "1795086002000000000", "asInt": "1076887552", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "receive"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086003000000000", "asInt": "1080033280", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "receive"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086004000000000", "asInt": "2147483648", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "receive"}}], "startTimeUnixNano": "1795086003000000000"},
+                  {"timeUnixNano": "1795086005000000000", "asInt": "2149580800", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "receive"}}], "startTimeUnixNano": "1795086003000000000"},
+                  {"timeUnixNano": "1795086002000000000", "asInt": "2148532224", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "transmit"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086003000000000", "asInt": "2149580800", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "transmit"}}], "startTimeUnixNano": "1795086001000000000"},
+                  {"timeUnixNano": "1795086004000000000", "asInt": "4294967296", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "transmit"}}], "startTimeUnixNano": "1795086003000000000"},
+                  {"timeUnixNano": "1795086005000000000", "asInt": "4296015872", "attributes": [{"key": "network.io.direction", "value": {"stringValue": "transmit"}}], "startTimeUnixNano": "1795086003000000000"}
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "go.opentelemetry.io/contrib/instrumentation/runtime"
+          },
+          "metrics": [
+            {
+              "name": "go.memory.gc.pause.duration",
+              "unit": "s",
+              "histogram": {
+                "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+                "dataPoints": [
+                  {"startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086002000000000", "count": "4", "explicitBounds": [0.001, 0.005, 0.01], "bucketCounts": ["0", "0", "4", "0"]},
+                  {"startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086003000000000", "count": "8", "explicitBounds": [0.001, 0.005, 0.01], "bucketCounts": ["0", "4", "4", "0"]},
+                  {"startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086004000000000", "count": "8", "explicitBounds": [0.001, 0.005, 0.01], "bucketCounts": ["0", "4", "4", "0"]},
+                  {"startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086005000000000", "count": "12", "explicitBounds": [0.001, 0.005, 0.01], "bucketCounts": ["0", "8", "4", "0"]},
+                  {"startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086006000000000", "count": "12", "explicitBounds": [0.001, 0.005, 0.01], "bucketCounts": ["0", "8", "4", "0"]},
+                  {"startTimeUnixNano": "1795086001000000000", "timeUnixNano": "1795086007000000000", "count": "16", "explicitBounds": [0.001, 0.005, 0.01], "bucketCounts": ["0", "12", "4", "0"]}
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "resourceMetrics": [{
+    "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "fixture-service"}}]},
+    "scopeMetrics": [
+      {
+        "scope": {"name": "github.com/redis/go-redis/extra/redisotel"},
+        "metrics": [
+          {"name": "db.client.connections.timeouts", "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+            {"timeUnixNano": "1795086000000000000", "startTimeUnixNano": "1795085999000000000", "asInt": "0", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
+            {"timeUnixNano": "1795086001000000000", "startTimeUnixNano": "1795085999000000000", "asInt": "3", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
+            {"timeUnixNano": "1795086002000000000", "startTimeUnixNano": "1795085999000000000", "asInt": "5", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
+            {"timeUnixNano": "1795086001000000000", "startTimeUnixNano": "1795085999000000000", "asInt": "500", "attributes": [{"key": "otel.metric.overflow", "value": {"boolValue": true}}]}
+          ]}}
+        ]
+      },
+      {
+        "scope": {"name": "github.com/XSAM/otelsql"},
+        "metrics": [
+          {"name": "db.sql.connection.open", "gauge": {"dataPoints": [
+            {"timeUnixNano": "1795086001000000000", "asInt": "500", "attributes": [{"key": "otel.metric.overflow", "value": {"boolValue": true}}]}
+          ]}},
+          {"name": "db.sql.connection.wait", "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+            {"timeUnixNano": "1795086001000000000", "startTimeUnixNano": "1795085999000000000", "asInt": "500", "attributes": [{"key": "otel.metric.overflow", "value": {"boolValue": true}}]}
+          ]}},
+          {"name": "db.sql.connection.wait_duration", "unit": "ms", "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+            {"timeUnixNano": "1795086003000000000", "startTimeUnixNano": "1795085999000000000", "asDouble": 500, "attributes": [{"key": "otel.metric.overflow", "value": {"boolValue": true}}]}
+          ]}}
+        ]
+      }
+    ]
+  }]
+}
