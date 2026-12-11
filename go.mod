@@ -8,6 +8,7 @@ require (
 	github.com/alexfalkowski/go-signal/v2 v2.2.0
 	github.com/alexfalkowski/go-sync v1.40.0
 	github.com/duckdb/duckdb-go/v2 v2.20001.0
+	github.com/evanw/esbuild v0.28.2
 	github.com/pressly/goose/v3 v3.30.2
 	github.com/termermc/go-micro-s3/client v0.0.0-20261107140028-4c9c7292e8c2
 	go.opentelemetry.io/otel v1.48.0

@@ -1,3 +1,5 @@
+import { browserTimeZone, logDate } from "./time.js";
+
 function localPickerValue(date) {
   // Serialize local clock fields in the datetime-local input's format.
   const local = new Date(0);
@@ -13,7 +15,7 @@ function utcPickerValue(value) {
   return Number.isFinite(date.getTime()) && localPickerValue(date) === seconds ? date.toISOString().slice(0, 19) : "";
 }
 
-function setupTimeFilters(form) {
+export function setupTimeFilters(form) {
   const timePresets = form.querySelectorAll(".time-presets button[name=window]");
   const currentRange = form.querySelector("#current-range");
   const customButton = form.querySelector("#custom-range");
@@ -129,7 +131,7 @@ function setupTimeFilters(form) {
   };
 }
 
-function setupMessageFilter(form) {
+export function setupMessageFilter(form) {
   const input = form.querySelector("#text");
   const clear = form.querySelector("#clear-message");
   const updateClearButton = () => {

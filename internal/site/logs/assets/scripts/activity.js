@@ -1,3 +1,13 @@
+import {
+  browserTimeZone,
+  calendarFields,
+  clockFields,
+  detailTimeFormatter,
+  exactLocalTime,
+  logDate,
+  timeZoneAt,
+} from "./time.js";
+
 function setupActivitySelection(summary, selectRange) {
   const chart = summary.querySelector(".activity-bars");
   const bars = [...chart.querySelectorAll(".activity-bar")];
@@ -199,7 +209,7 @@ function setupActivitySelection(summary, selectRange) {
   });
 }
 
-function setupActivity(panel, path, currentURL) {
+export function setupActivity(panel, path, currentURL) {
   const interval = panel.querySelector("#activity-interval");
   const total = panel.querySelector("#log-result-total");
   const content = panel.querySelector("#activity-content");

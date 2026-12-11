@@ -1,8 +1,8 @@
-function displayedService(select, service) {
+export function displayedService(select, service) {
   return Array.from(select.options).some((option) => option.value === service) ? service : "";
 }
 
-function setupInstancePicker(form, currentResults, timeFilters) {
+export function setupInstancePicker(form, currentResults, timeFilters) {
   const input = form.elements.instance;
   const field = input.closest(".instance-field");
   const clear = field.querySelector(".clear-instance");

@@ -69,8 +69,9 @@ descendants. Select the visible parent if folding hides the selected span.
 Load all retained spans when the drawer opens. Keep one shared time scale
 across expanded and folded spans.
 Keep search, table, drawer and timeline assets in component files in the
-owning view and register them in the site-owned manifests. Both pages load
-`site.css` and `site.js` so the trace drawer and waterfall work from either view.
+owning view. Register styles in the CSS manifest and connect JavaScript modules
+through explicit imports from the site entry point. Both pages load `site.css`
+and `site.js` so the trace drawer and waterfall work from either view.
 [Browser trace queries](../../queries.md#-search-and-look-up-traces)
 
 ## Browser time selection and refresh

@@ -1,4 +1,4 @@
-function setupSpanSelection(container) {
+export function setupSpanSelection(container) {
   const target = container.querySelector(".trace-selection");
   const list = container.querySelector(".trace-span-list");
   if (!target || !list) {

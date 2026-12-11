@@ -87,7 +87,9 @@ synthetic OTLP payloads. Storage scenarios stop the server before inspecting its
 database. Some scenarios reset that database, so use only the disposable test
 configuration. Logs and reports go to `test/reports/`.
 
-Use `make lint` for Go, Ruby and protobuf checks and `make help` for other commands.
+Use `make lint` for Go, Ruby, protobuf and JavaScript checks. Install Oxlint
+locally to run `make js-lint` or `make js-fix-lint`. The
+[CI image](../.circleci/config.yml) supplies Oxlint.
 
 ### Try a storage backend
 
@@ -212,13 +214,15 @@ Templates emit exact RFC 3339 timestamps and UTC fallback text. The browser
 formats them after a render and converts Custom inputs back to absolute
 timestamps for queries and shared links.
 
-Keep component CSS and scripts beside the owning view. Register them in the
-site manifests in cascade or execution order. At startup MVC assembles the
-embedded sources and fingerprints the served bytes. An old fingerprint
-returns `404` with `Cache-Control: no-store`. The full-page layout loads
+Keep component CSS and JavaScript beside the owning view. Register styles in
+the CSS manifest in cascade order. Import JavaScript dependencies explicitly
+and initialize the view from the site entry point. At startup, Einblick
+bundles the embedded JavaScript modules with esbuild. MVC assembles the CSS
+and fingerprints both assets. An old fingerprint returns `404` with
+`Cache-Control: no-store`. The full-page layout loads
 pinned htmx, daisyUI and the Lucide icon font stylesheet from jsDelivr with
 Subresource Integrity. Metrics loads uPlot the same way. [CSS manifest](../internal/site/assets/site.css.tmpl) ·
-[JavaScript manifest](../internal/site/assets/site.js.tmpl)
+[JavaScript entry point](../internal/site/assets/scripts/site.js)
 
 ## 🪿 Schema migrations
 

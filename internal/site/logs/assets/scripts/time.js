@@ -1,9 +1,8 @@
-const calendarFields = { month: "short", day: "2-digit" };
-const clockFields = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+export const calendarFields = { month: "short", day: "2-digit" };
+export const clockFields = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
 const utcOffsetFormatter = new Intl.DateTimeFormat("en", { timeZoneName: "longOffset" });
-const searchFeedbackDelay = 300;
 
-function logDate(value) {
+export function logDate(value) {
   // Normalize RFC 3339 fractions to the three digits used by Date.
   return new Date(value.replace(/\.(\d+)Z$/, (_, fraction) => `.${fraction.padEnd(3, "0").slice(0, 3)}Z`));
 }
@@ -13,7 +12,7 @@ function utcOffset(date) {
   return offset === "GMT" ? "UTC+00:00" : offset.replace("GMT", "UTC");
 }
 
-function browserTimeZone() {
+export function browserTimeZone() {
   const id = utcOffsetFormatter.resolvedOptions().timeZone;
   const fixed = id === "UTC" || id === "GMT" || id.startsWith("Etc/");
   const label = fixed
@@ -22,11 +21,11 @@ function browserTimeZone() {
   return { id, label, fixed };
 }
 
-function timeZoneAt(timeZone, date) {
+export function timeZoneAt(timeZone, date) {
   return timeZone.fixed ? timeZone.label : `${timeZone.label} (${utcOffset(date)})`;
 }
 
-function detailTimeFormatter(language) {
+export function detailTimeFormatter(language) {
   return new Intl.DateTimeFormat(language, {
     ...calendarFields,
     ...clockFields,
@@ -36,7 +35,7 @@ function detailTimeFormatter(language) {
   });
 }
 
-function exactLocalTime(formatter, timeZone, timestamp) {
+export function exactLocalTime(formatter, timeZone, timestamp) {
   // Intl formats milliseconds. Keep any additional digits from the original timestamp.
   const fraction = timestamp.match(/\.(\d+)Z$/)?.[1];
   const date = logDate(timestamp);
@@ -46,7 +45,7 @@ function exactLocalTime(formatter, timeZone, timestamp) {
   return `${time} ${timeZoneAt(timeZone, date)}`;
 }
 
-function updateQueryNavigation(results) {
+export function updateQueryNavigation(results) {
   const { metricsUrl, logsUrl, tracesUrl } = results.dataset;
   document.querySelector('.query-navigation [data-view="metrics"]').href = metricsUrl;
   document.querySelector('.query-navigation [data-view="logs"]').href = logsUrl;
