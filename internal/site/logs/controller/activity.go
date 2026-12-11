@@ -2,8 +2,8 @@ package controller
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
-	"github.com/alexfalkowski/einblick/v2/internal/site/logs/query"
-	database "github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v2/internal/site/logs/internal/filter"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/http/meta"
@@ -19,10 +19,10 @@ func (l *Logs) Activity(view *mvc.View) mvc.Controller[activity.Fragment] {
 		res.Header().Set("Einblick-View", "logs-activity")
 
 		if err := req.ParseForm(); err != nil {
-			return nil, nil, queryError(req, errors.Join(database.ErrInvalidQuery, err))
+			return nil, nil, queryError(req, errors.Join(query.ErrInvalidQuery, err))
 		}
 
-		search, err := query.Parse(req.Form, time.Now(), l.config.RecentRange())
+		search, err := filter.Parse(req.Form, time.Now(), l.config.RecentRange())
 		if err != nil {
 			return nil, nil, queryError(req, err)
 		}

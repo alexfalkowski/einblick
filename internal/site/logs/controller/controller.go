@@ -3,9 +3,9 @@ package controller
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/services"
+	"github.com/alexfalkowski/einblick/v2/internal/site/logs/internal/filter"
 	"github.com/alexfalkowski/einblick/v2/internal/site/logs/model"
-	"github.com/alexfalkowski/einblick/v2/internal/site/logs/query"
-	database "github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/http"
@@ -16,7 +16,7 @@ import (
 )
 
 // NewLogs creates the controller shared by the log routes.
-func NewLogs(repo storage.Repository, cfg *database.Config, configured services.Config) *Logs {
+func NewLogs(repo storage.Repository, cfg *query.Config, configured services.Config) *Logs {
 	return &Logs{
 		config: cfg, repo: repo, services: configured.IDs(),
 	}
@@ -24,7 +24,7 @@ func NewLogs(repo storage.Repository, cfg *database.Config, configured services.
 
 // Logs serves log results and activity using shared query dependencies.
 type Logs struct {
-	config   *database.Config
+	config   *query.Config
 	repo     storage.Repository
 	services []string
 }
@@ -41,16 +41,20 @@ func (l *Logs) Controller(view *mvc.View) mvc.Controller[model.LogPage] {
 
 		formErr := req.ParseForm()
 		now, maxRange := time.Now(), l.config.RecentRange()
-		search, err := query.Parse(req.Form, now, maxRange)
+		search, err := filter.Parse(req.Form, now, maxRange)
 		page := model.NewLogPage(search, l.services, l.config.RetentionStart(now), maxRange)
 		if formErr != nil {
-			return view, page, queryError(req, errors.Join(database.ErrInvalidQuery, formErr))
+			return view, page, queryError(req, errors.Join(query.ErrInvalidQuery, formErr))
 		}
 		if err != nil {
 			return view, page, queryError(req, err)
 		}
 
-		if err := l.readLogs(ctx, page, search.Query(), partial); err != nil {
+		records, buckets, err := l.readLogs(ctx, search.Query(), partial)
+		if err != nil {
+			return view, page, queryError(req, err)
+		}
+		if err := page.SetResults(ctx, records, buckets); err != nil {
 			return view, page, queryError(req, err)
 		}
 
@@ -62,20 +66,11 @@ func (l *Logs) Controller(view *mvc.View) mvc.Controller[model.LogPage] {
 	}
 }
 
-func (l *Logs) readLogs(ctx context.Context, page *model.LogPage, filters storage.Query, partial bool) error {
+func (l *Logs) readLogs(ctx context.Context, filters storage.Query, partial bool) (*storage.LogRecords, *query.Activity, error) {
 	filters.IncludeInstanceIDs = true
-	var (
-		records *storage.LogRecords
-		buckets *database.Activity
-		err     error
-	)
-	if !partial || strings.IsEmpty(filters.PageToken) {
-		records, buckets, err = l.repo.ListWithActivity(ctx, filters)
-	} else {
-		records, err = l.repo.List(ctx, filters)
+	if partial && !strings.IsEmpty(filters.PageToken) {
+		records, err := l.repo.List(ctx, filters)
+		return records, nil, err
 	}
-	if err != nil {
-		return err
-	}
-	return page.SetResults(ctx, records, buckets)
+	return l.repo.ListWithActivity(ctx, filters)
 }

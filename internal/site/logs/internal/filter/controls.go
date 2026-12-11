@@ -1,12 +1,33 @@
-package model
+package filter
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-// Filters holds the display values for the log search form.
-type Filters struct {
+// Controls presents the applied search in the form.
+func (s Search) Controls(maxRange time.Duration) Controls {
+	windows, selectedWindow := s.Time.Presets(maxRange)
+	return Controls{
+		KeepExactBounds: s.KeepExactBounds,
+		StartTime:       s.Time.StartTime,
+		EndTime:         s.Time.EndTime,
+		ServiceName:     s.filters.Service,
+		Instance:        s.filters.Instance,
+		Protocol:        s.filters.Protocol,
+		MessageText:     s.filters.Text,
+		Severity:        s.filters.Severity,
+		TraceID:         s.filters.TraceID,
+		SeverityOptions: severityOptions,
+		Windows:         windows,
+		SelectedWindow:  selectedWindow,
+		RecentWindow:    s.Time.SearchWindow,
+		PageSize:        s.filters.PageSize,
+	}
+}
+
+// Controls holds the display values for the log search form.
+type Controls struct {
 	// StartTime is the inclusive UTC bound submitted with filters and pagination.
 	StartTime time.Time
 
@@ -38,7 +59,7 @@ type Filters struct {
 	RecentWindow string
 
 	// SeverityOptions lists the available levels in ascending severity order.
-	SeverityOptions []FilterOption
+	SeverityOptions []SeverityOption
 
 	// Windows holds the recent ranges that fit the configured search limit.
 	Windows []timerange.Preset
@@ -50,8 +71,8 @@ type Filters struct {
 	KeepExactBounds bool
 }
 
-// FilterOption pairs a form value with its localized label.
-type FilterOption struct {
+// SeverityOption pairs a level's form value with its localized label.
+type SeverityOption struct {
 	// Value is the browser form value.
 	Value string
 
@@ -59,7 +80,7 @@ type FilterOption struct {
 	Label string
 }
 
-var severityOptions = []FilterOption{
+var severityOptions = []SeverityOption{
 	{Value: "DEBUG", Label: "logs.level.debug"},
 	{Value: "INFO", Label: "logs.level.info"},
 	{Value: "WARN", Label: "logs.level.warn"},

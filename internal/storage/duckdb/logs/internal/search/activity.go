@@ -1,4 +1,4 @@
-package logs
+package search
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
@@ -9,7 +9,8 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-func (r *repository) Activity(ctx context.Context, filters storage.Query) (*query.Activity, error) {
+// Activity counts logs over the retained search interval without pagination.
+func (r *Reader) Activity(ctx context.Context, filters storage.Query) (*query.Activity, error) {
 	if !strings.IsEmpty(filters.PageToken) {
 		return nil, query.ErrInvalidQuery
 	}
@@ -30,7 +31,9 @@ func (r *repository) Activity(ctx context.Context, filters storage.Query) (*quer
 	return activity, nil
 }
 
-func (r *repository) ListWithActivity(ctx context.Context, filters storage.Query) (*storage.LogRecords, *query.Activity, error) {
+// ListWithActivity reads a result page and the activity for the entire search
+// from a single DuckDB snapshot under one admission deadline.
+func (r *Reader) ListWithActivity(ctx context.Context, filters storage.Query) (*storage.LogRecords, *query.Activity, error) {
 	if err := filters.Prepare(r.config); err != nil {
 		return nil, nil, err
 	}
@@ -63,7 +66,7 @@ func (r *repository) ListWithActivity(ctx context.Context, filters storage.Query
 	return records, activity, nil
 }
 
-func (r *repository) activity(ctx context.Context, db sql.Reader, filters storage.Query, cutoff time.Time) (*query.Activity, error) {
+func (r *Reader) activity(ctx context.Context, db sql.Reader, filters storage.Query, cutoff time.Time) (*query.Activity, error) {
 	if filters.StartTime.Before(cutoff) {
 		filters.StartTime = cutoff
 	}

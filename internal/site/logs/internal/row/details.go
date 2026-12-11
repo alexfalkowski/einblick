@@ -1,4 +1,4 @@
-package model
+package row
 
 import (
 	"encoding/hex"
@@ -18,10 +18,10 @@ const (
 	requestDurationPrecision = 2
 )
 
-// LogDetails holds the supplemental values displayed for a log entry.
-type LogDetails struct {
+// Details holds the supplemental values displayed for a log entry.
+type Details struct {
 	// Timing describes the timestamps and receipt offset shown in the inspector.
-	Timing LogTiming
+	Timing Timing
 
 	// Request summarizes the HTTP or gRPC request reported by the log.
 	Request RequestDetails
@@ -54,8 +54,8 @@ type LogDetails struct {
 	Flags uint32
 }
 
-// LogTiming explains the selected event time and when the service received the log.
-type LogTiming struct {
+// Timing explains the selected event time and when the service received the log.
+type Timing struct {
 	// ObservedAt is the producer's observation time, or zero when absent.
 	ObservedAt time.Time
 
@@ -84,8 +84,8 @@ type RequestDetails struct {
 	Duration string
 }
 
-func logDetails(stored *storage.Log, entry *logs.LogRecord, source *logs.ResourceLogs, scope *logs.ScopeLogs) LogDetails {
-	return LogDetails{
+func logDetails(stored *storage.Log, entry *logs.LogRecord, source *logs.ResourceLogs, scope *logs.ScopeLogs) Details {
+	return Details{
 		Body:              fields.FromValue(entry.GetBody()),
 		Attributes:        fields.FromAttributes(entry.GetAttributes()),
 		Resource:          fields.FromResource(source.GetResource(), source.GetSchemaUrl()),
@@ -100,8 +100,8 @@ func logDetails(stored *storage.Log, entry *logs.LogRecord, source *logs.Resourc
 	}
 }
 
-func logTiming(event, received time.Time, entry *logs.LogRecord) LogTiming {
-	timing := LogTiming{ReceivedAt: received.UTC()}
+func logTiming(event, received time.Time, entry *logs.LogRecord) Timing {
+	timing := Timing{ReceivedAt: received.UTC()}
 	if observed := entry.GetObservedTimeUnixNano(); observed != 0 {
 		// Split the unsigned value before converting to preserve times after 2262.
 		//nolint:gosec // Each quotient and remainder fits in int64.

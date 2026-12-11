@@ -1,8 +1,6 @@
-package logs
+package search
 
 import (
-	"encoding/base64"
-	"encoding/hex"
 	"strconv"
 
 	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
@@ -17,7 +15,7 @@ import (
 
 // List executes a fixed, bounded query. It propagates cancellation through queue
 // waits and SQL execution. An error discards partial records.
-func (r *repository) List(ctx context.Context, filters storage.Query) (*storage.LogRecords, error) {
+func (r *Reader) List(ctx context.Context, filters storage.Query) (*storage.LogRecords, error) {
 	if err := filters.Prepare(r.config); err != nil {
 		return nil, err
 	}
@@ -35,7 +33,7 @@ func (r *repository) List(ctx context.Context, filters storage.Query) (*storage.
 	return records, nil
 }
 
-func (r *repository) records(ctx context.Context, db duck.Reader, filters storage.Query, cutoff time.Time) (*storage.LogRecords, error) {
+func (r *Reader) records(ctx context.Context, db duck.Reader, filters storage.Query, cutoff time.Time) (*storage.LogRecords, error) {
 	token := filters.PageToken
 	filters.PageToken = strings.Empty
 	position, err := query.NewCursor(filters, token, filters.EndTime)
@@ -81,44 +79,6 @@ func (r *repository) records(ctx context.Context, db duck.Reader, filters storag
 	records.RetentionStart = cutoff
 	records.InstanceIDs = ids
 	return records, nil
-}
-
-func (r *repository) logStatement(path string, filters storage.Query, args ...any) (string, []any) {
-	statement := r.statements.MustLookup(path)
-	filter := r.statements.MustLookup("queries/filter_logs.sql")
-	filterValues := filterArgs(filters)
-	if !strings.IsEmpty(filters.Service) {
-		filter = strings.Concat(filter, r.statements.MustLookup("queries/filter_service.sql"))
-		filterValues = append(filterValues, filters.Service)
-	}
-	if !strings.IsEmpty(filters.Instance) {
-		filter = strings.Concat(filter, r.statements.MustLookup("queries/filter_instance.sql"))
-		filterValues = append(filterValues, filters.Instance)
-	}
-	if !strings.IsEmpty(filters.Protocol) {
-		filter = strings.Concat(filter, r.statements.MustLookup("queries/filter_protocol.sql"))
-		filterValues = append(filterValues, filters.Protocol)
-	}
-
-	querySQL := strings.Concat("WITH filtered_logs AS (", filter, ") ", statement)
-	return querySQL, append(filterValues, args...)
-}
-
-func filterArgs(filters storage.Query) []any {
-	trace, _ := hex.DecodeString(filters.TraceID)
-
-	var severity string
-	if !strings.IsEmpty(filters.Severity) {
-		severity = strings.Concat("SEVERITY_NUMBER_", filters.Severity)
-	} else {
-		severity = strings.Empty
-	}
-
-	return []any{
-		query.UnixNanoseconds(filters.StartTime).String(), query.UnixNanoseconds(filters.EndTime.Add(-time.Nanosecond.Duration())).String(),
-		severity, severity, filters.Text, filters.Text,
-		filters.TraceID, base64.StdEncoding.EncodeToString(trace),
-	}
 }
 
 func scanRecords(rows *sql.Rows, size int, position *query.Cursor) (*storage.LogRecords, error) {
