@@ -84,18 +84,18 @@ Feature: Open the Metrics page for a configured service
     Given a worker reports filesystem capacity and usage
     When I open Metrics with a result limit of 1
     Then Filesystem should identify the mounts and show these bucket readings
-      | chart           | /data  | /work  |
-      | Utilization     | 75 %   | 20 %   |
-      | Available space | 5 GiB  | 8 GiB  |
-      | Used space      | 15 GiB | 2 GiB  |
-      | Total capacity  | 22 GiB | 12 GiB |
-    And a used-space sample without available space should leave utilization unavailable
+      | chart                  | /data      | /work       |
+      | Utilization            | 75 %       | 20 %        |
+      | Available space        | 5 GiB      | 8 GiB       |
+      | Space consumption rate | 3600 GiB/h | -3600 GiB/h |
+      | Total capacity         | 22 GiB     | 12 GiB      |
+    And the used-only sample for "/data" at second 4 should leave utilization unavailable
 
   Scenario: Follow a persistent volume across a rollout
     Given two pods report the same persistent mount before and after a rollout handoff
     When I open Metrics with a result limit of 2
     Then Filesystem should show one series for "/data" across the rollout
-    And a used-space sample without available space should leave utilization unavailable
+    And the used-only sample for "/data" at second 4 should leave utilization unavailable
 
   @dashboard
   Scenario: Keep volumes from different hosts separate when instance IDs are absent
@@ -108,6 +108,38 @@ Feature: Open the Metrics page for a configured service
     Given a worker reports filesystem capacity and usage
     When I open Metrics for filesystem instance "worker-b"
     Then Filesystem should show only the mounts for "worker-b"
+
+  @dashboard
+  Scenario: Compare system readings without combining reporters' CPU time and network totals
+    Given two workers report delta and cumulative host counters and cumulative GC pauses
+    When I open Metrics from second 0 to second 6 of the reported readings
+    Then the Host charts should show these bucket readings
+      | second | Process CPU | Host CPU          | Available memory | Network throughput                 |
+      | 0      | 2.5 cores   | Value unavailable | 4 GiB            | Value unavailable                  |
+      | 1      | 2.5 cores   | 75 %              | 4 GiB            | Receive 3 MiB/s · Transmit 2 MiB/s |
+    And the GC pause chart should show these bucket readings
+      | second | p95                       |
+      | 1      | 9.75 ms                   |
+      | 2      | 9.75 ms                   |
+      | 3      | 4.8 ms · Partial coverage |
+      | 4      | No samples                |
+      | 5      | 4.8 ms                    |
+    When I open its Metrics page for instance "worker-b"
+    Then the Host charts should show these bucket readings
+      | second | Process CPU | Host CPU          | Available memory | Network throughput                 |
+      | 1      | 2.5 cores   | 75 %              | 4 GiB            | Receive 3 MiB/s · Transmit 1 MiB/s |
+      | 2      | No samples  | Value unavailable | No samples       | Value unavailable                  |
+      | 3      | No samples  | 50 %              | No samples       | Receive 2 MiB/s · Transmit 1 MiB/s |
+    And the GC pause chart should show these bucket readings
+      | second | p95        |
+      | 1      | 4.8 ms     |
+      | 2      | No samples |
+    When I open its Metrics page for instance "worker-a"
+    Then the Host charts should show these bucket readings
+      | second | Process CPU | Host CPU          | Available memory | Network throughput                 |
+      | 1      | 1.5 cores   | 50 %              | 8 GiB            | Receive 1 MiB/s · Transmit 2 MiB/s |
+      | 4      | No samples  | Value unavailable | No samples       | Value unavailable                  |
+      | 5      | No samples  | 25 %              | No samples       | Receive 3 MiB/s · Transmit 1 MiB/s |
 
   @worker_dashboard
   Scenario: Compare a worker to the overview in one bucket
@@ -132,14 +164,160 @@ Feature: Open the Metrics page for a configured service
     When I open its fixed-range Metrics page
     Then Filesystem should show "/data" with "42 GiB" total capacity
 
+  Scenario: Identify a mount reporting usage without capacity
+    Given a worker reports only used and free space for its work mount
+    When I open Metrics with a result limit of 1
+    Then Filesystem should show "/work" with "8 GiB" available space
+
   @dashboard
-  Scenario: Compare SQL and Redis operation latency, error rates and connection counts
+  Scenario Outline: Follow space consumption across rapid collections, a resize and a reporter handoff
+    Given workers report filesystem resizes and a mount handoff as "<layout>"
+    When I open Metrics from second 0 to second 10 of the reported readings
+    Then the space consumption chart for "/data" should show these readings
+      | second | GiB/h |
+      | 0      | 7200  |
+      | 1      | gap   |
+      | 2      | 3600  |
+      | 3      | gap   |
+      | 4      | 3600  |
+      | 5      | gap   |
+      | 6      | gap   |
+      | 7      | gap   |
+      | 8      | gap   |
+      | 9      | 3600  |
+    And the space consumption chart for "/resize" should show these readings
+      | second | GiB/h |
+      | 0      | gap   |
+      | 1      | 3600  |
+      | 2      | gap   |
+      | 3      | 3600  |
+    When I open Metrics from second 4 to second 5 of the reported readings
+    Then the space consumption chart for "/data" should show these readings
+      | second | GiB/h |
+      | 4      | 3600  |
+    When I open Metrics from second 7 to second 8 of the reported readings
+    Then the space consumption chart for "/data" should show these readings
+      | second | GiB/h |
+      | 7      | gap   |
+
+    Examples:
+      | layout                      |
+      | one batch                   |
+      | separate instruments        |
+      | first free point separately |
+
+  @dashboard
+  Scenario: Inspect consumption while a resized mount's limit request is still pending
+    Given a worker has sent usage for a resized mount and its limit request is pending
+    When I open Metrics from second 0 to second 4 of the reported readings
+    Then the available space for "/data" at second 2 should be 12 GiB
+    And the space consumption chart for "/data" should show these readings
+      | second | GiB/h |
+      | 1      | 3600  |
+      | 2      | gap   |
+    When the delayed filesystem limit arrives
+    And I open Metrics from second 0 to second 4 of the reported readings
+    Then Filesystem should show "/data" with "13 GiB" total capacity
+    And the space consumption chart for "/data" should show these readings
+      | second | GiB/h |
+      | 2      | gap   |
+    When the worker sends the next complete filesystem collection
+    And I open Metrics from second 0 to second 4 of the reported readings
+    Then the space consumption chart for "/data" should show these readings
+      | second | GiB/h |
+      | 2      | gap   |
+      | 3      | 3600  |
+
+  @dashboard
+  Scenario: Compare SQL and Redis operations and connection pools
     Given a service reports SQL and Redis client metrics
     When I open its fixed-range Metrics page
     Then the client panels should show these readings
-      | client | p50 ms | p95 ms | p99 ms | ops/s | error share | failures/s | connections |
-      | SQL    | 7.5    | 9.75   | 9.95   | 4     | 25 %        | 1          | 3           |
-      | Redis  | 15     | 19.5   | 19.9   | 5     | 20 %        | 1          | 7           |
+      | client | p50 ms | p95 ms | p99 ms | ops/s | error share | failures/s |
+      | SQL    | 7.5    | 9.75   | 9.95   | 4     | 25 %        | 1          |
+      | Redis  | 15     | 19.5   | 19.9   | 5     | 20 %        | 1          |
+    And the pool panels should show these readings
+      | client | total | idle | in use | waits/s | average wait | utilization or timeouts |
+      | SQL    | 3     | 1    | 2      | 4       | 3 ms         | 25 %                    |
+      | Redis  | 7     | 3    | 4      | 2       | 6 ms         | 1 timeouts/s            |
+
+  @worker_dashboard
+  Scenario Outline: Compare named connection pools across periodic collections from one worker
+    Given a worker sends SQL and Redis pool collections as "<layout>" with stale readings from one SQL pool
+    When I open its fixed-range Metrics page
+    Then the pool charts should show these bucket readings
+      | second | client | chart            | reading                                                         |
+      | 1      | SQL    | Open connections | Total 9 connections · Idle 2 connections · In use 7 connections |
+      | 1      | SQL    | Connection waits | 4 waits/s                                                       |
+      | 1      | SQL    | Average wait     | 5 ms                                                            |
+      | 1      | SQL    | Pool utilization | 80 %                                                            |
+      | 1      | Redis  | Open connections | Total 8 connections · Idle 3 connections · In use 5 connections |
+      | 1      | Redis  | Connection waits | 5 waits/s                                                       |
+      | 1      | Redis  | Average wait     | 4 ms                                                            |
+      | 1      | Redis  | Pool timeouts    | 1 timeouts/s                                                    |
+      | 2      | SQL    | Average wait     | 2 ms · Partial coverage                                         |
+      | 2      | SQL    | Pool utilization | 25 % · Partial coverage                                         |
+    When I open Metrics from second 1 to second 61 of the reported readings
+    Then the pool charts should show these bucket readings
+      | second | client | chart        | reading                 |
+      | 1      | SQL    | Average wait | 5 ms · Partial coverage |
+
+    Examples:
+      | layout               |
+      | separate collections |
+      | one batch            |
+      | separate instruments |
+
+  @worker_dashboard
+  Scenario Outline: Keep wait intervals from separate collections unpaired
+    Given a SQL pool sends a common wait snapshot then a count at <count ms> ms and a duration at 2000 ms in one request
+    When I open its fixed-range Metrics page
+    Then the pool charts should show these bucket readings
+      | second | client | chart            | reading           |
+      | 1      | SQL    | Connection waits | <wait rate>       |
+      | 1      | SQL    | Average wait     | Value unavailable |
+      | 2      | SQL    | Average wait     | Value unavailable |
+
+    Examples:
+      | count ms | wait rate      |
+      | 1000     | 1 waits/s      |
+      | 1010     | 0.9901 waits/s |
+
+  @worker_dashboard
+  Scenario: Show only the latest Redis connection snapshot from each reporting pool
+    Given a Redis pool reports an incomplete connection snapshot and a second pool reports only timeouts
+    When I open Metrics from second 0 to second 3 of the reported readings
+    Then the pool charts should show these bucket readings
+      | second | client | chart            | reading                                                                             |
+      | 0      | Redis  | Open connections | Total 10 connections · Idle 3 connections · In use 7 connections · Partial coverage |
+      | 1      | Redis  | Open connections | Total 1 connections · Idle 1 connections · Partial coverage                         |
+      | 2      | Redis  | Open connections | No samples                                                                          |
+
+  @worker_dashboard
+  Scenario: Include elapsed waits from idle pools and mark a missed collection
+    Given two SQL pools report completed waits and only one reports its next collection
+    When I open its fixed-range Metrics page
+    Then the pool charts should show these bucket readings
+      | second | client | chart            | reading                                                         |
+      | 1      | SQL    | Open connections | Total 9 connections · Idle 2 connections · In use 7 connections |
+      | 1      | SQL    | Average wait     | 110 ms                                                          |
+      | 2      | SQL    | Average wait     | 10 ms · Partial coverage                                        |
+      | 2      | SQL    | Pool utilization | 25 % · Partial coverage                                         |
+
+  @worker_dashboard
+  Scenario: Show incomplete pool coverage when the SDK drops pool attributes
+    Given named pools report connections, waits and timeouts alongside SDK overflow
+    When I open its fixed-range Metrics page
+    Then the pool charts should show these bucket readings
+      | second | client | chart            | reading                                                                            |
+      | 1      | SQL    | Open connections | Total 9 connections · Idle 2 connections · In use 7 connections · Partial coverage |
+      | 1      | SQL    | Pool utilization | 80 % · Partial coverage                                                            |
+      | 1      | SQL    | Connection waits | 1 waits/s · Partial coverage                                                       |
+      | 1      | SQL    | Average wait     | 110 ms · Partial coverage                                                          |
+      | 1      | Redis  | Pool timeouts    | 3 timeouts/s · Partial coverage                                                    |
+      | 2      | Redis  | Pool timeouts    | 2 timeouts/s                                                                       |
+      | 3      | SQL    | Connection waits | No samples                                                                         |
+      | 3      | SQL    | Average wait     | Value unavailable                                                                  |
 
   @dashboard
   Scenario: Inspect a SQL pool before the first operation

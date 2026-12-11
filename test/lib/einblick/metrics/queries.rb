@@ -13,13 +13,13 @@ module Einblick
 
     # Publishes a service-specific fixture and reads its instruments through the public API.
     module World
-      def publish_metric_query_fixture(name = 'metric_charts', seconds_ago: 10, service: @catalog_service || SecureRandom.uuid)
+      def publish_metric_query_fixture(name = 'metric_charts', seconds_ago: 10,
+                                       service: @catalog_service || SecureRandom.uuid, separate_instruments: false)
         @metric_service = service
         @metric_base = (Time.now.to_i - seconds_ago) * 1_000_000_000
         request = metric_query_fixture(name)
         yield request if block_given?
-        prepare_export('metrics', request)
-        expect(export_telemetry('metrics', @payload).partial_success).to be_nil
+        export_metric_fixture(request, separate_instruments)
         @metric_range = { 'start_time' => metric_time(1), 'end_time' => metric_time(6) }
       end
 

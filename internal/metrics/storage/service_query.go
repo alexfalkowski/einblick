@@ -20,10 +20,10 @@ type ServiceQuery struct {
 
 // ClientMetrics contains activity and connection readings from a database client.
 type ClientMetrics struct {
+	// Pool contains connection pool measurements when at least one is reported.
+	Pool *PoolMetrics
 	// Operations contains the aggregate client operation observations.
 	Operations []RequestBucket
-	// Connections contains the last observed open connection counts in each bucket.
-	Connections []MetricBucket
 }
 
 // RequestBucket holds calculations over the same UTC-aligned time bucket.

@@ -2,6 +2,7 @@ package metrics
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/otlp"
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/duckdb/duckdb-go/v2"
@@ -27,7 +28,8 @@ func nextServicePoint(rows *sql.Rows) (*servicePoint, error) {
 		&point.bucket, &point.ambiguous, &point.name, &kind, &point.instanceKey,
 		&flags, &intValue, &doubleValue, &count, &bounds, &counts,
 		&point.outcome.httpCode, &point.outcome.rpcCode, &point.outcome.redisStatus, &point.outcome.errorType, &point.outcome.overflow,
-		&point.mountKey, &point.mountpoint, &point.filesystemMeasurement, &point.elapsedSeconds, &point.missingBaseline)
+		&point.mountKey, &point.mountSourceKey, &point.mountpoint, &point.measurement, &point.group,
+		&point.elapsedSeconds, &point.missingBaseline, &point.capacitySinceNS, &point.collectionNS)
 	if err != nil {
 		return nil, err
 	}
@@ -49,25 +51,44 @@ func nextServicePoint(rows *sql.Rows) (*servicePoint, error) {
 type servicePoint struct {
 	// name identifies the native instrument.
 	name string
-	// mountpoint holds the mounted directory on the first row for each mount.
+	// mountpoint holds the mounted directory for a filesystem reading.
 	mountpoint string
-	// filesystemMeasurement distinguishes total capacity, free space and used space.
-	filesystemMeasurement string
+	// measurement identifies the reading within a host, filesystem or pool.
+	measurement string
+	// group identifies the part of the dashboard that owns the instrument.
+	group string
 	// outcome holds the status attributes on the first row of a histogram stream.
 	outcome serviceOutcome
 	storedPoint
-	// instanceKey groups observations from the same instance within a panel.
+	// instanceKey groups observations from the same instance or pool within a panel.
 	instanceKey int64
 	// mountKey groups observations for a selected mount and is zero for other instruments.
 	mountKey int64
+	// mountSourceKey identifies the instance and device selected for this mount and bucket.
+	mountSourceKey int64
+	// capacitySinceNS identifies the period of unchanged capacity for a free-space sample, or zero when unknown.
+	capacitySinceNS uint64
+	// collectionNS identifies a collection shared by the two pool wait instruments.
+	collectionNS uint64
 	// elapsedSeconds is set for a cumulative histogram summary, which can cover zero seconds.
 	elapsedSeconds sql.NullFloat64
 	// missingBaseline marks an initial cumulative reading whose start precedes retention.
 	missingBaseline bool
 }
 
-func (p *servicePoint) isFilesystem() bool {
-	return p.mountKey != 0
+func (p *servicePoint) isRate() bool {
+	switch p.group {
+	case "host":
+		return p.measurement != "available"
+	case "sql_pool", "redis_pool":
+		switch p.measurement {
+		case "waits", "wait_ms", "wait_ns", "timeouts":
+			return true
+		}
+		return false
+	default:
+		return p.name == storage.GoMemoryAllocationsName || p.name == storage.GoMemoryAllocatedName
+	}
 }
 
 func (p *servicePoint) responseStatus() responseStatus {

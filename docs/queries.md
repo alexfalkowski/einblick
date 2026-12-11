@@ -10,7 +10,7 @@ Leave **Instance ID** blank to include all instances, or enter an exact
 System panels keep the selected service, instance and time range.
 [Service catalog](configuration.md#-service-catalog)
 
-Each Inbound and Outbound group shows four charts in the same order.
+Each Inbound and Outbound request group shows four charts in the same order.
 **Rate** shows completed calls per second. **Errors** shows the percentage of
 completed calls that failed. **Duration** highlights p95 in milliseconds
 alongside p50 and p99. **Failure volume** shows the number of failures per second.
@@ -20,28 +20,54 @@ Read both error charts to judge the share of traffic and how many calls it affec
 | --- | --- |
 | Inbound · HTTP and gRPC | HTTP shows separate 4xx and 5xx series. gRPC shows non-OK statuses. |
 | Outbound · HTTP and gRPC | HTTP includes 4xx, 5xx and recorded transport failures. gRPC includes non-OK statuses. |
-| Outbound · SQL and Redis | SQL counts instrumented driver operations. Redis counts each command or pipeline once and treats a missing key as a successful call. Open **Connection pool** to inspect the sum of idle and in-use connections. |
+| Outbound · SQL and Redis | SQL counts instrumented driver operations. Redis counts each command or pipeline once and treats a missing key as a successful call. |
 
 Each Outbound panel appears when matching telemetry is present in the selected
 range. Rate and Duration include calls with an unknown outcome. A failure
 percentage requires positive traffic and complete outcome coverage. Failure volume
 can still show known failures. Hover over or focus an affected bucket to see
 **Partial coverage**.
-If SQL or Redis reports only a connection count, all four request charts show
-gaps. Hover over or focus a bucket to see **No samples**, or open **Connection
-pool** to see the reported count.
 
-**System** shows Go memory and goroutines alongside filesystem utilization
-and available space when those readings exist. Open **Runtime details** for
-heap allocation rate and GC heap goal. Open **Filesystem details** for used
-space and total capacity.
+Pool charts appear inside the **SQL** and **Redis** panels below their
+operation charts when the selection contains pool readings. Open connections
+shows total, idle and in-use connections from each pool's latest snapshot in
+the bucket. If a known pool omits its connections, or reports only one state
+without a total, a surviving total has **Partial coverage**. Connection waits
+shows acquisition waits per second. Average wait pairs wait counts and
+durations from the same pool and collection interval, then divides their
+combined rates. When instrument timestamps differ, neighboring collections
+must confirm the pair. An isolated pair of differing timestamps leaves a gap.
+A pool can report elapsed wait time with zero new waits when an earlier wait
+finishes. A bucket with zero waits across all pools shows a gap.
+Missing or unusable pairs mark a surviving value as **Partial coverage**.
+SQL pool utilization shows the highest in-use share of a configured connection
+limit. It can exceed 100% when a pool still has more connections in use than
+its current limit. Redis pool timeouts counts acquisition timeouts per second.
+If the exporter combines pools into a cardinality overflow series, affected
+charts show partial coverage for identifiable pools or a gap when only
+overflow readings are available.
 
-With **Instance ID** blank, Go runtime shows the service overview. Each bucket
-takes the latest memory, goroutine count and GC heap goal from each selected
-instance and shows the highest value for each metric. The allocation chart sums
-rates calculated separately for each instance. When an instance ID is absent,
-Runtime and Filesystem distinguish reporters by their resource attributes and
-resource schema URL. Reporters with identical resource metadata appear together.
+When the selected range contains only pool metrics, the four operation charts
+show gaps. Hover over or focus a bucket to see **No samples**.
+
+**System** shows four charts for Go runtime, with four more each for
+Filesystem and Host when those readings exist.
+
+Go runtime shows memory, goroutines, heap allocations per second and the p95
+duration of garbage collection pauses. When the selection contains no GC
+pause histograms, the fourth chart shows heap bytes allocated per second.
+Go-service v3.46.0 reports allocation throughput by default. Reporting pauses
+requires registering the OpenTelemetry runtime histogram producer and opting
+in to `go.memory.gc.pause.duration` on the client.
+
+With **Instance ID** blank, Go runtime shows the highest per-instance memory,
+goroutine count and GC pause p95 per bucket. A reporter that records zero GC
+pauses contributes no duration observations. A missing histogram from another
+reporter makes a surviving p95 partial. The overview adds allocation rates and
+throughput after calculating them separately for each instance. When an
+instance ID is absent, System distinguishes reporters by their resource
+attributes and resource schema URL. Reporters with identical resource metadata
+appear together.
 
 Select a reporting worker in **Instance ID** to filter the entire Metrics page.
 
@@ -49,13 +75,28 @@ Filesystem appears when the selected range has mount readings. Go-service
 reports writable Linux directory mounts backed by a `/dev/` source, excluding
 FUSE. Available space is what an unprivileged process can write. Utilization
 is used space divided by used plus available space from the same sample.
-Total capacity includes the reserved space.
+Total capacity includes the reserved space. Space consumption rate measures
+the change in writable space over time. Positive values show consumption and
+negative values show reclaimed space. The first visible bucket can use a
+retained reading from before the selected interval. The rate has a gap when
+the reporting instance or device changes, or capacity changes or is unavailable.
+If usage arrives before its matching capacity reading, available space updates
+immediately and the consumption rate waits for that reading.
 Each mount path keeps one line across pod replacements. In each bucket, Einblick
 uses the latest capacity and usage samples from the same instance and device.
 The newest reading determines which instance and device to use. Missing
 measurements leave gaps. If pods use separate volumes at the same path, apply
 **Instance ID** to inspect the storage of one pod. Filesystem shows each mount
 path with capacity, used-space or free-space observations.
+
+Host shows process CPU in cores, host CPU time outside idle (including I/O
+wait), available host memory and network throughput in receive and transmit
+directions. Each bucket takes the highest reported CPU use and per-direction
+network rates, and the lowest reported available memory. The first host CPU
+or network reading after a reporter starts or resets establishes the baseline.
+Delta exports also need a preceding observation ending at the interval start.
+The next continuous reading supplies the first rate. On Linux, network throughput
+covers the interfaces visible to each reporter.
 
 Hover over or focus a Metrics heading to learn what the section, panel or chart
 covers. Chart headings also explain which patterns are worth investigating.

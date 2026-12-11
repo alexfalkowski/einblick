@@ -46,7 +46,7 @@ metrics.sql_hint: "Cuenta las llamadas instrumentadas al controlador SQL y muest
 metrics.redis: "Redis"
 metrics.redis_hint: "Cada comando o pipeline cuenta una vez. La ausencia de una clave cuenta como éxito."
 metrics.system: "Sistema"
-metrics.system_hint: "Muestra el uso de recursos del entorno de Go y de los sistemas de archivos registrados."
+metrics.system_hint: "Muestra el uso de recursos del entorno de Go y de los sistemas de archivos y hosts registrados."
 metrics.empty_catalog: "Añade un servicio con una lista de transportes para ver sus métricas."
 metrics.unknown_service: "Este servicio no tiene métricas configuradas"
 metrics.no_metrics: "No hay métricas para este servicio en el intervalo seleccionado."
@@ -87,7 +87,23 @@ metrics.error_share_hint: >-
   Muestra el porcentaje de llamadas completadas que fallaron. Los fallos por segundo muestran el volumen. Cada intervalo necesita tráfico y datos completos de resultados para mostrar un porcentaje.
 
 # Database charts
-metrics.connection_pool: "Grupo de conexiones"
+metrics.pool_total: "Total"
+metrics.pool_idle: "Libres"
+metrics.pool_in_use: "En uso"
+metrics.pool_waits: "Esperas de conexión"
+metrics.pool_waits_hint: >-
+  Cuenta por segundo las solicitudes de conexión que esperaron. Compara los picos con la duración de las operaciones del cliente.
+metrics.pool_average_wait: "Espera media"
+metrics.pool_average_wait_hint: >-
+  Muestra la duración media de las esperas registradas. Un aumento sostenido puede indicar saturación del grupo.
+metrics.pool_utilization: "Utilización del grupo"
+metrics.pool_utilization_hint: >-
+  Muestra el grupo SQL con el mayor porcentaje de conexiones en uso respecto a su límite. Busca valores cercanos al 100 % cuando haya esperas.
+metrics.pool_timeouts: "Tiempos de espera agotados"
+metrics.pool_timeouts_hint: >-
+  Cuenta por segundo las solicitudes de conexión Redis cuyo tiempo de espera se agotó. Un aumento indica que hay solicitudes que esperan demasiado.
+metrics.waits_per_second: "esperas/s"
+metrics.timeouts_per_second: "tiempos agotados/s"
 metrics.operations: "Tasa"
 metrics.operations_hint: >-
   Muestra la frecuencia de las operaciones instrumentadas del controlador SQL o de los comandos y pipelines de Redis.
@@ -102,10 +118,9 @@ metrics.open_connections_hint: >-
   Compara con la tasa para saber si los grupos mantienen muchas conexiones cuando baja la demanda.
 
 # Go runtime charts
-metrics.runtime_overview_hint: "Cada intervalo muestra el valor máximo entre las instancias para la memoria, el número de goroutines y el objetivo del heap. Las tasas de asignación se suman."
-metrics.runtime_details: "Detalles del entorno de Go"
+metrics.runtime_overview_hint: "Cada intervalo muestra los máximos de memoria, goroutines y p95 de pausas del GC notificados por las instancias. Las tasas de asignación se suman."
 metrics.runtime: "Entorno de Go"
-metrics.runtime_hint: "Muestra la memoria, las goroutines, la tasa de asignación y el objetivo del heap del GC de la instancia seleccionada."
+metrics.runtime_hint: "Muestra la memoria, las goroutines, la tasa de asignación y las pausas del GC o el volumen de asignación de la instancia seleccionada."
 metrics.memory: "Memoria usada por Go"
 metrics.memory_hint: >-
   Muestra la memoria que mantiene ocupada el entorno de Go en cada instancia.
@@ -123,39 +138,65 @@ metrics.goroutines_overview_hint: >-
 metrics.allocations: "Tasa de asignación en el heap"
 metrics.allocations_hint: >-
   Muestra cuántos objetos asigna Go en el heap por segundo en cada instancia. Un aumento sostenido puede dar más trabajo al recolector de basura.
-  Compáralo con Tráfico y el objetivo del heap del GC.
+  Compáralo con la tasa de solicitudes.
 metrics.allocations_overview_hint: >-
   Suma las tasas de asignación calculadas por separado para cada instancia. Busca aumentos sostenidos.
   El cálculo por instancia evita picos debidos al reinicio de contadores al reemplazar un pod.
-metrics.heap_goal: "Objetivo del heap del GC"
-metrics.heap_goal_hint: >-
-  Muestra el tamaño objetivo del heap que Go usa para regular la recolección de basura en cada instancia.
-  Compara los aumentos con la memoria usada por Go y la tasa de asignación para detectar dónde crece la demanda de memoria.
-metrics.heap_goal_overview_hint: >-
-  Muestra el mayor de los últimos objetivos de tamaño del heap del GC de cada instancia en el intervalo.
-  Si sube, compáralo con la memoria usada por Go y la tasa de asignación en el heap.
+metrics.gc_pause: "Pausa del GC p95"
+metrics.gc_pause_hint: >-
+  Muestra el percentil 95 de las pausas en las que el recolector de basura detiene cada instancia. Compara los picos con la duración de las solicitudes.
+metrics.gc_pause_overview_hint: >-
+  Muestra el mayor p95 entre las instancias en cada intervalo. Compara los picos con la duración de las solicitudes.
+metrics.allocation_throughput: "Volumen de asignación en el heap"
+metrics.allocation_throughput_hint: >-
+  Muestra los bytes asignados en el heap por segundo en cada instancia. Si sube el volumen con el mismo número de asignaciones, se están asignando objetos más grandes.
+metrics.allocation_throughput_overview_hint: >-
+  Suma los bytes asignados en el heap por segundo en todas las instancias. Compáralos con el número de asignaciones para detectar cambios de tamaño.
 
 # Filesystem charts
-metrics.filesystem_details: "Detalles del sistema de archivos"
 metrics.filesystem: "Sistema de archivos"
-metrics.filesystem_hint: "Compara el espacio usado y disponible por punto de montaje. Pasa el puntero sobre una entrada de la leyenda o enfócala para resaltar su serie."
+metrics.filesystem_hint: "Compara el uso, el espacio disponible y su variación por punto de montaje. Enfoca una entrada de la leyenda para resaltar su serie."
 metrics.filesystem_utilization: "Utilización"
 metrics.filesystem_utilization_hint: >-
   Muestra el porcentaje de espacio escribible que está ocupado. Si un punto de montaje se acerca al 100 %, el servicio puede quedarse sin espacio.
 metrics.filesystem_available: "Espacio disponible"
 metrics.filesystem_available_hint: >-
   Muestra cuánto espacio puede usar un proceso sin privilegios. Una caída sostenida puede indicar que el volumen se está llenando.
-metrics.filesystem_used: "Espacio usado"
-metrics.filesystem_used_hint: >-
-  Muestra el espacio ocupado en cada punto de montaje. Busca aumentos repentinos o un crecimiento sostenido.
+metrics.filesystem_consumption: "Tasa de consumo de espacio"
+metrics.filesystem_consumption_hint: >-
+  Muestra cuánto espacio escribible se pierde por punto de montaje. Los valores positivos indican consumo y los negativos, espacio recuperado.
+  Presta atención al consumo sostenido en los puntos con poco espacio disponible.
 metrics.filesystem_capacity: "Capacidad total"
 metrics.filesystem_capacity_hint: >-
   Muestra el tamaño total de cada punto de montaje, incluido el espacio reservado. Un salto puede indicar un cambio de tamaño del volumen.
+
+# Host charts
+metrics.host: "Host"
+metrics.host_hint: >-
+  Muestra la CPU del proceso y la CPU, la memoria y la red que notifican las instancias seleccionadas. Selecciona una instancia para consultar sus datos.
+metrics.process_cpu: "CPU del proceso"
+metrics.process_cpu_hint: >-
+  Muestra el mayor uso de CPU del proceso en núcleos en cada intervalo. Si sube con una tasa de solicitudes estable, puede haber más trabajo por solicitud.
+metrics.host_cpu: "CPU del host"
+metrics.host_cpu_hint: >-
+  Muestra el mayor porcentaje de tiempo de CPU fuera del estado inactivo, incluida la espera de E/S. Compara los picos con la CPU del proceso y la duración de las solicitudes.
+metrics.host_memory_available: "Memoria disponible"
+metrics.host_memory_available_hint: >-
+  Muestra el menor valor de memoria disponible en el host en cada intervalo. Busca caídas sostenidas que coincidan con solicitudes más lentas.
+metrics.network_throughput: "Caudal de red"
+metrics.network_throughput_hint: >-
+  Muestra por separado las mayores tasas de recepción y transmisión. Compara los cambios bruscos con la tasa de solicitudes.
+  En Linux, las tasas reflejan las interfaces de red visibles para la instancia.
+metrics.network_receive: "Recepción"
+metrics.network_transmit: "Transmisión"
 
 # Chart units
 metrics.ms: "ms"
 metrics.mib: "MiB"
 metrics.gib: "GiB"
+metrics.gib_per_hour: "GiB/h"
+metrics.mib_per_second: "MiB/s"
+metrics.cores: "núcleos"
 metrics.percent: "%"
 metrics.requests_per_second: "solicitudes/s"
 metrics.calls_per_second: "llamadas/s"

@@ -17,17 +17,24 @@ const (
 	statusCount
 )
 
-func newInstrumentGroup(name string, window *pointWindow, requests bool) instrumentGroup {
+func newInstrumentGroup(point *servicePoint, window *pointWindow) instrumentGroup {
+	if point.histogram != nil {
+		return newDistributionGroup(window, point.group == "service")
+	}
 	calculation := storage.LastValue
-	if requests || name == storage.GoMemoryAllocationsName {
+	if point.isRate() {
 		calculation = storage.Rate
 	}
-	group := instrumentGroup{values: newBucketAggregation(window, calculation)}
+	return instrumentGroup{values: newBucketAggregation(window, calculation)}
+}
+
+func newDistributionGroup(window *pointWindow, requests bool) instrumentGroup {
+	group := instrumentGroup{distributions: newBucketAggregation(window, storage.Percentiles)}
+	for i := range group.distributions.totals {
+		group.distributions.totals[i].nonnegative = true
+	}
 	if requests {
-		group.distributions = newBucketAggregation(window, storage.Percentiles)
-		for i := range group.distributions.totals {
-			group.distributions.totals[i].nonnegative = true
-		}
+		group.values = newBucketAggregation(window, storage.Rate)
 		group.statuses = make([][statusCount]float64, len(window.activity.Buckets))
 	}
 	return group
@@ -46,7 +53,8 @@ type instrumentGroup struct {
 
 func (g *instrumentGroup) read(rows *sql.Rows, first *servicePoint) (*servicePoint, error) {
 	point := first
-	for point != nil && point.name == first.name && point.instanceKey == first.instanceKey {
+	for point != nil && point.name == first.name && point.group == first.group &&
+		point.instanceKey == first.instanceKey && point.measurement == first.measurement {
 		var err error
 		point, err = g.addSeries(rows, point)
 		if err != nil {
@@ -68,13 +76,7 @@ func (g *instrumentGroup) addSeries(rows *sql.Rows, first *servicePoint) (*servi
 	point := first
 	for point != nil && point.seriesKey == first.seriesKey {
 		p := &point.storedPoint
-		if g.statuses != nil && p.bucket >= 0 && p.bucket != series.index {
-			g.addStatus(series, status)
-		}
-		series.addPoint(p, previous, g.values)
-		if g.distributions != nil {
-			distribution.addPoint(p, previous, g.distributions)
-		}
+		g.addReading(p, previous, &series, &distribution, status)
 		previous = p
 
 		var err error
@@ -84,7 +86,9 @@ func (g *instrumentGroup) addSeries(rows *sql.Rows, first *servicePoint) (*servi
 		}
 	}
 
-	series.addTo(g.values)
+	if g.values != nil {
+		series.addTo(g.values)
+	}
 
 	if g.distributions != nil {
 		g.addStatus(series, status)
@@ -93,25 +97,29 @@ func (g *instrumentGroup) addSeries(rows *sql.Rows, first *servicePoint) (*servi
 	return point, nil
 }
 
+func (g *instrumentGroup) addReading(point, previous *storedPoint, series, distribution *seriesBucket, status responseStatus) {
+	if g.values != nil {
+		if point.bucket >= 0 && point.bucket != series.index {
+			g.addStatus(*series, status)
+		}
+		series.addPoint(point, previous, g.values)
+	}
+	if g.distributions != nil {
+		distribution.addPoint(point, previous, g.distributions)
+	}
+}
+
 func (g *instrumentGroup) addHistogramBuckets(rows *sql.Rows, first *servicePoint, status responseStatus) (*servicePoint, error) {
 	point := first
 	for point != nil && point.seriesKey == first.seriesKey {
-		rate := &g.values.totals[point.bucket]
 		latency := &g.distributions.totals[point.bucket]
-		rate.reportingSeries++
 		latency.reportingSeries++
 
 		if point.missingBaseline {
-			rate.coverage = rate.coverage.Merge(storage.Unavailable)
 			latency.coverage = latency.coverage.Merge(storage.Unavailable)
 		}
-		if point.elapsedSeconds.Float64 > 0 {
-			series := seriesBucket{
-				index: point.bucket, value: float64(point.histogram.GetCount()),
-				duration: point.elapsedSeconds.Float64, coverage: storage.Observed,
-			}
-			series.addTo(g.values)
-			g.addStatus(series, status)
+		if g.values != nil {
+			g.addHistogramRate(point, status)
 		}
 		if !latency.addHistogram(&point.storedPoint, nil) {
 			latency.coverage = latency.coverage.Merge(storage.Unavailable)
@@ -126,8 +134,24 @@ func (g *instrumentGroup) addHistogramBuckets(rows *sql.Rows, first *servicePoin
 	return point, nil
 }
 
+func (g *instrumentGroup) addHistogramRate(point *servicePoint, status responseStatus) {
+	rate := &g.values.totals[point.bucket]
+	rate.reportingSeries++
+	if point.missingBaseline {
+		rate.coverage = rate.coverage.Merge(storage.Unavailable)
+	}
+	if point.elapsedSeconds.Float64 > 0 {
+		series := seriesBucket{
+			index: point.bucket, value: float64(point.histogram.GetCount()),
+			duration: point.elapsedSeconds.Float64, coverage: storage.Observed,
+		}
+		series.addTo(g.values)
+		g.addStatus(series, status)
+	}
+}
+
 func (g *instrumentGroup) addStatus(series seriesBucket, status responseStatus) {
-	if series.coverage.HasValue() {
+	if g.statuses != nil && series.coverage.HasValue() {
 		g.statuses[series.index][status] += series.value / series.duration
 	}
 }

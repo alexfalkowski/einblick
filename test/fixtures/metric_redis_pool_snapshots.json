@@ -1,0 +1,28 @@
+{
+  "resourceMetrics": [{
+    "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "fixture-service"}}]},
+    "scopeMetrics": [{
+      "scope": {"name": "github.com/redis/go-redis/extra/redisotel"},
+      "metrics": [
+        {
+          "name": "db.client.connections.usage",
+          "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+            {"timeUnixNano": "1795086000000000000", "asInt": "3", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}, {"key": "state", "value": {"stringValue": "idle"}}]},
+            {"timeUnixNano": "1795086000000000000", "asInt": "7", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}, {"key": "state", "value": {"stringValue": "used"}}]},
+            {"timeUnixNano": "1795086001000000000", "asInt": "3", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}, {"key": "state", "value": {"stringValue": "idle"}}]},
+            {"timeUnixNano": "1795086001000000000", "asInt": "7", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}, {"key": "state", "value": {"stringValue": "used"}}]},
+            {"timeUnixNano": "1795086001500000000", "asInt": "1", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}, {"key": "state", "value": {"stringValue": "idle"}}]}
+          ]}
+        },
+        {
+          "name": "db.client.connections.timeouts",
+          "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+            {"timeUnixNano": "1795086000000000000", "startTimeUnixNano": "1795085999000000000", "asInt": "0", "attributes": [{"key": "pool.name", "value": {"stringValue": "beta"}}]},
+            {"timeUnixNano": "1795086001000000000", "startTimeUnixNano": "1795085999000000000", "asInt": "0", "attributes": [{"key": "pool.name", "value": {"stringValue": "beta"}}]},
+            {"timeUnixNano": "1795086002000000000", "startTimeUnixNano": "1795085999000000000", "asInt": "1", "attributes": [{"key": "pool.name", "value": {"stringValue": "beta"}}]}
+          ]}
+        }
+      ]
+    }]
+  }]
+}

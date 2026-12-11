@@ -1,0 +1,83 @@
+{
+  "resourceMetrics": [
+    {
+      "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "fixture-service"}}, {"key": "service.instance.id", "value": {"stringValue": "worker-a"}}]},
+      "scopeMetrics": [
+        {
+          "scope": {"name": "github.com/alexfalkowski/go-service/v3/telemetry/metrics"},
+          "metrics": [
+            {
+              "name": "system.filesystem.limit", "unit": "By",
+              "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+                {"timeUnixNano": "1795086000000000000", "asInt": "12884901888", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]},
+                {"timeUnixNano": "1795086000500001000", "asInt": "12884901888", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]},
+                {"timeUnixNano": "1795086001000001000", "asInt": "13958643712", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]},
+                {"timeUnixNano": "1795086002000001000", "asInt": "13958643712", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]},
+                {"timeUnixNano": "1795086000000000000", "asInt": "12884901888", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/resize"}}]},
+                {"timeUnixNano": "1795086000250000000", "asInt": "21474836480", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/resize"}}]},
+                {"timeUnixNano": "1795086000500000000", "asInt": "21474836480", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/resize"}}]},
+                {"timeUnixNano": "1795086001500000000", "asInt": "21474836480", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/resize"}}]},
+                {"timeUnixNano": "1795086002500000000", "asInt": "30064771072", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/resize"}}]},
+                {"timeUnixNano": "1795086003500000000", "asInt": "30064771072", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/resize"}}]}
+              ]}
+            },
+            {
+              "name": "system.filesystem.usage", "unit": "By",
+              "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+                {"timeUnixNano": "1795086000000000000", "asInt": "8589934592", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+                {"timeUnixNano": "1795086000500000000", "asInt": "7516192768", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+                {"timeUnixNano": "1795086001000000000", "asInt": "12884901888", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+                {"timeUnixNano": "1795086002000000000", "asInt": "11811160064", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+                {"timeUnixNano": "1795086000000001000", "asInt": "8589934592", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/resize"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+                {"timeUnixNano": "1795086000250001000", "asInt": "19327352832", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/resize"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+                {"timeUnixNano": "1795086000500001000", "asInt": "18253611008", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/resize"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+                {"timeUnixNano": "1795086001500001000", "asInt": "17179869184", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/resize"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+                {"timeUnixNano": "1795086002500001000", "asInt": "25769803776", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/resize"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+                {"timeUnixNano": "1795086003500001000", "asInt": "24696061952", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/resize"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]}
+              ]}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "fixture-service"}}, {"key": "service.instance.id", "value": {"stringValue": "worker-b"}}]},
+      "scopeMetrics": [
+        {
+          "scope": {"name": "github.com/alexfalkowski/go-service/v3/telemetry/metrics"},
+          "metrics": [
+            {
+              "name": "system.filesystem.limit", "unit": "By",
+              "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+                {"timeUnixNano": "1795086003000000000", "asInt": "13958643712", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]},
+                {"timeUnixNano": "1795086003500000000", "asInt": "13958643712", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]},
+                {"timeUnixNano": "1795086004000000000", "asInt": "13958643712", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]},
+                {"timeUnixNano": "1795086005000000000", "asInt": "21474836480", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]},
+                {"timeUnixNano": "1795086005100000000", "asInt": "85899345920", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]},
+                {"timeUnixNano": "1795086005200000000", "asInt": "85899345920", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]},
+                {"timeUnixNano": "1795086005450000000", "asInt": "85899345920", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]},
+                {"timeUnixNano": "1795086006000000000", "asInt": "86973087744", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]},
+                {"timeUnixNano": "1795086007000000000", "asInt": "86973087744", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]},
+                {"timeUnixNano": "1795086008000000000", "asInt": "86973087744", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]},
+                {"timeUnixNano": "1795086009000000000", "asInt": "86973087744", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}]}
+              ]}
+            },
+            {
+              "name": "system.filesystem.usage", "unit": "By",
+              "sum": {"aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE", "dataPoints": [
+                {"timeUnixNano": "1795086003000000000", "asInt": "5368709120", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+                {"timeUnixNano": "1795086003500000000", "asInt": "4831838208", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+                {"timeUnixNano": "1795086004000000000", "asInt": "4294967296", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+                {"timeUnixNano": "1795086005000000000", "asInt": "10737418240", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+                {"timeUnixNano": "1795086005200000000", "asInt": "74088185856", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+                {"timeUnixNano": "1795086005450000000", "asInt": "74088185856", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+                {"timeUnixNano": "1795086007000000000", "asInt": "73014444032", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]},
+                {"timeUnixNano": "1795086009000000000", "asInt": "70866960384", "attributes": [{"key": "system.filesystem.mountpoint", "value": {"stringValue": "/data"}}, {"key": "system.device.name", "value": {"stringValue": "/dev/data"}}, {"key": "system.filesystem.state", "value": {"stringValue": "free"}}]}
+              ]}
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

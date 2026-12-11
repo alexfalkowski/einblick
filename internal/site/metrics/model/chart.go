@@ -34,10 +34,12 @@ type Chart struct {
 	Primary int
 }
 
-func (chart *Chart) setHeights(top float64) {
+func (chart *Chart) setHeights(bottom, top float64) {
 	for _, bucket := range chart.Buckets {
 		for i := range bucket.Values {
-			bucket.Values[i].Height = percentScale * (bucket.Values[i].Height / top)
+			value := &bucket.Values[i]
+			value.Bottom = percentScale * ((min(0, value.Height) - bottom) / (top - bottom))
+			value.Height = percentScale * (math.Abs(value.Height) / (top - bottom))
 		}
 	}
 }
@@ -56,7 +58,7 @@ func buildChart(filters Filters, chart Chart, count int, measure func(int) (stor
 	}
 	chart.Buckets = make([]Bucket, count)
 
-	top := chart.Maximum
+	bottom, top := 0.0, chart.Maximum
 	for i := range chart.Buckets {
 		bucket, values := measure(i)
 		for j := range values {
@@ -64,6 +66,7 @@ func buildChart(filters Filters, chart Chart, count int, measure func(int) (stor
 				values[j].Label = chart.Series[j]
 			}
 			top = max(top, values[j].Height)
+			bottom = min(bottom, values[j].Height)
 		}
 		chart.Buckets[i] = Bucket{
 			Start: bucket.StartTime, End: bucket.EndTime, Coverage: coverageLabel(bucket.Coverage), Values: values,
@@ -72,8 +75,8 @@ func buildChart(filters Filters, chart Chart, count int, measure func(int) (stor
 			chart.Buckets[i].URL = filters.bucketURL(bucket.StartTime, bucket.EndTime)
 		}
 	}
-	if top > 0 {
-		chart.setHeights(top)
+	if top > bottom {
+		chart.setHeights(bottom, top)
 	}
 	if len(chart.Buckets) > 0 {
 		chart.Start, chart.End = chart.Buckets[0].Start, chart.Buckets[len(chart.Buckets)-1].End
@@ -140,6 +143,8 @@ type Value struct {
 	Coverage string
 	// Height is the proportion of the chart's vertical scale, as a percentage.
 	Height float64
+	// Bottom places the bar relative to the plot floor when the scale crosses zero.
+	Bottom float64
 }
 
 func chartValue(reading *float64) Value {

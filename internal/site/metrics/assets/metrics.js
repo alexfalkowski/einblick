@@ -50,7 +50,15 @@ function renderMetricsPlot(element, language, instanceColors) {
         time: useTime,
         range: () => useTime ? [readings.start, readings.end] : [-0.5, readings.links.length - 0.5],
       },
-      y: { range: (_, min, max) => [Math.min(0, min || 0), scaleMaximum || Math.min(ceiling, max > 0 ? max * 1.12 : 1)] },
+      y: {
+        range: (_, min, max) => {
+          const bottom = Math.min(0, min || 0);
+          // A lowered SQL pool limit can leave more connections borrowed than the new maximum.
+          if (card.dataset.chart === "metrics.pool_utilization") return [bottom, Math.max(scaleMaximum, max || 0)];
+          const top = Math.min(ceiling, Math.max(0, max || 0) * 1.12);
+          return [bottom, scaleMaximum || (bottom === top ? 1 : top)];
+        },
+      },
     },
     axes: [
       {
@@ -244,7 +252,7 @@ function setupMetrics(form) {
   let refreshAfter = 0;
 
   function mountPlot(element) {
-    if (plots.has(element) || element.closest("details.metrics-details:not([open])")) return;
+    if (plots.has(element)) return;
     const panel = element.closest(".metrics-series-panel");
     const colors = panel && Array.from(panel.querySelectorAll(".metrics-series-swatch"), (swatch) => {
       return getComputedStyle(swatch).backgroundColor;
@@ -257,7 +265,7 @@ function setupMetrics(form) {
     const elements = new Set(results.querySelectorAll(".metrics-plot"));
     // Morphing keeps existing canvas nodes mounted while their bucket controls are updated.
     for (const [element, plot] of plots) {
-      if (!recreate && elements.has(element) && !element.closest("details.metrics-details:not([open])") && plot.update()) continue;
+      if (!recreate && elements.has(element) && plot.update()) continue;
       plot.destroy();
       plots.delete(element);
     }
@@ -329,17 +337,6 @@ function setupMetrics(form) {
       sourceElement === refresh || sourceElement === retry;
   }
 
-  workspace.addEventListener("toggle", ({ target }) => {
-    if (typeof window.uPlot !== "function" || !target.matches("details.metrics-details")) return;
-    for (const element of target.querySelectorAll(".metrics-plot")) {
-      if (target.open) {
-        mountPlot(element);
-      } else {
-        plots.get(element)?.destroy();
-        plots.delete(element);
-      }
-    }
-  }, true);
   workspace.addEventListener("focusin", ({ target }) => {
     if (target.matches(".metrics-bucket")) showMetricsBucket(target.closest(".metrics-plot"), target);
     if (target.matches("[data-instance-index]")) highlightInstance(target);
@@ -460,16 +457,12 @@ function setupMetrics(form) {
   });
   document.addEventListener("htmx:before:swap", ({ detail: { ctx } }) => {
     if (ctx !== active) return;
-    ctx.metricsDetails = new Map(Array.from(results.querySelectorAll(".metrics-details"), (detail) => [detail.id, detail.open]));
     if (ctx.metricsAutomatic) ctx.metricsScroll = window.scrollY;
   });
   document.addEventListener("htmx:after:swap", ({ detail: { ctx } }) => {
     if (ctx !== active) return;
     instancePicker.close();
     results = document.querySelector("#results");
-    for (const detail of results.querySelectorAll(".metrics-details")) {
-      if (ctx.metricsDetails?.has(detail.id)) detail.open = ctx.metricsDetails.get(detail.id);
-    }
     rememberTimeout();
     failed = undefined;
     refreshAfter = 0;

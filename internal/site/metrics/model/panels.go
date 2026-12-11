@@ -12,22 +12,18 @@ type Panels struct {
 	Inbound []Panel
 	// Outbound contains client panels with observations in the selected range.
 	Outbound []Panel
-	// System contains Go runtime and any observed filesystem charts.
+	// System contains Go runtime and any observed filesystem or host charts.
 	System []Panel
 }
 
-// Panel contains the main and optional diagnostic charts for one group.
+// Panel contains the charts for one group.
 type Panel struct {
 	// Label identifies the localized heading.
 	Label string
 	// Protocol identifies an incoming server group, if applicable.
 	Protocol string
-	// DetailsLabel identifies the localized disclosure label.
-	DetailsLabel string
-	// Charts are visible by default.
+	// Charts follow the panel's display order.
 	Charts []Chart
-	// Details are available through a disclosure.
-	Details []Chart
 	// Series lists shared legend entries in chart series order.
 	Series []string
 }
@@ -57,11 +53,7 @@ func outboundPanels(filters Filters, readings *storage.ServiceMetrics) []Panel {
 		charts := outboundRequestCharts(filters, "metrics.calls_per_second", readings.GRPCClient)
 		panels = append(panels, Panel{Label: "metrics.grpc_client", Charts: charts})
 	}
-	if len(readings.SQL.Operations) > 0 || len(readings.SQL.Connections) > 0 {
-		panels = append(panels, databaseClientPanel(filters, "metrics.sql", readings.SQL, millisecondsPerSecond))
-	}
-	if len(readings.Redis.Operations) > 0 || len(readings.Redis.Connections) > 0 {
-		panels = append(panels, databaseClientPanel(filters, "metrics.redis", readings.Redis, 1))
-	}
+	panels = appendDatabasePanels(panels, filters, readings.SQL, "metrics.sql", millisecondsPerSecond)
+	panels = appendDatabasePanels(panels, filters, readings.Redis, "metrics.redis", 1)
 	return panels
 }

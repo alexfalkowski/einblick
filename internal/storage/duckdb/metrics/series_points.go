@@ -119,6 +119,17 @@ func (p *storedPoint) sameCumulativeStart(previous *storedPoint) bool {
 		p.temporality == metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE
 }
 
+func (p *storedPoint) hasCounterBaseline(previous *storedPoint) bool {
+	if !previous.recorded() {
+		return false
+	}
+	if p.temporality == metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_DELTA {
+		// The host SDK reports the full OS counter in its first asynchronous delta.
+		return previous.endNS == p.startNS
+	}
+	return p.sameCumulativeStart(previous)
+}
+
 func (p *storedPoint) count(previous *storedPoint) (float64, bool) {
 	if p.histogram != nil {
 		current := p.histogram.GetCount()

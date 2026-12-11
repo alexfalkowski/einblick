@@ -97,13 +97,12 @@ RSpec::Matchers.define :show_filesystem_metrics do |readings|
     panel = system.at_css('.metrics-filesystem')
     mounts = panel.css('.metrics-series-label').map(&:text)
     expect(mounts).to eq(readings.first.keys.drop(1))
-    expect(panel.css('details[open]')).to be_empty
-    expect(panel.css('details figure').map { |chart| chart['data-chart'] }).to eq(%w[metrics.filesystem_used metrics.filesystem_capacity])
+    expect(panel.css('details')).to be_empty
     charts = panel.css('figure')
     expect(charts.map { |chart| chart['aria-label'].split(' (').first }).to eq(readings.map { |row| row.fetch('chart') })
     expect(charts).to explain_metrics_charts
-    used = panel.at_css('[data-chart="metrics.filesystem_used"]')
-    expect(used.css('.metrics-bucket').last['data-note']).to eq('No samples')
+    consumption = panel.at_css('[data-chart="metrics.filesystem_consumption"]')
+    expect(consumption.css('.metrics-bucket').last['data-note']).to eq('No samples')
     charts.zip(readings).each do |chart, row|
       series = mounts.map { |mount| row.fetch(mount) }
       readings_with_series = series.each_with_index.map { |reading, index| "##{index + 1} #{reading}" }
@@ -114,15 +113,14 @@ RSpec::Matchers.define :show_filesystem_metrics do |readings|
   end
 end
 
-RSpec::Matchers.define :show_unavailable_filesystem_utilization do
+RSpec::Matchers.define :show_unavailable_filesystem_utilization do |mount, start|
   match(notify_expectation_failures: true) do |response|
     panel = Nokogiri::HTML5(response.body).at_css('.metrics-filesystem')
-    used = panel.css('[data-chart="metrics.filesystem_used"] .metrics-bucket').find do |bucket|
-      bucket['aria-label'].include?('#1 16 GiB')
-    end
-    expect(used).not_to be_nil, 'Expected the used-space sample without a matching free-space sample'
-    utilization = panel.at_css("[data-chart='metrics.filesystem_utilization'] [data-start='#{used['data-start']}']")
-    expect(utilization['aria-label']).to include('#1 Value unavailable')
+    index = panel.css('.metrics-series-label').map(&:text).index(mount)
+    expect(index).not_to be_nil
+    bucket = MetricsView.bucket_at(panel, 'filesystem_utilization', start)
+    expect(bucket).not_to be_nil
+    expect(bucket['aria-label'].split(' · ')).to include("##{index + 1} Value unavailable")
     true
   end
 end
@@ -140,14 +138,27 @@ RSpec::Matchers.define :show_filesystem_instance do |instance|
   end
 end
 
-RSpec::Matchers.define :show_only_filesystem_mount do |legend, capacity|
+RSpec::Matchers.define :show_only_filesystem_mount do |legend, chart, reading|
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
     panel = Nokogiri::HTML5(response.body).at_css('.metrics-filesystem')
     expect(panel).not_to be_nil, 'Expected a Filesystem panel for the retained mount'
     expect(panel.css('.metrics-series-label').map(&:text)).to eq([legend])
-    labels = panel.css('[data-chart="metrics.filesystem_capacity"] .metrics-bucket').map { |bucket| bucket['aria-label'] }
-    expect(labels).to include(a_string_including("#1 #{capacity}"))
+    labels = panel.css("[data-chart='metrics.#{chart}'] .metrics-bucket").map { |bucket| bucket['aria-label'] }
+    expect(labels).to include(a_string_including("#1 #{reading}"))
+    true
+  end
+end
+
+RSpec::Matchers.define :show_mount_reading do |chart, mount, start, reading|
+  match(notify_expectation_failures: true) do |response|
+    panel = Nokogiri::HTML5(response.body).at_css('.metrics-filesystem')
+    index = panel.css('.metrics-series-label').map(&:text).index(mount)
+    expect(index).not_to be_nil
+    bucket = MetricsView.bucket_at(panel, chart, start)
+    expect(bucket).not_to be_nil
+    value = bucket.css('span[data-value]')[index]
+    expect(value['data-value']).to eq(reading == 'gap' ? '' : reading)
     true
   end
 end
@@ -158,12 +169,29 @@ RSpec::Matchers.define :show_filesystem_rollout do |mount, handoff|
     panel = Nokogiri::HTML5(response.body).at_css('.metrics-filesystem')
     expect(panel.css('.metrics-series-label').map(&:text)).to eq([mount, '/work'])
     expect(panel.css('.metrics-series-legend a, .metrics-series-entry[aria-description], .metrics-series-entry[title]')).to be_empty
-    used = panel.css('[data-chart="metrics.filesystem_used"] .metrics-bucket').map { |bucket| bucket['aria-label'] }
-    expect(used).to include(a_string_including('#1 15 GiB'))
-    readings = { 'capacity' => '42 GiB', 'used' => '30 GiB', 'available' => 'No samples', 'utilization' => 'Value unavailable' }
+    available = panel.css('[data-chart="metrics.filesystem_available"] .metrics-bucket').map { |bucket| bucket['aria-label'] }
+    expect(available).to include(a_string_including('#1 5 GiB'))
+    readings = { 'capacity' => '42 GiB', 'available' => 'No samples', 'utilization' => 'Value unavailable', 'consumption' => 'No samples' }
     readings.each do |chart, reading|
       bucket = MetricsView.bucket_at(panel, "filesystem_#{chart}", handoff)
       expect(bucket['aria-label']).to include("#1 #{reading}")
+    end
+    true
+  end
+end
+
+RSpec::Matchers.define :show_host_readings do |start, row|
+  match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(200)
+    charts = Nokogiri::HTML5(response.body).css('.metrics-host > .metrics-charts > figure')
+    expect(charts.map { |chart| chart['aria-label'] }).to eq(
+      ['Process CPU (cores)', 'Host CPU (%)', 'Available memory (GiB)', 'Network throughput (MiB/s)']
+    )
+    expect(charts).to explain_metrics_charts
+    charts.each do |chart|
+      title = chart['aria-label'].split(' (').first
+      bucket = chart.at_css(".metrics-bucket[data-start='#{Time.iso8601(start).utc.iso8601}']")
+      expect(bucket['aria-label'].split(' · ').drop(1).join(' · ')).to eq(row.fetch(title))
     end
     true
   end
@@ -186,10 +214,10 @@ RSpec::Matchers.define :show_request_metrics do
     expect(MetricsView.bucket_labels(response, 'grpc', 'non_success')).to include(a_string_including('gRPC non-OK 2'))
     runtime = Nokogiri::HTML5(response.body).at_css('section.metrics-runtime')
     expect(runtime.css('.metrics-series-legend')).to be_empty
-    expect(runtime.css('details[open]')).to be_empty
-    expect(runtime.css('details figure').map { |chart| chart['data-chart'] }).to eq(%w[metrics.allocations metrics.heap_goal])
+    expect(runtime.css('details')).to be_empty
     expect(runtime.css('figure').to_h { |chart| [chart['data-chart'], chart.at_css('.metrics-unit').text] })
-      .to eq('metrics.memory' => 'MiB', 'metrics.goroutines' => 'count', 'metrics.allocations' => 'alloc/s', 'metrics.heap_goal' => 'MiB')
+      .to eq('metrics.memory' => 'MiB', 'metrics.goroutines' => 'count',
+             'metrics.allocations' => 'alloc/s', 'metrics.allocation_throughput' => 'MiB/s')
     allocations = runtime.at_css("[data-chart='metrics.allocations']")
     expect(allocations.css('.metrics-bucket').map { |bucket| bucket['aria-label'] })
       .to include(a_string_including('5 alloc/s'))
@@ -217,7 +245,7 @@ RSpec::Matchers.define :show_runtime_overview do
     runtime = page.at_css('.metrics-runtime')
     expect(runtime.css('.metrics-series-legend')).to be_empty
     expect(runtime.css('.metrics-bucket').map { |bucket| bucket.css('span[data-value]').length }.uniq).to eq([1])
-    { 'memory' => '300', 'goroutines' => '12', 'allocations' => '5', 'heap_goal' => '400' }.each do |metric, value|
+    { 'memory' => '300', 'goroutines' => '12', 'allocations' => '5', 'allocation_throughput' => '6' }.each do |metric, value|
       readings = runtime.css("[data-chart='metrics.#{metric}'] .metrics-bucket span[data-value]")
       expect(readings.map { |reading| reading['data-value'] }).to include(value), "Expected #{value} for #{metric}"
     end
@@ -237,8 +265,9 @@ RSpec::Matchers.define :explain_runtime_readings do |mode|
     if mode == :overview
       expect(page.at_css('#instance')['value']).to be_empty
       expect(runtime_hint).to include('highest memory', 'Allocation rates are summed')
-      expect(hints.values_at(0, 1, 3)).to all(include('highest'))
+      expect(hints.values_at(0, 1)).to all(include('highest'))
       expect(hints[2]).to include('Adds the allocation rates calculated separately')
+      expect(hints[3]).to include('Sums heap bytes allocated per second')
     else
       expect(page.at_css('#instance')['value']).not_to be_empty
       expect(runtime_hint).to include('the selected instance')
@@ -319,9 +348,7 @@ RSpec::Matchers.define :show_client_metric_readings do |expected|
     panel = panels.find { |section| section.at_css('h3').text == expected.fetch('client') }
     expect(panel).not_to be_nil
     expect(panel.css('figure')).to explain_metrics_charts
-    expect(panel.css('details:not([open]) > summary').map(&:text)).to eq(['Connection pool'])
-    expect(panel.css('details figure').map { |chart| chart['aria-label'] }).to eq(['Open connections (connections)'])
-    charts = panel.css('figure').map do |chart|
+    charts = panel.css('figure').first(4).map do |chart|
       values = chart.css('.metrics-bucket').last['aria-label'].split(' · ').drop(1)
       [chart['aria-label'], values]
     end
@@ -329,10 +356,46 @@ RSpec::Matchers.define :show_client_metric_readings do |expected|
       ['Rate (ops/s)', ["#{expected.fetch('ops/s')} ops/s"]],
       ['Errors (%)', [expected.fetch('error share')]],
       ['Duration (ms)', %w[p50 p95 p99].map { |p| "#{p} #{expected.fetch("#{p} ms")} ms" }],
-      ['Failure volume (ops/s)', ["#{expected.fetch('failures/s')} ops/s"]],
-      ['Open connections (connections)', ["#{expected.fetch('connections')} connections"]]
+      ['Failure volume (ops/s)', ["#{expected.fetch('failures/s')} ops/s"]]
     ]
     expect(charts).to eq(expected_charts)
+    true
+  end
+end
+
+RSpec::Matchers.define :show_pool_metric_readings do |expected|
+  match(notify_expectation_failures: true) do |response|
+    client = expected.fetch('client').downcase
+    panel = Nokogiri::HTML5(response.body).at_css("[aria-labelledby='metrics.#{client}-heading']")
+    expect(panel).not_to be_nil
+    expect(panel.css('details')).to be_empty
+    charts = panel.xpath('./div/figure').drop(4)
+    expect(charts).to explain_metrics_charts
+    last = client == 'sql' ? 'Pool utilization (%)' : 'Pool timeouts (timeouts/s)'
+    expect(charts.map { |chart| chart['aria-label'] }).to eq(
+      ['Open connections (connections)', 'Connection waits (waits/s)', 'Average wait (ms)', last]
+    )
+    states = %w[total idle].map { |state| "#{state.capitalize} #{expected.fetch(state)} connections" }
+    readings = [
+      states + ["In use #{expected.fetch('in use')} connections"],
+      ["#{expected.fetch('waits/s')} waits/s"], [expected.fetch('average wait')], [expected.fetch('utilization or timeouts')]
+    ]
+    charts.zip(readings).each do |chart, values|
+      expect(chart.css('.metrics-bucket').map { |bucket| bucket['aria-label'] }).to include(a_string_including(*values))
+    end
+    true
+  end
+end
+
+RSpec::Matchers.define :show_pool_bucket do |client, title, start, reading|
+  match(notify_expectation_failures: true) do |response|
+    panel = Nokogiri::HTML5(response.body).at_css("[aria-labelledby='metrics.#{client.downcase}-heading']")
+    expect(panel).not_to be_nil
+    chart = panel.css('figure').find { |figure| figure['aria-label'].split(' (').first == title }
+    expect(chart).not_to be_nil
+    bucket = chart.at_css("[data-start='#{Time.iso8601(start).utc.iso8601}']")
+    expect(bucket).not_to be_nil
+    expect(bucket['aria-label'].split(' · ').drop(1).join(' · ')).to eq(reading)
     true
   end
 end
@@ -341,7 +404,9 @@ RSpec::Matchers.define :show_sql_pool_without_operations do |connections|
   match(notify_expectation_failures: true) do |response|
     sql = Nokogiri::HTML5(response.body).at_css('[aria-labelledby="metrics.sql-heading"]')
     expect(sql).not_to be_nil
-    charts = sql.xpath('./div/figure')
+    figures = sql.xpath('./div/figure')
+    expect(figures.length).to eq(8)
+    charts = figures.first(4)
     expect(charts.map { |chart| chart['aria-label'] }).to eq(['Rate (ops/s)', 'Errors (%)', 'Duration (ms)', 'Failure volume (ops/s)'])
     expect(charts).to explain_metrics_charts
     charts.each do |chart|
@@ -350,9 +415,8 @@ RSpec::Matchers.define :show_sql_pool_without_operations do |connections|
       expect(bucket['aria-label']).to eq("#{bucket['data-start']} – #{bucket['data-end']} · No samples")
       expect(bucket.css('[data-value]:not([hidden])')).to be_empty
     end
-    pool = sql.at_css('details:not([open])')
-    expect(pool.at_css('summary').text).to eq('Connection pool')
-    expect(pool.at_css('.metrics-bucket')['aria-label']).to include("#{connections} connections")
+    label = figures[4].at_css('.metrics-bucket')['aria-label']
+    expect(label.split(' · ').drop(1)).to eq(["Total #{connections} connections", "Idle #{connections} connections", 'Partial coverage'])
     true
   end
 end

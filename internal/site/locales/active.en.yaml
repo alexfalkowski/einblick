@@ -46,7 +46,7 @@ metrics.sql_hint: "Counts instrumented calls to the SQL driver and shows reporte
 metrics.redis: "Redis"
 metrics.redis_hint: "Each command or pipeline counts once. Cache misses count as successful."
 metrics.system: "System"
-metrics.system_hint: "Shows resource use for the Go runtime and reported filesystems."
+metrics.system_hint: "Shows resource use for Go runtime, reported filesystems and hosts."
 metrics.empty_catalog: "Add a service with explicit transports to view its metrics."
 metrics.unknown_service: "This service has no configured metrics dashboard"
 metrics.no_metrics: "No metrics for this service and time range."
@@ -87,7 +87,23 @@ metrics.error_share_hint: >-
   Shows failures as a percentage of completed calls. Compare with Failure volume to see the number per second. A bucket needs traffic and complete outcome coverage to show a percentage.
 
 # Database charts
-metrics.connection_pool: "Connection pool"
+metrics.pool_total: "Total"
+metrics.pool_idle: "Idle"
+metrics.pool_in_use: "In use"
+metrics.pool_waits: "Connection waits"
+metrics.pool_waits_hint: >-
+  Counts reported connection acquisitions that waited per second. Compare spikes with client operation duration.
+metrics.pool_average_wait: "Average wait"
+metrics.pool_average_wait_hint: >-
+  Shows the mean duration of a reported acquisition wait. Sustained increases can indicate pool contention.
+metrics.pool_utilization: "Pool utilization"
+metrics.pool_utilization_hint: >-
+  Shows the busiest SQL pool by in-use share of its configured limit. Look for readings near 100% alongside acquisition waits.
+metrics.pool_timeouts: "Pool timeouts"
+metrics.pool_timeouts_hint: >-
+  Counts Redis pool acquisition timeouts per second. Rising timeouts mean some callers ran out of time waiting for a connection.
+metrics.waits_per_second: "waits/s"
+metrics.timeouts_per_second: "timeouts/s"
 metrics.operations: "Rate"
 metrics.operations_hint: >-
   Shows the rate of instrumented SQL driver operations or Redis commands and pipelines.
@@ -102,10 +118,9 @@ metrics.open_connections_hint: >-
   Compare with Rate to see whether pools stay large after demand falls.
 
 # Go runtime charts
-metrics.runtime_overview_hint: "Each interval shows the highest memory, goroutine count and heap goal across instances. Allocation rates are summed."
-metrics.runtime_details: "Runtime details"
+metrics.runtime_overview_hint: "Each interval shows the highest memory, goroutine count and reported GC pause p95 across instances. Allocation rates are summed."
 metrics.runtime: "Go runtime"
-metrics.runtime_hint: "Shows memory, goroutines, allocation rate and the GC heap goal for the selected instance."
+metrics.runtime_hint: "Shows memory, goroutines, allocation rate and either GC pause duration or allocation throughput for the selected instance."
 metrics.memory: "Go memory used"
 metrics.memory_hint: >-
   Shows memory held by the Go runtime for each instance. Compare instances and look for a baseline
@@ -123,39 +138,65 @@ metrics.goroutines_overview_hint: >-
 metrics.allocations: "Heap allocation rate"
 metrics.allocations_hint: >-
   Shows how many heap objects Go allocates per second on each instance.
-  Sustained increases can mean more garbage collection work. Compare with Rate and the GC heap goal.
+  Sustained increases can mean more garbage collection work. Compare with request Rate.
 metrics.allocations_overview_hint: >-
   Adds the allocation rates calculated separately for each instance. Look for sustained increases in allocations per second.
   Rates are calculated per instance so a pod replacement does not create a spike from a counter reset.
-metrics.heap_goal: "GC heap goal"
-metrics.heap_goal_hint: >-
-  Shows the heap size target Go uses to pace garbage collection on each instance.
-  Compare a rising target with Go memory used and the Heap allocation rate to see where memory demand is building.
-metrics.heap_goal_overview_hint: >-
-  In each bucket, shows the highest of the instances' latest GC heap size targets.
-  Compare a rising target with Go memory used and the Heap allocation rate.
+metrics.gc_pause: "GC pause p95"
+metrics.gc_pause_hint: >-
+  Shows the 95th percentile of stop-the-world garbage collection pauses for each instance. Compare spikes with request duration.
+metrics.gc_pause_overview_hint: >-
+  Shows the highest per-instance GC pause p95 in each bucket. Compare spikes with request duration.
+metrics.allocation_throughput: "Heap allocation throughput"
+metrics.allocation_throughput_hint: >-
+  Shows bytes allocated to the heap per second for each instance. Rising throughput with a steady allocation count points to larger allocations.
+metrics.allocation_throughput_overview_hint: >-
+  Sums heap bytes allocated per second across instances. Compare with the allocation count to see whether allocation sizes are changing.
 
 # Filesystem charts
-metrics.filesystem_details: "Filesystem details"
 metrics.filesystem: "Filesystem"
-metrics.filesystem_hint: "Compares disk use and available space by mount path. Hover over or focus a mount in the legend to highlight its series."
+metrics.filesystem_hint: "Compares disk use, headroom and the rate that space changes by mount path. Focus a mount in the legend to highlight its series."
 metrics.filesystem_utilization: "Utilization"
 metrics.filesystem_utilization_hint: >-
   Shows the percentage of writable space in use. Look for a mount rising toward 100%, where the service can run out of space.
 metrics.filesystem_available: "Available space"
 metrics.filesystem_available_hint: >-
   Shows space an unprivileged process can still write. A steady drop can indicate that the mount is filling.
-metrics.filesystem_used: "Used space"
-metrics.filesystem_used_hint: >-
-  Shows occupied space for each mount. Look for sudden jumps and sustained growth.
+metrics.filesystem_consumption: "Space consumption rate"
+metrics.filesystem_consumption_hint: >-
+  Shows how fast writable space shrinks on each mount. Positive values indicate consumption and negative values indicate reclaimed space.
+  Look for sustained consumption on mounts with little available space.
 metrics.filesystem_capacity: "Total capacity"
 metrics.filesystem_capacity_hint: >-
   Shows the full size reported for each mount, including reserved space. A step can indicate a volume resize.
+
+# Host charts
+metrics.host: "Host"
+metrics.host_hint: >-
+  Shows process CPU and the CPU, memory and network reported by the selected instances. Select an instance to isolate its readings.
+metrics.process_cpu: "Process CPU"
+metrics.process_cpu_hint: >-
+  Shows the highest reported process CPU use in cores in each bucket. Rising CPU at steady request rates can indicate more work per request.
+metrics.host_cpu: "Host CPU"
+metrics.host_cpu_hint: >-
+  Shows the highest share of reported host CPU time outside idle, including I/O wait. Compare spikes with Process CPU and request duration.
+metrics.host_memory_available: "Available memory"
+metrics.host_memory_available_hint: >-
+  Shows the lowest available host memory reported in each bucket. Look for a sustained drop that coincides with slower requests.
+metrics.network_throughput: "Network throughput"
+metrics.network_throughput_hint: >-
+  Shows the highest reported receive and transmit rates separately. Compare sudden changes with request Rate.
+  On Linux, the rates reflect network interfaces visible to the reporting instance.
+metrics.network_receive: "Receive"
+metrics.network_transmit: "Transmit"
 
 # Chart units
 metrics.ms: "ms"
 metrics.mib: "MiB"
 metrics.gib: "GiB"
+metrics.gib_per_hour: "GiB/h"
+metrics.mib_per_second: "MiB/s"
+metrics.cores: "cores"
 metrics.percent: "%"
 metrics.requests_per_second: "req/s"
 metrics.calls_per_second: "calls/s"

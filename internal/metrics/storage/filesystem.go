@@ -4,8 +4,8 @@ package storage
 type FilesystemSeries struct {
 	// Mountpoint is the path reported by the collector.
 	Mountpoint string
-	// Used holds the latest occupied space in bytes in each bucket.
-	Used []MetricBucket
+	// Consumption holds the observed change in writable space consumed, in bytes per second.
+	Consumption []MetricBucket
 	// Available holds the latest writable free space in bytes in each bucket.
 	Available []MetricBucket
 	// Capacity holds the latest total space in bytes in each bucket.

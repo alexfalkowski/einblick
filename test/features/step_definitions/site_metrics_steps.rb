@@ -16,6 +16,26 @@ Given('a service reports SQL and Redis client metrics') do
   publish_client_readings
 end
 
+Given('a worker sends SQL and Redis pool collections as {string} with stale readings from one SQL pool') do |layout|
+  publish_pool_collections(layout)
+end
+
+Given('a SQL pool sends a common wait snapshot then a count at {int} ms and a duration at 2000 ms in one request') do |count_ms|
+  publish_unmatched_pool_waits(count_ms)
+end
+
+Given('a Redis pool reports an incomplete connection snapshot and a second pool reports only timeouts') do
+  publish_metric_query_fixture('metric_redis_pool_snapshots')
+end
+
+Given('two SQL pools report completed waits and only one reports its next collection') do
+  publish_metric_query_fixture('metric_pool_coverage')
+end
+
+Given('named pools report connections, waits and timeouts alongside SDK overflow') do
+  publish_pool_overflow
+end
+
 Given('a worker reports outbound HTTP and gRPC metrics') do
   publish_metric_query_fixture('metric_outbound')
 end
@@ -28,6 +48,10 @@ Given('two workers report Go runtime levels and allocation rates') do
   publish_runtime_overview
 end
 
+Given('two workers report delta and cumulative host counters and cumulative GC pauses') do
+  publish_metric_query_fixture('metric_system')
+end
+
 Given('two hosts report runtime levels without instance IDs') do
   publish_anonymous_runtime
 end
@@ -38,6 +62,26 @@ end
 
 Given('a worker reports filesystem capacity and usage') do
   publish_metric_query_fixture('metric_filesystems')
+end
+
+Given('a worker reports only used and free space for its work mount') do
+  publish_metric_query_fixture('metric_usage_only', service: 'fixture-service')
+end
+
+Given('workers report filesystem resizes and a mount handoff as {string}') do |layout|
+  publish_filesystem_collections(layout)
+end
+
+Given('a worker has sent usage for a resized mount and its limit request is pending') do
+  publish_filesystem_with_pending_limit
+end
+
+When('the delayed filesystem limit arrives') do
+  publish_delayed_filesystem_limit
+end
+
+When('the worker sends the next complete filesystem collection') do
+  publish_recovered_filesystem_collection
 end
 
 Given('the first instance reports only reserved space and overflow, and another reports mount capacity and usage') do
@@ -78,6 +122,10 @@ end
 
 When('I open Metrics with a result limit of {int}') do |limit|
   open_metrics_with_result_limit(limit)
+end
+
+When('I open Metrics from second {int} to second {int} of the reported readings') do |first, last|
+  open_service_metrics('fixed', filters: { 'start_time' => metric_time(first), 'end_time' => metric_time(last) })
 end
 
 When('I open a Metrics link from {int} days ago to {int} days ago') do |start_days, end_days|
@@ -234,8 +282,8 @@ Then('Filesystem should identify the mounts and show these bucket readings') do 
   expect(@response).to show_filesystem_metrics(table.hashes)
 end
 
-Then('a used-space sample without available space should leave utilization unavailable') do
-  expect(@response).to show_unavailable_filesystem_utilization
+Then('the used-only sample for {string} at second {int} should leave utilization unavailable') do |mount, second|
+  expect(@response).to show_unavailable_filesystem_utilization(mount, metric_time(second))
 end
 
 Then('Filesystem should show only the mounts for {string}') do |instance|
@@ -243,15 +291,52 @@ Then('Filesystem should show only the mounts for {string}') do |instance|
 end
 
 Then('Filesystem should show {string} with {string} total capacity') do |legend, capacity|
-  expect(@response).to show_only_filesystem_mount(legend, capacity)
+  expect(@response).to show_only_filesystem_mount(legend, 'filesystem_capacity', capacity)
+end
+
+Then('Filesystem should show {string} with {string} available space') do |legend, available|
+  expect(@response).to show_only_filesystem_mount(legend, 'filesystem_available', available)
+end
+
+Then('the space consumption chart for {string} should show these readings') do |mount, table|
+  table.hashes.each do |row|
+    expect(@response).to show_mount_reading('filesystem_consumption', mount, metric_time(row.fetch('second').to_i), row.fetch('GiB/h'))
+  end
+end
+
+Then('the available space for {string} at second {int} should be {int} GiB') do |mount, second, available|
+  expect(@response).to show_mount_reading('filesystem_available', mount, metric_time(second), available.to_s)
 end
 
 Then('Filesystem should show one series for {string} across the rollout') do |mount|
   expect(@response).to show_filesystem_rollout(mount, metric_time(3))
 end
 
+Then('the Host charts should show these bucket readings') do |table|
+  table.hashes.each do |row|
+    expect(@response).to show_host_readings(metric_time(row.fetch('second').to_i), row)
+  end
+end
+
+Then('the GC pause chart should show these bucket readings') do |table|
+  table.hashes.each do |row|
+    expect(@response).to show_runtime_reading('gc_pause', metric_time(row.fetch('second').to_i), row.fetch('p95'))
+  end
+end
+
 Then('the client panels should show these readings') do |table|
   table.hashes.each { |readings| expect(@response).to show_client_metric_readings(readings) }
+end
+
+Then('the pool panels should show these readings') do |table|
+  table.hashes.each { |readings| expect(@response).to show_pool_metric_readings(readings) }
+end
+
+Then('the pool charts should show these bucket readings') do |table|
+  table.hashes.each do |row|
+    start = metric_time(row.fetch('second').to_i)
+    expect(@response).to show_pool_bucket(row.fetch('client'), row.fetch('chart'), start, row.fetch('reading'))
+  end
 end
 
 Then('SQL should show four empty request charts and a pool reading of {int} connections') do |connections|

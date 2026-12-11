@@ -23,11 +23,15 @@ func (d *Dashboard) SetMetrics(service *services.Service, readings *storage.Serv
 	}
 	outbound := outboundPanels(filters, readings)
 	results := Results{retentionStart: readings.RetentionStart, instanceIDs: readings.InstanceIDs}
-	if len(readings.HTTP) > 0 || len(readings.GRPC) > 0 || len(readings.Runtime) > 0 || len(outbound) > 0 || len(readings.Filesystems) > 0 {
+	if len(readings.HTTP) > 0 || len(readings.GRPC) > 0 || len(outbound) > 0 ||
+		len(readings.Runtime) > 0 || len(readings.Filesystems) > 0 || readings.Host != nil {
 		panels := standardPanels(filters, service, readings)
 		panels.Outbound = outbound
 		if len(readings.Filesystems) > 0 {
 			panels.System = append(panels.System, filesystemPanel(filters, readings.Filesystems))
+		}
+		if readings.Host != nil {
+			panels.System = append(panels.System, hostPanel(filters, readings.Host))
 		}
 		results.Panels = &panels
 	}
