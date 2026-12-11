@@ -44,7 +44,7 @@ executors:
           FLOCI_AUTH_VALIDATE_SIGNATURES: "true"
   release:
     docker:
-      - image: alexfalkowski/release:8.64
+      - image: alexfalkowski/release:8.66
   alpine:
     docker:
       - image: alpine:latest
