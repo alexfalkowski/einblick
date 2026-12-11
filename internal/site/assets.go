@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path"
 
+	"github.com/alexfalkowski/go-service/v3/bytes"
 	"github.com/alexfalkowski/go-service/v3/io"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
 	"github.com/alexfalkowski/go-service/v3/strings"
@@ -94,6 +95,6 @@ func loadSiteModule(fs io.FS, name string) (api.OnLoadResult, error) {
 		return api.OnLoadResult{}, err
 	}
 
-	source := string(data)
+	source := bytes.String(data)
 	return api.OnLoadResult{Contents: &source, Loader: api.LoaderJS}, nil
 }
