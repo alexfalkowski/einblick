@@ -35,7 +35,7 @@ commands:
 executors:
   go:
     docker:
-      - image: &go_image alexfalkowski/go:5.31
+      - image: &go_image alexfalkowski/go:5.32
   go-backup:
     docker:
       - image: *go_image
