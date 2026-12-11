@@ -1,13 +1,14 @@
-package model
+package panel
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/internal/filter"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
 const millisecondsPerSecond = float64(time.Second / time.Millisecond)
 
-func serverRequestCharts(filters Filters, protocol string, readings *storage.ServiceMetrics) []Chart {
+func serverRequestCharts(filters filter.Selection, protocol string, readings *storage.ServiceMetrics) []Chart {
 	filters.Protocol = protocol
 	failureVolume := Chart{Label: "metrics.non_success", Unit: "metrics.calls_per_second", Series: []string{"metrics.grpc_non_ok"}}
 	if protocol == "http" {
@@ -30,7 +31,7 @@ func serverRequestCharts(filters Filters, protocol string, readings *storage.Ser
 	return charts.withBuckets(filters, buckets, millisecondsPerSecond)
 }
 
-func outboundRequestCharts(filters Filters, unit string, buckets []storage.RequestBucket) []Chart {
+func outboundRequestCharts(filters filter.Selection, unit string, buckets []storage.RequestBucket) []Chart {
 	failureVolume := Chart{Label: "metrics.outbound_errors", Unit: unit}
 	return newRequestCharts("metrics.outbound_traffic", failureVolume).withBuckets(filters, buckets, millisecondsPerSecond)
 }
@@ -47,7 +48,7 @@ func newRequestCharts(rateLabel string, failureVolume Chart) requestCharts {
 	}
 }
 
-func (r requestCharts) withBuckets(filters Filters, buckets []storage.RequestBucket, milliseconds float64) []Chart {
+func (r requestCharts) withBuckets(filters filter.Selection, buckets []storage.RequestBucket, milliseconds float64) []Chart {
 	r.traffic = trafficChart(filters, r.traffic, buckets)
 	r.errorShare = buildChart(filters, r.errorShare, len(buckets), errorPercentages(r.errorShare, buckets))
 	r.latency = latencyChart(filters, r.latency, buckets, milliseconds)
@@ -59,14 +60,14 @@ func (r requestCharts) panelCharts() []Chart {
 	return []Chart{r.traffic, r.errorShare, r.latency, r.failureVolume}
 }
 
-func trafficChart(filters Filters, chart Chart, buckets []storage.RequestBucket) Chart {
+func trafficChart(filters filter.Selection, chart Chart, buckets []storage.RequestBucket) Chart {
 	return buildChart(filters, chart, len(buckets), func(i int) (storage.MetricBucket, []Value) {
 		bucket := buckets[i].Traffic
 		return bucket, []Value{chartValue(bucket.DoubleValue)}
 	})
 }
 
-func latencyChart(filters Filters, chart Chart, buckets []storage.RequestBucket, milliseconds float64) Chart {
+func latencyChart(filters filter.Selection, chart Chart, buckets []storage.RequestBucket, milliseconds float64) Chart {
 	return buildChart(filters, chart, len(buckets), func(i int) (storage.MetricBucket, []Value) {
 		bucket := buckets[i].Latency
 		if bucket.Percentiles == nil {

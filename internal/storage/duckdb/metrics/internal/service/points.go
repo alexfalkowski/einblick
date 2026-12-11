@@ -1,8 +1,9 @@
-package metrics
+package service
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/otlp"
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/duckdb/duckdb-go/v2"
@@ -24,8 +25,8 @@ func nextServicePoint(rows *sql.Rows) (*servicePoint, error) {
 		bounds      duckdb.Composite[[]float64]
 		counts      duckdb.Composite[[]uint64]
 	)
-	err := rows.Scan(&point.seriesKey, &point.startNS, &point.endNS, &point.temporality,
-		&point.bucket, &point.ambiguous, &point.name, &kind, &point.instanceKey,
+	err := rows.Scan(&point.SeriesKey, &point.StartNS, &point.EndNS, &point.Temporality,
+		&point.Bucket, &point.Ambiguous, &point.name, &kind, &point.instanceKey,
 		&flags, &intValue, &doubleValue, &count, &bounds, &counts,
 		&point.outcome.httpCode, &point.outcome.rpcCode, &point.outcome.redisStatus, &point.outcome.errorType, &point.outcome.overflow,
 		&point.mountKey, &point.mountSourceKey, &point.mountpoint, &point.measurement, &point.group,
@@ -35,15 +36,15 @@ func nextServicePoint(rows *sql.Rows) (*servicePoint, error) {
 	}
 
 	if kind == otlp.Histogram {
-		point.histogram = &metrics.HistogramDataPoint{Flags: flags, Count: count, ExplicitBounds: bounds.Get(), BucketCounts: counts.Get()}
+		point.Histogram = &metrics.HistogramDataPoint{Flags: flags, Count: count, ExplicitBounds: bounds.Get(), BucketCounts: counts.Get()}
 		return &point, nil
 	}
 
-	point.number = &metrics.NumberDataPoint{Flags: flags}
+	point.Number = &metrics.NumberDataPoint{Flags: flags}
 	if intValue.Valid {
-		point.number.Value = &metrics.NumberDataPoint_AsInt{AsInt: intValue.Int64}
+		point.Number.Value = &metrics.NumberDataPoint_AsInt{AsInt: intValue.Int64}
 	} else if doubleValue.Valid {
-		point.number.Value = &metrics.NumberDataPoint_AsDouble{AsDouble: doubleValue.Float64}
+		point.Number.Value = &metrics.NumberDataPoint_AsDouble{AsDouble: doubleValue.Float64}
 	}
 	return &point, nil
 }
@@ -59,7 +60,7 @@ type servicePoint struct {
 	group string
 	// outcome holds the status attributes on the first row of a histogram stream.
 	outcome serviceOutcome
-	storedPoint
+	series.Point
 	// instanceKey groups observations from the same instance or pool within a panel.
 	instanceKey int64
 	// mountKey groups observations for a selected mount and is zero for other instruments.

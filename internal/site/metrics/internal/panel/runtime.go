@@ -1,7 +1,8 @@
-package model
+package panel
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/internal/filter"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"go.opentelemetry.io/otel/semconv/v1.45.0/goconv"
 )
@@ -13,7 +14,7 @@ var (
 	goGoroutineCountName = goconv.GoroutineCount{}.Name()
 )
 
-func runtimePanel(filters Filters, readings *storage.ServiceMetrics) Panel {
+func runtimePanel(filters filter.Selection, readings *storage.ServiceMetrics) Panel {
 	memory := Chart{Label: "metrics.memory", Unit: "metrics.mib"}
 	goroutines := Chart{Label: "metrics.goroutines", Unit: "metrics.goroutine_unit"}
 	allocations := Chart{Label: "metrics.allocations", Unit: "metrics.allocations_per_second"}

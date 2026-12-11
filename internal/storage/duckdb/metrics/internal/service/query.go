@@ -1,7 +1,11 @@
-package metrics
+package service
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/pool"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
+	duck "github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/encoding/json"
@@ -27,7 +31,21 @@ var (
 	dbClientOperationDurationName = dbconv.ClientOperationDuration{}.Name()
 )
 
-func (r *repository) ServiceMetrics(ctx context.Context, filters storage.ServiceQuery) (*storage.ServiceMetrics, error) {
+// NewReader creates a service metrics reader with the repository's database and query budget.
+func NewReader(db *duck.DB, statements duck.Statements, config *query.Config, admission *query.Admission) *Reader {
+	return &Reader{db: db, statements: statements, config: config, admission: admission}
+}
+
+// Reader reads the standard service profile and its reporting instance IDs.
+type Reader struct {
+	db         *duck.DB
+	statements duck.Statements
+	config     *query.Config
+	admission  *query.Admission
+}
+
+// Query reads one service's measurements and instance IDs in the same transaction.
+func (r *Reader) Query(ctx context.Context, filters storage.ServiceQuery) (*storage.ServiceMetrics, error) {
 	if err := r.config.ValidateRange(filters.StartTime, filters.EndTime); err != nil {
 		return nil, err
 	}
@@ -39,8 +57,8 @@ func (r *repository) ServiceMetrics(ctx context.Context, filters storage.Service
 
 	var result *storage.ServiceMetrics
 	err = r.admission.Run(ctx, filters.EndTime, func(ctx context.Context, cutoff time.Time) error {
-		window := newPointWindow(filters.StartTime, filters.EndTime, cutoff)
-		start := window.activity.Buckets[0].StartTime
+		window := queryWindow{Window: series.NewWindow(filters.StartTime, filters.EndTime, cutoff)}
+		start := window.Periods()[0].StartTime
 
 		tx, err := r.db.BeginTx(ctx, nil)
 		if err != nil {
@@ -53,7 +71,7 @@ func (r *repository) ServiceMetrics(ctx context.Context, filters storage.Service
 			return err
 		}
 
-		args := append(window.args(), filters.Service, filters.Instance, strings.Join(",", filters.Transports...), attrs,
+		args := append(window.Arguments(), filters.Service, filters.Instance, strings.Join(",", filters.Transports...), attrs,
 			metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE)
 		rows, err := tx.QueryContext(ctx, r.statements.MustLookup("queries/service_points.sql"), args...)
 		if err != nil {
@@ -75,16 +93,20 @@ func (r *repository) ServiceMetrics(ctx context.Context, filters storage.Service
 	return result, nil
 }
 
-func (w *pointWindow) readServiceMetrics(rows *sql.Rows, s *storage.ServiceMetrics) error {
+type queryWindow struct {
+	*series.Window
+}
+
+func (w *queryWindow) readServiceMetrics(rows *sql.Rows, s *storage.ServiceMetrics) error {
 	point, err := nextServicePoint(rows)
 	if err != nil {
 		return err
 	}
 
-	periods := w.activity.Buckets
+	periods := w.Periods()
 	var filesystems filesystemMounts
 	instruments := serviceInstruments{metrics: s}
-	var sqlPools, redisPools poolOverview
+	sqlPools, redisPools := pool.NewOverview(periods), pool.NewOverview(periods)
 	for point != nil {
 		switch point.group {
 		case "filesystem":
@@ -93,9 +115,9 @@ func (w *pointWindow) readServiceMetrics(rows *sql.Rows, s *storage.ServiceMetri
 		case "host":
 			point, err = w.readHostReporter(rows, point, s)
 		case "sql_pool":
-			point, err = sqlPools.readPool(rows, point, w)
+			point, err = w.readPool(rows, point, sqlPools)
 		case "redis_pool":
-			point, err = redisPools.readPool(rows, point, w)
+			point, err = w.readPool(rows, point, redisPools)
 		default:
 			point, err = instruments.read(rows, point, w)
 		}
@@ -105,7 +127,7 @@ func (w *pointWindow) readServiceMetrics(rows *sql.Rows, s *storage.ServiceMetri
 	}
 
 	s.Filesystems = filesystems.series(periods)
-	s.SQL.Pool, s.Redis.Pool = sqlPools.metrics, redisPools.metrics
+	s.SQL.Pool, s.Redis.Pool = sqlPools.Metrics(), redisPools.Metrics()
 	return nil
 }
 
@@ -115,7 +137,7 @@ type serviceInstruments struct {
 	missingGC []bool
 }
 
-func (r *serviceInstruments) read(rows *sql.Rows, first *servicePoint, w *pointWindow) (*servicePoint, error) {
+func (r *serviceInstruments) read(rows *sql.Rows, first *servicePoint, w *queryWindow) (*servicePoint, error) {
 	group := newInstrumentGroup(first, w)
 	next, err := group.read(rows, first)
 	if err != nil {

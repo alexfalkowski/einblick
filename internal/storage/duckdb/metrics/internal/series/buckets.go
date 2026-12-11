@@ -1,4 +1,4 @@
-package metrics
+package series
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
@@ -6,8 +6,8 @@ import (
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
 
-// bucketAggregation combines one calculation across series in the same time window.
-type bucketAggregation struct {
+// Aggregation combines one calculation across series in the same time window.
+type Aggregation struct {
 	calculation storage.Calculation
 	periods     []query.ActivityBucket
 	totals      []bucketTotals
@@ -16,15 +16,62 @@ type bucketAggregation struct {
 	requireCounterBaseline bool
 }
 
-func newBucketAggregation(w *pointWindow, calculation storage.Calculation) *bucketAggregation {
-	periods := w.activity.Buckets
-	return &bucketAggregation{
+// NewAggregation prepares the requested calculation for the query's bucket periods.
+func NewAggregation(w *Window, calculation storage.Calculation) *Aggregation {
+	periods := w.Periods()
+	return &Aggregation{
 		calculation: calculation, periods: periods, totals: make([]bucketTotals, len(periods)),
-		cutoffNS: query.UnixNanoseconds(w.cutoff).Uint64(),
+		cutoffNS: w.CutoffNS(),
 	}
 }
 
-func (a *bucketAggregation) buckets(combine bool, seriesCount int) []storage.MetricBucket {
+// NewDurationAggregation combines histogram durations using zero as their lower bound.
+func NewDurationAggregation(w *Window) *Aggregation {
+	aggregation := NewAggregation(w, storage.Percentiles)
+	for i := range aggregation.totals {
+		aggregation.totals[i].nonnegative = true
+	}
+	return aggregation
+}
+
+// RequireBaseline excludes the first counter observation when it has no prior reading.
+func (a *Aggregation) RequireBaseline() {
+	a.requireCounterBaseline = true
+}
+
+// HasGaps reports missing series or intervals within one bucket.
+func (a *Aggregation) HasGaps(index, seriesCount int) bool {
+	total := &a.totals[index]
+	return total.reportingSeries < seriesCount || total.hasGap
+}
+
+// AddDistribution adds a histogram already reduced to one query bucket.
+func (a *Aggregation) AddDistribution(point *Point, missingBaseline bool) {
+	total := &a.totals[point.Bucket]
+	total.reportingSeries++
+	if !total.addHistogram(point, nil) || missingBaseline {
+		total.coverage = total.coverage.Merge(storage.Unavailable)
+	}
+}
+
+// AddHistogramRate combines a histogram bucket's count and elapsed time as a rate.
+func (a *Aggregation) AddHistogramRate(point *Point, elapsed float64, missingBaseline bool) (float64, bool) {
+	total := &a.totals[point.Bucket]
+	total.reportingSeries++
+	if missingBaseline {
+		total.coverage = total.coverage.Merge(storage.Unavailable)
+	}
+	if elapsed > 0 {
+		rate := float64(point.Histogram.GetCount()) / elapsed
+		total.value += rate
+		total.coverage = total.coverage.Merge(storage.Observed)
+		return rate, true
+	}
+	return 0, false
+}
+
+// Buckets renders the calculated readings and their coverage in query order.
+func (a *Aggregation) Buckets(combine bool, seriesCount int) []storage.MetricBucket {
 	buckets := make([]storage.MetricBucket, len(a.periods))
 	for i, period := range a.periods {
 		total := &a.totals[i]
@@ -38,26 +85,26 @@ func (a *bucketAggregation) buckets(combine bool, seriesCount int) []storage.Met
 }
 
 // markGap records time omitted between delta intervals or across a cumulative reset.
-func (a *bucketAggregation) markGap(p, previous *storedPoint) {
+func (a *Aggregation) markGap(p, previous *Point) {
 	if a.calculation == storage.LastValue {
 		return
 	}
-	if !previous.recorded() || !p.recorded() {
+	if !previous.Recorded() || !p.Recorded() {
 		return
 	}
-	if p.startNS <= previous.endNS || p.startNS >= p.endNS {
+	if p.StartNS <= previous.EndNS || p.StartNS >= p.EndNS {
 		return
 	}
 
 	// The previous collection time is in its assigned bucket, or before the requested range.
-	gapEnd := query.Timestamp(p.startNS)
-	for i := max(previous.bucket, 0); i <= p.bucket && a.periods[i].StartTime.Before(gapEnd); i++ {
+	gapEnd := query.Timestamp(p.StartNS)
+	for i := max(previous.Bucket, 0); i <= p.Bucket && a.periods[i].StartTime.Before(gapEnd); i++ {
 		a.totals[i].hasGap = true
 	}
 }
 
-// seriesBucket accumulates one metric series within one time bucket.
-type seriesBucket struct {
+// Bucket accumulates one metric series within one time bucket.
+type Bucket struct {
 	latestInt    *int64
 	latestDouble *float64
 
@@ -73,51 +120,65 @@ type seriesBucket struct {
 	coverage storage.Coverage
 }
 
-func (s *seriesBucket) addPoint(point, previous *storedPoint, a *bucketAggregation) {
+// Index identifies the active bucket in the query window.
+func (s *Bucket) Index() int {
+	return s.index
+}
+
+// Rate returns the current bucket's rate when it has usable intervals.
+func (s *Bucket) Rate() (float64, bool) {
+	if !s.coverage.HasValue() {
+		return 0, false
+	}
+	return s.value / s.duration, true
+}
+
+// AddPoint applies the next observation from the same series, flushing older buckets.
+func (s *Bucket) AddPoint(point, previous *Point, a *Aggregation) {
 	a.markGap(point, previous)
-	if point.bucket < 0 {
+	if point.Bucket < 0 {
 		return
 	}
-	if previous == nil || previous.bucket != point.bucket {
-		a.totals[point.bucket].reportingSeries++
+	if previous == nil || previous.Bucket != point.Bucket {
+		a.totals[point.Bucket].reportingSeries++
 	}
-	if point.bucket != s.index {
-		s.addTo(a)
-		*s = seriesBucket{index: point.bucket}
+	if point.Bucket != s.index {
+		s.AddTo(a)
+		*s = Bucket{index: point.Bucket}
 	}
 
 	switch {
 	case a.calculation == storage.LastValue:
 		s.setLatest(point)
-	case point.stale():
+	case point.Stale():
 		s.coverage = s.coverage.Merge(storage.Stale)
 	default:
 		s.addInterval(point, previous, a)
 	}
 }
 
-func (s *seriesBucket) setLatest(point *storedPoint) {
+func (s *Bucket) setLatest(point *Point) {
 	s.latestInt, s.latestDouble = nil, nil
-	switch value := point.number.GetValue().(type) {
+	switch value := point.Number.GetValue().(type) {
 	case *metrics.NumberDataPoint_AsInt:
 		s.latestInt = &value.AsInt
 	case *metrics.NumberDataPoint_AsDouble:
 		s.latestDouble = &value.AsDouble
 	}
 
-	s.value, _ = numericValue(point.number)
+	s.value, _ = numericValue(point.Number)
 
 	switch {
-	case point.stale():
+	case point.Stale():
 		s.coverage = storage.Stale
-	case point.number.GetValue() != nil && point.recorded():
+	case point.Number.GetValue() != nil && point.Recorded():
 		s.coverage = storage.Observed
 	default:
 		s.coverage = storage.Unavailable
 	}
 }
 
-func (s *seriesBucket) addInterval(point, previous *storedPoint, a *bucketAggregation) {
+func (s *Bucket) addInterval(point, previous *Point, a *Aggregation) {
 	if a.calculation == storage.Percentiles {
 		total := &a.totals[s.index]
 		if !point.hasUsableDistribution(previous, a.cutoffNS) || !total.addHistogram(point, previous) {
@@ -126,13 +187,13 @@ func (s *seriesBucket) addInterval(point, previous *storedPoint, a *bucketAggreg
 		return
 	}
 
-	duration, valid := point.elapsedNS(previous, a.cutoffNS)
+	duration, valid := point.ElapsedNS(previous, a.cutoffNS)
 	if !valid || (a.requireCounterBaseline && !point.hasCounterBaseline(previous)) {
 		s.coverage = s.coverage.Merge(storage.Unavailable)
 		return
 	}
 
-	count, valid := point.count(previous)
+	count, valid := point.Increase(previous)
 	if !valid {
 		s.coverage = s.coverage.Merge(storage.Unavailable)
 		return
@@ -143,8 +204,8 @@ func (s *seriesBucket) addInterval(point, previous *storedPoint, a *bucketAggreg
 	s.coverage = s.coverage.Merge(storage.Observed)
 }
 
-// addTo combines series only after using each series's own elapsed time.
-func (s *seriesBucket) addTo(a *bucketAggregation) {
+// AddTo combines series only after using each series's own elapsed time.
+func (s *Bucket) AddTo(a *Aggregation) {
 	total := &a.totals[s.index]
 	total.coverage = total.coverage.Merge(s.coverage)
 	if !s.coverage.HasValue() {
