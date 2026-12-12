@@ -251,7 +251,6 @@ logs.activity_interval: '{{.Size}}{{.Unit}} buckets'
 logs.activity_interval_detail: Each bar counts matches. Drag to search a range, or use the arrow keys to move, Shift+arrow to extend, and Enter to search.
 logs.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} logs'
 logs.activity_tick_format: 02 Jan 15:04
-logs.activity_through: 'Through {{.End}}'
 logs.activity_seconds: s
 logs.activity_minutes: min
 logs.activity_hours: h

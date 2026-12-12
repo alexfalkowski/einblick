@@ -29,7 +29,7 @@ When('I switch from those logs to Traces') do
 end
 
 When("I open the selected log's trace") do
-  @response = follow_site_link(@bucket_logs, '.log-timing .open-trace')
+  @response = follow_site_link(@bucket_logs, '.details-timing .open-trace')
 end
 
 When('I follow the waterfall to related logs') do

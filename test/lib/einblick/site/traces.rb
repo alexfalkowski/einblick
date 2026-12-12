@@ -93,7 +93,7 @@ module Einblick
 
       def follow_trace_from_log
         logs = open_correlated_logs
-        @linked_trace = follow_site_link(logs, '.log-timing .open-trace')
+        @linked_trace = follow_site_link(logs, '.details-timing .open-trace')
         @linked_logs = follow_site_link(@linked_trace, '.trace-inspector .related-logs')
       end
 

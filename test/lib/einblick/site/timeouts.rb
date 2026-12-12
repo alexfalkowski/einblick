@@ -24,7 +24,7 @@ module Einblick
       def retry_log_trace_after_timeout
         logs = open_correlated_logs
         with_server_profile('query_timeout') do
-          @timed_out_trace = follow_site_link(logs, '.log-timing .open-trace')
+          @timed_out_trace = follow_site_link(logs, '.details-timing .open-trace')
         end
         @linked_trace = site_client.submit_query_form(@timed_out_trace, 'en', submitter: 'Search', layout: 'full')
         @linked_logs = follow_site_link(@linked_trace, '.trace-inspector .related-logs')

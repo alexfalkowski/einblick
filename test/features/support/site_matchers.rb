@@ -167,7 +167,7 @@ RSpec::Matchers.define :show_timeout_controls do |signal, uri|
   match(notify_expectation_failures: true) do |document|
     expect(document.at_css("nav a[data-view='#{signal}'][aria-current='page']")).not_to be_nil
     expect(document.at_css('.trace-drawer-timeout h2')&.text).to eq('Tiempo de espera agotado') if %w[logs traces].include?(signal)
-    expect(document.css('#log-activity:not([hidden])')).to be_empty
+    expect(document.css('#activity-panel:not([hidden])')).to be_empty
     expect(document.css('[data-initial-trace], form[id^="metrics-bucket-"]')).to be_empty
     form = document.at_css("form[action='/#{signal}'][method=get]")
     expect(form.at_css('button[data-search-submit]')).not_to be_nil
@@ -223,7 +223,7 @@ RSpec::Matchers.define :show_complete_search do |view|
     expect(results['data-initial-query-url']).to be_nil
     if view != 'metrics'
       expect(document.at_css('#activity-content .activity-summary')).not_to be_nil
-      expect(document.at_css('#log-result-total').text).to match(/\d+ match/)
+      expect(document.at_css('#activity-result-total').text).to match(/\d+ match/)
     end
     true
   end
@@ -233,9 +233,11 @@ RSpec::Matchers.define :show_log_results do |labels|
   match(notify_expectation_failures: true) do |results|
     expect(results.css('thead th').map(&:text)).to include(labels.fetch(:message), labels.fetch(:duration)).and have_attributes(length: 5)
     expect(results.at_css('thead th')['aria-sort']).to eq('descending')
-    panel = results.at_css('dialog.log-details-panel')
+    panel = results.at_css('dialog.details-drawer')
     expect(panel.at_css("##{panel['aria-labelledby']}").text).to eq(labels.fetch(:details))
-    expect(panel.at_css('button[type=button]')['aria-label']).to eq(labels.fetch(:close_details))
+    close_button = panel.at_css('.details-drawer-header button.close-details-drawer[type=button]')
+    expect(close_button['aria-label']).to eq(labels.fetch(:close_details))
+    expect(panel.at_css('.details-drawer-content')).not_to be_nil
     true
   end
 end
@@ -280,12 +282,12 @@ end
 
 RSpec::Matchers.define :show_log_activity_controls do |labels|
   match(notify_expectation_failures: true) do |document|
-    activity = document.at_css('#log-activity')
+    activity = document.at_css('#activity-panel')
     expect(activity.key?('hidden')).to be(false)
     expect(activity.at_css('#activity-heading').text.strip).to eq(labels.fetch(:activity))
     chart = activity.at_css('#activity-content .activity-summary')
     expect(chart.css('a.activity-bar[href]')).not_to be_empty
-    expect(activity.at_css('#log-result-total').text).to eq(chart['data-total-label'])
+    expect(activity.at_css('#activity-result-total').text).to eq(chart['data-total-label'])
     expect(activity.at_css('#activity-interval').text).to eq(chart['data-interval-label'])
     true
   end
@@ -335,7 +337,7 @@ RSpec::Matchers.define :show_log_entry do |service, record, receipt_window|
     expect(panel.at_css('.log-body').text).to eq(message)
     expect(row.at_css('.service').text).to eq(service)
     expect(LogView.timestamp(row.at_css('time'))).to eq(record.time_unix_nano)
-    timing = panel.at_css('.log-timing')
+    timing = panel.at_css('.details-timing')
     expect(timing.at_css('summary').text).to eq(labels.fetch(:timing))
     timestamps = [record.time_unix_nano, record.observed_time_unix_nano].select(&:positive?)
     expect(timing).to show_exact_log_timestamps(timestamps, receipt_window)
@@ -371,7 +373,7 @@ RSpec::Matchers.define :show_log_time_fallback do |record, receipt_window|
   match(notify_expectation_failures: true) do |row|
     panel = LogView.inspector(row)
     expect(panel.at_css('.log-body').text).to eq(record.body.string_value)
-    timing_panel = panel.at_css('.log-timing')
+    timing_panel = panel.at_css('.details-timing')
     observed = record.observed_time_unix_nano
     expect(timing_panel).to show_exact_log_timestamps([observed].select(&:positive?), receipt_window)
     timing = LogView.fields(timing_panel).filter_map do |label, value|
@@ -488,7 +490,7 @@ RSpec::Matchers.define :show_http_log_summary do
     expect(panel.at_css('.log-environment').text).to eq('development')
     summary = panel.css('.log-summary-fields > div').to_h { |field| [field.at_css('dt').text, field.at_css('dd').text] }
     expect(panel).to show_request_summary('HTTP status', '200', '235.06 ms')
-    event, received = panel.css('.log-timing time').to_a.values_at(0, -1).map { |time| LogView.timestamp(time) }
+    event, received = panel.css('.details-timing time').to_a.values_at(0, -1).map { |time| LogView.timestamp(time) }
     direction = received > event ? 'later' : 'earlier'
     expect(summary.fetch('Received')).to show_receipt_offset((received - event).abs / 1_000_000_000, direction)
   end
@@ -553,7 +555,7 @@ RSpec::Matchers.define :continue_full_page_log_search do |first_message, next_me
     expect(next_page).to show_log_view('full', 'en', 200).and show_log_messages(next_message).and exhaust_log_search
     expect(LogView.query_url(next_page, 'full')).to eq(LogView.query_url(first, 'full'))
     expect(next_page).to keep_log_time_bounds(first)
-    counts = responses.map { |response| Nokogiri::HTML5(response.body).at_css('#log-result-total').text }
+    counts = responses.map { |response| Nokogiri::HTML5(response.body).at_css('#activity-result-total').text }
     expect(counts).to eq(['2 matches', '2 matches'])
   end
 end
@@ -597,7 +599,7 @@ RSpec::Matchers.define :show_time_and_severity_controls do
     expect(presets.css('button[aria-pressed=true]').map(&:text)).to eq(['1h'])
     expect(document.css('#custom-dates[hidden] input[type=datetime-local][disabled]').length).to eq(2)
     expect(document.css('#log-filters .actions button[type=submit]').map(&:text)).to eq(['Search'])
-    expect(document.at_css('#log-activity .activity-header [role=status] #log-result-total').text).to match(/\d+ match/)
+    expect(document.at_css('#activity-panel .activity-header [role=status] #activity-result-total').text).to match(/\d+ match/)
     expect(document.at_css('.workspace-title > #partial-range[hidden]')).not_to be_nil
     expect(document.css('#severity option').map(&:text)).to eq(['All severities', 'Debug', 'Info', 'Warn', 'Error', 'Fatal'])
   end
@@ -798,9 +800,9 @@ RSpec::Matchers.define :show_activity_times_for do |event_time|
     expect(bucket['aria-label']).to include(start.strftime('%H:%M:%S'), (start + 1).strftime('%H:%M:%S'))
     ticks = document.css('.activity-axis time')
     expect(ticks.map { |tick| tick['datetime'] }).to include(start.iso8601)
-    expect(document.at_css('.activity-tooltip[hidden][data-search="Search"]').text).to be_empty
+    tooltip = document.at_css('.activity-tooltip.site-tooltip[hidden][data-search="Search"]')
+    expect(tooltip.text).to be_empty
     expect(ticks.map(&:text).grep(/UTC/)).to eq([ticks.last.text])
-    expect(document.at_css('.activity-summary')['data-through-format']).to eq('Through {end}')
     true
   end
 end

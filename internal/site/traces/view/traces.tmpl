@@ -109,7 +109,7 @@
   <section class="trace-inspector" data-trace-url="{{.Model.QueryURL}}" aria-labelledby="trace-heading" tabindex="-1">
     <header class="log-summary log-message trace-inspector-header">
       <h2 id="trace-heading" class="site-icon-label">{{template "signal-icon" "traces"}}{{.Localizer.Text "traces.details"}}</h2>
-      <a class="trace-back btn btn-outline btn-sm" href="{{.Model.BackURL}}">{{.Localizer.Text "traces.back"}}</a>
+      <a class="btn btn-outline btn-sm" href="{{.Model.BackURL}}">{{.Localizer.Text "traces.back"}}</a>
     </header>
     <p>{{.Localizer.Text "traces.retained_scope"}}</p>
     {{if .Model.Spans}}
@@ -219,7 +219,7 @@
     <div class="log-sections">
       {{$dropped := $span.Record.GetDroppedAttributesCount}}
       {{if or $span.Attributes $dropped}}
-        <details class="log-section log-attributes trace-span-attributes">
+        <details class="log-section log-attributes">
           <summary><span class="site-icon-label">{{template "site-icon" "tags"}}{{.Localizer.Text "logs.attributes"}}</span></summary>
           <dl class="log-fields">
             {{template "telemetry-fields" (dict "Localizer" .Localizer "Fields" $span.Attributes)}}
@@ -239,7 +239,7 @@
           </div>
         </details>
       {{end}}
-      <details class="log-section log-timing">
+      <details class="log-section details-timing">
         <summary><span class="site-icon-label">{{template "site-icon" "clock"}}{{.Localizer.Text "logs.timing"}}</span></summary>
         <dl class="log-fields">
           <dt>{{.Localizer.Text "traces.start"}}</dt>

@@ -1,0 +1,22 @@
+.site-tooltip {
+  z-index: 1;
+  width: max-content;
+  margin: 0;
+  padding: .3rem .55rem;
+  border: 0;
+  border-radius: var(--radius-field);
+  color: var(--color-base-100);
+  background: var(--color-base-content);
+  font-size: var(--text-small);
+  font-weight: 650;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.anchored-tooltip {
+  position: fixed;
+  inset: auto;
+  max-width: min(20rem, calc(100vw - 1rem));
+}

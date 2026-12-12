@@ -36,7 +36,4 @@
   .log-fields {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
-  .log-details-panel {
-    width: 100%;
-  }
 }

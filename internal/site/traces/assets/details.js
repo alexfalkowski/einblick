@@ -1,14 +1,15 @@
-import { queryFailureReason } from "../../../assets/scripts/query.js";
-import { localizeLogTimes, showDetailsDrawer } from "../../../logs/assets/scripts/details.js";
+import { showDetailsDrawer } from "../../assets/drawer/drawer.js";
+import { queryFailureReason } from "../../assets/query/query.js";
 import {
   browserTimeZone,
   detailTimeFormatter,
   exactLocalTime,
-} from "../../../logs/assets/scripts/time.js";
+  localizeResultTimes,
+} from "../../assets/time.js";
 import { setupSpanSelection } from "./timeline.js";
 
 export function showTraceTimes(container) {
-  localizeLogTimes(container);
+  localizeResultTimes(container);
   const formatter = detailTimeFormatter(document.documentElement.lang);
   const zone = browserTimeZone();
   for (const time of container.querySelectorAll("[data-trace-time]")) {
@@ -31,12 +32,13 @@ async function fetchTraceInspector(url, signal, messages) {
   return { error: messages[reason] || message || messages.request };
 }
 
-export function setupTraceDrawer(workspace) {
-  const drawer = workspace.querySelector(".trace-drawer");
+export function setupTraceDrawer(htmx) {
+  const drawer = document.querySelector(".trace-drawer");
   if (!drawer?.showModal) {
     return;
   }
 
+  const workspace = drawer.closest(".workspace");
   const content = drawer.querySelector(".trace-drawer-results");
   const loading = drawer.querySelector(".trace-drawer-loading");
   const failure = drawer.querySelector(".trace-drawer-error");
@@ -55,7 +57,7 @@ export function setupTraceDrawer(workspace) {
     content.replaceChildren(inspector);
     showTraceTimes(content);
     setupSpanSelection(content);
-    drawer.querySelector(".log-details-content").scrollTop = 0;
+    drawer.querySelector(".details-drawer-content").scrollTop = 0;
     if (restoreFocus) {
       inspector.focus({ preventScroll: true });
     }
@@ -114,7 +116,7 @@ export function setupTraceDrawer(workspace) {
   }
 
   failure.querySelector("button").addEventListener("click", () => lookup(lookupURL));
-  drawer.querySelector(".close-log-details").addEventListener("click", () => drawer.close());
+  drawer.querySelector(".close-details-drawer").addEventListener("click", () => drawer.close());
   drawer.addEventListener("close", () => {
     pending?.abort();
     pending = undefined;
@@ -143,7 +145,7 @@ export function setupTraceDrawer(workspace) {
       const restoredURL = originURL;
       originURL = undefined;
       drawer.close();
-      if (window.htmx && history.state?.htmx) {
+      if (htmx && history.state?.htmx) {
         document.addEventListener("htmx:before:history:restore", (event) => {
           if (location.href === restoredURL) {
             event.preventDefault();
@@ -178,6 +180,21 @@ export function setupTraceDrawer(workspace) {
     open(link.href, link);
   });
 
+  const form = workspace.querySelector("#trace-filters");
+  form?.addEventListener("submit", (event) => {
+    const input = form.elements.trace_id;
+    const traceID = input.value.trim();
+    if (!traceID) {
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const results = workspace.querySelector("#results");
+    const url = new URL(results.dataset.lookupUrl, location.href);
+    url.searchParams.set("trace_id", traceID);
+    open(url, input);
+  }, { capture: true });
+
   if (initial) {
     opener = workspace.querySelector("#results .table-card") ?? workspace.querySelector("#trace-id");
     showDetailsDrawer(drawer, workspace);
@@ -186,5 +203,4 @@ export function setupTraceDrawer(workspace) {
     showInspector(inspector);
     initial.remove();
   }
-  return open;
 }

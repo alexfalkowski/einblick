@@ -1,4 +1,4 @@
-import { browserTimeZone, logDate } from "./time.js";
+import { browserTimeZone, parseTimestamp } from "../time.js";
 
 function localPickerValue(date) {
   // Serialize local clock fields in the datetime-local input's format.
@@ -38,12 +38,12 @@ export function setupTimeFilters(form) {
 
   function renderPickers(start) {
     retentionStart = start;
-    const cutoff = logDate(retentionStart);
+    const cutoff = parseTimestamp(retentionStart);
     const oldest = localPickerValue(cutoff);
     for (const bound of pickerBounds) {
       const { picker, applied } = bound;
       bound.exact = applied.value;
-      const date = logDate(bound.exact);
+      const date = parseTimestamp(bound.exact);
       const value = date < cutoff ? oldest : localPickerValue(date);
       // A retained instant in a repeated hour can display before the cutoff's local time.
       picker.min = value < oldest ? value : oldest;
@@ -129,21 +129,4 @@ export function setupTimeFilters(form) {
     ),
     version: () => pickerVersion,
   };
-}
-
-export function setupMessageFilter(form) {
-  const input = form.querySelector("#text");
-  const clear = form.querySelector("#clear-message");
-  const updateClearButton = () => {
-    clear.hidden = !input.value;
-  };
-
-  input.addEventListener("input", updateClearButton);
-  form.addEventListener("submit", (event) => {
-    if (event.submitter?.name === "clear_message") {
-      input.value = "";
-      input.focus();
-      updateClearButton();
-    }
-  });
 }

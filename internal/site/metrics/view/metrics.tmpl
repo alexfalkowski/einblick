@@ -53,7 +53,7 @@
         {{template "metric-direction" (dict "Label" "metrics.outbound" "Icon" "arrow-up-right" "Groups" $panels.Outbound "Localizer" .Localizer)}}
         <section class="metrics-section" aria-labelledby="metrics.system-heading">
           {{template "metric-section-title" (dict "Label" "metrics.system" "Icon" "cpu" "Localizer" .Localizer)}}
-          <div class="log-activity">
+          <div class="site-panel">
             <div class="metrics-system">
               {{range $panels.System}}
                 {{template "metric-series-panel" (dict "Panel" . "Localizer" $.Localizer "Overview" (not $filters.Instance))}}
@@ -93,7 +93,7 @@
 {{define "metric-panel"}}
   {{$heading := printf "%s-heading" .Panel.Label}}
   {{$bucketForm := "metrics-bucket-filters"}}
-  <section class="log-activity metrics-panel" aria-labelledby="{{$heading}}"{{with .Panel.Protocol}} data-protocol="{{.}}"{{end}}>
+  <section class="site-panel metrics-panel" aria-labelledby="{{$heading}}"{{with .Panel.Protocol}} data-protocol="{{.}}"{{end}}>
     {{template "metric-panel-title" (dict "ID" $heading "Label" .Panel.Label "Localizer" .Localizer)}}
     {{if and .Panel.Protocol .BucketFilters}}
       {{$bucketForm = printf "metrics-bucket-%s" .Panel.Protocol}}
@@ -206,7 +206,7 @@
         <time datetime="{{$chart.Start.Format $exact}}">{{$chart.Start.Format "02 Jan 15:04"}} UTC</time>
         <time datetime="{{$chart.End.Format $exact}}">{{$chart.End.Format "02 Jan 15:04"}} UTC</time>
       </div>
-      {{if $chart.Buckets}}{{template "metric-hover"}}{{end}}
+      {{if $chart.Buckets}}{{template "metric-bucket-popup"}}{{end}}
     </div>
   </figure>
 {{end}}
@@ -231,8 +231,8 @@
   </span>
 {{end}}
 
-{{define "metric-hover"}}
-  <div class="metrics-hover" aria-hidden="true" hidden><div class="metrics-values"></div><time></time></div>
+{{define "metric-bucket-popup"}}
+  <div class="metrics-bucket-popup" aria-hidden="true" hidden><div class="metrics-values"></div><time></time></div>
 {{end}}
 
 {{define "query-fields"}}

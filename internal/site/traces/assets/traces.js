@@ -1,21 +1,28 @@
-import { setupInstancePicker } from "../../../assets/scripts/instances.js";
+import { setupActivity } from "../../activity/assets/activity.js";
+import { setupInstancePicker } from "../../assets/query/instances.js";
 import {
+  bindQueryHistory,
   bindTimeoutSearch,
   isSuccessfulQuery,
   setupQueryFeedback,
   updatePartialRange,
-} from "../../../assets/scripts/query.js";
-import { bindQueryRefresh } from "../../../assets/scripts/refresh.js";
-import { setupActivity } from "../../../logs/assets/scripts/activity.js";
-import { setupTimeFilters } from "../../../logs/assets/scripts/filters.js";
-import { updateQueryNavigation } from "../../../logs/assets/scripts/time.js";
+  updateQueryNavigation,
+} from "../../assets/query/query.js";
+import { bindQueryRefresh } from "../../assets/query/refresh.js";
+import { setupTimeFilters } from "../../assets/query/time-filters.js";
 import { setupTraceDrawer, showTraceTimes } from "./details.js";
 import { setupSpanSelection } from "./timeline.js";
 
-export function setupTraceSearch(form) {
+export function setupTraces(htmx) {
+  // The drawer is also rendered on Logs for links from a log entry.
+  setupTraceDrawer(htmx);
+
+  const form = document.querySelector("#trace-filters");
+  if (!form) return;
+
   let results = document.querySelector("#results");
   const timeFilters = setupTimeFilters(form);
-  const instancePicker = setupInstancePicker(form, () => results, timeFilters);
+  const instancePicker = setupInstancePicker(form, () => results, timeFilters, htmx);
   const progress = document.querySelector("#query-progress");
   const feedback = setupQueryFeedback(form);
   const { retry } = feedback;
@@ -23,7 +30,7 @@ export function setupTraceSearch(form) {
   const refreshControl = refresh.closest(".refresh-control");
   const workspace = form.closest(".workspace");
   const drawer = workspace.querySelector(".trace-drawer");
-  const panel = document.querySelector("#log-activity");
+  const panel = document.querySelector("#activity-panel");
   const showActivity = setupActivity(panel, new URL(form.action).pathname, () => results.dataset.activityUrl);
   const requests = new WeakMap();
   let active;
@@ -31,7 +38,7 @@ export function setupTraceSearch(form) {
 
   function displayActivity() {
     const activityURL = results.dataset.activityUrl;
-    refreshControl.hidden = !activityURL || !window.htmx;
+    refreshControl.hidden = !activityURL || !htmx;
     if (!activityURL) {
       panel.hidden = true;
       return;
@@ -51,27 +58,12 @@ export function setupTraceSearch(form) {
 
   showTraceTimes(results);
   setupSpanSelection(results);
-  const openTrace = setupTraceDrawer(workspace);
-  if (openTrace) {
-    form.addEventListener("submit", (event) => {
-      const traceID = form.elements.trace_id;
-      if (!traceID.value.trim()) {
-        return;
-      }
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      const url = new URL(results.dataset.lookupUrl, location.href);
-      url.searchParams.set("trace_id", traceID.value.trim());
-      openTrace(url, traceID);
-    }, { capture: true });
-  }
   displayActivity();
 
-  const htmx = window.htmx;
   if (!htmx) return;
 
   const rememberTimeout = bindTimeoutSearch(form, refresh);
-  const autoRefresh = bindQueryRefresh(refresh, () => {
+  const autoRefresh = bindQueryRefresh(refresh, (value) => htmx.parseInterval(value), () => {
     if (!active && !refreshPaused()) {
       htmx.ajax("PUT", results.dataset.queryUrl, { source: refresh, swap: "outerHTML settle:0" });
     }
@@ -179,12 +171,7 @@ export function setupTraceSearch(form) {
   document.addEventListener("htmx:before:request", beforeRequest);
   document.addEventListener("htmx:after:request", afterRequest);
   document.addEventListener("htmx:error", requestError);
-  document.addEventListener("htmx:before:history:update", (event) => {
-    const { path } = event.detail.history;
-    if (active?.automatic || path === location.pathname + location.search) {
-      event.preventDefault();
-    }
-  });
+  bindQueryHistory(() => active?.automatic);
   document.addEventListener("htmx:before:swap", beforeResultsSwap);
   document.addEventListener("htmx:after:swap", afterResultsSwap);
   document.addEventListener("htmx:finally:request", ({ detail: { ctx } }) => {

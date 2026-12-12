@@ -1,7 +1,7 @@
-export function setupLogTooltips() {
+export function setupTooltips() {
   const selector = "[aria-description]";
   const tooltip = document.createElement("span");
-  tooltip.className = "log-tooltip anchored-tooltip";
+  tooltip.className = "site-tooltip anchored-tooltip";
   tooltip.setAttribute("popover", "manual");
   tooltip.setAttribute("aria-hidden", "true");
 

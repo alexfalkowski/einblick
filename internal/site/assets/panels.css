@@ -1,0 +1,8 @@
+.site-panel {
+  container: site-panel / inline-size;
+  margin-bottom: .65rem;
+  border: 1px solid var(--color-base-300);
+  border-radius: var(--radius-box);
+  padding: .75rem 1rem;
+  background: var(--color-base-100);
+}

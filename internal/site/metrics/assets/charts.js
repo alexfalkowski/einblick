@@ -4,23 +4,23 @@ import {
   clockFields,
   detailTimeFormatter,
   exactLocalTime,
-  logDate,
+  parseTimestamp,
   timeZoneAt,
-} from "../../logs/assets/scripts/time.js";
+} from "../../assets/time.js";
 
 function metricsPlotData(element, language) {
   const links = Array.from(element.querySelectorAll(".metrics-bucket"));
   const times = links.map((link) => {
-    const start = logDate(link.dataset.start).getTime();
-    const end = logDate(link.dataset.end).getTime();
+    const start = parseTimestamp(link.dataset.start).getTime();
+    const end = parseTimestamp(link.dataset.end).getTime();
     return (start + (end - start) / 2) / 1000;
   });
   const values = Array.from(links[0].children, (_, i) => links.map((link) => {
     const value = link.children[i].dataset.value;
     return value === "" ? null : Number(value);
   }));
-  const start = logDate(links[0].dataset.start).getTime() / 1000;
-  const end = logDate(links.at(-1).dataset.end).getTime() / 1000;
+  const start = parseTimestamp(links[0].dataset.start).getTime() / 1000;
+  const end = parseTimestamp(links.at(-1).dataset.end).getTime() / 1000;
   const useTime = end > start && times.every((value, i) => i === 0 || value > times[i - 1]);
   const largeRange = end - start >= 24 * 60 * 60;
   const dates = new Intl.DateTimeFormat(language, largeRange ? calendarFields : {
@@ -29,7 +29,7 @@ function metricsPlotData(element, language) {
   return { links, times, values, start, end, useTime, dates, data: [useTime ? times : links.map((_, i) => i), ...values] };
 }
 
-function renderMetricsPlot(element, language, instanceColors) {
+function renderMetricsPlot(element, language, instanceColors, uPlot) {
   const surface = element.querySelector(".metrics-canvas");
   let readings = metricsPlotData(element, language);
   const { useTime } = readings;
@@ -42,14 +42,14 @@ function renderMetricsPlot(element, language, instanceColors) {
   const colors = instanceColors ?? [1, 2, 3].map((i) => style.getPropertyValue(`--series-${i}`).trim());
   const comparingSeries = Boolean(instanceColors) && seriesCount > 1;
   const card = element.closest(".metrics-chart");
-  const primarySeries = Number(card.dataset.primary ?? 0);
+  const primarySeries = Number(card.dataset.primary);
   const dashedSeries = Number(style.getPropertyValue("--metrics-dashed-series"));
   const scaleMaximum = Number(card.dataset.yMax);
   const ceiling = card.hasAttribute("data-percentage") ? 100 : Infinity;
   let focusedInstance = null;
   let selectedRange = false;
 
-  const chart = new window.uPlot({
+  const chart = new uPlot({
     width: surface.clientWidth,
     height: surface.clientHeight,
     focus: { alpha: 0.24 },
@@ -186,7 +186,7 @@ function closestMetricSeries(plot, values) {
 
 function showMetricsBucket(element, link, selectedSeries) {
   const card = element.closest(".metrics-chart");
-  const output = element.querySelector(".metrics-hover");
+  const output = element.querySelector(".metrics-bucket-popup");
   if (!link) {
     output.hidden = true;
     return;
@@ -229,8 +229,8 @@ function showMetricsBucket(element, link, selectedSeries) {
 }
 
 function metricGapInterval(start, end, clock, zone, fullInterval) {
-  const first = logDate(start);
-  const last = logDate(end);
+  const first = parseTimestamp(start);
+  const last = parseTimestamp(end);
   if (first.toDateString() !== last.toDateString() || first.getTimezoneOffset() !== last.getTimezoneOffset()) {
     return fullInterval;
   }
@@ -240,7 +240,7 @@ function metricGapInterval(start, end, clock, zone, fullInterval) {
   return `${startClock} – ${endClock} ${timeZoneAt(zone, last)}`;
 }
 
-export function setupMetricsCharts(workspace) {
+export function setupMetricsCharts(workspace, uPlot) {
   const timeFormat = detailTimeFormatter(document.documentElement.lang);
   const shortTime = new Intl.DateTimeFormat(document.documentElement.lang, { ...calendarFields, ...clockFields });
   const clock = new Intl.DateTimeFormat(document.documentElement.lang, clockFields);
@@ -255,11 +255,11 @@ export function setupMetricsCharts(workspace) {
     const colors = panel && Array.from(panel.querySelectorAll(".metrics-series-swatch"), (swatch) => {
       return getComputedStyle(swatch).backgroundColor;
     });
-    plots.set(element, renderMetricsPlot(element, results.lang, colors?.length ? colors : undefined));
+    plots.set(element, renderMetricsPlot(element, results.lang, colors?.length ? colors : undefined, uPlot));
   }
 
   function drawPlots(recreate = false) {
-    if (typeof window.uPlot !== "function") return;
+    if (typeof uPlot !== "function") return;
     const elements = new Set(results.querySelectorAll(".metrics-plot"));
     // Morphing keeps existing canvas nodes mounted while their bucket controls are updated.
     for (const [element, plot] of plots) {
@@ -281,25 +281,23 @@ export function setupMetricsCharts(workspace) {
   function update(nextResults) {
     results = nextResults;
     for (const time of results.querySelectorAll("time[datetime]")) {
-      const date = logDate(time.dateTime);
+      const date = parseTimestamp(time.dateTime);
       time.setAttribute("aria-description", exactLocalTime(timeFormat, zone, time.dateTime));
       time.tabIndex = 0;
       time.textContent = shortTime.format(date);
     }
-    const span = logDate(results.dataset.endTime) - logDate(results.dataset.startTime);
+    const span = parseTimestamp(results.dataset.endTime) - parseTimestamp(results.dataset.startTime);
     let previewTime = clock;
     if (span >= 86400000) previewTime = shortTime;
     else if (span < 60000) previewTime = secondsClock;
     for (const link of results.querySelectorAll(".metrics-bucket")) {
       const { start, end } = link.dataset;
-      // An open tab can receive a title-only bucket after a server rollback.
-      const label = link.getAttribute("aria-label") ?? link.title;
-      const readings = label.split(" · ").slice(1);
+      const readings = link.getAttribute("aria-label").split(" · ").slice(1);
       const interval = `${exactLocalTime(timeFormat, zone, start)} – ${exactLocalTime(timeFormat, zone, end)}`;
       if (link.dataset.coverage === "metrics.no_samples") {
         link.dataset.previewTime = span >= 86400000 ? interval : metricGapInterval(start, end, secondsClock, zone, interval);
       } else {
-        link.dataset.previewTime = previewTime.format(logDate(end));
+        link.dataset.previewTime = previewTime.format(parseTimestamp(end));
       }
       link.setAttribute("aria-label", [interval, ...readings].join(" · "));
       link.removeAttribute("title");
@@ -329,7 +327,7 @@ export function setupMetricsCharts(workspace) {
     const area = target.closest(".u-over, .metrics-buckets");
     if (area && !area.contains(relatedTarget)) {
       const plot = area.closest(".metrics-plot");
-      if (!plot.querySelector(".metrics-hover").hidden) {
+      if (!plot.querySelector(".metrics-bucket-popup").hidden) {
         showMetricsBucket(plot, plot.querySelector(".metrics-bucket:focus"));
       }
     }
@@ -339,7 +337,7 @@ export function setupMetricsCharts(workspace) {
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
-      for (const output of results.querySelectorAll(".metrics-hover:not([hidden])")) {
+      for (const output of results.querySelectorAll(".metrics-bucket-popup:not([hidden])")) {
         showMetricsBucket(output.closest(".metrics-plot"));
       }
       return;

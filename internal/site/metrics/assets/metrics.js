@@ -1,16 +1,20 @@
-import { setupInstancePicker } from "../../assets/scripts/instances.js";
+import { setupInstancePicker } from "../../assets/query/instances.js";
 import {
+  bindQueryHistory,
   bindTimeoutSearch,
   isSuccessfulQuery,
   setupQueryFeedback,
   updatePartialRange,
-} from "../../assets/scripts/query.js";
-import { bindQueryRefresh } from "../../assets/scripts/refresh.js";
-import { setupTimeFilters } from "../../logs/assets/scripts/filters.js";
-import { updateQueryNavigation } from "../../logs/assets/scripts/time.js";
+  updateQueryNavigation,
+} from "../../assets/query/query.js";
+import { bindQueryRefresh } from "../../assets/query/refresh.js";
+import { setupTimeFilters } from "../../assets/query/time-filters.js";
 import { setupMetricsCharts } from "./charts.js";
 
-export function setupMetrics(form) {
+export function setupMetrics(htmx, uPlot) {
+  const form = document.querySelector("#metrics-filters");
+  if (!form) return;
+
   const progress = document.querySelector("#query-progress");
   const feedback = setupQueryFeedback(form);
   const { retry } = feedback;
@@ -18,8 +22,8 @@ export function setupMetrics(form) {
   const timeFilters = setupTimeFilters(form);
   const workspace = form.closest(".workspace");
   let results = document.querySelector("#results");
-  const instancePicker = setupInstancePicker(form, () => results, timeFilters);
-  const charts = setupMetricsCharts(workspace);
+  const instancePicker = setupInstancePicker(form, () => results, timeFilters, htmx);
+  const charts = setupMetricsCharts(workspace, uPlot);
   const requests = new WeakMap();
   let active;
 
@@ -37,13 +41,12 @@ export function setupMetrics(form) {
 
   showResults();
 
-  const htmx = window.htmx;
   if (!htmx) return;
 
   const rememberTimeout = bindTimeoutSearch(form, refresh);
   const swap = form.getAttribute("hx-swap");
   refresh.closest(".refresh-control").hidden = false;
-  const autoRefresh = bindQueryRefresh(refresh, () => {
+  const autoRefresh = bindQueryRefresh(refresh, (value) => htmx.parseInterval(value), () => {
     if (!active && !refreshPaused()) {
       htmx.ajax("PUT", results.dataset.queryUrl, { source: refresh, swap });
     }
@@ -107,11 +110,7 @@ export function setupMetrics(form) {
     if (aborted && reason !== "timeout") return;
     showFailure(active, reason === "timeout" ? undefined : feedback.requestMessage);
   });
-  document.addEventListener("htmx:before:history:update", (event) => {
-    if (active?.automatic || event.detail.history.path === location.pathname + location.search) {
-      event.preventDefault();
-    }
-  });
+  bindQueryHistory(() => active?.automatic);
   document.addEventListener("htmx:before:swap", ({ detail: { ctx } }) => {
     if (ctx === active?.context && active.automatic) active.scrollY = window.scrollY;
   });

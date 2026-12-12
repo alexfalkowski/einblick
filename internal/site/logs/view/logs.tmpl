@@ -96,10 +96,10 @@
         </table>
       </div>
 
-      <dialog class="log-details-panel" aria-labelledby="log-details-title">
+      <dialog class="details-drawer" aria-labelledby="log-details-title">
         {{template "details-header" (dict "Localizer" .Localizer "ID" "log-details-title" "Page" "logs"
             "Title" "logs.details" "Close" "logs.close_details")}}
-        <div class="log-details-content"></div>
+        <div class="details-drawer-content"></div>
       </dialog>
       {{if .Model.Results.NextURL}}
         <div class="pagination">
@@ -198,7 +198,7 @@
       </details>
     {{end}}
     {{template "telemetry-source" (dict "Localizer" $locale "Resource" $detail.Resource "Scope" $detail.Scope)}}
-    <details class="log-section log-timing">
+    <details class="log-section details-timing">
       <summary><span class="site-icon-label">{{template "site-icon" "clock"}}{{$locale.Text "logs.timing"}}</span></summary>
       <dl class="log-fields">
         {{if eq $timing.EventTimeLabel "logs.timestamp"}}
