@@ -4,6 +4,15 @@ export function updatePartialRange(results) {
   document.querySelector("#partial-range").hidden = !results.hasAttribute("data-partial-range");
 }
 
+export function bindQueryHistory(isRefreshing) {
+  document.addEventListener("htmx:before:history:update", (event) => {
+    const { path } = event.detail.history;
+    if (isRefreshing() || path === location.pathname + location.search) {
+      event.preventDefault();
+    }
+  });
+}
+
 export function bindTimeoutSearch(form, refresh) {
   const searchButtons = form.querySelectorAll("[data-search-submit]");
   const queryFields = Array.from(form.querySelectorAll("select[name], .signal-filters input[name]"));
@@ -113,4 +122,11 @@ export function setupQueryFeedback(form) {
       banner.hidden = false;
     },
   };
+}
+
+export function updateQueryNavigation(results) {
+  const { metricsUrl, logsUrl, tracesUrl } = results.dataset;
+  document.querySelector('.query-navigation [data-view="metrics"]').href = metricsUrl;
+  document.querySelector('.query-navigation [data-view="logs"]').href = logsUrl;
+  document.querySelector('.query-navigation [data-view="traces"]').href = tracesUrl;
 }

@@ -10,7 +10,7 @@ import (
 func NewAssets(fs io.FS) (*mvc.Assets, error) {
 	assets := []mvc.Asset{
 		{Name: "site.css", Manifest: "assets/site.css.tmpl"},
-		{Name: "site.js", EntryPoint: "assets/scripts/site.js"},
+		{Name: "site.js", EntryPoint: "assets/site.js"},
 	}
 
 	return mvc.NewAssets(fs, "/assets", assets, mvc.WithStaticUnauthenticated())

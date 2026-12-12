@@ -4,9 +4,9 @@ import {
   clockFields,
   detailTimeFormatter,
   exactLocalTime,
-  logDate,
+  parseTimestamp,
   timeZoneAt,
-} from "./time.js";
+} from "../../assets/time.js";
 
 function setupActivitySelection(summary, selectRange) {
   const chart = summary.querySelector(".activity-bars");
@@ -22,11 +22,11 @@ function setupActivitySelection(summary, selectRange) {
   const axis = new Intl.DateTimeFormat(summary.lang, { ...calendarFields, ...clock });
   const day = new Intl.DateTimeFormat(summary.lang, { dateStyle: "short" });
   const tooltipDate = (timestamp, displayTimestamp) => {
-    const rounded = logDate(displayTimestamp);
+    const rounded = parseTimestamp(displayTimestamp);
     if (precision !== 1000) {
       return rounded;
     }
-    const date = logDate(timestamp);
+    const date = parseTimestamp(timestamp);
     // Keep second rounding on the original side of a clock change.
     return rounded.getTimezoneOffset() === date.getTimezoneOffset() ? rounded : date;
   };
@@ -50,7 +50,7 @@ function setupActivitySelection(summary, selectRange) {
   }));
   const detailTime = detailTimeFormatter(summary.lang);
   for (const tick of ticks) {
-    tick.textContent = axis.format(logDate(tick.dateTime));
+    tick.textContent = axis.format(parseTimestamp(tick.dateTime));
     tick.setAttribute("aria-description", exactLocalTime(detailTime, timeZone, tick.dateTime));
   }
   lastTick.textContent += ` ${timeZone.label}`;
@@ -211,7 +211,7 @@ function setupActivitySelection(summary, selectRange) {
 
 export function setupActivity(panel, path, currentURL) {
   const interval = panel.querySelector("#activity-interval");
-  const total = panel.querySelector("#log-result-total");
+  const total = panel.querySelector("#activity-result-total");
   const content = panel.querySelector("#activity-content");
 
   function showActivity(summary) {

@@ -63,7 +63,7 @@ export function setupSpanSelection(container) {
         fields.append(scope);
       }
     }
-    detail.querySelector(".log-timing").append(actions);
+    detail.querySelector(".details-timing").append(actions);
     target.replaceChildren(detail);
   }
 

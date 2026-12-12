@@ -10,13 +10,14 @@ import (
 )
 
 //go:embed root/layout/*.tmpl
-//go:embed errors/view/*.tmpl errors/assets/styles/*.css
+//go:embed errors/view/*.tmpl errors/assets/*.css
 //go:embed activity/view/*.tmpl logs/view/*.tmpl metrics/view/*.tmpl traces/view/*.tmpl
-//go:embed assets/*.tmpl assets/styles/*.css
-//go:embed assets/scripts/*.js
-//go:embed logs/assets/styles/*.css logs/assets/scripts/*.js
+//go:embed assets/*.tmpl assets/*.css assets/*.js
+//go:embed assets/*/*.css assets/*/*.js
+//go:embed activity/assets/*.css activity/assets/*.js
+//go:embed logs/assets/*.css logs/assets/*.js
 //go:embed metrics/assets/*.css metrics/assets/*.js
-//go:embed traces/assets/styles/*.css traces/assets/scripts/*.js
+//go:embed traces/assets/*.css traces/assets/*.js
 //go:embed locales/*.yaml
 //go:embed static/favicon.png
 var filesystem embed.FS

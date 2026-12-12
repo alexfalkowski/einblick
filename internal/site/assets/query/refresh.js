@@ -1,6 +1,6 @@
 import { queryFailureReason } from "./query.js";
 
-export function bindQueryRefresh(control, refresh, invalidate, rememberTimeout) {
+export function bindQueryRefresh(control, parseInterval, refresh, invalidate, rememberTimeout) {
   const storageKey = "einblick.refreshInterval";
   const timeout = document.querySelector("#query-timeout");
   const failure = document.querySelector("#query-refresh-failed");
@@ -9,7 +9,7 @@ export function bindQueryRefresh(control, refresh, invalidate, rememberTimeout) 
 
   function restartTimer() {
     clearInterval(timer);
-    const interval = window.htmx.parseInterval(control.value);
+    const interval = parseInterval(control.value);
     if (interval) {
       timer = setInterval(() => {
         if (performance.now() >= retryAt) refresh();

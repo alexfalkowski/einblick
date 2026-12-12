@@ -121,7 +121,7 @@ RSpec::Matchers.define :show_span_details do |span, resource|
     expect([source['id'], scope['id']]).to eq([row['data-resource-id'], row['data-scope-id']])
     expect(source.at_css('dt[aria-description="service.name"] + dd').text).to eq('e01-client')
     expect(scope.at_css('.log-scope dd').text).to eq(resource.scope_spans.first.scope.name)
-    timing = detail.at_css('.log-timing')
+    timing = detail.at_css('.details-timing')
     expect(timing.css('time').map { |time| LogView.timestamp(time) }).to eq([span.start_time_unix_nano, span.end_time_unix_nano])
     expect(timing.css('.log-id').map(&:text)).to eq([span.trace_id, span.span_id].map { |id| id.unpack1('H*') })
   end

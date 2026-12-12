@@ -21,6 +21,10 @@
   cursor: pointer;
 }
 
+#clear-message:enabled:hover {
+  background: var(--primary-tint);
+}
+
 label, #time-range-label {
   font-size: var(--text-small);
   font-weight: 700;

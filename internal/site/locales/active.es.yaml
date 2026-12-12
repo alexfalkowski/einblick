@@ -251,7 +251,6 @@ logs.activity_interval: 'Intervalos de {{.Size}} {{.Unit}}'
 logs.activity_interval_detail: Cada barra cuenta coincidencias. Arrastra para elegir un intervalo o usa las flechas. Mayús+flecha amplía la selección e Intro inicia la búsqueda.
 logs.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} registros'
 logs.activity_tick_format: 02/01 15:04
-logs.activity_through: 'Hasta {{.End}}'
 logs.activity_seconds: s
 logs.activity_minutes: min
 logs.activity_hours: h

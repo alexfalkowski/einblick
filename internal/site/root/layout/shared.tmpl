@@ -80,7 +80,7 @@
 {{end}}
 
 {{define "activity-panel"}}
-      <section id="log-activity" class="log-activity" aria-labelledby="activity-heading"{{if not .Activity}} hidden{{end}}>
+      <section id="activity-panel" class="site-panel" aria-labelledby="activity-heading"{{if not .Activity}} hidden{{end}}>
         <header class="activity-header">
           <div class="activity-title">
             <h2 id="activity-heading" class="site-icon-label" tabindex="-1">
@@ -89,7 +89,7 @@
             <span id="activity-interval" class="activity-interval">{{if .Activity}}{{template "activity-interval" .}}{{end}}</span>
           </div>
           <p class="activity-snapshot" role="status">
-            <strong id="log-result-total">{{if .Activity}}{{template "activity-total" .}}{{end}}</strong>
+            <strong id="activity-result-total">{{if .Activity}}{{template "activity-total" .}}{{end}}</strong>
           </p>
         </header>
         <div id="activity-content">{{template "activity-chart" .}}</div>
@@ -171,11 +171,9 @@
     {{if eq ($firstBar.TooltipStart.Format "2006-01-02") ($lastBar.TooltipEnd.Format "2006-01-02")}}
       {{$tooltipTime = .Activity.TooltipFormat}}
     {{end}}
-    {{/* Keep the Through format for tabs still running the previous browser assets. */}}
     <div class="activity-summary" lang="{{.Localizer.Tag}}" data-total-label="{{template "activity-total" .}}"
          data-interval-label="{{template "activity-interval" .}}"
          data-interval-detail="{{.Localizer.Text "logs.activity_interval_detail"}}"
-         data-through-format="{{.Localizer.Message "logs.activity_through" (dict "End" "{end}")}}"
          data-bucket-format="{{.Localizer.Message .BucketLabel (dict "Start" "{start}" "End" "{end}" "Count" "{count}")}}"
          data-tooltip-precision="{{$precision.Milliseconds}}">
       <div class="activity-plot">
@@ -193,7 +191,7 @@
             </a>
           {{end}}
         </div>
-        <div id="activity-tooltip" class="log-tooltip activity-tooltip" hidden data-search="{{.Localizer.Text "logs.activity_search"}}"></div>
+        <div id="activity-tooltip" class="site-tooltip activity-tooltip" hidden data-search="{{.Localizer.Text "logs.activity_search"}}"></div>
       </div>
       <div class="activity-axis">
         {{range $index, $tick := .Activity.Ticks}}
@@ -207,9 +205,9 @@
 {{end}}
 
 {{define "details-header"}}
-  <header class="log-details-header">
+  <header class="details-drawer-header">
     <h2 id="{{.ID}}" class="site-icon-label">{{template "signal-icon" .Page}}{{.Localizer.Text .Title}}</h2>
-    <button class="btn btn-ghost btn-square close-log-details" type="button" autofocus
+    <button class="btn btn-ghost btn-square close-details-drawer" type="button" autofocus
             aria-label="{{.Localizer.Text .Close}}">×</button>
   </header>
 {{end}}
@@ -228,12 +226,12 @@
 {{end}}
 
 {{define "trace-drawer"}}
-  <dialog class="log-details-panel trace-drawer" aria-labelledby="trace-drawer-heading"
+  <dialog class="details-drawer trace-drawer" aria-labelledby="trace-drawer-heading"
           data-cancelled="{{.Localizer.Text "traces.cancelled"}}"
           data-request="{{.Localizer.Text "traces.unavailable"}}">
     {{template "details-header" (dict "Localizer" .Localizer "ID" "trace-drawer-heading" "Page" "traces"
         "Title" "traces.details" "Close" "traces.close")}}
-    <div class="log-details-content">
+    <div class="details-drawer-content">
       <p class="trace-drawer-loading" role="status" hidden>{{.Localizer.Text "traces.loading"}}</p>
       <div class="trace-drawer-error" hidden>
         <div class="trace-drawer-timeout" hidden>{{template "query-timeout" (.Localizer.Text "site.query_timed_out")}}</div>

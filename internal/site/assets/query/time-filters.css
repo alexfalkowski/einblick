@@ -1,4 +1,4 @@
-.query-form, .log-summary, .log-sections {
+.query-form {
   border: var(--border) solid var(--color-base-300);
   border-radius: var(--radius-box);
   background: var(--color-base-100);
@@ -57,7 +57,7 @@
   cursor: pointer;
 }
 
-.time-presets button[aria-pressed="false"]:enabled:hover, .actions .btn-outline:hover, #clear-message:enabled:hover {
+.time-presets button[aria-pressed="false"]:enabled:hover, .actions .btn-outline:hover {
   background: var(--primary-tint);
 }
 

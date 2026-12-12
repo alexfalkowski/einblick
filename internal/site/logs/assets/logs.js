@@ -1,35 +1,37 @@
-import { setupInstancePicker } from "../../../assets/scripts/instances.js";
+import { setupActivity } from "../../activity/assets/activity.js";
+import { setupInstancePicker } from "../../assets/query/instances.js";
 import {
+  bindQueryHistory,
   bindTimeoutSearch,
   isSuccessfulQuery,
   setupQueryFeedback,
   updatePartialRange,
-} from "../../../assets/scripts/query.js";
-import { bindQueryRefresh } from "../../../assets/scripts/refresh.js";
-import { setupActivity } from "./activity.js";
+  updateQueryNavigation,
+} from "../../assets/query/query.js";
+import { bindQueryRefresh } from "../../assets/query/refresh.js";
+import { setupTimeFilters } from "../../assets/query/time-filters.js";
 import { setupLogDetails } from "./details.js";
-import { setupMessageFilter, setupTimeFilters } from "./filters.js";
-import { updateQueryNavigation } from "./time.js";
-import { setupTraceDrawer } from "../../../traces/assets/scripts/details.js";
+import { setupMessageFilter } from "./filters.js";
 
 const searchFeedbackDelay = 300;
 
-export function setupLogSearch(form) {
+export function setupLogs(htmx) {
+  const form = document.querySelector("#log-filters");
+  if (!form) return;
+
+  const workspace = form.closest(".workspace");
   const progress = document.querySelector("#query-progress");
   const feedback = setupQueryFeedback(form);
   const { retry } = feedback;
   const refreshInterval = document.querySelector("#refresh-interval");
   const timeFilters = setupTimeFilters(form);
   setupMessageFilter(form);
-  const workspace = form.closest(".workspace");
-  const traceDrawer = workspace.querySelector(".trace-drawer");
-  setupTraceDrawer(workspace);
 
   let results = document.querySelector("#results");
-  const instancePicker = setupInstancePicker(form, () => results, timeFilters);
+  const instancePicker = setupInstancePicker(form, () => results, timeFilters, htmx);
   const rememberTimeout = bindTimeoutSearch(form, refreshInterval);
   let details = setupLogDetails(results);
-  const activityPanel = document.querySelector("#log-activity");
+  const activityPanel = document.querySelector("#activity-panel");
   const showActivity = setupActivity(activityPanel, new URL(form.action).pathname, () => results.dataset.activityUrl);
   let activeRequest;
   let latestSearch;
@@ -37,10 +39,14 @@ export function setupLogSearch(form) {
   let refreshVersion = 0;
   const requests = new WeakMap();
 
+  function workspaceDialogOpen() {
+    return Boolean(workspace.querySelector(":scope > dialog[open]"));
+  }
+
   // Pause timed swaps while someone is interacting with the chart, results, or picker.
   function refreshPaused() {
     const focused = document.activeElement;
-    return traceDrawer.open || details?.open || results.contains(focused) || activityPanel.contains(focused) ||
+    return workspaceDialogOpen() || details?.open || results.contains(focused) || activityPanel.contains(focused) ||
       timeFilters.isEditingCustom() || instancePicker.isOpen();
   }
 
@@ -100,7 +106,7 @@ export function setupLogSearch(form) {
       // Changing the refresh interval invalidates any timed result still in flight.
       return Boolean(latestSearch) || request.refreshVersion !== refreshVersion;
     }
-    return latestSearch !== request || traceDrawer.open;
+    return latestSearch !== request || workspaceDialogOpen();
   }
 
   function afterRequest(event) {
@@ -194,11 +200,10 @@ export function setupLogSearch(form) {
     }
   }
 
-  const htmx = window.htmx;
   if (!htmx) return;
 
   refreshInterval.closest(".refresh-control").hidden = false;
-  const autoRefresh = bindQueryRefresh(refreshInterval, () => {
+  const autoRefresh = bindQueryRefresh(refreshInterval, (value) => htmx.parseInterval(value), () => {
     if (!activeRequest && !latestSearch && !refreshPaused()) {
       htmx.ajax("PUT", results.dataset.queryUrl, { source: refreshInterval });
     }
@@ -218,12 +223,7 @@ export function setupLogSearch(form) {
   document.addEventListener("htmx:config:request", configureRequest);
   document.addEventListener("htmx:before:request", beforeRequest);
   document.addEventListener("htmx:finally:request", finishRequest);
-  document.addEventListener("htmx:before:history:update", (event) => {
-    const { history: update } = event.detail;
-    if (activeRequest?.refreshing || update.path === location.pathname + location.search) {
-      event.preventDefault();
-    }
-  });
+  bindQueryHistory(() => activeRequest?.refreshing);
   document.addEventListener("htmx:after:request", afterRequest);
   document.addEventListener("htmx:error", requestError);
   document.addEventListener("htmx:before:swap", beforeResultsSwap);

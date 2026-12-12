@@ -214,15 +214,26 @@ Templates emit exact RFC 3339 timestamps and UTC fallback text. The browser
 formats them after a render and converts Custom inputs back to absolute
 timestamps for queries and shared links.
 
-Keep component CSS and JavaScript beside the owning view. Register styles in
-the CSS manifest in cascade order. Use explicit relative JavaScript imports
-and initialize the view from the site entry point. At startup, go-service MVC
-assembles the CSS manifest, bundles the embedded JavaScript modules and
+Keep each view's setup module, styles and related scripts together in its
+`assets` directory. Group related shared assets by component, like
+[query controls](../internal/site/assets/query) and the
+[tooltip](../internal/site/assets/tooltip). The Traces entry point owns the
+trace drawer and initializes it wherever it is rendered, including on Logs.
+Each view finds its own markup and imports its own modules and shared
+components. Shared modules import other shared code.
+
+The site entry point calls shared setup and the three view entry points and
+passes htmx and uPlot to the setups that use them. Use explicit relative
+imports and run `make js-lint` to check these import boundaries.
+[JavaScript entry point](../internal/site/assets/site.js)
+
+Register styles in the CSS manifest in cascade order. At startup, go-service
+MVC assembles the CSS manifest, bundles the embedded JavaScript modules and
 fingerprints both assets. An old fingerprint returns `404` with
 `Cache-Control: no-store`. The full-page layout loads
 pinned htmx, daisyUI and the Lucide icon font stylesheet from jsDelivr with
-Subresource Integrity. Metrics loads uPlot the same way. [CSS manifest](../internal/site/assets/site.css.tmpl) ·
-[JavaScript entry point](../internal/site/assets/scripts/site.js)
+Subresource Integrity. Metrics loads uPlot the same way.
+[CSS manifest](../internal/site/assets/site.css.tmpl)
 
 ## 🪿 Schema migrations
 

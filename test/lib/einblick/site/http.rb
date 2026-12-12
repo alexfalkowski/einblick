@@ -27,7 +27,7 @@ module Einblick
       end
 
       def open_related_logs(page, languages)
-        link = Nokogiri::HTML5.fragment(page.body).at_css('.log-timing a.related-logs')
+        link = Nokogiri::HTML5.fragment(page.body).at_css('.details-timing a.related-logs')
         self.open(link['href'], languages)
       end
 

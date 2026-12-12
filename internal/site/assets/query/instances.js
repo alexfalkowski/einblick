@@ -2,7 +2,7 @@ export function displayedService(select, service) {
   return Array.from(select.options).some((option) => option.value === service) ? service : "";
 }
 
-export function setupInstancePicker(form, currentResults, timeFilters) {
+export function setupInstancePicker(form, currentResults, timeFilters, htmx) {
   const input = form.elements.instance;
   const field = input.closest(".instance-field");
   const clear = field.querySelector(".clear-instance");
@@ -63,8 +63,8 @@ export function setupInstancePicker(form, currentResults, timeFilters) {
     const source = results.querySelector("[data-instance-options]");
     const targetUrl = url ?? source?.dataset.clearInstanceUrl;
     if (!targetUrl) return;
-    if (window.htmx) {
-      window.htmx.ajax("PUT", targetUrl, { source, target: results, swap: form.getAttribute("hx-swap") });
+    if (htmx) {
+      htmx.ajax("PUT", targetUrl, { source, target: results, swap: form.getAttribute("hx-swap") });
     } else {
       location.assign(targetUrl);
     }

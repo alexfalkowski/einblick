@@ -1,4 +1,4 @@
-.metrics-hover time, .metrics-axis {
+.metrics-bucket-popup time, .metrics-axis {
   color: var(--muted);
   font-size: .78rem;
 }
@@ -49,11 +49,11 @@
   margin-top: .55rem;
 }
 
-@container log-activity (max-width: 63rem) {
+@container site-panel (max-width: 63rem) {
   .metrics-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@container log-activity (max-width: 31rem) {
+@container site-panel (max-width: 31rem) {
   .metrics-charts { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -296,7 +296,7 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
 .metrics-plot:has(.plot-ready) .metrics-bucket span,
 .metrics-plot:has(.plot-ready) .metrics-axis { display: none; }
 
-.metrics-hover:not([hidden]) {
+.metrics-bucket-popup:not([hidden]) {
   display: grid;
   gap: .15rem;
   position: absolute;

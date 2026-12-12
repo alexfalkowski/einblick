@@ -72,6 +72,8 @@ Keep search, table, drawer and timeline assets in component files in the
 owning view. Register styles in the CSS manifest and connect JavaScript modules
 through explicit imports from the site entry point. Both pages load `site.css`
 and `site.js` so the trace drawer and waterfall work from either view.
+Keep one set of selectors and labels for full pages and refreshed results.
+After an upgrade, reload open tabs to pick up the matching browser assets.
 [Browser trace queries](../../queries.md#-search-and-look-up-traces)
 
 ## Browser time selection and refresh
@@ -134,9 +136,7 @@ Show the bucket size beside the chart title and reuse the Custom time-zone label
 on the last time label. Use the same custom tooltip style throughout Logs.
 Use the bucket-size tooltip to explain what each bar counts and how to drag
 across the chart to search a range. Show the full range end timestamp on hover
-or keyboard focus and defer timed updates while the chart has focus. Keep the
-localized **Through** format in activity responses for already-open tabs
-running the previous browser assets.
+or keyboard focus and defer timed updates while the chart has focus.
 Use the same time-zone label with the timestamp-specific UTC offset in chart
 and table tooltips and in **Timing and IDs**. Show the zone once for ranges
 whose endpoints have the same offset. Show bucket details on hover and the

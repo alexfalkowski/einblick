@@ -520,7 +520,10 @@ RSpec::Matchers.define :show_bounded_metrics_charts do
     document = Nokogiri::HTML5(response.body)
     plots = document.css('.metrics-plot')
     expect(plots).not_to be_empty
-    plots.each { |plot| expect(plot.css('a.metrics-bucket').length).to be_between(1, 60) }
+    plots.each do |plot|
+      expect(plot.css('a.metrics-bucket').length).to be_between(1, 60)
+      expect(plot.at_css('.metrics-bucket-popup[hidden][aria-hidden="true"]')).not_to be_nil
+    end
     axes = plots.map { |plot| plot.css('a').map { |link| [link['data-start'], link['data-end']] } }
     expect(axes.uniq.length).to eq(1)
     true
