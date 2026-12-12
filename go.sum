@@ -269,8 +269,6 @@ github.com/stretchr/testify v1.7.1/go.mod h1:6Fq8oRcR53rry900zMqJjRRixrwX3KX962/
 github.com/stretchr/testify v1.8.0/go.mod h1:yNjHg4UonilssWZ8iaSj1OCr/vHnekPRkoO+kdMU+MU=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
-github.com/termermc/go-micro-s3/client v0.0.0-20261107140028-4c9c7292e8c2 h1:9OUmcmD3VE+gaA2JohNm1HO2pGJh7CaGGpK9tGsB4R0=
-github.com/termermc/go-micro-s3/client v0.0.0-20261107140028-4c9c7292e8c2/go.mod h1:Auxi+du4p8l3bIc51cEoQ6bTeTEkjfyMMhQHir5ePmE=
 github.com/tklauser/go-sysconf v0.4.0 h1:7H0uAN+7RkwWRaxhYXDLqa5V3LPrJeV8wmD9dRUgPQU=
 github.com/tklauser/go-sysconf v0.4.0/go.mod h1:8mTNWyog7H+MpKijp4VmKJAd2bbYQ2zuUwkYRbUArPI=
 github.com/tklauser/numcpus v0.12.0 h1:NR85qdvHA9pFse3x3weVZ0r0ST8R6l5RHbZrlRaqob4=
@@ -417,3 +415,5 @@ modernc.org/memory v1.12.1 h1:nFMiWrpStgZczNl6XI9GnIk/rWhYIyHGUaR04pGbp9g=
 modernc.org/memory v1.12.1/go.mod h1:/JP4VbVC+K5sU2wZi9bHoq2MAkCnrt2r98UGeSK7Mjw=
 modernc.org/sqlite v1.62.0 h1:gMaCjSM1qpl+iOjiWhR1LYP3zqrYDI+5GYLGt6veP2g=
 modernc.org/sqlite v1.62.0/go.mod h1:Jzjh1mt4s0HuQ0KvtB1LIuHiGRmU2D5pgj8dUhW7/SE=
+pkg.termer.net/micro-s3 v0.0.0-20261203141049-7436eeb6c587 h1:7ioM8AK/b8ImKpcGK0HbPW4F2hhvdeQfUla9ggxSO44=
+pkg.termer.net/micro-s3 v0.0.0-20261203141049-7436eeb6c587/go.mod h1:ehiuEkY8/6Fy5IaiElUjKBIpL0ab6FWs0sFfkOOj5Q4=
