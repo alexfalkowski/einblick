@@ -4,11 +4,10 @@ go 1.27.2
 
 require (
 	github.com/alexfalkowski/go-health/v2 v2.45.0
-	github.com/alexfalkowski/go-service/v3 v3.47.0
+	github.com/alexfalkowski/go-service/v3 v3.48.0
 	github.com/alexfalkowski/go-signal/v2 v2.2.0
 	github.com/alexfalkowski/go-sync v1.40.0
 	github.com/duckdb/duckdb-go/v2 v2.20001.0
-	github.com/evanw/esbuild v0.28.2
 	github.com/pressly/goose/v3 v3.30.2
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/proto/otlp v1.12.0
@@ -43,6 +42,7 @@ require (
 	github.com/docker/go-units v0.5.0 // indirect
 	github.com/duckdb/duckdb-go-bindings v0.20001.0 // indirect
 	github.com/ebitengine/purego v0.11.3 // indirect
+	github.com/evanw/esbuild v0.28.2 // indirect
 	github.com/felixge/fgprof v0.9.5 // indirect
 	github.com/felixge/httpsnoop v1.1.0 // indirect
 	github.com/gabriel-vasile/mimetype v1.4.16 // indirect
