@@ -34,15 +34,27 @@ var (
 
 // NewReader creates a service metrics reader with the repository's database and query budget.
 func NewReader(db *duck.DB, statements duck.Statements, config *query.Config, admission *query.Admission) *Reader {
-	return &Reader{db: db, statements: statements, config: config, admission: admission}
+	const dir = "queries/service_points/"
+	servicePoints := strings.Concat(
+		statements.MustLookup(dir+"profile.sql"),
+		statements.MustLookup(dir+"stream_discovery.sql"),
+		statements.MustLookup(dir+"reporter_selection.sql"),
+		statements.MustLookup(dir+"filesystem_readings.sql"),
+		statements.MustLookup(dir+"counter_buckets.sql"),
+		statements.MustLookup(dir+"pool_waits.sql"),
+		statements.MustLookup(dir+"histograms.sql"),
+		statements.MustLookup(dir+"result.sql"),
+	)
+	return &Reader{db: db, statements: statements, config: config, admission: admission, servicePoints: servicePoints}
 }
 
 // Reader reads the standard service profile and its reporting instance IDs.
 type Reader struct {
-	db         *duck.DB
-	statements duck.Statements
-	config     *query.Config
-	admission  *query.Admission
+	db            *duck.DB
+	statements    duck.Statements
+	config        *query.Config
+	admission     *query.Admission
+	servicePoints string
 }
 
 // Query reads one service's measurements and instance IDs in the same transaction.
@@ -72,9 +84,9 @@ func (r *Reader) Query(ctx context.Context, filters storage.ServiceQuery) (*stor
 			return err
 		}
 
-		args := append(window.Arguments(), filters.Service, filters.Instance, strings.Join(",", filters.Transports...), attrs,
-			metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE)
-		rows, err := tx.QueryContext(ctx, r.statements.MustLookup("queries/service_points.sql"), args...)
+		args := append(window.Arguments(), filters.Service, filters.Instance, strings.Join(",", filters.Transports...),
+			attrs, metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE)
+		rows, err := tx.QueryContext(ctx, r.servicePoints, args...)
 		if err != nil {
 			return err
 		}
