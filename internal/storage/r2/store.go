@@ -10,8 +10,8 @@ import (
 	"github.com/alexfalkowski/go-service/v3/io"
 	"github.com/alexfalkowski/go-service/v3/net/http"
 	"github.com/alexfalkowski/go-service/v3/strings"
-	"github.com/termermc/go-micro-s3/client"
-	"github.com/termermc/go-micro-s3/client/api"
+	s3 "pkg.termer.net/micro-s3"
+	"pkg.termer.net/micro-s3/api"
 )
 
 // ErrChecksumMismatch reports that a download did not match its expected checksum or size.
@@ -49,7 +49,7 @@ func NewStore(settings *BucketSettings, httpClient *http.Client) (*Store, error)
 	})
 
 	httpClient.CheckRedirect = http.IgnoreRedirect
-	connection, err := client.New(client.Config{
+	connection, err := s3.New(s3.Config{
 		Endpoint:        settings.Endpoint.String(),
 		Region:          settings.Region,
 		AccessKeyId:     settings.AccessKeyID,
@@ -65,14 +65,14 @@ func NewStore(settings *BucketSettings, httpClient *http.Client) (*Store, error)
 
 // Store transfers and verifies objects in the configured R2 bucket.
 type Store struct {
-	client *client.Client
+	client *s3.Client
 	bucket string
 }
 
 // Keys yields the object keys under prefix.
 func (s *Store) Keys(ctx context.Context, prefix string) iter.Seq2[string, error] {
 	return func(yield func(string, error) bool) {
-		for entry, err := range s.client.List(ctx, s.bucket, &client.ListOptions{Prefix: prefix}) {
+		for entry, err := range s.client.List(ctx, s.bucket, &s3.ListOptions{Prefix: prefix}) {
 			if err != nil {
 				yield(strings.Empty, err)
 				return
@@ -90,7 +90,7 @@ func (s *Store) Keys(ctx context.Context, prefix string) iter.Seq2[string, error
 
 // Create streams an object and its checksum with a condition that the key is absent.
 func (s *Store) Create(ctx context.Context, key, checksum string, file io.Reader, size int64) error {
-	_, err := s.client.Upload(ctx, s.bucket, key, file, size, &client.UploadOptions{
+	_, err := s.client.Upload(ctx, s.bucket, key, file, size, &s3.UploadOptions{
 		Metadata:     api.ObjectCustomMetadata{"sha256": checksum},
 		ExtraHeaders: http.Header{"If-None-Match": {"*"}},
 	})

@@ -10,12 +10,12 @@ require (
 	github.com/duckdb/duckdb-go/v2 v2.20001.0
 	github.com/evanw/esbuild v0.28.2
 	github.com/pressly/goose/v3 v3.30.2
-	github.com/termermc/go-micro-s3/client v0.0.0-20261107140028-4c9c7292e8c2
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/proto/otlp v1.12.0
 	golang.org/x/text v0.45.0
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
+	pkg.termer.net/micro-s3 v0.0.0-20261203141049-7436eeb6c587
 )
 
 require (
