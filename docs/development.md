@@ -215,10 +215,10 @@ formats them after a render and converts Custom inputs back to absolute
 timestamps for queries and shared links.
 
 Keep component CSS and JavaScript beside the owning view. Register styles in
-the CSS manifest in cascade order. Import JavaScript dependencies explicitly
-and initialize the view from the site entry point. At startup, Einblick
-bundles the embedded JavaScript modules with esbuild. MVC assembles the CSS
-and fingerprints both assets. An old fingerprint returns `404` with
+the CSS manifest in cascade order. Use explicit relative JavaScript imports
+and initialize the view from the site entry point. At startup, go-service MVC
+assembles the CSS manifest, bundles the embedded JavaScript modules and
+fingerprints both assets. An old fingerprint returns `404` with
 `Cache-Control: no-store`. The full-page layout loads
 pinned htmx, daisyUI and the Lucide icon font stylesheet from jsDelivr with
 Subresource Integrity. Metrics loads uPlot the same way. [CSS manifest](../internal/site/assets/site.css.tmpl) ·
