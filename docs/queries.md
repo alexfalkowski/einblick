@@ -467,10 +467,11 @@ status. `ListTraces` accepts `page_size` and `page_token`. Search order can chan
 as new spans arrive.
 
 In a `GetTrace` response, follow `resources[].scopes[].spans[]`. Each resource and
-scope carries its original OTLP metadata and schema URL. Each scope lists its spans
-by ascending start time. For a cross-service timeline in protobuf JSON, combine
-the groups and compare each record’s `startTimeUnixNano` as an unsigned integer.
-An unknown trace ID returns no resource groups.
+scope carries its original OTLP metadata and schema URL. Resources and scopes group
+by attribute content regardless of order. Each scope lists its spans by ascending
+start time. For a cross-service timeline in protobuf JSON, combine the groups and
+compare each record’s `startTimeUnixNano` as an unsigned integer. An unknown trace
+ID returns no resource groups.
 
 Each span’s `parent_state` is
 `PARENT_STATE_ROOT` when it has no parent ID, `PARENT_STATE_PRESENT` when

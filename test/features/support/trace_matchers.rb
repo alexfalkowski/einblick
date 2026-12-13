@@ -26,19 +26,29 @@ RSpec::Matchers.define :have_stored_trace_export do |request, receipt_window|
 end
 
 RSpec::Matchers.define :have_queried_trace_context do |request|
-  match(notify_expectation_failures: true) do |response|
-    resources = request.resource_spans.group_by { |batch| [batch.resource, batch.schema_url] }
+  match do |response|
+    resources = request.resource_spans.group_by { |batch| [ordered_context(batch.resource), batch.schema_url] }
     expected = resources.map do |(resource, schema_url), batches|
-      have_attributes(resource:, schema_url:, scopes: match_array(expected_scopes(batches)))
+      have_attributes(resource: satisfy { |actual| ordered_context(actual) == resource }, schema_url:,
+                      scopes: match_array(expected_scopes(batches)))
     end
-    expect(response.resources.to_a).to match_array(expected)
+    @span_counts = response.resources.map { |resource| resource.scopes.map { |scope| scope.spans.size } }
+    values_match?(match_array(expected), response.resources.to_a)
   end
 
+  failure_message { "expected matching resource and scope context with ordered spans, got span counts #{@span_counts.inspect}" }
+
   def expected_scopes(batches)
-    scopes = batches.flat_map { |batch| batch.scope_spans.to_a }.group_by { |batch| [batch.scope, batch.schema_url] }
-    scopes.map do |(scope, schema_url), groups|
-      have_attributes(scope:, schema_url:, spans: match(ordered_spans(groups)))
+    scopes = batches.flat_map { |batch| batch.scope_spans.to_a }
+    scopes.group_by { |batch| [ordered_context(batch.scope), batch.schema_url] }.map do |(scope, schema_url), groups|
+      have_attributes(scope: satisfy { |actual| ordered_context(actual) == scope }, schema_url:, spans: match(ordered_spans(groups)))
     end
+  end
+
+  def ordered_context(context)
+    return unless context
+
+    Google::Protobuf.deep_copy(context).tap { |copy| copy.attributes.replace(copy.attributes.sort_by(&:key)) }
   end
 
   def ordered_spans(groups)

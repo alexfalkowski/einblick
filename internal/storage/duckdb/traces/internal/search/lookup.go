@@ -81,23 +81,42 @@ func (r *Reader) get(ctx context.Context, id []byte, cutoff time.Time) (*storage
 	return result, nil
 }
 
-// readTraceHeaders decodes each distinct header once, including headers shared across exports.
-func readTraceHeaders[T trace.ResourceSpans | trace.ScopeSpans](rows *sql.Rows, err error) (map[int64]*T, error) {
+type traceHeader interface {
+	trace.ResourceSpans | trace.ScopeSpans
+}
+
+type traceHeaderMessage[T traceHeader] interface {
+	*T
+	proto.Message
+}
+
+// readTraceHeaders shares a stored header across equivalent resource or scope IDs.
+func readTraceHeaders[T traceHeader, M traceHeaderMessage[T]](rows *sql.Rows, err error) (map[int64]M, error) {
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	headers := make(map[int64]*T)
+	headers := make(map[int64]M)
+	identities := make(map[string]M)
 	for rows.Next() {
 		var ids duckdb.Composite[[]int64]
 		var content []byte
 		if err := rows.Scan(&ids, &content); err != nil {
 			return nil, err
 		}
-		header := new(T)
+		header := M(new(T))
 		if err := proto.NewJSON().Decode(bytes.NewReader(content), header); err != nil {
 			return nil, err
+		}
+		identity, err := traceHeaderIdentity(header)
+		if err != nil {
+			return nil, err
+		}
+		if existing, ok := identities[identity]; ok {
+			header = existing
+		} else {
+			identities[identity] = header
 		}
 		for _, id := range ids.Get() {
 			headers[id] = header
