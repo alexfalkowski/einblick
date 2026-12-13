@@ -291,6 +291,7 @@ workflows:
               group:
                 - backup-publication
                 - backup-restore
+                - backup-scheduling
                 - backup-staging
                 - backup-verification
           requires:

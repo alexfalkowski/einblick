@@ -8,7 +8,7 @@ include bin/build/make/claude.mak
 include bin/build/make/codex.mak
 
 .PHONY: features-storage features-storage-logs features-storage-metrics features-storage-traces features-storage-migrations \
-	features-backup features-backup-publication features-backup-restore features-backup-staging features-backup-verification \
+	features-backup features-backup-publication features-backup-restore features-backup-scheduling features-backup-staging features-backup-verification \
 	features-queries features-queries-logs features-queries-metrics features-queries-traces \
 	features-site features-site-logs features-site-metrics features-site-traces features-service \
 	coverage-workspace-stage coverage-workspace-restore
@@ -39,13 +39,17 @@ features-storage-migrations:
 features-backup:
 	@$(MAKE) features tags="@backup"
 
-# Run snapshot publication, scheduling, and backup availability features with Floci.
+# Run snapshot publication and backup availability features with Floci.
 features-backup-publication:
-	@$(MAKE) features tags="@backup and not (@backup_restore or @backup_staging or @backup_verification)"
+	@$(MAKE) features tags="@backup and not (@backup_restore or @backup_scheduling or @backup_staging or @backup_verification)"
 
 # Run startup restore features with Floci.
 features-backup-restore:
 	@$(MAKE) features tags="@backup and @backup_restore"
+
+# Run backup scheduling and clock skew features with Floci.
+features-backup-scheduling:
+	@$(MAKE) features tags="@backup and @backup_scheduling"
 
 # Run snapshot staging and staged retry features with Floci.
 features-backup-staging:

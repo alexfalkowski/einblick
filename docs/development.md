@@ -49,15 +49,16 @@ different port. The tests create and remove a disposable bucket. The
 CircleCI runs named feature groups in parallel. Use the same Make targets to
 rerun a group locally, for example `make features-storage-migrations`,
 `make features-queries-logs`, or `make features-site-metrics`. Find the other
-targets with `make help`. The four backup groups use Floci.
+targets with `make help`. The five backup groups use Floci.
 The [backup test configuration](../test/.config/backup.yaml) uses a short retry
-delay so staging scenarios can exercise consecutive passes in one service run.
+delay so backup scenarios can exercise consecutive passes in one service run.
 
 | Make target | Scenarios |
 | --- | --- |
-| `make features-backup-publication` | Snapshot publication, scheduling, and availability |
+| `make features-backup-publication` | Snapshot publication and backup availability |
 | `make features-backup-restore` | Startup restore on a disposable replacement data directory (`@backup_restore`) |
-| `make features-backup-staging` | Staging and staged retries (`@backup_staging`) |
+| `make features-backup-scheduling` | Follow-up captures, clock skew, and recovery-point reporting (`@backup_scheduling`) |
+| `make features-backup-staging` | Staging failures, upload retries, and cleanup (`@backup_staging`) |
 | `make features-backup-verification` | Verification failures and object changes (`@backup_verification`) |
 
 Put new scenarios in at most one of `@storage`, `@backup`, `@queries`, and
@@ -65,7 +66,7 @@ Put new scenarios in at most one of `@storage`, `@backup`, `@queries`, and
 Use `@metrics` or `@traces` for the corresponding signal and `@migration` for
 storage schema tests. Scenarios without a more specific tag run with logs in
 those three areas.
-Give backup scenarios at most one of `@backup_restore`,
+Give backup scenarios at most one of `@backup_restore`, `@backup_scheduling`,
 `@backup_staging`, and `@backup_verification`. The publication group covers the
 other backup scenarios. The service group covers scenarios outside the four
 main tags.

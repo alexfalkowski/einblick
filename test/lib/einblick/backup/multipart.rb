@@ -17,10 +17,10 @@ module Einblick
         @backup_config_path = write_backup_config('multipart', config)
       end
 
-      def stop_and_retry_multipart_upload(reject_abort: false)
-        configure_abort_retry if reject_abort
+      def stop_and_retry_multipart_upload
         with_floci do
-          stop_during_multipart_upload(reject_abort: reject_abort)
+          stop_during_multipart_upload
+          expect(@floci.rejected_key).to eq(@uploads_before_stop.fetch(0).first)
           @uploads_after_stop = @floci.multipart_uploads
           @objects_after_stop = @floci.keys
           @retained_staging = Dir.glob('snapshots/**/*.duckdb.zstd', base: BACKUP_WORKSPACE)
@@ -38,15 +38,14 @@ module Einblick
         @backup_config_path = write_backup_config('multipart-retry', config)
       end
 
-      def stop_during_multipart_upload(reject_abort:)
+      def stop_during_multipart_upload
+        configure_abort_retry
         @floci.hold_parts
         with_server_config(backup_config_path) do
           wait(timeout: 25).for { @floci.part_waiting? }.to be(true)
           @uploads_before_stop = @floci.multipart_uploads
-          if reject_abort
-            key, = @uploads_before_stop.fetch(0)
-            @floci.reject_request(key, method: 'DELETE', once: true)
-          end
+          key, = @uploads_before_stop.fetch(0)
+          @floci.reject_request(key, method: 'DELETE', once: true)
         end
       end
 
