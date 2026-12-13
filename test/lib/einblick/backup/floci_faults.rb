@@ -90,6 +90,7 @@ module Einblick
       def rejected_transfer(incoming)
         key, method, once = @rejected_request
         if key && incoming.request_method == method && incoming.path_info == "#{BUCKET}/#{key}"
+          @rejected_key = key
           @rejected_request = nil if once
           return [503, {}, []]
         end

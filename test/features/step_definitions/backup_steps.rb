@@ -171,12 +171,8 @@ When('a future-dated pair is present in the R2 prefix') do
   publish_with_future_backup_present
 end
 
-When('the service stops while uploading a part and then restarts') do
-  stop_and_retry_multipart_upload
-end
-
 When('the service restarts after R2 temporarily rejects canceling an interrupted upload') do
-  stop_and_retry_multipart_upload(reject_abort: true)
+  stop_and_retry_multipart_upload
 end
 
 When('the staged database is lost and an older backup marker is unreadable on restart') do

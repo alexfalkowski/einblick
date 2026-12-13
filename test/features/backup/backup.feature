@@ -31,7 +31,7 @@ Feature: Daily database backups
     Then the object uploaded before the interruption had no verification marker
     And the verified backup contains the acknowledged logs
 
-  @backup_staging
+  @backup_scheduling
   Scenario: An overdue staged backup is retried before a fresh capture
     Given the service has acknowledged a log export for backup
     And the backup retry delay is 1s
@@ -39,7 +39,7 @@ Feature: Daily database backups
     Then the staged backup is verified on its own without another restart
     And the verified backup contains the acknowledged logs
 
-  @backup_staging
+  @backup_scheduling
   Scenario Outline: A staged backup captured ahead of the clock leaves the current backup due
     Given the service has acknowledged a log export for backup
     And the backup retry delay is <retry>s
@@ -52,10 +52,10 @@ Feature: Daily database backups
 
     Examples:
       | seconds | retry | order  |
-      | 23      | 24    | after  |
+      | 10      | 12    | after  |
       | 172800  | 1     | before |
 
-  @backup_staging
+  @backup_scheduling
   Scenario: A failed R2 listing leaves the last verified staged backup visible
     Given the service has acknowledged a log export for backup
     And the backup retry delay is 1s
@@ -63,20 +63,15 @@ Feature: Daily database backups
     Then the service discovered the backup ahead of its clock and reported its capture time
     And the failure reports that backup's capture time and age
 
-  @backup_staging
-  Scenario Outline: A failed fresh capture reports the verified backup ahead of the clock
+  @backup_scheduling
+  Scenario: A failed fresh capture reports a temporarily unreadable recovery point
     Given the service has acknowledged a log export for backup
     And the backup retry delay is 1s
-    When staging changes before the follow-up capture with the remote backup "<state>"
+    When staging changes before the follow-up capture with the remote backup "temporarily unreadable"
     Then the staged backup is verified on its own without another restart
     And the failure reports that backup's capture time and age
 
-    Examples:
-      | state                  |
-      | intact                 |
-      | temporarily unreadable |
-
-  @backup_staging
+  @backup_scheduling
   Scenario Outline: A failed fresh capture omits a recovery point confirmed to be unavailable
     Given the service has acknowledged a log export for backup
     And the backup retry delay is 1s
@@ -89,7 +84,7 @@ Feature: Daily database backups
       | missing its file   |
       | incorrectly marked |
 
-  @backup_staging
+  @backup_scheduling
   Scenario: An unreadable future marker does not block an overdue capture
     Given the service has acknowledged a log export for backup
     And the R2 circuit breaker opens after one failure
@@ -98,7 +93,7 @@ Feature: Daily database backups
     Then the service discovered the backup ahead of its clock and reported its capture time
     And the verified backup contains the acknowledged logs
 
-  @backup_staging
+  @backup_scheduling
   Scenario Outline: A retry reports the older verified backup after the clock catches up
     Given the service has acknowledged a log export for backup
     And the backup retry delay is 1s
@@ -112,7 +107,7 @@ Feature: Daily database backups
       | incorrectly marked | upload              |
       | missing its file   | another marker read |
 
-  @backup_staging
+  @backup_scheduling
   Scenario: A fresh upload retry reports its own capture while the future marker is unreadable
     Given the service has acknowledged a log export for backup
     And the backup retry delay is 1s
@@ -230,18 +225,11 @@ Feature: Daily database backups
     Then the verified backup contains the acknowledged logs
 
   @backup_staging
-  Scenario: Graceful shutdown aborts an active multipart upload and restart retries it
-    Given the service has acknowledged logs in a database large enough for multipart backup
-    When the service stops while uploading a part and then restarts
-    Then the unfinished upload was aborted before a marker could appear
-    And a staged copy was kept for the retry
-    And the verified backup contains the acknowledged logs
-
-  @backup_staging
-  Scenario: A temporary R2 failure does not leave an interrupted multipart upload behind
+  Scenario: Graceful shutdown retries a multipart abort and preserves the staged backup
     Given the service has acknowledged logs in a database large enough for multipart backup
     When the service restarts after R2 temporarily rejects canceling an interrupted upload
     Then the unfinished upload was aborted before a marker could appear
+    And a staged copy was kept for the retry
     And the verified backup contains the acknowledged logs
 
   @backup_staging

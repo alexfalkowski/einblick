@@ -10,7 +10,7 @@ case "${1:-}" in
   stage)
     case "${2:-}" in
       storage | storage-logs | storage-metrics | storage-traces | storage-migrations) ;;
-      backup | backup-publication | backup-restore | backup-staging | backup-verification) ;;
+      backup | backup-publication | backup-restore | backup-scheduling | backup-staging | backup-verification) ;;
       queries | queries-logs | queries-metrics | queries-traces) ;;
       site | site-logs | site-metrics | site-traces | service) ;;
       *)
