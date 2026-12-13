@@ -37,6 +37,13 @@ Use the same top navigation and **Service** dropdown on Logs and Traces. Offer
 the [configured service names](telemetry.md) and **All services**. A selected
 name matches exactly. Keep the applied service, time preset and exact interval
 when switching views.
+
+Operators maintain the catalog for the services they investigate. A direct URL
+can still filter results by an exact service outside the catalog. On a
+successful page, the **Service** dropdown shows **All services** for that
+selection, so submitting **Search** without changing it searches all services.
+A full-page timeout keeps the exact service available for retry.
+
 Open trace rows, trace ID searches and links from logs in the right-side drawer
 over the current view. Open the waterfall across retention and carry the original
 log interval and filters through the link back to related logs. A saved trace
@@ -160,10 +167,13 @@ updates until a manual search or retry succeeds.
 For timed updates, share the retry schedule and heading pills across all three
 views so a transient failure recovers without user intervention. Use
 **Query timed out** for deadlines and **Refresh failed** for other errors,
-including connection loss. Keep retrying on later ticks and wait for valid
-`Retry-After` delays on HTTP 408, 429, 503 and 504 responses. A 503 without
+including connection loss. Keep retrying on later ticks. A 503 without
 Einblick's timeout marker shows **Refresh failed**. Clear the pill after a
 successful update.
+
+On HTTP 408, 429, 503 and 504, honor `Retry-After` values expressed as seconds
+or as an HTTP date with explicit `GMT`. Einblick's rate limiter sends seconds.
+These are the supported formats for Einblick and its deployment intermediaries.
 
 ## Search sources
 

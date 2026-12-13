@@ -149,7 +149,8 @@ The exact SQL schema and typed-attribute representation are implementation desig
 
 ### 8.7 Service catalog and standard UX
 
-The [service catalog](configuration.md#-service-catalog) defines the configured services and their monitored server transports.
+Operators maintain the [service catalog](configuration.md#-service-catalog)
+with the services they investigate and their monitored server transports.
 
 - **CAT-001 — Minimal declaration.** Require a unique nonempty id and explicit transports list containing http and/or grpc; an empty list is valid for a worker without monitored incoming request traffic. Missing configuration must not silently mean both protocols. Prefer the list over a special both enum.
 - **CAT-002 — Selection meaning.** Match native OTel service.name by default, with optional documented exact resource filters. Do not assume a Prometheus job label or the presence of service.namespace/Kubernetes attributes that clients do not emit.
@@ -159,9 +160,14 @@ The [service catalog](configuration.md#-service-catalog) defines the configured 
 - **CAT-006 — Presentation scope.** Catalog membership determines navigation and standard panel groups, not ingestion acceptance. Retain otherwise supported telemetry from unconfigured services; it remains queryable through supported service/time query operations. The catalog is not an authorization boundary.
 
 Metrics opens on the first configured service. Logs and Traces default to
-**All services**, including unconfigured and unnamed sources. Service,
-protocol and instance filters apply server-side. All protocols includes
-records without a recognized protocol.
+**All services**, including unconfigured and unnamed sources. On successful
+Logs and Traces pages, the **Service** dropdown offers configured services and
+**All services**. A direct URL can filter results by an unconfigured service.
+Submitting **Search** from that page with **All services** selected searches
+all services. [Shared Logs and Traces navigation](agents/accepted-design/log-queries.md#shared-logs-and-traces-navigation)
+
+Service, protocol and instance filters apply server-side. All protocols
+includes records without a recognized protocol.
 Go runtime shows a service overview when Instance ID is blank. For each bucket,
 show the highest per-instance memory, goroutine count and GC pause p95, and sum
 per-instance allocation rates and throughput. Host shows the highest process
@@ -199,8 +205,8 @@ update fails. Offer a retry for failed manual searches. In-page pagination
 retains the chart and count. Auto-refresh defaults to Off and offers 5s, 10s
 and 15s. After a failed timed update, show a localized **Refresh failed** or
 **Query timed out** pill beside the page title and keep retrying. Honor valid
-`Retry-After` delays on HTTP 408, 429, 503 and 504 responses. Clear the pill after
-a successful update.
+`Retry-After` values in seconds or as an HTTP date with explicit `GMT` on
+HTTP 408, 429, 503 and 504 responses. Clear the pill after a successful update.
 Remember the selected interval across navigation and reloads in the same
 browser tab.
 Refresh the applied query in place, prioritize the latest explicit search

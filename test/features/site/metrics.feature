@@ -269,6 +269,34 @@ Feature: Open the Metrics page for a configured service
       | separate instruments |
 
   @worker_dashboard
+  Scenario: Mark missing SQL pool wait data where the pool reports connections
+    Given a worker sends pool collections with beta missing its "count and duration"
+    When I open its fixed-range Metrics page
+    Then the pool charts should show these bucket readings
+      | second | client | chart            | reading                                                         |
+      | 1      | SQL    | Open connections | Total 9 connections · Idle 2 connections · In use 7 connections |
+      | 1      | SQL    | Connection waits | 3 waits/s · Partial coverage                                    |
+      | 1      | SQL    | Average wait     | 2 ms · Partial coverage                                         |
+      | 3      | SQL    | Connection waits | 3 waits/s                                                       |
+      | 3      | SQL    | Average wait     | 2 ms                                                            |
+
+  @worker_dashboard
+  Scenario Outline: Show partial coverage for missing SQL pool wait readings
+    Given a worker sends pool collections with <pool> missing its "<readings>"
+    When I open its fixed-range Metrics page
+    Then the pool charts should show these bucket readings
+      | second | client | chart            | reading                                                         |
+      | 1      | SQL    | Open connections | Total 9 connections · Idle 2 connections · In use 7 connections |
+      | 1      | SQL    | Connection waits | <wait rate>                                                     |
+      | 1      | SQL    | Average wait     | <average wait>                                                  |
+
+    Examples:
+      | pool  | readings           | wait rate                    | average wait             |
+      | alpha | count and duration | 1 waits/s · Partial coverage | 14 ms · Partial coverage |
+      | beta  | duration           | 4 waits/s                    | 2 ms · Partial coverage  |
+      | beta  | count              | 3 waits/s · Partial coverage | 2 ms · Partial coverage  |
+
+  @worker_dashboard
   Scenario Outline: Keep wait intervals from separate collections unpaired
     Given a SQL pool sends a common wait snapshot then a count at <count ms> ms and a duration at 2000 ms in one request
     When I open its fixed-range Metrics page

@@ -20,6 +20,7 @@ type Overview struct {
 type reporterBucket struct {
 	waitCoverage, utilizationCoverage     poolCoverage
 	waitsPerSecond, millisecondsPerSecond float64
+	missingWaitCount                      bool
 }
 
 type poolCoverage struct {
@@ -38,6 +39,14 @@ func (c *poolCoverage) add(coverage storage.Coverage) storage.Coverage {
 
 // Metrics returns the combined readings, or nil when the query found no pool data.
 func (p *Overview) Metrics() *storage.PoolMetrics {
+	for i, bucket := range p.buckets {
+		if bucket.missingWaitCount && bucketAt(p.metrics.Waits, i).Coverage == storage.Observed {
+			p.metrics.Waits[i].Coverage = storage.Partial
+		}
+		if bucket.waitCoverage.missing && bucketAt(p.metrics.AverageWait, i).Coverage == storage.Observed {
+			p.metrics.AverageWait[i].Coverage = storage.Partial
+		}
+	}
 	return p.metrics
 }
 
@@ -88,6 +97,9 @@ func (p *Overview) Add(readings Readings, sqlPool bool) {
 	}
 	if len(readings.waits) != 0 {
 		p.addWaits(readings.waitBuckets(len(p.periods)), measurements)
+	}
+	if sqlPool {
+		p.recordMissingWaits(readings)
 	}
 	p.metrics.Idle = storage.MergeBuckets(p.metrics.Idle, idle, sum)
 	p.metrics.InUse = storage.MergeBuckets(p.metrics.InUse, inUse, sum)
