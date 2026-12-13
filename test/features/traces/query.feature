@@ -7,7 +7,7 @@ Feature: Query a retained distributed trace
     When I look up the retained trace by ID
     Then the lookup should return each resource and scope with its spans in start-time order
 
-  Scenario: Resolve shared sources across exports
+  Scenario: Resolve shared sources across exports with reordered attributes
     Given interleaved spans were exported separately from two resources sharing an instrumentation scope
     When I look up the retained trace by ID
     Then the lookup should return each resource and scope with its spans in start-time order

@@ -10,17 +10,6 @@ module Einblick
         acknowledge_lookup(request)
       end
 
-      def acknowledge_trace_with_shared_sources
-        request = representative_export('traces')
-        client, peer = request.resource_spans.to_a
-        peer.scope_spans.first.schema_url = 'urn:test:peer-scope'
-        later = later_export(peer)
-        later.resource = client.resource
-        later.schema_url = client.schema_url
-        request.resource_spans.push(later, later_export(later))
-        acknowledge_lookup(request)
-      end
-
       def acknowledge_trace_ancestry(relationships)
         request = representative_export('traces')
         request.resource_spans.pop
@@ -90,14 +79,6 @@ module Einblick
         @trace_records = trace_spans(request)
         @trace_id = @trace_records.first.trace_id.unpack1('H*')
         @trace_range = trace_range(@trace_records.first, @trace_records.last)
-      end
-
-      def later_export(resource)
-        later = Google::Protobuf.deep_copy(resource)
-        span = later.scope_spans.first.spans.first
-        span.span_id = SecureRandom.random_bytes(8)
-        shift_span_times(span, 1)
-        later
       end
 
       def span_with_parent(original, row, offset)
