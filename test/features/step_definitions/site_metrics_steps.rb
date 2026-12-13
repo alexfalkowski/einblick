@@ -20,6 +20,10 @@ Given('a worker sends SQL and Redis pool collections as {string} with stale read
   publish_pool_collections(layout)
 end
 
+Given('a worker sends pool collections with {word} missing its {string}') do |pool, readings|
+  publish_pool_collections_with_missing_waits(pool, readings)
+end
+
 Given('a SQL pool sends a common wait snapshot then a count at {int} ms and a duration at 2000 ms in one request') do |count_ms|
   publish_unmatched_pool_waits(count_ms)
 end

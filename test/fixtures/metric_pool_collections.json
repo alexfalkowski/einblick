@@ -40,6 +40,7 @@
                 {"timeUnixNano": "1795086000000000000", "startTimeUnixNano": "1795085999000000000", "asInt": "8", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
                 {"timeUnixNano": "1795086001000000000", "startTimeUnixNano": "1795085999000000000", "asInt": "11", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
                 {"timeUnixNano": "1795086002000000000", "startTimeUnixNano": "1795085999000000000", "asInt": "14", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
+                {"timeUnixNano": "1795086003000000000", "startTimeUnixNano": "1795085999000000000", "asInt": "17", "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
                 {"timeUnixNano": "1795086000000000000", "startTimeUnixNano": "1795085999000000000", "asInt": "1", "attributes": [{"key": "pool.name", "value": {"stringValue": "beta"}}]},
                 {"timeUnixNano": "1795086001000000000", "startTimeUnixNano": "1795085999000000000", "asInt": "2", "attributes": [{"key": "pool.name", "value": {"stringValue": "beta"}}]},
                 {"timeUnixNano": "1795086002000000000", "startTimeUnixNano": "1795085999000000000", "flags": 1, "attributes": [{"key": "pool.name", "value": {"stringValue": "beta"}}]}
@@ -51,6 +52,7 @@
                 {"timeUnixNano": "1795086000000001000", "startTimeUnixNano": "1795085999000000000", "asDouble": 20, "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
                 {"timeUnixNano": "1795086001100001000", "startTimeUnixNano": "1795085999000000000", "asDouble": 26, "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
                 {"timeUnixNano": "1795086002200001000", "startTimeUnixNano": "1795085999000000000", "asDouble": 32, "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
+                {"timeUnixNano": "1795086003000000000", "startTimeUnixNano": "1795085999000000000", "asDouble": 38, "attributes": [{"key": "pool.name", "value": {"stringValue": "alpha"}}]},
                 {"timeUnixNano": "1795086000000001000", "startTimeUnixNano": "1795085999000000000", "asDouble": 30, "attributes": [{"key": "pool.name", "value": {"stringValue": "beta"}}]},
                 {"timeUnixNano": "1795086001100001000", "startTimeUnixNano": "1795085999000000000", "asDouble": 44, "attributes": [{"key": "pool.name", "value": {"stringValue": "beta"}}]},
                 {"timeUnixNano": "1795086002200001000", "startTimeUnixNano": "1795085999000000000", "asDouble": 50, "attributes": [{"key": "pool.name", "value": {"stringValue": "beta"}}]}

@@ -89,6 +89,25 @@ func (r *Readings) waitBuckets(count int) []waitBucket {
 	return buckets
 }
 
+func (p *Overview) recordMissingWaits(readings Readings) {
+	missingCount := readings.Measurements["waits"] == nil
+	missingPair := len(readings.waits) == 0
+	if !missingCount && !missingPair {
+		return
+	}
+
+	// A SQL pool can report other measurements while its wait instruments are absent.
+	for _, measurements := range readings.Measurements {
+		for i, sample := range measurements {
+			if sample.Coverage != storage.NoData {
+				bucket := &p.buckets[i]
+				bucket.missingWaitCount = bucket.missingWaitCount || missingCount
+				bucket.waitCoverage.missing = bucket.waitCoverage.missing || missingPair
+			}
+		}
+	}
+}
+
 func (p *Overview) addWaits(waits []waitBucket, measurements map[string][]storage.MetricBucket) {
 	if p.metrics.AverageWait == nil {
 		p.metrics.AverageWait = make([]storage.MetricBucket, len(p.periods))
