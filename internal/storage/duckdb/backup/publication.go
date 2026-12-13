@@ -30,7 +30,8 @@ type PublicationOutcome struct {
 	// A zero time means a fresh capture is due.
 	NextCaptureAt time.Time
 
-	// LastVerifiedAt is the latest known recovery point, or zero if none is known.
+	// LastVerifiedAt reports the verified capture on success and the last known
+	// recovery point on failure. It is zero if no recovery point is known.
 	LastVerifiedAt time.Time
 }
 
@@ -51,18 +52,19 @@ type snapshotPublisher struct {
 	stores    *Stores
 	retention *Retention
 	// lastVerified is the last known recovery point, including a verified staged copy ahead of the clock.
-	lastVerified time.Time
+	lastVerified Snapshot
 	// deferredAfter is the staged snapshot that left a fresh capture due.
 	deferredAfter Snapshot
 }
 
 func (s *snapshotPublisher) PublishDue(ctx context.Context) (PublicationOutcome, error) {
 	if err := ctx.Err(); err != nil {
-		return PublicationOutcome{LastVerifiedAt: s.lastVerified}, err
+		return PublicationOutcome{LastVerifiedAt: s.lastVerified.captured}, err
 	}
 
 	outcome, resumed, err := s.reconcile(ctx)
 	if err != nil {
+		outcome.LastVerifiedAt = s.lastVerified.captured
 		return outcome, err
 	}
 
@@ -75,6 +77,8 @@ func (s *snapshotPublisher) PublishDue(ctx context.Context) (PublicationOutcome,
 		return outcome, nil
 	}
 
+	// Until a new upload verifies, report the last known recovery point on failure.
+	outcome.LastVerifiedAt = s.lastVerified.captured
 	staged, err := s.workspace.Capture(ctx)
 	if err != nil {
 		return outcome, err
@@ -84,7 +88,7 @@ func (s *snapshotPublisher) PublishDue(ctx context.Context) (PublicationOutcome,
 		return outcome, err
 	}
 
-	s.lastVerified = staged.captured
+	s.lastVerified = staged
 	s.deferredAfter = Snapshot{}
 	outcome.LastVerifiedAt = staged.captured
 	outcome.NextCaptureAt = nextCaptureAt(staged.captured)
@@ -127,27 +131,42 @@ func (s *snapshotPublisher) reconcile(ctx context.Context) (PublicationOutcome, 
 		}
 	}
 
-	latest, discoveryErr := s.discoverLatest(ctx, excluded)
+	now := time.Now().UTC()
+	latest, lastVerifiedUnavailable, discoveryErr := s.discoverLatest(ctx, excluded, now)
 
-	var verifiedAt time.Time
+	var verified Snapshot
 	if resumed.captured.After(latest.captured) {
-		verifiedAt = resumed.captured
+		verified = resumed
 	} else {
-		verifiedAt = latest.captured
+		verified = latest
 	}
 
 	remoteErr := errors.Join(retryErr, discoveryErr)
-	// Incomplete discovery can only advance the known recovery point.
-	if remoteErr == nil || verifiedAt.After(s.lastVerified) {
-		s.lastVerified = verifiedAt
-	}
-	outcome.LastVerifiedAt = s.lastVerified
+	s.lastVerified = s.recoveryPoint(verified, now, remoteErr, lastVerifiedUnavailable)
+	outcome.LastVerifiedAt = verified.captured
 
 	// Only a different snapshot can satisfy the fresh capture deferred by a staged copy.
 	if latest != s.deferredAfter {
 		outcome.NextCaptureAt = nextCaptureAt(latest.captured)
 	}
 	return outcome, resumed, errors.Join(stagingErr, remoteErr)
+}
+
+func (s *snapshotPublisher) recoveryPoint(verified Snapshot, now time.Time, remoteErr error, knownUnavailable bool) Snapshot {
+	known := s.lastVerified
+	switch {
+	case knownUnavailable:
+		return verified
+	case verified.captured.After(known.captured):
+		return verified
+	case remoteErr != nil:
+		return known
+	case known.captured.After(now):
+		// The scheduling cutoff can omit a recovery point that is still available.
+		return known
+	default:
+		return verified
+	}
 }
 
 func nextCaptureAt(captured time.Time) time.Time {
