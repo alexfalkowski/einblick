@@ -227,6 +227,7 @@
 
 {{define "trace-drawer"}}
   <dialog class="details-drawer trace-drawer" aria-labelledby="trace-drawer-heading"
+          hx-sync="this:replace"
           data-cancelled="{{.Localizer.Text "traces.cancelled"}}"
           data-request="{{.Localizer.Text "traces.unavailable"}}">
     {{template "details-header" (dict "Localizer" .Localizer "ID" "trace-drawer-heading" "Page" "traces"

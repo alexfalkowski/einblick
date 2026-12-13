@@ -70,6 +70,9 @@ is ahead of the worker's clock. If a fresh capture was due, the worker still
 takes it on the follow-up pass even if the clock catches up to the staged copy.
 If R2 listing fails, the failure log reports the capture time and current age
 of the last known verified backup, when the worker has verified one during this run.
+After a restart during an R2 outage, check earlier `DuckDB backup verified`
+logs for the capture time. Once R2 is reachable, the worker can discover the
+verified capture from the object key and marker.
 
 | Situation | What to check or do |
 | --- | --- |
@@ -90,11 +93,13 @@ committed after capture stay until a later backup covers them. If only the
 remote file is available, publication can be confirmed while expiration
 waits for a later capture.
 
-Watch available space on both volumes during an outage. A failed expiration
-logs the signal that failed. `log expiration skipped` can indicate an
-unreadable staged copy after the remote copy was confirmed. With backups
-disabled, Einblick expires old rows at startup and daily. DuckDB reuses space
-after checkpoints. Size the volume for the database high-water mark, WAL and spill.
+Watch available space on both volumes during an outage. A failed local
+expiration logs the signal that failed. The affected rows stay eligible for
+the next normal expiration pass. With backups enabled, that requires a usable,
+verified staged copy. `log expiration skipped` can indicate an unreadable
+staged copy after the remote copy was confirmed. With backups disabled,
+Einblick runs expiration at startup and daily. DuckDB reuses space after
+checkpoints. Size the volume for the database high-water mark, WAL and spill.
 
 ## ♻️ Restore a missing DuckDB file
 

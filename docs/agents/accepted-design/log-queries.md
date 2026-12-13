@@ -135,8 +135,9 @@ context has expired. Mark the response with `Einblick-Query-Error: timeout`
 so in-page requests distinguish deadline expiry from other service failures.
 On a full-page timeout, keep the search controls and selected filters. Show a
 red **Query timed out** pill beside the heading and the usual no-matches state
-in Logs and Traces. The trace drawer shows a clock and offers **Try again**
-for the lookup.
+in Logs and Traces. Use htmx for in-page trace lookups so the drawer shares the
+browser request deadline. The drawer shows a clock and offers **Try again**
+when either deadline expires. Trace links open the full page when htmx is unavailable.
 Show the exact count on the right of the chart heading. Stack it below the
 heading when space is tight.
 Show the bucket size beside the chart title and reuse the Custom time-zone label

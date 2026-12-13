@@ -106,6 +106,11 @@ Feature: Investigate recent logs in the browser
     When I request activity with invalid time bounds
     Then activity should report an invalid search
 
+  @duckdb
+  Scenario: Log standalone activity query outcomes for both signals
+    When I request log and trace activity with normal and expired query budgets
+    Then each activity query should log its duration and outcome
+
   @site_catalog_search
   Scenario Outline: Clear the message filter while editing custom dates
     Given acknowledged logs for a configured service

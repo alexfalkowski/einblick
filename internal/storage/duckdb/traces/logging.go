@@ -72,6 +72,24 @@ func (r *loggingRepository) ListWithActivity(ctx context.Context, s storage.Sear
 	return summaries, activity, nil
 }
 
+func (r *loggingRepository) Activity(ctx context.Context, filters storage.Search) (*query.Activity, error) {
+	started := time.Now()
+	buckets, err := r.Repository.Activity(ctx, filters)
+	if err != nil {
+		r.logger.Log(ctx, logger.NewMessage("trace activity query failed", sql.SafeError(err)),
+			logger.String("component", "traces"),
+			logger.String("duration", time.Since(started).String()),
+		)
+		return nil, err
+	}
+
+	r.logger.Log(ctx, logger.NewText("trace activity query completed"),
+		logger.String("component", "traces"),
+		logger.String("duration", time.Since(started).String()),
+	)
+	return buckets, nil
+}
+
 func (r *loggingRepository) Get(ctx context.Context, traceID string) (*storage.Trace, error) {
 	started := time.Now()
 	result, err := r.Repository.Get(ctx, traceID)

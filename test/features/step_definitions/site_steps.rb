@@ -96,6 +96,10 @@ When('I request activity with invalid time bounds') do
   load_activity_outside_a_valid_search
 end
 
+When('I request log and trace activity with normal and expired query budgets') do
+  request_activity_with_query_budgets
+end
+
 When('I load activity for a range with clipped minute buckets') do
   load_activity_for_clipped_range
 end
@@ -282,6 +286,24 @@ Then('the chart should count both matching logs in adjacent labelled buckets') d
   expect(@response).to show_log_messages('on the bucket boundary')
   expect(@log_activity).to show_activity_counts([0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0], @response)
   expect(@log_activity).to show_activity_times_for(@query.fetch('start_time'))
+end
+
+Then('each activity query should log its duration and outcome') do
+  @completed_activity.each do |signal, response|
+    timed_out = @timed_out_activity.fetch(signal)
+    expect(response.code).to eq(200), "#{signal} activity should succeed within budget"
+    expect(timed_out).to show_browser_timeout("/#{signal}s/activity", 'partial')
+
+    fields = { 'component' => "#{signal}s", 'duration' => match(/\A\d.*s\z/) }
+    completed = fields.merge(
+      'request_id' => response.headers.fetch(:request_id), 'msg' => "#{signal} activity query completed"
+    )
+    failed = fields.merge(
+      'request_id' => timed_out.headers.fetch(:request_id), 'msg' => "#{signal} activity query failed",
+      'error' => 'context deadline exceeded'
+    )
+    expect(@activity_diagnostics).to include(a_hash_including(completed), a_hash_including(failed))
+  end
 end
 
 Then('the minute bucket tooltips should show enclosing minutes and their searches should keep the exact endpoints') do

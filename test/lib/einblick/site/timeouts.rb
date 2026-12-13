@@ -8,6 +8,17 @@ module Einblick
         with_expired_http_deadline(retention_hours) { request_timed_out_views(views, retention_hours * 3600) }
       end
 
+      def request_activity_with_query_budgets
+        offset = File.size('reports/server.log')
+        @completed_activity = request_standalone_activity
+        with_server_profile('query_timeout') do
+          @timed_out_activity = request_standalone_activity
+          responses = @completed_activity.values + @timed_out_activity.values
+          request_ids = responses.map { |response| response.headers.fetch(:request_id) }
+          @activity_diagnostics = local_diagnostics(offset).select { |record| request_ids.include?(record['request_id']) }
+        end
+      end
+
       def retry_malformed_searches(searches)
         @malformed_searches = with_expired_http_deadline do
           searches.to_h { |search| [search, site_client.open(search.fetch('link'), 'en')] }
@@ -43,6 +54,10 @@ module Einblick
       end
 
       private
+
+      def request_standalone_activity
+        %w[log trace].to_h { |signal| [signal, site_client.open("/#{signal}s/activity", 'es')] }
+      end
 
       def with_expired_http_deadline(retention_hours = nil, &)
         config = YAML.safe_load_file(Startup.config_path)
