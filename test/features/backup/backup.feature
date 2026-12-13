@@ -63,6 +63,64 @@ Feature: Daily database backups
     Then the service discovered the backup ahead of its clock and reported its capture time
     And the failure reports that backup's capture time and age
 
+  @backup_staging
+  Scenario Outline: A failed fresh capture reports the verified backup ahead of the clock
+    Given the service has acknowledged a log export for backup
+    And the backup retry delay is 1s
+    When staging changes before the follow-up capture with the remote backup "<state>"
+    Then the staged backup is verified on its own without another restart
+    And the failure reports that backup's capture time and age
+
+    Examples:
+      | state                  |
+      | intact                 |
+      | temporarily unreadable |
+
+  @backup_staging
+  Scenario Outline: A failed fresh capture omits a recovery point confirmed to be unavailable
+    Given the service has acknowledged a log export for backup
+    And the backup retry delay is 1s
+    When staging changes before the follow-up capture with the remote backup "<state>"
+    Then the staged backup is verified on its own without another restart
+    And the failure omits the last verified capture time and age
+
+    Examples:
+      | state              |
+      | missing its file   |
+      | incorrectly marked |
+
+  @backup_staging
+  Scenario: An unreadable future marker does not block an overdue capture
+    Given the service has acknowledged a log export for backup
+    And the R2 circuit breaker opens after one failure
+    And the backup retry delay is 1s
+    When the future backup's marker becomes unreadable while the previous backup is overdue
+    Then the service discovered the backup ahead of its clock and reported its capture time
+    And the verified backup contains the acknowledged logs
+
+  @backup_staging
+  Scenario Outline: A retry reports the older verified backup after the clock catches up
+    Given the service has acknowledged a log export for backup
+    And the backup retry delay is 1s
+    When the future backup is "<state>" after the clock catches up and the retry fails during "<operation>"
+    Then the failure reports that backup's capture time and age
+    And the next failure after the clock catches up reports the older verified backup
+
+    Examples:
+      | state              | operation           |
+      | missing its file   | upload              |
+      | incorrectly marked | upload              |
+      | missing its file   | another marker read |
+
+  @backup_staging
+  Scenario: A fresh upload retry reports its own capture while the future marker is unreadable
+    Given the service has acknowledged a log export for backup
+    And the backup retry delay is 1s
+    When the fresh upload succeeds on retry while the future backup's marker is unreadable
+    Then the failure reports that backup's capture time and age
+    And the verified backup contains the acknowledged logs
+    And the verification log reports the retried upload's capture time
+
   Scenario: A late expired export stays until its own backup is verified
     Given acknowledged logs outside the configured local retention window
     When another expired export arrives during an interrupted backup and verification fails before succeeding on retry

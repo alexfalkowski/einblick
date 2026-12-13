@@ -36,23 +36,49 @@ module Einblick
       def observe_failed_followup_listing
         reject_listing = -> { @floci.reject_listing }
         with_verified_future_snapshot(2 * 86_400, on_followup: reject_listing) do |offset|
-          wait_for_backup_log(offset, 'DuckDB backup failed')
+          observe_followup_failure(offset, '(503)')
+        end
+      end
+
+      def observe_failed_followup_capture(state)
+        change_staging = lambda do
+          change_remote_snapshot(state)
+          replace_staging
+        end
+        with_verified_future_snapshot(2 * 86_400, on_followup: change_staging) do |offset|
+          observe_followup_failure(offset, 'snapshot staging directory changed since startup')
+        end
+      end
+
+      def retry_fresh_upload_with_unreadable_marker
+        with_verified_future_snapshot(2 * 86_400, on_followup: -> { @floci.reject_upload }) do |offset|
+          observe_followup_failure(offset, '(503)')
+          @rejected_upload = @floci.rejected_key
+          @floci.restore
+          @floci.reject_request("#{@staged_snapshot_key}.sha256")
+          inspect_scheduled_capture(offset)
         end
       end
 
       private
 
+      def observe_followup_failure(offset, error)
+        wait_for_backup_log(offset, 'DuckDB backup failed')
+        @followup_failure = local_backup_diagnostics('DuckDB backup failed').first
+        expect(@followup_failure).to include('error' => a_string_including(error))
+      end
+
       def snapshot_key(captured, checksum, suffix = '.duckdb.zstd')
         "snapshots/v1/#{captured.strftime('%Y%m%dT%H%M%S.%9NZ')}-#{checksum}#{suffix}"
       end
 
-      def with_verified_future_snapshot(seconds, on_followup: nil)
+      def with_verified_future_snapshot(seconds, previous_capture: nil, on_followup: nil)
         with_floci do
           interrupt_staged_upload
           @floci.restore
           observe_staged_listings(&on_followup)
           started = Time.now
-          run_snapshot(before_start: -> { date_staged_snapshot(seconds) }) do |offset|
+          run_snapshot(before_start: -> { date_staged_snapshot(seconds, previous_capture) }) do |offset|
             @staged_verification_log = @backup_log
             yield offset, started
           end
@@ -64,7 +90,8 @@ module Einblick
         run_snapshot(message: 'DuckDB backup failed')
       end
 
-      def date_staged_snapshot(seconds)
+      def date_staged_snapshot(seconds, previous_capture = nil)
+        seed_backup(previous_capture) if previous_capture
         directory = staging_directory
         path = Dir.glob(File.join(directory, '*.duckdb.zstd')).fetch(0)
         checksum = Digest::SHA256.file(path).hexdigest

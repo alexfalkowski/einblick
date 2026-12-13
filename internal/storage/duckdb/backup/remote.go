@@ -12,23 +12,47 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-func (s *snapshotPublisher) discoverLatest(ctx context.Context, excluded Snapshot) (Snapshot, error) {
-	now := time.Now().UTC()
+func (s *snapshotPublisher) discoverLatest(ctx context.Context, excluded Snapshot, now time.Time) (Snapshot, bool, error) {
 	files, markers, listingErr := listSnapshots(ctx, s.stores.discovery, s.stores.prefix)
 
+	known := s.lastVerified
+	_, listed := files[known]
+	_, marked := markers[known]
 	maps.DeleteFunc(files, func(candidate Snapshot, _ struct{}) bool {
 		return candidate == excluded || candidate.captured.After(now)
 	})
 
-	return s.verifyLatest(ctx, files, markers, listingErr)
+	// A failed diagnostic read can open the discovery circuit breaker. Check the schedule first.
+	latest, unavailable, err := s.verifyLatest(ctx, files, markers, listingErr)
+	switch {
+	case known.captured.IsZero():
+		return latest, false, err
+	case known == excluded:
+		unavailable = true
+	case !listed || !marked:
+		unavailable = listingErr == nil
+	case known.captured.After(now):
+		unavailable = s.knownPairUnavailable(ctx)
+	}
+	return latest, unavailable, err
 }
 
-func (s *snapshotPublisher) verifyLatest(ctx context.Context, files, markers map[Snapshot]struct{}, listingErr error) (Snapshot, error) {
+func (s *snapshotPublisher) knownPairUnavailable(ctx context.Context) bool {
+	known := s.lastVerified
+	verified, err := verifyPair(ctx, s.stores.discovery, s.stores.prefix+known.Name(), known.checksum)
+	if err != nil {
+		return errors.Is(err, errSnapshotUnusable)
+	}
+	return !verified
+}
+
+func (s *snapshotPublisher) verifyLatest(ctx context.Context, files, markers map[Snapshot]struct{}, listErr error) (Snapshot, bool, error) {
 	captures := slices.SortedFunc(maps.Keys(files), func(a, b Snapshot) int {
 		return b.captured.Compare(a.captured)
 	})
 
-	failures := []error{listingErr}
+	var knownUnavailable bool
+	failures := []error{listErr}
 	for _, candidate := range captures {
 		if err := ctx.Err(); err != nil {
 			failures = append(failures, err)
@@ -36,32 +60,35 @@ func (s *snapshotPublisher) verifyLatest(ctx context.Context, files, markers map
 		}
 
 		_, marked := markers[candidate]
-		if !marked && listingErr != nil {
+		if !marked && listErr != nil {
 			continue
 		}
 
 		key := s.stores.prefix + candidate.Name()
 
-		var verified bool
-		var err error
+		var (
+			verified bool
+			err      error
+		)
 		if marked {
 			verified, err = verifyPair(ctx, s.stores.discovery, key, candidate.checksum)
 		} else {
 			verified, err = recoverUnmarked(ctx, s.stores.discovery, key, candidate.checksum)
 		}
 
-		if errors.Is(err, errSnapshotUnusable) {
-			continue
-		}
-		if err != nil {
+		if err != nil && !errors.Is(err, errSnapshotUnusable) {
 			failures = append(failures, err)
 			continue
 		}
 		if verified {
-			return candidate, errors.Join(failures...)
+			return candidate, knownUnavailable, errors.Join(failures...)
+		}
+
+		if candidate == s.lastVerified {
+			knownUnavailable = true
 		}
 	}
-	return Snapshot{}, errors.Join(failures...)
+	return Snapshot{}, knownUnavailable, errors.Join(failures...)
 }
 
 func (s *snapshotPublisher) publishSnapshot(ctx context.Context, snapshot Snapshot) error {

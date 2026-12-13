@@ -4,6 +4,24 @@ module Einblick
   module Backup
     # Exercises the identity of a retained upload across retries.
     module World
+      def capture_with_unreadable_future_marker
+        reject_marker = -> { @floci.reject_request("#{@staged_snapshot_key}.sha256") }
+        previous_capture = Time.now.utc - (2 * 86_400)
+        with_verified_future_snapshot(2 * 86_400, previous_capture: previous_capture, on_followup: reject_marker) do |offset|
+          inspect_scheduled_capture(offset)
+        end
+      end
+
+      def observe_retry_after_clock_catches_up(state, operation)
+        @previous_capture = Time.now.utc.floor - (2 * 86_400)
+        marker_failure = operation == 'another marker read'
+        disrupt = -> { marker_failure ? replace_staging : @floci.reject_upload }
+        with_verified_future_snapshot(5, previous_capture: @previous_capture, on_followup: disrupt) do |offset|
+          observe_followup_failure(offset, marker_failure ? 'snapshot staging directory changed since startup' : '(503)')
+          observe_retry_after_loss(state, marker_failure)
+        end
+      end
+
       def recover_after_transient_staged_read
         with_floci do
           prepare_committed_upload
@@ -40,6 +58,38 @@ module Einblick
       end
 
       private
+
+      def change_remote_snapshot(state)
+        key = @staged_snapshot_key
+        case state
+        when 'temporarily unreadable'
+          @floci.reject_request("#{key}.sha256")
+        when 'missing its file'
+          @floci.delete(key)
+        when 'incorrectly marked'
+          @floci.seed("#{key}.sha256", @floci.marker_for(key, 'a different snapshot'))
+        end
+      end
+
+      def observe_retry_after_loss(state, marker_failure)
+        @floci.listing_observer = lambda do |requested_at|
+          next if requested_at < @staged_capture_time || @retry_offset
+
+          reject_other_marker if marker_failure
+          change_remote_snapshot(state)
+          @retry_offset = File.size('reports/server.log')
+        end
+        wait(timeout: 25).for { @retry_offset }.not_to be_nil
+        wait_for_backup_log(@retry_offset, 'DuckDB backup failed')
+        @retry_failure = local_backup_diagnostics('DuckDB backup failed').first
+      end
+
+      def reject_other_marker
+        bytes = @floci.download(@staged_snapshot_key)
+        key = seed_upload(Time.now.utc - 86_400, bytes)
+        @floci.seed_marker(key, bytes)
+        @floci.reject_request("#{key}.sha256")
+      end
 
       def replace_with_earlier_database(key)
         path = File.join(BACKUP_WORKSPACE, 'earlier.duckdb')

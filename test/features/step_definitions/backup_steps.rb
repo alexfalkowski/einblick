@@ -4,6 +4,10 @@ Given('the service has acknowledged a log export for backup') do
   prepare_snapshot
 end
 
+Given('the R2 circuit breaker opens after one failure') do
+  @backup_config_path = backup_breaker_config
+end
+
 Given('the backup retry delay is {int}s') do |seconds|
   configure_backup_retry_delay(seconds)
 end
@@ -105,6 +109,22 @@ end
 
 When('R2 listing fails on the pass after a future-dated staged backup verifies') do
   observe_failed_followup_listing
+end
+
+When('staging changes before the follow-up capture with the remote backup {string}') do |state|
+  observe_failed_followup_capture(state)
+end
+
+When("the future backup's marker becomes unreadable while the previous backup is overdue") do
+  capture_with_unreadable_future_marker
+end
+
+When('the future backup is {string} after the clock catches up and the retry fails during {string}') do |state, operation|
+  observe_retry_after_clock_catches_up(state, operation)
+end
+
+When("the fresh upload succeeds on retry while the future backup's marker is unreadable") do
+  retry_fresh_upload_with_unreadable_marker
 end
 
 When('the operator resets the database and backup prefix after an interrupted upload') do
@@ -236,12 +256,30 @@ Then('the service discovered the backup ahead of its clock and reported its capt
 end
 
 Then("the failure reports that backup's capture time and age") do
-  failure = {
+  expect(@followup_failure).to include(
     'last_verified_at' => @staged_capture_time.iso8601,
-    'last_verified_age' => a_string_starting_with('-'),
-    'error' => a_string_including('(503)')
-  }
-  expect(local_backup_diagnostics('DuckDB backup failed')).to include(a_hash_including(failure))
+    'last_verified_age' => a_string_starting_with('-')
+  )
+end
+
+Then('the failure omits the last verified capture time and age') do
+  expect(@followup_failure.keys & %w[last_verified_at last_verified_age]).to be_empty
+end
+
+Then('the next failure after the clock catches up reports the older verified backup') do
+  expect(@retry_failure).to include(
+    'error' => a_string_including('(503)'),
+    'last_verified_at' => @previous_capture.iso8601,
+    'last_verified_age' => a_string_matching(/\A\d/)
+  )
+end
+
+Then("the verification log reports the retried upload's capture time") do
+  expect(@snapshot_key).to eq(@rejected_upload)
+  verified = local_backup_diagnostics('DuckDB backup verified').last
+  captured = Time.iso8601(verified.fetch('captured_at'))
+  expect(@snapshot_key).to include(captured.utc.strftime('%Y%m%dT%H%M%S.%9NZ'))
+  expect(verified.fetch('age')).to match(/\A\d/)
 end
 
 Then('the next backup is dated within the current service run') do
