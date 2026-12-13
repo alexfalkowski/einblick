@@ -17,17 +17,17 @@ export function showTraceTimes(container) {
   }
 }
 
-async function fetchTraceInspector(url, signal, messages) {
-  const response = await fetch(url, { method: "PUT", signal, headers: { Accept: "text/html" } });
-  const fragment = new DOMParser().parseFromString(await response.text(), "text/html");
+function traceLookupResult({ response: { raw: response }, text }, messages) {
+  const reason = queryFailureReason(response);
+  if (reason === "timeout") return { timedOut: true };
+
+  const fragment = new DOMParser().parseFromString(text, "text/html");
   const inspector = response.ok && response.headers.get("Einblick-View") === "traces-results"
     ? fragment.querySelector(".trace-inspector")
     : null;
   if (inspector) {
     return { inspector };
   }
-  const reason = queryFailureReason(response);
-  if (reason === "timeout") return { timedOut: true };
   const message = fragment.querySelector("#results .query-alert p")?.textContent;
   return { error: messages[reason] || message || messages.request };
 }
@@ -70,42 +70,9 @@ export function setupTraceDrawer(htmx) {
     lookup(url);
   }
 
-  async function lookup(url) {
-    pending?.abort();
-    const request = new AbortController();
-    pending = request;
+  function lookup(url) {
     lookupURL = url;
-    loading.hidden = false;
-    failure.hidden = true;
-    try {
-      const page = await fetchTraceInspector(url, request.signal, messages);
-      if (pending !== request) {
-        return;
-      }
-
-      if (page.timedOut || page.error) {
-        showError(page);
-        return;
-      }
-
-      if (!drawer.open) {
-        return;
-      }
-      showInspector(page.inspector);
-      if (!history.state?.traceOrigin) {
-        originURL = location.href;
-        history.pushState({ traceOrigin: originURL }, "", page.inspector.dataset.traceUrl);
-      }
-    } catch {
-      if (pending === request && !request.signal.aborted) {
-        showError({ error: messages.request });
-      }
-    } finally {
-      if (pending === request) {
-        pending = undefined;
-        loading.hidden = true;
-      }
-    }
+    htmx.ajax("PUT", url, { source: drawer, target: content, swap: "none" });
   }
 
   function showError({ error, timedOut = false }) {
@@ -115,11 +82,11 @@ export function setupTraceDrawer(htmx) {
     failure.hidden = false;
   }
 
-  failure.querySelector("button").addEventListener("click", () => lookup(lookupURL));
   drawer.querySelector(".close-details-drawer").addEventListener("click", () => drawer.close());
   drawer.addEventListener("close", () => {
-    pending?.abort();
+    pending?.request.abort();
     pending = undefined;
+    loading.hidden = true;
     opener?.closest(".trace-row")?.removeAttribute("data-open");
     opener?.focus({ preventScroll: true });
     content.replaceChildren();
@@ -134,7 +101,7 @@ export function setupTraceDrawer(htmx) {
 
   window.addEventListener("popstate", () => {
     if (history.state?.traceOrigin) {
-      if (!openedFromLink && opener?.isConnected) {
+      if (htmx && !openedFromLink && opener?.isConnected) {
         originURL = history.state.traceOrigin;
         open(location.href, opener);
       } else {
@@ -158,7 +125,6 @@ export function setupTraceDrawer(htmx) {
     }
   });
 
-  workspace.classList.add("trace-drawer-enabled");
   workspace.addEventListener("click", (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
@@ -167,7 +133,7 @@ export function setupTraceDrawer(htmx) {
       drawer.close();
       return;
     }
-    if (document.getSelection()?.isCollapsed === false) {
+    if (!htmx || document.getSelection()?.isCollapsed === false) {
       return;
     }
 
@@ -178,6 +144,62 @@ export function setupTraceDrawer(htmx) {
     }
     event.preventDefault();
     open(link.href, link);
+  });
+
+  if (initial) {
+    opener = workspace.querySelector("#results .table-card") ?? workspace.querySelector("#trace-id");
+    showDetailsDrawer(drawer, workspace);
+    const inspector = initial.querySelector(".trace-inspector");
+    history.replaceState(history.state, "", inspector.dataset.traceUrl);
+    showInspector(inspector);
+    initial.remove();
+  }
+
+  if (!htmx) return;
+
+  workspace.classList.add("trace-drawer-enabled");
+  failure.querySelector("button").addEventListener("click", () => lookup(lookupURL));
+  drawer.addEventListener("htmx:config:request", (event) => {
+    // Keep the page's search retry state independent of the drawer lookup.
+    if (event.detail.ctx.sourceElement === drawer) event.stopPropagation();
+  });
+  drawer.addEventListener("htmx:before:request", ({ detail: { ctx } }) => {
+    if (ctx.sourceElement !== drawer) return;
+    pending = ctx;
+    loading.hidden = false;
+    failure.hidden = true;
+  });
+  drawer.addEventListener("htmx:after:request", (event) => {
+    const { ctx } = event.detail;
+    if (ctx.sourceElement !== drawer) return;
+    // The drawer owns the inspector swap and the trace history entry.
+    event.preventDefault();
+    if (ctx !== pending || !drawer.open) return;
+
+    const page = traceLookupResult(ctx, messages);
+    if (!page.inspector) {
+      showError(page);
+      return;
+    }
+    showInspector(page.inspector);
+    if (!history.state?.traceOrigin) {
+      originURL = location.href;
+      history.pushState({ traceOrigin: originURL }, "", page.inspector.dataset.traceUrl);
+    }
+  });
+  drawer.addEventListener("htmx:error", ({ detail: { ctx } }) => {
+    if (ctx !== pending || !drawer.open) return;
+    const { aborted, reason } = ctx.request.signal;
+    if (reason === "timeout") {
+      showError({ timedOut: true });
+    } else if (!aborted) {
+      showError({ error: messages.request });
+    }
+  });
+  drawer.addEventListener("htmx:finally:request", ({ detail: { ctx } }) => {
+    if (ctx !== pending) return;
+    pending = undefined;
+    loading.hidden = true;
   });
 
   const form = workspace.querySelector("#trace-filters");
@@ -192,15 +214,6 @@ export function setupTraceDrawer(htmx) {
     const results = workspace.querySelector("#results");
     const url = new URL(results.dataset.lookupUrl, location.href);
     url.searchParams.set("trace_id", traceID);
-    open(url, input);
+    open(url.href, input);
   }, { capture: true });
-
-  if (initial) {
-    opener = workspace.querySelector("#results .table-card") ?? workspace.querySelector("#trace-id");
-    showDetailsDrawer(drawer, workspace);
-    const inspector = initial.querySelector(".trace-inspector");
-    history.replaceState(history.state, "", inspector.dataset.traceUrl);
-    showInspector(inspector);
-    initial.remove();
-  }
 }

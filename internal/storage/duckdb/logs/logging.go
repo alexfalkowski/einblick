@@ -2,6 +2,7 @@ package logs
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
@@ -43,6 +44,24 @@ func (r *loggingRepository) ListWithActivity(ctx context.Context, query storage.
 	records, activity, err := r.Repository.ListWithActivity(ctx, query)
 	r.logQuery(ctx, started, records, err)
 	return records, activity, err
+}
+
+func (r *loggingRepository) Activity(ctx context.Context, filters storage.Query) (*query.Activity, error) {
+	started := time.Now()
+	buckets, err := r.Repository.Activity(ctx, filters)
+	if err != nil {
+		r.logger.Log(ctx, logger.NewMessage("log activity query failed", sql.SafeError(err)),
+			logger.String("component", "logs"),
+			logger.String("duration", time.Since(started).String()),
+		)
+		return nil, err
+	}
+
+	r.logger.Log(ctx, logger.NewText("log activity query completed"),
+		logger.String("component", "logs"),
+		logger.String("duration", time.Since(started).String()),
+	)
+	return buckets, nil
 }
 
 func (r *loggingRepository) Expire(ctx context.Context, path string) (int64, error) {

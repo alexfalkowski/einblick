@@ -25,11 +25,18 @@ Keep the daily capture schedule separate from failure recovery. Resume a staged
 snapshot before allocating and uploading a fresh copy. Once the staged snapshot
 verifies, schedule any overdue fresh capture in a later pass. The same
 staged copy becoming eligible as the clock advances cannot satisfy that
-capture. Retain the last verified recovery point for failure reporting when
-discovery is incomplete. Use bounded backoff for failed passes.
+capture. Use bounded backoff for failed publication passes.
 Use `backup.retry_delay` for the first retry and the pause before an overdue
 follow-up capture. The default is one minute, and the cap is 15 minutes.
 [Snapshot publication](../../operations.md#-duckdb-snapshot-publication)
+
+Use the R2 object key and its matching verification marker as the durable
+record of a verified capture. When discovery is incomplete, report the capture
+time and age if the current worker still has a last known verified recovery
+point in memory. After a restart during an R2 outage, operators can consult
+earlier verification logs while available. This avoids persisting duplicate
+backup state on the live volume. Revisit this choice if an actual incident
+shows operators need an independent recovery-age signal.
 
 ## Startup restore for DuckDB snapshots
 
@@ -92,6 +99,14 @@ remote object's bytes before expiration. A failed read-back keeps staging and
 live rows for retry. Rows committed after capture remain eligible for a later
 backup. Expiration with backup disabled uses the local event-time cutoff alone.
 [Snapshot publication](../../operations.md#-duckdb-snapshot-publication)
+
+Log a failed local expiration per signal and let the next normal expiration
+pass attempt to reclaim rows that are then eligible. After successful remote
+verification, a per-signal DuckDB expiration failure leaves the verified
+publication outcome and capture schedule in effect. The owner accepts delayed
+space reclamation after an isolated failure. Revisit this if production shows
+recurring failures or meaningful pressure on the live volume from delayed
+expiration.
 
 ## Multipart upload cleanup
 

@@ -25,7 +25,7 @@ var duckDBErrors = map[duckdb.ErrorType]string{
 	duckdb.ErrorTypeTransaction:   "transaction error",
 }
 
-// SafeError describes a storage failure for export logs. DuckDB can include
+// SafeError describes a storage failure for diagnostic logs. DuckDB can include
 // bound telemetry values in the driver message.
 func SafeError(err error) error {
 	switch {
