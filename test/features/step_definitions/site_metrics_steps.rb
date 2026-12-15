@@ -48,6 +48,10 @@ Given('a service reports large allocation counts as integers and doubles') do
   publish_metric_query_fixture('metric_runtime_precision')
 end
 
+Given('an instance reports allocation rates from a small fraction to a very large finite rate') do
+  publish_metric_query_fixture('metric_allocation_rates')
+end
+
 Given('two workers report Go runtime levels and allocation rates') do
   publish_runtime_overview
 end
@@ -154,6 +158,10 @@ end
 
 When('I open its {word}-range Metrics page') do |range|
   open_service_metrics(range)
+end
+
+When('I open its fixed-range Metrics page in {string}') do |language|
+  open_service_metrics('fixed', language: language)
 end
 
 When('I open Metrics for the interval with only a SQL pool reading') do
@@ -276,6 +284,10 @@ end
 
 Then('the allocation chart should show the small increases and the measured zero') do
   expect(@response).to show_precise_allocation_rates
+end
+
+Then('the allocation chart should label the plotted rates as {string}, {string}, {string} and {string}') do |*labels|
+  expect(@response).to show_localized_allocation_rates(labels)
 end
 
 Then('the instance suggestions should include the full ID {string}') do |instance|

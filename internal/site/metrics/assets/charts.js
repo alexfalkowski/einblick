@@ -8,7 +8,7 @@ import {
   timeZoneAt,
 } from "../../assets/time.js";
 
-function metricsPlotData(element, language) {
+function metricsPlotData(element, language, scaleMaximum) {
   const links = Array.from(element.querySelectorAll(".metrics-bucket"));
   const times = links.map((link) => {
     const start = parseTimestamp(link.dataset.start).getTime();
@@ -19,6 +19,18 @@ function metricsPlotData(element, language) {
     const value = link.children[i].dataset.value;
     return value === "" ? null : Number(value);
   }));
+  // Keep uPlot's tick calculation near one even when the readings are very small or large.
+  let magnitude = scaleMaximum;
+  for (const series of values) {
+    for (const value of series) magnitude = Math.max(magnitude, Math.abs(value ?? 0));
+  }
+  // Split the power so neither divisor loses precision as a subnormal or underflows to zero.
+  const exponent = Math.floor(Math.log10(magnitude || 1));
+  const half = Math.floor(exponent / 2);
+  const first = 10 ** half;
+  const second = 10 ** (exponent - half);
+  const scale = (value) => value / first / second;
+  const scaled = values.map((series) => series.map((value) => value === null ? null : scale(value)));
   const start = parseTimestamp(links[0].dataset.start).getTime() / 1000;
   const end = parseTimestamp(links.at(-1).dataset.end).getTime() / 1000;
   const useTime = end > start && times.every((value, i) => i === 0 || value > times[i - 1]);
@@ -26,25 +38,62 @@ function metricsPlotData(element, language) {
   const dates = new Intl.DateTimeFormat(language, largeRange ? calendarFields : {
     ...clockFields, ...(end - start < 60 && { second: "2-digit" }),
   });
-  return { links, times, values, start, end, useTime, dates, data: [useTime ? times : links.map((_, i) => i), ...values] };
+  return { links, times, scaled, exponent, scale, start, end, useTime, dates,
+    data: [useTime ? times : links.map((_, i) => i), ...scaled] };
+}
+
+function metricValueAxis(element, language, muted, grid, scaleExponent) {
+  const font = "10px system-ui";
+  const gap = 5;
+  const minimumWidth = 39;
+  const compact = new Intl.NumberFormat(language, { notation: "compact", maximumSignificantDigits: 4 });
+  let width = minimumWidth;
+
+  function label(tick, measure) {
+    if (tick === 0) return compact.format(0);
+    // The padded axis may extend beyond the largest finite reading. Keep the exponent separate.
+    const [mantissa, order] = tick.toExponential().split("e");
+    const exponent = Number(order) + scaleExponent();
+    const value = Number(`${mantissa}e${exponent}`);
+    const short = Number.isFinite(value) && value !== 0 ? compact.format(value) : "";
+    if (short && measure(short) <= minimumWidth) return short;
+
+    const power = String(exponent).replace(/[-0-9]/g, (digit) => digit === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[digit]);
+    const expanded = `${compact.format(mantissa)} × 10${power}`;
+    return short && measure(short) <= measure(expanded) ? short : expanded;
+  }
+
+  return {
+    size: () => width, gap, space: 28, font, stroke: muted,
+    grid: { stroke: grid, width: 1 }, ticks: { show: false },
+    values: ({ ctx }, ticks) => {
+      ctx.save();
+      ctx.font = font;
+      const measure = (text) => Math.ceil(ctx.measureText(text).width) + gap;
+      const labels = ticks.map((tick) => label(tick, measure));
+      width = Math.max(minimumWidth, ...labels.map(measure));
+      ctx.restore();
+      element.style.setProperty("--metrics-value-axis-width", `${width}px`);
+      return labels;
+    },
+  };
 }
 
 function renderMetricsPlot(element, language, instanceColors, uPlot) {
   const surface = element.querySelector(".metrics-canvas");
-  let readings = metricsPlotData(element, language);
+  const card = element.closest(".metrics-chart");
+  const scaleMaximum = Number(card.dataset.yMax) || 0;
+  let readings = metricsPlotData(element, language, scaleMaximum);
   const { useTime } = readings;
-  const seriesCount = readings.values.length;
-  const numbers = new Intl.NumberFormat(language, { notation: "compact", maximumFractionDigits: 2 });
+  const seriesCount = readings.scaled.length;
   const style = getComputedStyle(element);
   const muted = style.getPropertyValue("--muted").trim();
   const grid = style.getPropertyValue("--color-base-300").trim();
   const axisHeight = Number.parseFloat(style.getPropertyValue("--metrics-axis-height"));
   const colors = instanceColors ?? [1, 2, 3].map((i) => style.getPropertyValue(`--series-${i}`).trim());
   const comparingSeries = Boolean(instanceColors) && seriesCount > 1;
-  const card = element.closest(".metrics-chart");
   const primarySeries = Number(card.dataset.primary);
   const dashedSeries = Number(style.getPropertyValue("--metrics-dashed-series"));
-  const scaleMaximum = Number(card.dataset.yMax);
   const ceiling = card.hasAttribute("data-percentage") ? 100 : Infinity;
   let focusedInstance = null;
   let selectedRange = false;
@@ -63,10 +112,11 @@ function renderMetricsPlot(element, language, instanceColors, uPlot) {
       y: {
         range: (_, min, max) => {
           const bottom = Math.min(0, min || 0);
+          const maximum = readings.scale(scaleMaximum);
           // A lowered SQL pool limit can leave more connections borrowed than the new maximum.
-          if (card.dataset.chart === "metrics.pool_utilization") return [bottom, Math.max(scaleMaximum, max || 0)];
-          const top = Math.min(ceiling, Math.max(0, max || 0) * 1.12);
-          return [bottom, scaleMaximum || (bottom === top ? 1 : top)];
+          if (card.dataset.chart === "metrics.pool_utilization") return [bottom, Math.max(maximum, max || 0)];
+          const top = Math.min(readings.scale(ceiling), Math.max(0, max || 0) * 1.12);
+          return [bottom, maximum || (bottom === top ? 1 : top)];
         },
       },
     },
@@ -79,13 +129,9 @@ function renderMetricsPlot(element, language, instanceColors, uPlot) {
           return Number.isFinite(seconds) ? readings.dates.format(seconds * 1000) : "";
         }),
       },
-      {
-        size: 39, space: 28, font: "10px system-ui", stroke: muted,
-        grid: { stroke: grid, width: 1 }, ticks: { show: false },
-        values: (_, ticks) => ticks.map((tick) => numbers.format(tick)),
-      },
+      metricValueAxis(element, language, muted, grid, () => readings.exponent),
     ],
-    series: [{}, ...readings.values.map((_, i) => {
+    series: [{}, ...readings.scaled.map((_, i) => {
       const primary = !comparingSeries && i === primarySeries;
       const color = colors[i];
       const shade = `color-mix(in srgb, ${color} 8%, transparent)`;
@@ -97,7 +143,7 @@ function renderMetricsPlot(element, language, instanceColors, uPlot) {
         points: {
           show: true, size: 4, width: 0, fill: color,
           filter: () => {
-            const series = readings.values[i];
+            const series = readings.scaled[i];
             return series.flatMap((value, index) => {
               const isolated = value != null && series[index - 1] == null && series[index + 1] == null;
               return isolated ? [index] : [];
@@ -112,7 +158,7 @@ function renderMetricsPlot(element, language, instanceColors, uPlot) {
         if (!link || !plot.over.matches(":hover")) return;
         let series;
         if (comparingSeries) {
-          series = focusedInstance === null ? closestMetricSeries(plot, readings.values) : focusedInstance - 1;
+          series = focusedInstance === null ? closestMetricSeries(plot, readings.scaled) : focusedInstance - 1;
         }
         showMetricsBucket(element, link, series);
       }],
@@ -150,10 +196,14 @@ function renderMetricsPlot(element, language, instanceColors, uPlot) {
   return {
     comparingSeries,
     update() {
-      const next = metricsPlotData(element, language);
-      if (next.useTime !== useTime || next.values.length !== seriesCount) return false;
+      const next = metricsPlotData(element, language, scaleMaximum);
+      if (next.useTime !== useTime || next.scaled.length !== seriesCount) return false;
       readings = next;
-      chart.batch(() => chart.setData(readings.data));
+      chart.batch(() => {
+        chart.setData(readings.data);
+        // Refresh the labels and bucket alignment even when the normalized range stays the same.
+        chart.redraw(false, true);
+      });
       return true;
     },
     focus(index) {
@@ -198,7 +248,7 @@ function showMetricsBucket(element, link, selectedSeries) {
   const template = card.closest(".metrics-results").querySelector("[data-metric-value]");
   const points = link.dataset.coverage === "metrics.no_samples" ? [] : Array.from(link.children);
   const values = points.flatMap((point, i) => {
-    const value = point.dataset.value;
+    const value = point.dataset.display;
     if ((!panel && !value) || (selectedSeries !== undefined && selectedSeries !== i)) return [];
     const item = template.content.firstElementChild.cloneNode(true);
     const label = item.querySelector(".metrics-value-label");

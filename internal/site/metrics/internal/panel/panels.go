@@ -7,28 +7,6 @@ import (
 	"github.com/alexfalkowski/go-service/v3/slices"
 )
 
-// Panels groups a service's charts by the work they measure.
-type Panels struct {
-	// Inbound contains the selected server panels.
-	Inbound []Panel
-	// Outbound contains client panels with observations in the selected range.
-	Outbound []Panel
-	// System contains Go runtime and any observed filesystem or host charts.
-	System []Panel
-}
-
-// Panel contains the charts for one group.
-type Panel struct {
-	// Label identifies the localized heading.
-	Label string
-	// Protocol identifies an incoming server group, if applicable.
-	Protocol string
-	// Charts follow the panel's display order.
-	Charts []Chart
-	// Series lists shared legend entries in chart series order.
-	Series []string
-}
-
 // Build assembles the chart groups for a service. Nil readings request the
 // configured empty plots for a timeout. A completed query with no readings
 // returns nil so the page can show its empty state.
@@ -54,6 +32,28 @@ func Build(filters filter.Selection, service *services.Service, readings *storag
 		Outbound: outbound,
 		System:   systemPanels(filters, readings),
 	}
+}
+
+// Panels groups a service's charts by the work they measure.
+type Panels struct {
+	// Inbound contains the selected server panels.
+	Inbound []Panel
+	// Outbound contains client panels with observations in the selected range.
+	Outbound []Panel
+	// System contains Go runtime and any observed filesystem or host charts.
+	System []Panel
+}
+
+// Panel contains the charts for one group.
+type Panel struct {
+	// Label identifies the localized heading.
+	Label string
+	// Protocol identifies an incoming server group, if applicable.
+	Protocol string
+	// Charts follow the panel's display order.
+	Charts []Chart
+	// Series lists shared legend entries in chart series order.
+	Series []string
 }
 
 func inboundPanels(filters filter.Selection, service *services.Service, readings *storage.ServiceMetrics) []Panel {

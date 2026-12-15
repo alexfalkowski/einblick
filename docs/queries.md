@@ -102,7 +102,11 @@ Hover over or focus a Metrics heading to learn what the section, panel or chart
 covers. Chart headings also explain which patterns are worth investigating.
 Hover over or focus a chart bucket to see its readings in a popup, including
 gaps. Units appear beside chart titles and in readings, such as `0 req/s`
-and `2.3 %`. In the Filesystem legend below the primary plots, hover over or
+and `2.3 %`. Axes use short labels. Inspect a bucket to see the reading in
+your page language, such as `12,345 alloc/s` in English. Extreme values can
+use powers of ten, such as `1.798 × 10³⁰⁸`. Rounding a label leaves the
+plotted value unchanged.
+In the Filesystem legend below the primary plots, hover over or
 focus a mount to highlight its series.
 Hover a line for its reading or focus a bucket to see all series. Press Escape
 to close the popup. With JavaScript unavailable, hover over a bucket for its

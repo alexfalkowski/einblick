@@ -284,9 +284,12 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
 
 .metrics-canvas .u-over { cursor: crosshair; }
 
+/* Only time is shared across charts. Each chart scales its own values. */
+.metrics-canvas .u-over:not(:hover) .u-cursor-y { display: none; }
+
 .metrics-plot:has(.plot-ready) .metrics-buckets {
   position: absolute;
-  inset: 0 .5rem var(--metrics-axis-height) 39px;
+  inset: 0 .5rem var(--metrics-axis-height) var(--metrics-value-axis-width, 39px);
   height: auto;
   border: 0;
   background: transparent;

@@ -188,13 +188,13 @@
         <div class="metrics-canvas" aria-hidden="true" hx-morph-skip></div>
         <div class="metrics-buckets" role="group" aria-label="{{.Localizer.Text "metrics.bucket_navigation"}}">
           {{range $i, $bucket := $chart.Buckets}}
-            {{$reading := dict "Bucket" $bucket "SeriesLabels" $.SeriesLabels "Localizer" $.Localizer "Suffix" $suffix}}
+            {{$reading := dict "Bucket" $bucket "Labels" ($bucket.Labels $.Localizer.Tag) "SeriesLabels" $.SeriesLabels "Localizer" $.Localizer "Suffix" $suffix}}
             {{if .URL}}<a href="{{.URL}}"{{else}}<button type="submit" form="{{$.BucketForm}}" name="bucket" value="{{.Start.Format $exact}}/{{.End.Format $exact}}"{{end}} class="metrics-bucket"{{if $i}} tabindex="-1"{{end}}
                data-start="{{.Start.Format $exact}}" data-end="{{.End.Format $exact}}" data-coverage="{{.Coverage}}"
                {{with .Coverage}}data-note="{{$.Localizer.Text .}}"{{end}}
                aria-label="{{template "metric-bucket-label" $reading}}" title="{{template "metric-bucket-label" $reading}}">
               {{range $j, $value := .Values}}
-                <span aria-hidden="true" data-value="{{.Text}}"{{with .Label}} data-label="{{$.Localizer.Text .}}"{{end}}{{with .Coverage}} data-coverage="{{.}}" data-note="{{$.Localizer.Text .}}"{{end}}{{if .Text}} style="--height: {{.Height}}%;{{with .Bottom}} --bottom: {{.}}%;{{end}}{{if $.SeriesLabels}} --instance-index: {{$j}}{{end}}"{{else}} hidden{{end}}></span>
+                <span aria-hidden="true" data-value="{{with .Reading}}{{.}}{{end}}"{{if .Reading}} data-display="{{index $reading.Labels $j}}"{{end}}{{with .Label}} data-label="{{$.Localizer.Text .}}"{{end}}{{with .Coverage}} data-coverage="{{.}}" data-note="{{$.Localizer.Text .}}"{{end}}{{if .Reading}} style="--height: {{.Height}}%;{{with .Bottom}} --bottom: {{.}}%;{{end}}{{if $.SeriesLabels}} --instance-index: {{$j}}{{end}}"{{else}} hidden{{end}}></span>
               {{end}}
             {{if .URL}}</a>{{else}}</button>{{end}}
           {{end}}
@@ -216,9 +216,9 @@
     {{.Bucket.Start.Format "2006-01-02T15:04:05.999999999Z07:00"}} – {{.Bucket.End.Format "2006-01-02T15:04:05.999999999Z07:00"}} · {{.Localizer.Text .Bucket.Coverage}}
   {{- else -}}
     {{.Bucket.Start.Format "15:04:05"}}–{{.Bucket.End.Format "15:04:05"}} UTC{{range $j, $value := .Bucket.Values -}}
-      {{if or $.SeriesLabels .Text}} · {{if $.SeriesLabels}}#{{add1 $j}} {{else if .Label}}{{$.Localizer.Text .Label}} {{end -}}
-        {{if .Text}}{{.Text}}{{$.Suffix}}{{end -}}
-        {{if $.SeriesLabels}}{{if .Coverage}}{{if .Text}} ({{end}}{{$.Localizer.Text .Coverage}}{{if .Text}}){{end}}{{else if not .Text}}{{$.Localizer.Text "metrics.no_samples"}}{{end}}{{end -}}
+      {{if or $.SeriesLabels .Reading}} · {{if $.SeriesLabels}}#{{add1 $j}} {{else if .Label}}{{$.Localizer.Text .Label}} {{end -}}
+        {{if .Reading}}{{index $.Labels $j}}{{$.Suffix}}{{end -}}
+        {{if $.SeriesLabels}}{{if .Coverage}}{{if .Reading}} ({{end}}{{$.Localizer.Text .Coverage}}{{if .Reading}}){{end}}{{else if not .Reading}}{{$.Localizer.Text "metrics.no_samples"}}{{end}}{{end -}}
       {{end -}}
     {{end}}{{if and .Bucket.Coverage (not .SeriesLabels)}} · {{.Localizer.Text .Bucket.Coverage}}{{end -}}
   {{- end -}}

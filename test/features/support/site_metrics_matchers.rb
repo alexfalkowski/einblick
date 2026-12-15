@@ -289,6 +289,21 @@ RSpec::Matchers.define :show_precise_allocation_rates do
   end
 end
 
+RSpec::Matchers.define :show_localized_allocation_rates do |labels|
+  match(notify_expectation_failures: true) do |response|
+    chart = Nokogiri::HTML5(response.body).at_css('[data-chart="metrics.allocations"]')
+    readings = chart.css('.metrics-bucket span[data-value]:not([hidden])')
+    expect(readings.map { |point| Float(point['data-value']) }).to eq([0.0000099999, 99.999, 12_345, 1.7976e308])
+    readings.zip(labels).each do |point, label|
+      expect(point['data-display']).to eq(label)
+      reading = "#{label} #{chart['data-reading-suffix'].strip}"
+      expect(point.parent['title']).to include(reading)
+      expect(point.parent['aria-label']).to include(reading)
+    end
+    true
+  end
+end
+
 RSpec::Matchers.define :suggest_exact_metric_instance do |instance|
   match(notify_expectation_failures: true) do |response|
     page = Nokogiri::HTML5(response.body)

@@ -62,6 +62,18 @@ Feature: Open the Metrics page for a configured service
     Then the allocation chart should show the small increases and the measured zero
     And the instance suggestions should include the full ID "worker-allocations-0001"
 
+  @dashboard
+  Scenario Outline: Read localized allocation rates without rounding the plotted values
+    Given an instance reports allocation rates from a small fraction to a very large finite rate
+    When I open its fixed-range Metrics page in "<language>"
+    Then the allocation chart should label the plotted rates as "<small>", "100", "<large>" and "<extreme>"
+
+    Examples:
+      | language | small   | large  | extreme       |
+      | en       | 0.00001 | 12,345 | 1.798 × 10³⁰⁸ |
+      | de       | 0,00001 | 12.345 | 1,798 × 10³⁰⁸ |
+      | es       | 0,00001 | 12.345 | 1,798 × 10³⁰⁸ |
+
   Scenario: Include every reporting instance when the result limit is one
     Given two workers report Go runtime levels and allocation rates
     When I open Metrics with a result limit of 1
@@ -84,11 +96,11 @@ Feature: Open the Metrics page for a configured service
     Given a worker reports filesystem capacity and usage
     When I open Metrics with a result limit of 1
     Then Filesystem should identify the mounts and show these bucket readings
-      | chart                  | /data      | /work       |
-      | Utilization            | 75 %       | 20 %        |
-      | Available space        | 5 GiB      | 8 GiB       |
-      | Space consumption rate | 3600 GiB/h | -3600 GiB/h |
-      | Total capacity         | 22 GiB     | 12 GiB      |
+      | chart                  | /data       | /work        |
+      | Utilization            | 75 %        | 20 %         |
+      | Available space        | 5 GiB       | 8 GiB        |
+      | Space consumption rate | 3,600 GiB/h | -3,600 GiB/h |
+      | Total capacity         | 22 GiB      | 12 GiB       |
     And the used-only sample for "/data" at second 4 should leave utilization unavailable
 
   Scenario: Follow a persistent volume across a rollout
