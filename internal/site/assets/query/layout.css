@@ -108,6 +108,14 @@
   margin-inline: auto;
 }
 
+.site-footer {
+  padding: .65rem clamp(1rem, 3vw, 2.25rem);
+  border-top: var(--border) solid var(--color-base-300);
+  color: var(--muted);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .query-header { view-transition-name: query-header; }
 

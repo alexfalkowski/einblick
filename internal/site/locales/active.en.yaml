@@ -1,5 +1,6 @@
 # Shared navigation and filters
 site.title: Logs · Einblick
+site.development_version: (development)
 site.skip: Skip to logs
 site.query_timed_out: Query timed out
 site.refresh_failed: Refresh failed

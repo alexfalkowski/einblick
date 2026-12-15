@@ -44,6 +44,14 @@
     <main id="main" tabindex="-1">
       {{block "content" .}}{{end}}
     </main>
+    <footer class="site-footer">
+      {{$version := serviceVersion}}
+      Einblick {{if or (not $version) (eq $version "(devel)" "development")}}
+        {{- .Localizer.Text "site.development_version"}}
+      {{- else}}
+        {{- if regexMatch "^[0-9]" $version}}v{{end}}{{$version}}
+      {{- end}}
+    </footer>
   </body>
 </html>
 

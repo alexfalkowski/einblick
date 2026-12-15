@@ -35,7 +35,10 @@ The Metrics site turns service measurements into chart groups, labels and links.
 Logs and Traces build their view models from query results. The site registers
 `root/layout/shared.tmpl` with the MVC layout so full pages and fragments can
 use the same named templates from the embedded filesystem.
-[Browser layout and controls](log-queries.md#shared-browser-layout)
+The site registers the go-service version in the shared MVC function map
+before its routes parse the full-page layout.
+[Browser layout and controls](log-queries.md#shared-browser-layout) ·
+[Version module](../../../internal/site/version/module.go)
 
 The migration module passes the DuckDB history querier from `NewQuerier` and
 the tracer from `NewTracer` to `NewMigrator`. `NewTracer` obtains its tracer
