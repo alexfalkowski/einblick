@@ -34,11 +34,10 @@ type Traces struct {
 // Controller binds a full or partial traces view.
 func (t *Traces) Controller(view *mvc.View) mvc.Controller[model.TracePage] {
 	return func(ctx context.Context) (*mvc.View, *model.TracePage, error) {
-		req, res := meta.Request(ctx), meta.Response(ctx)
-		res.Header().Set("Cache-Control", "no-store")
-		partial := req.Method == http.MethodPut
+		req, header := meta.Request(ctx), meta.Response(ctx).Header()
+		partial := mvc.IsPut(ctx)
 		if partial {
-			res.Header().Set("Einblick-View", "traces-results")
+			header.Set("Einblick-View", "traces-results")
 		}
 
 		formErr := req.ParseForm()
@@ -57,8 +56,8 @@ func (t *Traces) Controller(view *mvc.View) mvc.Controller[model.TracePage] {
 		}
 
 		page.PrepareResponse()
-		if partial && req.Header.Get("Hx-Request") == "true" {
-			res.Header().Set("Hx-Push-Url", page.QueryURL)
+		if partial && http.IsHTMX(req) {
+			header.Set(http.HXPushURLKey, page.QueryURL)
 		}
 		return view, page, nil
 	}

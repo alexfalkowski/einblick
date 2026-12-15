@@ -16,9 +16,8 @@ import (
 // Activity serves a localized summary of the applied trace search.
 func (t *Traces) Activity(view *mvc.View) mvc.Controller[activity.Fragment] {
 	return func(ctx context.Context) (*mvc.View, *activity.Fragment, error) {
-		req, res := meta.Request(ctx), meta.Response(ctx)
-		res.Header().Set("Cache-Control", "no-store")
-		res.Header().Set("Einblick-View", "traces-activity")
+		req := meta.Request(ctx)
+		meta.Response(ctx).Header().Set("Einblick-View", "traces-activity")
 
 		if err := req.ParseForm(); err != nil {
 			return nil, nil, siteerrors.QueryError(errors.Join(query.ErrInvalidQuery, err))
