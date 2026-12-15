@@ -131,7 +131,7 @@ Feature: Daily database backups
   @backup_verification
   Scenario: A marked backup must pass read-back verification before logs expire after a compression change
     Given acknowledged logs outside the configured local retention window
-    When the service retries a marked backup whose read-back fails and then succeeds after switching to "s2"
+    When the service retries a marked backup whose read-back fails and then succeeds after switching to "snappy"
     Then both exports and the staged copy remain after the marked backup fails verification
     And only the covered export expires after the marked backup verifies
 
