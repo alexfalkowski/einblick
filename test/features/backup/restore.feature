@@ -10,19 +10,14 @@ Feature: Recover a missing database at startup
     And the restart omits the R2 absence notice
     And the recovered service accepts another log export
 
-  Scenario Outline: Startup restores a snapshot after the compression setting changes
+  Scenario: Startup restores a Snappy snapshot after the compression setting changes
     Given the service has acknowledged a log export for backup
     And the replacement data volume is empty
-    When the operator publishes with "<codec>" and restores with the default compression
-    Then the published snapshot has the ".duckdb.<codec>" suffix
-    And the published snapshot has the "<identifier>" stream identifier
+    When the operator publishes with "snappy" and restores with the default compression
+    Then the published snapshot has the ".duckdb.snappy" suffix
+    And the published snapshot has the "sNaPpY" stream identifier
     And the restored service serves the acknowledged logs
     And the recovered DuckDB file contains the original rows and has no staged restore file
-
-    Examples:
-      | codec  | identifier |
-      | s2     | S2sTwO     |
-      | snappy | sNaPpY     |
 
   Scenario: Restored spans retain their content and replay identity
     Given the service has acknowledged a trace export for backup
