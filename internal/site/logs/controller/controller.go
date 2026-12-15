@@ -32,11 +32,10 @@ type Logs struct {
 // Controller binds a full or partial logs view.
 func (l *Logs) Controller(view *mvc.View) mvc.Controller[model.LogPage] {
 	return func(ctx context.Context) (*mvc.View, *model.LogPage, error) {
-		req, res := meta.Request(ctx), meta.Response(ctx)
-		res.Header().Set("Cache-Control", "no-store")
-		partial := req.Method == http.MethodPut
+		req, header := meta.Request(ctx), meta.Response(ctx).Header()
+		partial := mvc.IsPut(ctx)
 		if partial {
-			res.Header().Set("Einblick-View", "logs-results")
+			header.Set("Einblick-View", "logs-results")
 		}
 
 		formErr := req.ParseForm()
@@ -58,8 +57,8 @@ func (l *Logs) Controller(view *mvc.View) mvc.Controller[model.LogPage] {
 			return view, page, queryError(req, err)
 		}
 
-		if partial && req.Header.Get("Hx-Request") == "true" {
-			res.Header().Set("Hx-Push-Url", page.QueryURL)
+		if partial && http.IsHTMX(req) {
+			header.Set(http.HXPushURLKey, page.QueryURL)
 		}
 
 		return view, page, nil

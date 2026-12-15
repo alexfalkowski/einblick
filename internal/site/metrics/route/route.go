@@ -13,14 +13,15 @@ func Register(server *mvc.Server, metrics *controller.Metrics) {
 	fullError, partialError := server.NewViewPair("metrics/view/error.tmpl")
 
 	unauthenticated := mvc.WithRouteUnauthenticated()
+	cache := mvc.WithRouteCacheControl("no-store")
 
 	server.Get("/metrics", mvc.Action[model.Dashboard]{
 		Handle:    metrics.Controller(full),
 		OnFailure: errors.NewPageHandler[model.Dashboard](fullError),
-	}, unauthenticated)
+	}, unauthenticated, cache)
 
 	server.Put("/metrics", mvc.Action[model.Dashboard]{
 		Handle:    metrics.Controller(partial),
 		OnFailure: errors.NewFragmentHandler[model.Dashboard](partialError),
-	}, unauthenticated)
+	}, unauthenticated, cache)
 }

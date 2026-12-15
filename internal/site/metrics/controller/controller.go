@@ -35,11 +35,10 @@ type Metrics struct {
 // Controller renders the full page or the results fragment for one selection.
 func (o *Metrics) Controller(view *mvc.View) mvc.Controller[model.Dashboard] {
 	return func(ctx context.Context) (*mvc.View, *model.Dashboard, error) {
-		req, res := meta.Request(ctx), meta.Response(ctx)
-		res.Header().Set("Cache-Control", "no-store")
-		partial := req.Method == http.MethodPut
+		req, header := meta.Request(ctx), meta.Response(ctx).Header()
+		partial := mvc.IsPut(ctx)
 		if partial {
-			res.Header().Set("Einblick-View", "metrics-results")
+			header.Set("Einblick-View", "metrics-results")
 		}
 
 		formErr := req.ParseForm()
@@ -60,8 +59,8 @@ func (o *Metrics) Controller(view *mvc.View) mvc.Controller[model.Dashboard] {
 		}
 		dashboard.SetMetrics(readings)
 
-		if partial && req.Header.Get("Hx-Request") == "true" {
-			res.Header().Set("Hx-Push-Url", dashboard.Filters.ReloadURL())
+		if partial && http.IsHTMX(req) {
+			header.Set(http.HXPushURLKey, dashboard.Filters.ReloadURL())
 		}
 
 		return view, dashboard, nil

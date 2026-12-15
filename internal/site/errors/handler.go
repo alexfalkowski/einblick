@@ -55,7 +55,7 @@ func NewFragmentHandler[Model any](view *mvc.View) mvc.FailureHandler[Model] {
 func failureResponse[Model any](ctx context.Context, err error) (*mvc.Error[Model], bool) {
 	if errors.Is(err, context.DeadlineExceeded) {
 		header := meta.Response(ctx).Header()
-		header.Del("Hx-Push-Url")
+		header.Del(http.HXPushURLKey)
 		header.Set("Einblick-Query-Error", "timeout")
 		return &mvc.Error[Model]{Code: http.StatusServiceUnavailable, Message: "site.query_timed_out"}, true
 	}

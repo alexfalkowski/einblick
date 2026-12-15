@@ -16,19 +16,20 @@ func Register(server *mvc.Server, logs *controller.Logs) {
 	chartView := server.NewPartialView("activity/view/activity.tmpl")
 
 	unauthenticated := mvc.WithRouteUnauthenticated()
+	cache := mvc.WithRouteCacheControl("no-store")
 
 	server.Get("/logs", mvc.Action[model.LogPage]{
 		Handle:    logs.Controller(full),
 		OnFailure: errors.NewPageHandler[model.LogPage](fullError),
-	}, unauthenticated)
+	}, unauthenticated, cache)
 
 	server.Put("/logs", mvc.Action[model.LogPage]{
 		Handle:    logs.Controller(partial),
 		OnFailure: errors.NewFragmentHandler[model.LogPage](partialError),
-	}, unauthenticated)
+	}, unauthenticated, cache)
 
 	server.Get("/logs/activity", mvc.Action[activity.Fragment]{
 		Handle:    logs.Activity(chartView),
 		OnFailure: errors.NewFragmentHandler[activity.Fragment](partialError),
-	}, unauthenticated)
+	}, unauthenticated, cache)
 }

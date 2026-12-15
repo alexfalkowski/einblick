@@ -12,8 +12,8 @@ import (
 func NewNotFound(full, partial *mvc.View) mvc.NotFoundController[model.NotFound] {
 	return func(ctx context.Context) (*mvc.View, *model.NotFound) {
 		header := meta.Response(ctx).Header()
-		header.Set("Cache-Control", "no-store")
-		if meta.Request(ctx).Method == http.MethodPut {
+		header.Set(http.CacheControlKey, "no-store")
+		if mvc.IsPut(ctx) {
 			header.Set("Einblick-View", "not-found")
 			return partial, nil
 		}
