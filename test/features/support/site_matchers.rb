@@ -77,6 +77,20 @@ module LogView
   end
 end
 
+RSpec::Matchers.define :show_site_version do |version, language|
+  match(notify_expectation_failures: true) do |document|
+    displayed_version = case version
+                        when '', '(devel)', 'development'
+                          { 'en' => '(development)', 'de' => '(Entwicklung)', 'es' => '(desarrollo)' }.fetch(language)
+                        when /\A[0-9]/
+                          "v#{version}"
+                        else
+                          version
+                        end
+    expect(document.at_css('body > main + footer')&.text&.strip).to eq("Einblick #{displayed_version}")
+  end
+end
+
 RSpec::Matchers.define :show_log_view do |layout, language, status|
   match(notify_expectation_failures: true) do |response|
     labels = LogView::LABELS.fetch(language)
@@ -89,6 +103,7 @@ RSpec::Matchers.define :show_log_view do |layout, language, status|
       expect(response.headers[:einblick_view]).to be_nil
       document = Nokogiri::HTML5(response.body)
       expect(document).to show_full_log_layout(language, labels, status)
+      expect(document).to show_site_version(response.headers.fetch(:service_version), language)
     else
       expect(response.headers[:einblick_view]).to eq('logs-results')
       document = Nokogiri::HTML5.fragment(response.body)
@@ -115,6 +130,7 @@ RSpec::Matchers.define :show_not_found_page do |heading, language, action|
     expect(document.at_css('main h1').text).to eq(heading)
     expect(document.at_css('main code').text).to eq('404')
     expect(document.at_css('main a.btn-primary[href="/logs"]').text).to eq(action)
+    expect(document).to show_site_version(response.headers.fetch(:service_version), language)
     navigation = document.css('nav a')
     expect(navigation.map { |link| link['href'] }).to eq(%w[/metrics /logs /traces])
     expect(document.css('nav a[aria-current]')).to be_empty

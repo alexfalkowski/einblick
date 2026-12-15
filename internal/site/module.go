@@ -7,11 +7,14 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/root"
 	"github.com/alexfalkowski/einblick/v2/internal/site/static"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces"
+	"github.com/alexfalkowski/einblick/v2/internal/site/version"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 
 // Module composes the browser features and shared MVC dependencies.
 var Module = signal.Module(
+	// Register the version before the route modules parse the shared layout.
+	version.Module,
 	logs.Module,
 	metrics.Module,
 	traces.Module,

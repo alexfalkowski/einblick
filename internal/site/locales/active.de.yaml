@@ -1,5 +1,6 @@
 # Shared navigation and filters
 site.title: Protokolle · Einblick
+site.development_version: (Entwicklung)
 site.skip: Zu den Protokollen
 site.query_timed_out: Zeitlimit überschritten
 site.refresh_failed: Aktualisierung fehlgeschlagen

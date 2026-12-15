@@ -62,7 +62,16 @@ html:has(.query-page) {
 }
 
 body {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100svh;
   margin: 0;
+}
+
+#main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
 }
 
 a:not(.btn) {
