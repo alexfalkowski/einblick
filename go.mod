@@ -14,7 +14,7 @@ require (
 	golang.org/x/text v0.45.0
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
-	pkg.termer.net/micro-s3 v0.0.0-20261203141049-7436eeb6c587
+	pkg.termer.net/micro-s3 v0.0.0-20261213230145-c722e8d52445
 )
 
 require (
