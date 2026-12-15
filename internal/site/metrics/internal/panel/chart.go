@@ -3,15 +3,24 @@ package panel
 import (
 	"math"
 	"strconv"
+	"unicode/utf8"
 
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/internal/filter"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
+	"golang.org/x/text/language"
+	"golang.org/x/text/message"
+	"golang.org/x/text/number"
 )
 
-const percentScale = 100
+const (
+	percentScale             = 100
+	readingSignificantDigits = 4
+)
+
+var powerSeparator = strings.NewReplacer("×", " × ", "·", " × ")
 
 // Chart presents one metric panel, with a shared time axis across all panels.
 type Chart struct {
@@ -134,12 +143,31 @@ type Bucket struct {
 	Values []Value
 }
 
-// Value carries the precise display text and its height on a shared chart scale.
+// Labels formats each reading once for the popup, keyboard label and HTML fallback.
+func (b Bucket) Labels(tag language.Tag) []string {
+	printer := message.NewPrinter(tag)
+	labels := make([]string, len(b.Values))
+	for i, value := range b.Values {
+		if value.Reading != nil {
+			labels[i] = readingLabel(printer, *value.Reading)
+		}
+	}
+	return labels
+}
+
+func chartValue(reading *float64) Value {
+	if reading == nil || math.IsNaN(*reading) || math.IsInf(*reading, 0) {
+		return Value{}
+	}
+	return Value{Reading: reading, Height: *reading}
+}
+
+// Value carries the unrounded reading and its height on a shared chart scale.
 type Value struct {
+	// Reading supplies the plot data. A missing reading leaves a gap.
+	Reading *float64
 	// Label identifies the localized measurement name, if applicable.
 	Label string
-	// Text is the display value. An empty value means unavailable.
-	Text string
 	// Coverage identifies a localized status for an individual runtime series.
 	Coverage string
 	// Height is the proportion of the chart's vertical scale, as a percentage.
@@ -148,11 +176,24 @@ type Value struct {
 	Bottom float64
 }
 
-func chartValue(reading *float64) Value {
-	if reading == nil || math.IsNaN(*reading) || math.IsInf(*reading, 0) {
-		return Value{}
+func readingLabel(printer *message.Printer, reading float64) string {
+	// Keep whole counts exact even when a power of ten would be shorter.
+	if math.Trunc(reading) == reading && math.Abs(reading) < math.MaxInt64 {
+		return printer.Sprint(int64(reading))
 	}
-	return Value{Text: strconv.FormatFloat(*reading, 'g', 4, 64), Height: *reading}
+
+	power := powerSeparator.Replace(printer.Sprint(number.Scientific(reading, number.Precision(readingSignificantDigits))))
+	// Round before localization so a carry into the next power of ten changes the exponent.
+	rounded, err := strconv.ParseFloat(strconv.FormatFloat(reading, 'g', readingSignificantDigits, 64), 64)
+	if err != nil {
+		// The rounded value can exceed the largest finite float64.
+		return power
+	}
+	decimal := printer.Sprint(number.Decimal(rounded, number.MaxFractionDigits(-1)))
+	if utf8.RuneCountInString(decimal) <= utf8.RuneCountInString(power) {
+		return decimal
+	}
+	return power
 }
 
 func scale(value *float64, factor float64) *float64 {

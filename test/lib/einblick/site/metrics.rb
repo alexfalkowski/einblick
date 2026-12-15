@@ -20,10 +20,10 @@ module Einblick
         end
       end
 
-      def open_service_metrics(range, filters: {})
+      def open_service_metrics(range, filters: {}, language: 'en')
         form = range == 'fixed' ? @metric_range : { 'window' => '7d' }
         selection = form.merge('service' => @metric_service).merge(filters)
-        @response = site_client.open("/metrics?#{URI.encode_www_form(selection)}", 'en')
+        @response = site_client.open("/metrics?#{URI.encode_www_form(selection)}", language)
       end
 
       def open_metrics_with_result_limit(limit)

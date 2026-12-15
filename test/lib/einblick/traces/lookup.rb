@@ -36,8 +36,13 @@ module Einblick
 
       def request_favicon_with_trace_context
         # The browser span travels in a later batch, giving any recursive export span time to arrive.
-        wait_for { retained_span_names }.to include(EXPORT_OPERATION)
+        wait_for_retained_spans(EXPORT_OPERATION)
         trace_http.favicon(@traceparent)
+      end
+
+      def wait_for_retained_spans(*names)
+        # Allow another lookup when a slow query reads a snapshot taken before the batch committed.
+        wait(timeout: RSpec::Wait::DEFAULT_TIMEOUT).for { retained_span_names }.to include(*names)
       end
 
       def retained_span_names

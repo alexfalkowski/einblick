@@ -1,0 +1,25 @@
+{
+  "resourceMetrics": [{
+    "resource": {"attributes": [
+      {"key": "service.name", "value": {"stringValue": "fixture-service"}},
+      {"key": "service.instance.id", "value": {"stringValue": "worker-rates"}}
+    ]},
+    "scopeMetrics": [{
+      "scope": {"name": "go.opentelemetry.io/contrib/instrumentation/runtime"},
+      "metrics": [{
+        "name": "go.memory.allocations", "unit": "{allocation}",
+        "sum": {
+          "aggregationTemporality": "AGGREGATION_TEMPORALITY_CUMULATIVE",
+          "isMonotonic": true,
+          "dataPoints": [
+            {"startTimeUnixNano": "1795086000000000000", "timeUnixNano": "1795086010000000000", "asDouble": 0},
+            {"startTimeUnixNano": "1795086000000000000", "timeUnixNano": "1795086012000000000", "asDouble": 0.0000199998},
+            {"startTimeUnixNano": "1795086000000000000", "timeUnixNano": "1795086013000000000", "asDouble": 99.9990199998},
+            {"startTimeUnixNano": "1795086000000000000", "timeUnixNano": "1795086014000000000", "asDouble": 12444.9990199998},
+            {"startTimeUnixNano": "1795086000000000000", "timeUnixNano": "1795086015000000000", "asDouble": 1.7976e308}
+          ]
+        }
+      }]
+    }]
+  }]
+}

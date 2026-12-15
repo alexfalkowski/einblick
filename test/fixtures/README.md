@@ -126,6 +126,10 @@ while the cumulative count grows by one at each reading.
 `metric_runtime_precision.json` exercises the dashboard with alternating
 double and integer allocation counts above floating-point integer precision.
 Its long instance ID also exercises the plain HTML legend tooltip.
+`metric_allocation_rates.json` produces rates of 0.0000099999, 99.999,
+12,345 and 1.7976 × 10³⁰⁸ allocations per second. The first two round up
+to 0.00001 and 100 for display. The last rate stays finite even
+though rounding it to four significant digits would overflow a double.
 `metric_retention.json` places a cumulative counter sample outside retention
 and two inside it. Only the later interval can contribute a rate.
 

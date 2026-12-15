@@ -97,7 +97,7 @@ end
 
 Then('lookup should show the original spans and Einblick\'s export and browser spans') do
   expected = [*@trace_records.map(&:name), Einblick::Traces::EXPORT_OPERATION, 'sql.conn.begin_tx', 'GET /favicon.ico']
-  wait_for { retained_span_names }.to include(*expected)
+  wait_for_retained_spans(*expected)
 end
 
 Then('trace search should show only the client export') do
