@@ -78,6 +78,7 @@
 
 .query-navigation {
   display: flex;
+  flex-shrink: 0;
   gap: 1rem;
 }
 
@@ -103,17 +104,21 @@
   border-color: currentColor;
 }
 
-.query-page > .workspace {
-  max-width: 95rem;
-  margin-inline: auto;
-}
-
-.site-footer {
-  padding: .65rem clamp(1rem, 3vw, 2.25rem);
-  border-top: var(--border) solid var(--color-base-300);
+.site-version {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: .375rem;
+  min-inline-size: 0;
+  margin-inline-start: auto;
   color: var(--muted);
   font-size: var(--text-small);
   overflow-wrap: anywhere;
+}
+
+.query-page > .workspace {
+  max-width: 95rem;
+  margin-inline: auto;
 }
 
 @media (prefers-reduced-motion: no-preference) {

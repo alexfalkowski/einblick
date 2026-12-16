@@ -87,7 +87,8 @@ RSpec::Matchers.define :show_site_version do |version, language|
                         else
                           version
                         end
-    expect(document.at_css('body > main + footer')&.text&.strip).to eq("Einblick #{displayed_version}")
+    expect(document.at_css('header .site-version')&.text&.strip).to eq(displayed_version)
+    expect(document.at_css('body > footer')).to be_nil
   end
 end
 

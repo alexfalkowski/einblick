@@ -44,14 +44,6 @@
     <main id="main" tabindex="-1">
       {{block "content" .}}{{end}}
     </main>
-    <footer class="site-footer">
-      {{$version := serviceVersion}}
-      Einblick {{if or (not $version) (eq $version "(devel)" "development")}}
-        {{- .Localizer.Text "site.development_version"}}
-      {{- else}}
-        {{- if regexMatch "^[0-9]" $version}}v{{end}}{{$version}}
-      {{- end}}
-    </footer>
   </body>
 </html>
 
@@ -131,5 +123,16 @@
         {{- template "signal-icon" "traces"}}{{.Localizer.Text "traces.heading" -}}
       </a>
     </nav>
+    <span class="site-version">
+      {{template "site-icon" "tag"}}
+      <span>
+        {{- $version := serviceVersion -}}
+        {{- if or (not $version) (eq $version "(devel)" "development") -}}
+          {{- .Localizer.Text "site.development_version" -}}
+        {{- else -}}
+          {{- if regexMatch "^[0-9]" $version}}v{{end}}{{$version -}}
+        {{- end -}}
+      </span>
+    </span>
   </header>
 {{end}}
