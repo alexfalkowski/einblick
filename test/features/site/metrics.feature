@@ -96,11 +96,11 @@ Feature: Open the Metrics page for a configured service
     Given a worker reports filesystem capacity and usage
     When I open Metrics with a result limit of 1
     Then Filesystem should identify the mounts and show these bucket readings
-      | chart                  | /data      | /work       |
-      | Utilization            | 75 %       | 20 %        |
-      | Available space        | 5 GiB      | 8 GiB       |
-      | Space consumption rate | 60 GiB/min | -60 GiB/min |
-      | Total capacity         | 22 GiB     | 12 GiB      |
+      | chart                  | /data          | /work           |
+      | Utilization            | 75 %           | 20 %            |
+      | Available space        | 5 GiB          | 8 GiB           |
+      | Space consumption rate | 61,440 MiB/min | -61,440 MiB/min |
+      | Total capacity         | 22 GiB         | 12 GiB          |
     And the used-only sample for "/data" at second 4 should leave utilization unavailable
 
   Scenario: Follow a persistent volume across a rollout
@@ -186,30 +186,30 @@ Feature: Open the Metrics page for a configured service
     Given workers report filesystem resizes and a mount handoff as "<layout>"
     When I open Metrics from second 0 to second 10 of the reported readings
     Then the space consumption chart for "/data" should show these readings
-      | second | GiB/min |
-      | 0      | 120     |
+      | second | MiB/min |
+      | 0      | 122,880 |
       | 1      | gap     |
-      | 2      | 60      |
+      | 2      | 61,440  |
       | 3      | gap     |
-      | 4      | 60      |
+      | 4      | 61,440  |
       | 5      | gap     |
       | 6      | gap     |
       | 7      | gap     |
       | 8      | gap     |
-      | 9      | 60      |
+      | 9      | 61,440  |
     And the space consumption chart for "/resize" should show these readings
-      | second | GiB/min |
+      | second | MiB/min |
       | 0      | gap     |
-      | 1      | 60      |
+      | 1      | 61,440  |
       | 2      | gap     |
-      | 3      | 60      |
+      | 3      | 61,440  |
     When I open Metrics from second 4 to second 5 of the reported readings
     Then the space consumption chart for "/data" should show these readings
-      | second | GiB/min |
-      | 4      | 60      |
+      | second | MiB/min |
+      | 4      | 61,440  |
     When I open Metrics from second 7 to second 8 of the reported readings
     Then the space consumption chart for "/data" should show these readings
-      | second | GiB/min |
+      | second | MiB/min |
       | 7      | gap     |
 
     Examples:
@@ -224,21 +224,21 @@ Feature: Open the Metrics page for a configured service
     When I open Metrics from second 0 to second 4 of the reported readings
     Then the available space for "/data" at second 2 should be 12 GiB
     And the space consumption chart for "/data" should show these readings
-      | second | GiB/min |
-      | 1      | 60      |
+      | second | MiB/min |
+      | 1      | 61,440  |
       | 2      | gap     |
     When the delayed filesystem limit arrives
     And I open Metrics from second 0 to second 4 of the reported readings
     Then Filesystem should show "/data" with "13 GiB" total capacity
     And the space consumption chart for "/data" should show these readings
-      | second | GiB/min |
+      | second | MiB/min |
       | 2      | gap     |
     When the worker sends the next complete filesystem collection
     And I open Metrics from second 0 to second 4 of the reported readings
     Then the space consumption chart for "/data" should show these readings
-      | second | GiB/min |
+      | second | MiB/min |
       | 2      | gap     |
-      | 3      | 60      |
+      | 3      | 61,440  |
 
   @dashboard
   Scenario: Compare SQL and Redis operations and connection pools

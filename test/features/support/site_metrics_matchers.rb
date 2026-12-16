@@ -102,6 +102,7 @@ RSpec::Matchers.define :show_filesystem_metrics do |readings|
     expect(charts.map { |chart| chart['aria-label'].split(' (').first }).to eq(readings.map { |row| row.fetch('chart') })
     expect(charts).to explain_metrics_charts
     consumption = panel.at_css('[data-chart="metrics.filesystem_consumption"]')
+    expect(consumption['aria-label']).to eq('Space consumption rate (MiB/min)')
     expect(consumption.css('.metrics-bucket').last['data-note']).to eq('No samples')
     charts.zip(readings).each do |chart, row|
       series = mounts.map { |mount| row.fetch(mount) }
@@ -164,8 +165,8 @@ RSpec::Matchers.define :show_mount_reading do |chart, mount, start, reading|
       expect(value['data-value']).to eq('')
       expect(value['data-display']).to be_nil
     else
-      expect(Float(value['data-value'])).to eq(Float(reading) / factor)
       expect(value['data-display']).to eq(reading)
+      expect(Float(value['data-value'])).to eq(Float(reading.delete(',')) / factor)
     end
     true
   end
