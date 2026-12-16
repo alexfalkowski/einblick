@@ -101,8 +101,9 @@ covers the interfaces visible to each reporter.
 Hover over or focus a Metrics heading to learn what the section, panel or chart
 covers. Chart headings also explain which patterns are worth investigating.
 Hover over or focus a chart bucket to see its readings in a popup, including
-gaps. The dashboard shows all time-based rates per minute, including
-filesystem consumption in GiB/min and heap and network throughput in MiB/min.
+gaps. The dashboard shows all time-based rates per minute. Filesystem
+consumption, heap allocation throughput and network throughput use MiB/min.
+One MiB equals 1,048,576 bytes.
 Each reading is a rate calculated over the available observations in its
 bucket. Units appear beside chart titles and in readings, such as `0 req/min`
 and `2.3 %`. Axes use short labels. Inspect a bucket to see the reading in

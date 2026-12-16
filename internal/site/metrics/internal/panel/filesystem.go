@@ -22,11 +22,11 @@ func filesystemPanel(filters filter.Selection, mounts []storage.FilesystemSeries
 	}
 
 	utilizationChart := Chart{Label: "metrics.filesystem_utilization", Unit: "metrics.percent", Maximum: percentScale}
-	consumptionChart := Chart{Label: "metrics.filesystem_consumption", Unit: "metrics.gib_per_minute"}
+	consumptionChart := Chart{Label: "metrics.filesystem_consumption", Unit: "metrics.mib_per_minute"}
 	charts := []Chart{
 		buildSeriesChart(filters, utilizationChart, utilization, percentScale),
 		buildSeriesChart(filters, Chart{Label: "metrics.filesystem_available", Unit: "metrics.gib"}, available, 1.0/bytesPerGibibyte),
-		buildSeriesChart(filters, consumptionChart, consumption, 1.0/bytesPerGibibyte),
+		buildSeriesChart(filters, consumptionChart, consumption, 1.0/bytesPerMebibyte),
 		buildSeriesChart(filters, Chart{Label: "metrics.filesystem_capacity", Unit: "metrics.gib"}, capacity, 1.0/bytesPerGibibyte),
 	}
 	return Panel{Label: "metrics.filesystem", Charts: charts, Series: labels}

@@ -316,7 +316,7 @@ end
 
 Then('the space consumption chart for {string} should show these readings') do |mount, table|
   table.hashes.each do |row|
-    expect(@response).to show_mount_reading('filesystem_consumption', mount, metric_time(row.fetch('second').to_i), row.fetch('GiB/min'))
+    expect(@response).to show_mount_reading('filesystem_consumption', mount, metric_time(row.fetch('second').to_i), row.fetch('MiB/min'))
   end
 end
 
