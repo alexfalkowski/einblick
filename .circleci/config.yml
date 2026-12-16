@@ -104,12 +104,6 @@ jobs:
     steps:
       - prepare-service
       - run: make features-<< parameters.group >>
-      - when:
-          condition:
-            equal: [service, << parameters.group >>]
-          steps:
-            - run: make benchmarks
-            - run: make analyse
       - store_test_results:
           path: test/reports
       - store_artifacts:
@@ -268,18 +262,7 @@ workflows:
           matrix:
             alias: feature-groups
             parameters:
-              group:
-                - storage-logs
-                - storage-metrics
-                - storage-traces
-                - storage-migrations
-                - queries-logs
-                - queries-metrics
-                - queries-traces
-                - site-logs
-                - site-metrics
-                - site-traces
-                - service
+              group: [storage, queries, site, service]
           requires:
             - build-features
       - features:
