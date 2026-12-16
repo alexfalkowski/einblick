@@ -60,11 +60,11 @@ metrics.unavailable: "Couldn’t load metrics"
 # Request charts
 metrics.traffic: "Rate"
 metrics.traffic_hint: >-
-  Shows completed requests per second across the selected instances.
+  Shows completed requests per minute across the selected instances.
   Compare spikes and drops with Duration and Errors to see how the service responds to changes in demand.
 metrics.outbound_traffic: "Rate"
 metrics.outbound_traffic_hint: >-
-  Shows completed outbound requests or calls per second across the selected instances.
+  Shows completed outbound requests or calls per minute across the selected instances.
   Compare increases with Inbound and Duration to see how many calls the service makes for the work it receives.
 metrics.latency: "Duration"
 metrics.latency_hint: >-
@@ -82,11 +82,11 @@ metrics.http_5xx: "HTTP 5xx"
 metrics.grpc_non_ok: "gRPC non-OK"
 metrics.outbound_errors: "Failure volume"
 metrics.outbound_errors_hint: >-
-  Shows HTTP 4xx, 5xx and transport failures, or gRPC calls with a non-OK status, per second.
+  Shows HTTP 4xx, 5xx and transport failures, or gRPC calls with a non-OK status, per minute.
   Compare with Rate, then open Traces for the interval to find the failing downstream calls.
 metrics.error_share: "Errors"
 metrics.error_share_hint: >-
-  Shows failures as a percentage of completed calls. Compare with Failure volume to see the number per second. A bucket needs traffic and complete outcome coverage to show a percentage.
+  Shows failures as a percentage of completed calls. Compare with Failure volume to see the number per minute. A bucket needs traffic and complete outcome coverage to show a percentage.
 
 # Database charts
 metrics.pool_total: "Total"
@@ -94,7 +94,7 @@ metrics.pool_idle: "Idle"
 metrics.pool_in_use: "In use"
 metrics.pool_waits: "Connection waits"
 metrics.pool_waits_hint: >-
-  Counts reported connection acquisitions that waited per second. Compare spikes with client operation duration.
+  Counts reported connection acquisitions that waited per minute. Compare spikes with client operation duration.
 metrics.pool_average_wait: "Average wait"
 metrics.pool_average_wait_hint: >-
   Shows the mean duration of a reported acquisition wait. Sustained increases can indicate pool contention.
@@ -103,16 +103,16 @@ metrics.pool_utilization_hint: >-
   Shows the busiest SQL pool by in-use share of its configured limit. Look for readings near 100% alongside acquisition waits.
 metrics.pool_timeouts: "Pool timeouts"
 metrics.pool_timeouts_hint: >-
-  Counts Redis pool acquisition timeouts per second. Rising timeouts mean some callers ran out of time waiting for a connection.
-metrics.waits_per_second: "waits/s"
-metrics.timeouts_per_second: "timeouts/s"
+  Counts Redis pool acquisition timeouts per minute. Rising timeouts mean some callers ran out of time waiting for a connection.
+metrics.waits_per_minute: "waits/min"
+metrics.timeouts_per_minute: "timeouts/min"
 metrics.operations: "Rate"
 metrics.operations_hint: >-
   Shows the rate of instrumented SQL driver operations or Redis commands and pipelines.
   Compare an increase with Duration and Errors to see how the client handles the extra work.
 metrics.operation_errors: "Failure volume"
 metrics.operation_errors_hint: >-
-  Shows failed client operations per second. Redis cache misses count as normal operations.
+  Shows failed client operations per minute. Redis cache misses count as normal operations.
   Compare Failure volume with Rate to see whether a larger share of calls is failing.
 metrics.open_connections: "Open connections"
 metrics.open_connections_hint: >-
@@ -139,10 +139,10 @@ metrics.goroutines_overview_hint: >-
   A count that stays high after traffic subsides can point to blocked work.
 metrics.allocations: "Heap allocation rate"
 metrics.allocations_hint: >-
-  Shows how many heap objects Go allocates per second on each instance.
+  Shows how many heap objects Go allocates per minute on each instance.
   Sustained increases can mean more garbage collection work. Compare with request Rate.
 metrics.allocations_overview_hint: >-
-  Adds the allocation rates calculated separately for each instance. Look for sustained increases in allocations per second.
+  Adds the allocation rates calculated separately for each instance. Look for sustained increases in allocations per minute.
   Rates are calculated per instance so a pod replacement does not create a spike from a counter reset.
 metrics.gc_pause: "GC pause p95"
 metrics.gc_pause_hint: >-
@@ -151,9 +151,9 @@ metrics.gc_pause_overview_hint: >-
   Shows the highest per-instance GC pause p95 in each bucket. Compare spikes with request duration.
 metrics.allocation_throughput: "Heap allocation throughput"
 metrics.allocation_throughput_hint: >-
-  Shows bytes allocated to the heap per second for each instance. Rising throughput with a steady allocation count points to larger allocations.
+  Shows bytes allocated to the heap per minute for each instance. Rising throughput with a steady allocation count points to larger allocations.
 metrics.allocation_throughput_overview_hint: >-
-  Sums heap bytes allocated per second across instances. Compare with the allocation count to see whether allocation sizes are changing.
+  Sums heap bytes allocated per minute across instances. Compare with the allocation count to see whether allocation sizes are changing.
 
 # Filesystem charts
 metrics.filesystem: "Filesystem"
@@ -196,15 +196,16 @@ metrics.network_transmit: "Transmit"
 metrics.ms: "ms"
 metrics.mib: "MiB"
 metrics.gib: "GiB"
-metrics.gib_per_hour: "GiB/h"
-metrics.mib_per_second: "MiB/s"
+metrics.gib_per_minute: "GiB/min"
+metrics.mib_per_minute: "MiB/min"
 metrics.cores: "cores"
 metrics.percent: "%"
-metrics.requests_per_second: "req/s"
-metrics.calls_per_second: "calls/s"
-metrics.operations_per_second: "ops/s"
+metrics.requests_per_minute: "req/min"
+metrics.calls_per_minute: "calls/min"
+metrics.operations_per_minute: "ops/min"
 metrics.connection_count: "connections"
-metrics.allocations_per_second: "alloc/s"
+metrics.allocations_per_minute: "alloc/min"
+metrics.quintillions: "quintillion"
 metrics.goroutine_unit: "count"
 metrics.goroutine_reading_unit: "goroutines"
 

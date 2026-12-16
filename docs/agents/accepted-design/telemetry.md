@@ -24,7 +24,7 @@ Honor the service, instance and time selection for all charts. Apply the Protoco
 control to Inbound. Order the request groups as Rate, Errors, Duration and Failure
 volume. Use the existing bucketed rates and histograms for all four charts. Errors
 shows a percentage only with positive traffic and complete outcome coverage.
-Failure volume shows recorded failures per second and identifies partial coverage.
+Failure volume shows recorded failures per minute and identifies partial coverage.
 Separate HTTP 4xx and 5xx for inbound HTTP, include recorded transport failures
 for outbound HTTP, and use non-OK statuses for gRPC. Include command and pipeline
 observations in Redis, with missing keys treated as successful. Add a visible pool row beneath the operation charts inside each reporting SQL or Redis panel.
@@ -77,9 +77,15 @@ of the `queries.max_results` pagination limit. Chart memory grows with the
 number of mounts. Service-wide ID discovery shares the chart query deadline,
 including when one instance is selected.
 
-Put the unit beside each chart title and after numeric readings. Use the shared
-tooltip on section, panel and chart headings to explain the scope, measures and
-patterns worth investigating. Highlight p95 in Duration. Align the tops of plots
+Display every time-based rate per minute across Inbound, Outbound and System,
+including filesystem consumption and byte throughput. Keep query API rates
+per second and convert readings at the dashboard. Use compact axis labels and
+localized decimals for bucket readings. Show nonzero magnitudes below 0.001
+and values beyond the whole-count display range with signed numeric bounds.
+Put the unit beside each chart title and after numeric readings.
+Use the shared tooltip on section, panel and chart headings to explain the
+scope, measures and patterns worth investigating. Highlight p95 in Duration.
+Align the tops of plots
 in each row and keep their height consistent across refreshes. Show four request
 charts per row at wide widths, wrapping into pairs or a single column as space
 narrows. Place the filesystem mount legend below its plots. The HTML fallback carries the same bucket controls. Show numeric readings and coverage in

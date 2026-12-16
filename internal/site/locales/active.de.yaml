@@ -60,11 +60,11 @@ metrics.unavailable: "Metriken konnten nicht geladen werden"
 # Request charts
 metrics.traffic: "Rate"
 metrics.traffic_hint: >-
-  Zeigt abgeschlossene Anfragen pro Sekunde über die ausgewählten Instanzen hinweg.
+  Zeigt abgeschlossene Anfragen pro Minute über die ausgewählten Instanzen hinweg.
   Vergleichen Sie Spitzen und Einbrüche mit Dauer und Fehleranteil, um die Reaktion auf Laständerungen zu beurteilen.
 metrics.outbound_traffic: "Rate"
 metrics.outbound_traffic_hint: >-
-  Zeigt abgeschlossene ausgehende Anfragen oder Aufrufe pro Sekunde über die ausgewählten Instanzen hinweg.
+  Zeigt abgeschlossene ausgehende Anfragen oder Aufrufe pro Minute über die ausgewählten Instanzen hinweg.
   Vergleichen Sie Anstiege mit eingehenden Anfragen und der Dauer, um die Zahl ausgehender Aufrufe je Arbeitslast einzuordnen.
 metrics.latency: "Dauer"
 metrics.latency_hint: >-
@@ -73,20 +73,20 @@ metrics.latency_hint: >-
 metrics.p50: "p50"
 metrics.p95: "p95"
 metrics.p99: "p99"
-metrics.non_success: "Fehler pro Sekunde"
+metrics.non_success: "Fehlervolumen"
 metrics.non_success_hint: >-
   Zählt HTTP-Antworten mit 4xx oder 5xx beziehungsweise gRPC-Aufrufe mit einem anderen Status als OK.
   Vergleichen Sie Spitzen mit der Anfragerate und prüfen Sie die zugehörigen Anfragen in Logs oder Traces.
 metrics.http_4xx: "HTTP 4xx"
 metrics.http_5xx: "HTTP 5xx"
 metrics.grpc_non_ok: "gRPC ohne OK"
-metrics.outbound_errors: "Fehler pro Sekunde"
+metrics.outbound_errors: "Fehlervolumen"
 metrics.outbound_errors_hint: >-
-  Zeigt HTTP-Antworten mit 4xx oder 5xx und Transportfehler beziehungsweise gRPC-Aufrufe mit einem anderen Status als OK pro Sekunde.
+  Zeigt HTTP-Antworten mit 4xx oder 5xx und Transportfehler beziehungsweise gRPC-Aufrufe mit einem anderen Status als OK pro Minute.
   Vergleichen Sie die Fehlerrate mit der Anfragerate und prüfen Sie im selben Zeitintervall die fehlgeschlagenen Aufrufe in Traces.
 metrics.error_share: "Fehleranteil"
 metrics.error_share_hint: >-
-  Zeigt den Anteil fehlgeschlagener Aufrufe. Die Fehler pro Sekunde zeigen den Umfang. Ein Zeitabschnitt braucht Aufrufe und vollständige Statusdaten, damit ein Anteil angezeigt wird.
+  Zeigt den Anteil fehlgeschlagener Aufrufe. Das Fehlervolumen zeigt die Zahl pro Minute. Ein Zeitabschnitt braucht Aufrufe und vollständige Statusdaten, damit ein Anteil angezeigt wird.
 
 # Database charts
 metrics.pool_total: "Gesamt"
@@ -94,7 +94,7 @@ metrics.pool_idle: "Frei"
 metrics.pool_in_use: "In Verwendung"
 metrics.pool_waits: "Wartevorgänge"
 metrics.pool_waits_hint: >-
-  Zählt gemeldete Verbindungsanforderungen mit Wartezeit pro Sekunde. Vergleichen Sie Spitzen mit der Dauer der Clientoperationen.
+  Zählt gemeldete Verbindungsanforderungen mit Wartezeit pro Minute. Vergleichen Sie Spitzen mit der Dauer der Clientoperationen.
 metrics.pool_average_wait: "Mittlere Wartezeit"
 metrics.pool_average_wait_hint: >-
   Zeigt die mittlere Dauer gemeldeter Wartevorgänge. Ein anhaltender Anstieg kann auf Überlastung des Pools hindeuten.
@@ -103,16 +103,16 @@ metrics.pool_utilization_hint: >-
   Zeigt den SQL-Pool mit dem höchsten Anteil belegter Verbindungen an seinem konfigurierten Limit. Achten Sie auf Werte nahe 100 % zusammen mit Wartevorgängen.
 metrics.pool_timeouts: "Pool-Zeitüberschreitungen"
 metrics.pool_timeouts_hint: >-
-  Zählt Zeitüberschreitungen bei Redis-Verbindungsanforderungen pro Sekunde. Ein Anstieg zeigt, dass Aufrufer zu lange auf eine Verbindung warteten.
-metrics.waits_per_second: "Wartevorgänge/s"
-metrics.timeouts_per_second: "Zeitüberschreitungen/s"
+  Zählt Zeitüberschreitungen bei Redis-Verbindungsanforderungen pro Minute. Ein Anstieg zeigt, dass Aufrufer zu lange auf eine Verbindung warteten.
+metrics.waits_per_minute: "Wartevorgänge/min"
+metrics.timeouts_per_minute: "Zeitüberschreitungen/min"
 metrics.operations: "Rate"
 metrics.operations_hint: >-
   Zeigt die Rate der erfassten SQL-Treiberoperationen oder Redis-Befehle und -Pipelines.
   Vergleichen Sie Anstiege mit Dauer und Fehleranteil, um zu sehen, wie der Client zusätzliche Last verarbeitet.
-metrics.operation_errors: "Fehler pro Sekunde"
+metrics.operation_errors: "Fehlervolumen"
 metrics.operation_errors_hint: >-
-  Zeigt fehlgeschlagene Clientoperationen pro Sekunde. Fehlende Schlüssel in Redis zählen als normale Operationen.
+  Zeigt fehlgeschlagene Clientoperationen pro Minute. Fehlende Schlüssel in Redis zählen als normale Operationen.
   Vergleichen Sie Fehler- und Operationsrate, um zu erkennen, ob ein größerer Anteil der Aufrufe fehlschlägt.
 metrics.open_connections: "Offene Verbindungen"
 metrics.open_connections_hint: >-
@@ -139,7 +139,7 @@ metrics.goroutines_overview_hint: >-
   Bleibt die Anzahl nach dem Abklingen des Datenverkehrs hoch, kann das auf blockierte Arbeit hindeuten.
 metrics.allocations: "Heap-Allokationsrate"
 metrics.allocations_hint: >-
-  Zeigt, wie viele Objekte Go pro Sekunde und Instanz auf dem Heap anlegt. Ein anhaltender Anstieg kann die Speicherbereinigung stärker belasten.
+  Zeigt, wie viele Objekte Go pro Minute und Instanz auf dem Heap anlegt. Ein anhaltender Anstieg kann die Speicherbereinigung stärker belasten.
   Vergleichen Sie den Anstieg mit der Anfragerate.
 metrics.allocations_overview_hint: >-
   Addiert die separat berechneten Allokationsraten der einzelnen Instanzen.
@@ -151,9 +151,9 @@ metrics.gc_pause_overview_hint: >-
   Zeigt pro Intervall das höchste p95 der GC-Pausen der einzelnen Instanzen. Vergleichen Sie Spitzen mit der Anfragedauer.
 metrics.allocation_throughput: "Heap-Allokationsdurchsatz"
 metrics.allocation_throughput_hint: >-
-  Zeigt pro Instanz die pro Sekunde auf dem Heap allokierten Bytes. Steigt der Durchsatz bei gleichbleibender Anzahl, werden größere Objekte allokiert.
+  Zeigt pro Instanz die pro Minute auf dem Heap allokierten Bytes. Steigt der Durchsatz bei gleichbleibender Anzahl, werden größere Objekte allokiert.
 metrics.allocation_throughput_overview_hint: >-
-  Summiert die pro Sekunde allokierten Heap-Bytes der Instanzen. Vergleichen Sie die Werte mit der Anzahl der Allokationen, um Größenänderungen zu erkennen.
+  Summiert die pro Minute allokierten Heap-Bytes der Instanzen. Vergleichen Sie die Werte mit der Anzahl der Allokationen, um Größenänderungen zu erkennen.
 
 # Filesystem charts
 metrics.filesystem: "Dateisystem"
@@ -196,15 +196,16 @@ metrics.network_transmit: "Senden"
 metrics.ms: "ms"
 metrics.mib: "MiB"
 metrics.gib: "GiB"
-metrics.gib_per_hour: "GiB/h"
-metrics.mib_per_second: "MiB/s"
+metrics.gib_per_minute: "GiB/min"
+metrics.mib_per_minute: "MiB/min"
 metrics.cores: "Kerne"
 metrics.percent: "%"
-metrics.requests_per_second: "Anfragen/s"
-metrics.calls_per_second: "Aufrufe/s"
-metrics.operations_per_second: "Ops/s"
+metrics.requests_per_minute: "Anfragen/min"
+metrics.calls_per_minute: "Aufrufe/min"
+metrics.operations_per_minute: "Ops/min"
 metrics.connection_count: "Verbindungen"
-metrics.allocations_per_second: "Allokationen/s"
+metrics.allocations_per_minute: "Allokationen/min"
+metrics.quintillions: "Trillionen"
 metrics.goroutine_unit: "Anzahl"
 metrics.goroutine_reading_unit: "Goroutinen"
 

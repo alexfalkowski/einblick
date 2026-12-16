@@ -10,7 +10,7 @@ func hostPanel(filters filter.Selection, host *storage.HostMetrics) Panel {
 	cpu := Chart{Label: "metrics.host_cpu", Unit: "metrics.percent", Maximum: percentScale}
 	memory := Chart{Label: "metrics.host_memory_available", Unit: "metrics.gib"}
 	network := Chart{
-		Label: "metrics.network_throughput", Unit: "metrics.mib_per_second",
+		Label: "metrics.network_throughput", Unit: "metrics.mib_per_minute",
 		Series: []string{"metrics.network_receive", "metrics.network_transmit"},
 	}
 	return Panel{Label: "metrics.host", Charts: []Chart{

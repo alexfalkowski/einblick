@@ -209,11 +209,11 @@ Then('clearing the instance should restore the service overview for the same sel
   expect(@response).to show_cleared_metric_instance(@unfiltered_metrics)
 end
 
-Then('one bucket should show {int}, {int} and {int} allocations per second across those selections') do |before, selected, after|
+Then('one bucket should show {int}, {int} and {int} allocations per minute across those selections') do |before, selected, after|
   bucket = metric_time(2)
-  expect(@unfiltered_metrics).to show_runtime_reading('allocations', bucket, "#{before} alloc/s")
-  expect(@instance_metrics).to show_runtime_reading('allocations', bucket, "#{selected} alloc/s")
-  expect(@response).to show_runtime_reading('allocations', bucket, "#{after} alloc/s")
+  expect(@unfiltered_metrics).to show_runtime_reading('allocations', bucket, "#{before} alloc/min")
+  expect(@instance_metrics).to show_runtime_reading('allocations', bucket, "#{selected} alloc/min")
+  expect(@response).to show_runtime_reading('allocations', bucket, "#{after} alloc/min")
 end
 
 Then('the goroutine overview should show the busiest host and offer no instance IDs') do
@@ -316,7 +316,7 @@ end
 
 Then('the space consumption chart for {string} should show these readings') do |mount, table|
   table.hashes.each do |row|
-    expect(@response).to show_mount_reading('filesystem_consumption', mount, metric_time(row.fetch('second').to_i), row.fetch('GiB/h'))
+    expect(@response).to show_mount_reading('filesystem_consumption', mount, metric_time(row.fetch('second').to_i), row.fetch('GiB/min'))
   end
 end
 
@@ -394,10 +394,14 @@ Then('startup should fail with the catalog error {string}') do |diagnostic|
   expect(@startup_output).to include(diagnostic)
 end
 
-Then('HTTP and gRPC should show two observed calls per second and latency within the first 5 ms bucket') do
+Then('HTTP and gRPC should show 120 observed calls per minute and latency within the first 5 ms bucket') do
   %w[http grpc].each do |protocol|
+    unit = protocol == 'http' ? 'req/min' : 'calls/min'
     rate = MetricsView.chart(@response, protocol, 'traffic')
-    expect(rate.at_css('.metrics-bucket:not([data-note]):has([data-value="2"])')).not_to be_nil
+    expect(rate['data-display-factor']).to eq('60')
+    bucket = rate.at_css('.metrics-bucket:not([data-note]):has([data-value="2"])')
+    expect(bucket).not_to be_nil
+    expect(bucket['aria-label']).to end_with(" · 120 #{unit}")
     expect(MetricsView.bucket_labels(@response, protocol, 'latency'))
       .to include(a_string_including('p50 2.5 ms', 'p95 4.75 ms', 'p99 4.95 ms'))
   end
@@ -411,21 +415,21 @@ Then('the idle HTTP rate should show zero in all three reporting buckets') do
   panel = Nokogiri::HTML5(@response.body).at_css('[data-protocol="http"]')
   (2..4).each do |second|
     bucket = MetricsView.bucket_at(panel, 'traffic', metric_time(second))
-    expect(bucket['aria-label']).to end_with(' · 0 req/s')
+    expect(bucket['aria-label']).to end_with(' · 0 req/min')
   end
 end
 
 Then('gRPC should show the usable interval with partial rate and latency coverage') do
   expect(MetricsView.bucket_labels(@response, 'grpc', 'traffic'))
-    .to include(a_string_including('8 calls/s · Partial coverage'))
+    .to include(a_string_including('480 calls/min · Partial coverage'))
   expect(MetricsView.bucket_labels(@response, 'grpc', 'latency'))
     .to include(a_string_including('p50 2.5 ms', 'p95 4.75 ms', 'p99 4.95 ms', 'Partial coverage'))
 end
 
-Then('the affected gRPC bucket should show 0.5 calls per second and unavailable latency') do
+Then('the affected gRPC bucket should show 30 calls per minute and unavailable latency') do
   expect(@response.code).to eq(200)
   panel = Nokogiri::HTML5(@response.body).at_css('[data-protocol="grpc"]')
-  expect(MetricsView.bucket_at(panel, 'traffic', metric_time(2))['aria-label']).to end_with(' · 0.5 calls/s')
+  expect(MetricsView.bucket_at(panel, 'traffic', metric_time(2))['aria-label']).to end_with(' · 30 calls/min')
   expect(MetricsView.bucket_at(panel, 'latency', metric_time(2))['aria-label']).to end_with(' · Value unavailable')
 end
 
