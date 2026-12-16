@@ -66,13 +66,13 @@ Feature: Open the Metrics page for a configured service
   Scenario Outline: Read localized allocation rates without rounding the plotted values
     Given an instance reports allocation rates from a small fraction to a very large finite rate
     When I open its fixed-range Metrics page in "<language>"
-    Then the allocation chart should label the plotted rates as "<small>", "100", "<large>" and "<extreme>"
+    Then the allocation chart should label the plotted rates as "<small>", "<medium>", "<large>" and "<extreme>"
 
     Examples:
-      | language | small   | large  | extreme       |
-      | en       | 0.00001 | 12,345 | 1.798 × 10³⁰⁸ |
-      | de       | 0,00001 | 12.345 | 1,798 × 10³⁰⁸ |
-      | es       | 0,00001 | 12.345 | 1,798 × 10³⁰⁸ |
+      | language | small  | medium | large   | extreme        |
+      | en       | <0.001 | 10,000 | 740,700 | >9 quintillion |
+      | de       | <0,001 | 10.000 | 740.700 | >9 Trillionen  |
+      | es       | <0,001 | 10.000 | 740.700 | >9 trillones   |
 
   Scenario: Include every reporting instance when the result limit is one
     Given two workers report Go runtime levels and allocation rates
@@ -96,11 +96,11 @@ Feature: Open the Metrics page for a configured service
     Given a worker reports filesystem capacity and usage
     When I open Metrics with a result limit of 1
     Then Filesystem should identify the mounts and show these bucket readings
-      | chart                  | /data       | /work        |
-      | Utilization            | 75 %        | 20 %         |
-      | Available space        | 5 GiB       | 8 GiB        |
-      | Space consumption rate | 3,600 GiB/h | -3,600 GiB/h |
-      | Total capacity         | 22 GiB      | 12 GiB       |
+      | chart                  | /data      | /work       |
+      | Utilization            | 75 %       | 20 %        |
+      | Available space        | 5 GiB      | 8 GiB       |
+      | Space consumption rate | 60 GiB/min | -60 GiB/min |
+      | Total capacity         | 22 GiB     | 12 GiB      |
     And the used-only sample for "/data" at second 4 should leave utilization unavailable
 
   Scenario: Follow a persistent volume across a rollout
@@ -126,9 +126,9 @@ Feature: Open the Metrics page for a configured service
     Given two workers report delta and cumulative host counters and cumulative GC pauses
     When I open Metrics from second 0 to second 6 of the reported readings
     Then the Host charts should show these bucket readings
-      | second | Process CPU | Host CPU          | Available memory | Network throughput                 |
-      | 0      | 2.5 cores   | Value unavailable | 4 GiB            | Value unavailable                  |
-      | 1      | 2.5 cores   | 75 %              | 4 GiB            | Receive 3 MiB/s · Transmit 2 MiB/s |
+      | second | Process CPU | Host CPU          | Available memory | Network throughput                         |
+      | 0      | 2.5 cores   | Value unavailable | 4 GiB            | Value unavailable                          |
+      | 1      | 2.5 cores   | 75 %              | 4 GiB            | Receive 180 MiB/min · Transmit 120 MiB/min |
     And the GC pause chart should show these bucket readings
       | second | p95                       |
       | 1      | 9.75 ms                   |
@@ -138,20 +138,20 @@ Feature: Open the Metrics page for a configured service
       | 5      | 4.8 ms                    |
     When I open its Metrics page for instance "worker-b"
     Then the Host charts should show these bucket readings
-      | second | Process CPU | Host CPU          | Available memory | Network throughput                 |
-      | 1      | 2.5 cores   | 75 %              | 4 GiB            | Receive 3 MiB/s · Transmit 1 MiB/s |
-      | 2      | No samples  | Value unavailable | No samples       | Value unavailable                  |
-      | 3      | No samples  | 50 %              | No samples       | Receive 2 MiB/s · Transmit 1 MiB/s |
+      | second | Process CPU | Host CPU          | Available memory | Network throughput                        |
+      | 1      | 2.5 cores   | 75 %              | 4 GiB            | Receive 180 MiB/min · Transmit 60 MiB/min |
+      | 2      | No samples  | Value unavailable | No samples       | Value unavailable                         |
+      | 3      | No samples  | 50 %              | No samples       | Receive 120 MiB/min · Transmit 60 MiB/min |
     And the GC pause chart should show these bucket readings
       | second | p95        |
       | 1      | 4.8 ms     |
       | 2      | No samples |
     When I open its Metrics page for instance "worker-a"
     Then the Host charts should show these bucket readings
-      | second | Process CPU | Host CPU          | Available memory | Network throughput                 |
-      | 1      | 1.5 cores   | 50 %              | 8 GiB            | Receive 1 MiB/s · Transmit 2 MiB/s |
-      | 4      | No samples  | Value unavailable | No samples       | Value unavailable                  |
-      | 5      | No samples  | 25 %              | No samples       | Receive 3 MiB/s · Transmit 1 MiB/s |
+      | second | Process CPU | Host CPU          | Available memory | Network throughput                        |
+      | 1      | 1.5 cores   | 50 %              | 8 GiB            | Receive 60 MiB/min · Transmit 120 MiB/min |
+      | 4      | No samples  | Value unavailable | No samples       | Value unavailable                         |
+      | 5      | No samples  | 25 %              | No samples       | Receive 180 MiB/min · Transmit 60 MiB/min |
 
   @worker_dashboard
   Scenario: Compare a worker to the overview in one bucket
@@ -160,7 +160,7 @@ Feature: Open the Metrics page for a configured service
     Then the suggestions should show the instances that reported in the fixed range
     And selecting the suggestion should filter Metrics to "worker-b" for the selected protocol and interval
     And clearing the instance should restore the service overview for the same selection
-    And one bucket should show 5, 3 and 5 allocations per second across those selections
+    And one bucket should show 300, 180 and 300 allocations per minute across those selections
 
   @worker_dashboard
   Scenario: Select an instance from a rolling time range
@@ -186,31 +186,31 @@ Feature: Open the Metrics page for a configured service
     Given workers report filesystem resizes and a mount handoff as "<layout>"
     When I open Metrics from second 0 to second 10 of the reported readings
     Then the space consumption chart for "/data" should show these readings
-      | second | GiB/h |
-      | 0      | 7200  |
-      | 1      | gap   |
-      | 2      | 3600  |
-      | 3      | gap   |
-      | 4      | 3600  |
-      | 5      | gap   |
-      | 6      | gap   |
-      | 7      | gap   |
-      | 8      | gap   |
-      | 9      | 3600  |
+      | second | GiB/min |
+      | 0      | 120     |
+      | 1      | gap     |
+      | 2      | 60      |
+      | 3      | gap     |
+      | 4      | 60      |
+      | 5      | gap     |
+      | 6      | gap     |
+      | 7      | gap     |
+      | 8      | gap     |
+      | 9      | 60      |
     And the space consumption chart for "/resize" should show these readings
-      | second | GiB/h |
-      | 0      | gap   |
-      | 1      | 3600  |
-      | 2      | gap   |
-      | 3      | 3600  |
+      | second | GiB/min |
+      | 0      | gap     |
+      | 1      | 60      |
+      | 2      | gap     |
+      | 3      | 60      |
     When I open Metrics from second 4 to second 5 of the reported readings
     Then the space consumption chart for "/data" should show these readings
-      | second | GiB/h |
-      | 4      | 3600  |
+      | second | GiB/min |
+      | 4      | 60      |
     When I open Metrics from second 7 to second 8 of the reported readings
     Then the space consumption chart for "/data" should show these readings
-      | second | GiB/h |
-      | 7      | gap   |
+      | second | GiB/min |
+      | 7      | gap     |
 
     Examples:
       | layout                      |
@@ -224,34 +224,34 @@ Feature: Open the Metrics page for a configured service
     When I open Metrics from second 0 to second 4 of the reported readings
     Then the available space for "/data" at second 2 should be 12 GiB
     And the space consumption chart for "/data" should show these readings
-      | second | GiB/h |
-      | 1      | 3600  |
-      | 2      | gap   |
+      | second | GiB/min |
+      | 1      | 60      |
+      | 2      | gap     |
     When the delayed filesystem limit arrives
     And I open Metrics from second 0 to second 4 of the reported readings
     Then Filesystem should show "/data" with "13 GiB" total capacity
     And the space consumption chart for "/data" should show these readings
-      | second | GiB/h |
-      | 2      | gap   |
+      | second | GiB/min |
+      | 2      | gap     |
     When the worker sends the next complete filesystem collection
     And I open Metrics from second 0 to second 4 of the reported readings
     Then the space consumption chart for "/data" should show these readings
-      | second | GiB/h |
-      | 2      | gap   |
-      | 3      | 3600  |
+      | second | GiB/min |
+      | 2      | gap     |
+      | 3      | 60      |
 
   @dashboard
   Scenario: Compare SQL and Redis operations and connection pools
     Given a service reports SQL and Redis client metrics
     When I open its fixed-range Metrics page
     Then the client panels should show these readings
-      | client | p50 ms | p95 ms | p99 ms | ops/s | error share | failures/s |
-      | SQL    | 7.5    | 9.75   | 9.95   | 4     | 25 %        | 1          |
-      | Redis  | 15     | 19.5   | 19.9   | 5     | 20 %        | 1          |
+      | client | p50 ms | p95 ms | p99 ms | ops/min | error share | failures/min |
+      | SQL    | 7.5    | 9.75   | 9.95   | 240     | 25 %        | 60           |
+      | Redis  | 15     | 19.5   | 19.9   | 300     | 20 %        | 60           |
     And the pool panels should show these readings
-      | client | total | idle | in use | waits/s | average wait | utilization or timeouts |
-      | SQL    | 3     | 1    | 2      | 4       | 3 ms         | 25 %                    |
-      | Redis  | 7     | 3    | 4      | 2       | 6 ms         | 1 timeouts/s            |
+      | client | total | idle | in use | waits/min | average wait | utilization or timeouts |
+      | SQL    | 3     | 1    | 2      | 240       | 3 ms         | 25 %                    |
+      | Redis  | 7     | 3    | 4      | 120       | 6 ms         | 60 timeouts/min         |
 
   @worker_dashboard
   Scenario Outline: Compare named connection pools across periodic collections from one worker
@@ -260,13 +260,13 @@ Feature: Open the Metrics page for a configured service
     Then the pool charts should show these bucket readings
       | second | client | chart            | reading                                                         |
       | 1      | SQL    | Open connections | Total 9 connections · Idle 2 connections · In use 7 connections |
-      | 1      | SQL    | Connection waits | 4 waits/s                                                       |
+      | 1      | SQL    | Connection waits | 240 waits/min                                                   |
       | 1      | SQL    | Average wait     | 5 ms                                                            |
       | 1      | SQL    | Pool utilization | 80 %                                                            |
       | 1      | Redis  | Open connections | Total 8 connections · Idle 3 connections · In use 5 connections |
-      | 1      | Redis  | Connection waits | 5 waits/s                                                       |
+      | 1      | Redis  | Connection waits | 300 waits/min                                                   |
       | 1      | Redis  | Average wait     | 4 ms                                                            |
-      | 1      | Redis  | Pool timeouts    | 1 timeouts/s                                                    |
+      | 1      | Redis  | Pool timeouts    | 60 timeouts/min                                                 |
       | 2      | SQL    | Average wait     | 2 ms · Partial coverage                                         |
       | 2      | SQL    | Pool utilization | 25 % · Partial coverage                                         |
     When I open Metrics from second 1 to second 61 of the reported readings
@@ -287,9 +287,9 @@ Feature: Open the Metrics page for a configured service
     Then the pool charts should show these bucket readings
       | second | client | chart            | reading                                                         |
       | 1      | SQL    | Open connections | Total 9 connections · Idle 2 connections · In use 7 connections |
-      | 1      | SQL    | Connection waits | 3 waits/s · Partial coverage                                    |
+      | 1      | SQL    | Connection waits | 180 waits/min · Partial coverage                                |
       | 1      | SQL    | Average wait     | 2 ms · Partial coverage                                         |
-      | 3      | SQL    | Connection waits | 3 waits/s                                                       |
+      | 3      | SQL    | Connection waits | 180 waits/min                                                   |
       | 3      | SQL    | Average wait     | 2 ms                                                            |
 
   @worker_dashboard
@@ -303,10 +303,10 @@ Feature: Open the Metrics page for a configured service
       | 1      | SQL    | Average wait     | <average wait>                                                  |
 
     Examples:
-      | pool  | readings           | wait rate                    | average wait             |
-      | alpha | count and duration | 1 waits/s · Partial coverage | 14 ms · Partial coverage |
-      | beta  | duration           | 4 waits/s                    | 2 ms · Partial coverage  |
-      | beta  | count              | 3 waits/s · Partial coverage | 2 ms · Partial coverage  |
+      | pool  | readings           | wait rate                        | average wait             |
+      | alpha | count and duration | 60 waits/min · Partial coverage  | 14 ms · Partial coverage |
+      | beta  | duration           | 240 waits/min                    | 2 ms · Partial coverage  |
+      | beta  | count              | 180 waits/min · Partial coverage | 2 ms · Partial coverage  |
 
   @worker_dashboard
   Scenario Outline: Keep wait intervals from separate collections unpaired
@@ -319,9 +319,9 @@ Feature: Open the Metrics page for a configured service
       | 2      | SQL    | Average wait     | Value unavailable |
 
     Examples:
-      | count ms | wait rate      |
-      | 1000     | 1 waits/s      |
-      | 1010     | 0.9901 waits/s |
+      | count ms | wait rate       |
+      | 1000     | 60 waits/min    |
+      | 1010     | 59.41 waits/min |
 
   @worker_dashboard
   Scenario: Show only the latest Redis connection snapshot from each reporting pool
@@ -352,10 +352,10 @@ Feature: Open the Metrics page for a configured service
       | second | client | chart            | reading                                                                            |
       | 1      | SQL    | Open connections | Total 9 connections · Idle 2 connections · In use 7 connections · Partial coverage |
       | 1      | SQL    | Pool utilization | 80 % · Partial coverage                                                            |
-      | 1      | SQL    | Connection waits | 1 waits/s · Partial coverage                                                       |
+      | 1      | SQL    | Connection waits | 60 waits/min · Partial coverage                                                    |
       | 1      | SQL    | Average wait     | 110 ms · Partial coverage                                                          |
-      | 1      | Redis  | Pool timeouts    | 3 timeouts/s · Partial coverage                                                    |
-      | 2      | Redis  | Pool timeouts    | 2 timeouts/s                                                                       |
+      | 1      | Redis  | Pool timeouts    | 180 timeouts/min · Partial coverage                                                |
+      | 2      | Redis  | Pool timeouts    | 120 timeouts/min                                                                   |
       | 3      | SQL    | Connection waits | No samples                                                                         |
       | 3      | SQL    | Average wait     | Value unavailable                                                                  |
 
@@ -369,7 +369,7 @@ Feature: Open the Metrics page for a configured service
   Scenario: Read fast requests through a counter reset while another instance stays idle
     Given a busy and an idle instance report request durations using different histogram boundaries
     When I open its fixed-range Metrics page
-    Then HTTP and gRPC should show two observed calls per second and latency within the first 5 ms bucket
+    Then HTTP and gRPC should show 120 observed calls per minute and latency within the first 5 ms bucket
 
   @dashboard
   Scenario: Display observed zero traffic for an idle instance
@@ -388,16 +388,16 @@ Feature: Open the Metrics page for a configured service
   Scenario: Read a request rate when one cumulative histogram bucket decreases
     Given a gRPC histogram reports more calls but fewer in its fastest bucket than its retained predecessor
     When I open its Metrics page for instance "busy"
-    Then the affected gRPC bucket should show 0.5 calls per second and unavailable latency
+    Then the affected gRPC bucket should show 30 calls per minute and unavailable latency
 
   @worker_dashboard
   Scenario: Compare outbound calls for a worker without a server panel
     Given a worker reports outbound HTTP and gRPC metrics
     When I open HTTP-filtered Metrics for worker instance "worker-a"
     Then Outbound should show four charts for each client with these readings
-      | client      | unit    | traffic   | error share      | duration   | failure volume             |
-      | HTTP client | req/s   | 6 req/s   | Partial coverage | p99 198 ms | 3 req/s · Partial coverage |
-      | gRPC client | calls/s | 3 calls/s | 33.33 %          | p99 198 ms | 1 calls/s                  |
+      | client      | unit      | traffic       | error share      | duration   | failure volume                 |
+      | HTTP client | req/min   | 360 req/min   | Partial coverage | p99 198 ms | 180 req/min · Partial coverage |
+      | gRPC client | calls/min | 180 calls/min | 33.33 %          | p99 198 ms | 60 calls/min                   |
 
   @dashboard
   Scenario: SQL operation totals include observations with unknown outcomes

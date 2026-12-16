@@ -10,7 +10,7 @@ func databasePanel(filters filter.Selection, client storage.ClientMetrics, label
 		return nil
 	}
 
-	failures := Chart{Label: "metrics.operation_errors", Unit: "metrics.operations_per_second"}
+	failures := Chart{Label: "metrics.operation_errors", Unit: "metrics.operations_per_minute"}
 	charts := newRequestCharts("metrics.operations", failures).withBuckets(filters, client.Operations, milliseconds)
 	if client.Pool != nil {
 		charts = append(charts, connectionPoolCharts(filters, label, client.Pool)...)
@@ -23,12 +23,12 @@ func connectionPoolCharts(filters filter.Selection, label string, pool *storage.
 		Label: "metrics.open_connections", Unit: "metrics.connection_count",
 		Series: []string{"metrics.pool_total", "metrics.pool_idle", "metrics.pool_in_use"},
 	}
-	waits := Chart{Label: "metrics.pool_waits", Unit: "metrics.waits_per_second"}
+	waits := Chart{Label: "metrics.pool_waits", Unit: "metrics.waits_per_minute"}
 	wait := Chart{Label: "metrics.pool_average_wait", Unit: "metrics.ms"}
 	last := Chart{Label: "metrics.pool_utilization", Unit: "metrics.percent", Maximum: percentScale}
 	measurements, factor := pool.Utilization, float64(percentScale)
 	if label == "metrics.redis" {
-		last = Chart{Label: "metrics.pool_timeouts", Unit: "metrics.timeouts_per_second"}
+		last = Chart{Label: "metrics.pool_timeouts", Unit: "metrics.timeouts_per_minute"}
 		measurements, factor = pool.Timeouts, 1
 	}
 	return []Chart{

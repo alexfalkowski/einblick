@@ -17,8 +17,8 @@ var (
 func runtimePanel(filters filter.Selection, readings *storage.ServiceMetrics) Panel {
 	memory := Chart{Label: "metrics.memory", Unit: "metrics.mib"}
 	goroutines := Chart{Label: "metrics.goroutines", Unit: "metrics.goroutine_unit"}
-	allocations := Chart{Label: "metrics.allocations", Unit: "metrics.allocations_per_second"}
-	gc := Chart{Label: "metrics.allocation_throughput", Unit: "metrics.mib_per_second"}
+	allocations := Chart{Label: "metrics.allocations", Unit: "metrics.allocations_per_minute"}
+	gc := Chart{Label: "metrics.allocation_throughput", Unit: "metrics.mib_per_minute"}
 
 	if readings != nil {
 		runtime := readings.Runtime

@@ -73,11 +73,11 @@ func inboundPanels(filters filter.Selection, service *services.Service, readings
 func outboundPanels(filters filter.Selection, readings *storage.ServiceMetrics) []Panel {
 	var panels []Panel
 	if len(readings.HTTPClient) > 0 {
-		charts := outboundRequestCharts(filters, "metrics.requests_per_second", readings.HTTPClient)
+		charts := outboundRequestCharts(filters, "metrics.requests_per_minute", readings.HTTPClient)
 		panels = append(panels, Panel{Label: "metrics.http_client", Charts: charts})
 	}
 	if len(readings.GRPCClient) > 0 {
-		charts := outboundRequestCharts(filters, "metrics.calls_per_second", readings.GRPCClient)
+		charts := outboundRequestCharts(filters, "metrics.calls_per_minute", readings.GRPCClient)
 		panels = append(panels, Panel{Label: "metrics.grpc_client", Charts: charts})
 	}
 	if sql := databasePanel(filters, readings.SQL, "metrics.sql", millisecondsPerSecond); sql != nil {

@@ -11,9 +11,9 @@ System panels keep the selected service, instance and time range.
 [Service catalog](configuration.md#-service-catalog)
 
 Each Inbound and Outbound request group shows four charts in the same order.
-**Rate** shows completed calls per second. **Errors** shows the percentage of
+**Rate** shows completed calls per minute. **Errors** shows the percentage of
 completed calls that failed. **Duration** highlights p95 in milliseconds
-alongside p50 and p99. **Failure volume** shows the number of failures per second.
+alongside p50 and p99. **Failure volume** shows the number of failures per minute.
 Read both error charts to judge the share of traffic and how many calls it affected.
 
 | Group | What counts as a failure |
@@ -33,7 +33,7 @@ operation charts when the selection contains pool readings. Open connections
 shows total, idle and in-use connections from each pool's latest snapshot in
 the bucket. If a known pool omits its connections, or reports only one state
 without a total, a surviving total has **Partial coverage**. Connection waits
-shows acquisition waits per second. Average wait pairs wait counts and
+shows acquisition waits per minute. Average wait pairs wait counts and
 durations from the same pool and collection interval, then divides their
 combined rates. When instrument timestamps differ, neighboring collections
 must confirm the pair. An isolated pair of differing timestamps leaves a gap.
@@ -42,7 +42,7 @@ finishes. A bucket with zero waits across all pools shows a gap.
 Missing or unusable pairs mark a surviving value as **Partial coverage**.
 SQL pool utilization shows the highest in-use share of a configured connection
 limit. It can exceed 100% when a pool still has more connections in use than
-its current limit. Redis pool timeouts counts acquisition timeouts per second.
+its current limit. Redis pool timeouts counts acquisition timeouts per minute.
 If the exporter combines pools into a cardinality overflow series, affected
 charts show partial coverage for identifiable pools or a gap when only
 overflow readings are available.
@@ -53,9 +53,9 @@ show gaps. Hover over or focus a bucket to see **No samples**.
 **System** shows four charts for Go runtime, with four more each for
 Filesystem and Host when those readings exist.
 
-Go runtime shows memory, goroutines, heap allocations per second and the p95
+Go runtime shows memory, goroutines, heap allocations per minute and the p95
 duration of garbage collection pauses. When the selection contains no GC
-pause histograms, the fourth chart shows heap bytes allocated per second.
+pause histograms, the fourth chart shows heap bytes allocated per minute.
 Go-service v3.46.0 reports allocation throughput by default. Reporting pauses
 requires registering the OpenTelemetry runtime histogram producer and opting
 in to `go.memory.gc.pause.duration` on the client.
@@ -101,11 +101,14 @@ covers the interfaces visible to each reporter.
 Hover over or focus a Metrics heading to learn what the section, panel or chart
 covers. Chart headings also explain which patterns are worth investigating.
 Hover over or focus a chart bucket to see its readings in a popup, including
-gaps. Units appear beside chart titles and in readings, such as `0 req/s`
+gaps. The dashboard shows all time-based rates per minute, including
+filesystem consumption in GiB/min and heap and network throughput in MiB/min.
+Each reading is a rate calculated over the available observations in its
+bucket. Units appear beside chart titles and in readings, such as `0 req/min`
 and `2.3 %`. Axes use short labels. Inspect a bucket to see the reading in
-your page language, such as `12,345 alloc/s` in English. Extreme values can
-use powers of ten, such as `1.798 × 10³⁰⁸`. Rounding a label leaves the
-plotted value unchanged.
+your page language, such as `12,345 alloc/min` in English. A tiny positive rate
+can appear as `<0.001 alloc/min` and an exceptionally large rate as
+`>9 quintillion alloc/min`. Charts use the full readings to plot the data.
 In the Filesystem legend below the primary plots, hover over or
 focus a mount to highlight its series.
 Hover a line for its reading or focus a bucket to see all series. Press Escape

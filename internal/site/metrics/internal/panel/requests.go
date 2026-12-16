@@ -10,9 +10,9 @@ const millisecondsPerSecond = float64(time.Second / time.Millisecond)
 
 func serverRequestCharts(filters filter.Selection, protocol string, readings *storage.ServiceMetrics) []Chart {
 	filters.Protocol = protocol
-	failureVolume := Chart{Label: "metrics.non_success", Unit: "metrics.calls_per_second", Series: []string{"metrics.grpc_non_ok"}}
+	failureVolume := Chart{Label: "metrics.non_success", Unit: "metrics.calls_per_minute", Series: []string{"metrics.grpc_non_ok"}}
 	if protocol == "http" {
-		failureVolume.Unit = "metrics.requests_per_second"
+		failureVolume.Unit = "metrics.requests_per_minute"
 		failureVolume.Series = []string{"metrics.http_4xx", "metrics.http_5xx"}
 		failureVolume.Primary = 1
 	}
