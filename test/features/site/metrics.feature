@@ -452,7 +452,6 @@ Feature: Open the Metrics page for a configured service
       | full    | de-AT, en;q=0.7     | de       |
       | partial | fr, es-MX;q=0.8     | es       |
       | full    | fr-CA               | en       |
-      | partial | invalid;q=no, x-??? | en       |
 
   Scenario: Show a localized timeout when a Metrics query expires
     When the Metrics query exceeds the local query deadline

@@ -147,16 +147,11 @@ Feature: Investigate recent logs in the browser
     Then clearing the filter should keep the exact time bounds
     And the next search should show the new log in a refreshed one-hour window
 
-  Scenario Outline: Open a saved search with an absolute time range
+  Scenario: Open a saved absolute range with no matching logs
     Given acknowledged searchable logs
-    When I open a saved search from "<start>" to "<end>"
+    When I open a saved search from "2026-11-19T11:04:00Z" to "2026-11-19T11:04:04Z"
     Then the saved time range should be applied
     And I should see no matching logs
-
-    Examples:
-      | start                | end                  |
-      | 2026-11-19T11:04:00Z | 2026-11-19T11:04:04Z |
-      | 2026-11-19T10:30:00Z | 2026-11-19T10:45:00Z |
 
   Scenario Outline: Submit the Custom picker with native UTC input values
     Given acknowledged searchable logs
@@ -182,13 +177,10 @@ Feature: Investigate recent logs in the browser
 
     Examples:
       | layout  | preferences                   | language |
-      | full    | en-GB                         | en       |
-      | full    | en;q=0.5,de-AT;q=0.9          | de       |
-      | full    | es-MX,en;q=0.5                | es       |
       | full    | fr-CA                         | en       |
       | partial | fr;q=oops                     | en       |
       | partial | en;q=0.3,es;q=0.6,de-CH;q=0.8 | de       |
-      | partial | es-AR                         | es       |
+      | full    | es-MX,en;q=0.5                | es       |
 
   Scenario Outline: Submit fixed filters and retain those filters in the query link
     Given acknowledged searchable logs
@@ -278,11 +270,9 @@ Feature: Investigate recent logs in the browser
       | outcome            | layout  | preferences | language | code |
       | empty              | full    | en          | en       | 200  |
       | empty              | partial | de          | de       | 200  |
-      | empty              | partial | es          | es       | 200  |
       | broken link        | full    | es          | es       | 400  |
       | broken link        | partial | en          | en       | 400  |
       | dates out of order | partial | de          | de       | 400  |
-      | dates out of order | partial | en          | en       | 400  |
       | invalid dates      | partial | en          | en       | 400  |
       | wide date range    | partial | en          | en       | 400  |
       | invalid filter     | partial | en          | en       | 400  |

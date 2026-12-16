@@ -20,10 +20,6 @@ When('ordinary and self-exported log batches commit before the backup is verifie
   publish_snapshot_and_find_diagnostics
 end
 
-When('the operator opens the trace for a verified backup') do
-  open_snapshot_publication_trace
-end
-
 When('ordinary and self-exported log batches encounter a write conflict') do
   reject_export_and_find_diagnostics
 end

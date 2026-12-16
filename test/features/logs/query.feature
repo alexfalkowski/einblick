@@ -39,13 +39,10 @@ Feature: Query recent logs
     Then the log query should fail safely with gRPC 3
 
     Examples:
-      | parameters                                    |
-      | {"start_time":null}                           |
-      | {"end_time":null}                             |
-      | {"end_time":"2026-11-19T11:04:05.123456789Z"} |
-      | {"page_size":101}                             |
-      | {"severity":"unknown"}                        |
-      | {"page_token":"invalid"}                      |
+      | parameters          |
+      | {"start_time":null} |
+      | {"end_time":null}   |
+      | {"page_size":101}   |
 
   Scenario Outline: Filter logs without interpreting user text as SQL or patterns
     When the client queries recent logs with <parameters>

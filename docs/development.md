@@ -46,10 +46,11 @@ test relay on `4567`. Set `EINBLICK_FLOCI_PORT` if the emulator listens on a
 different port. The tests create and remove a disposable bucket. The
 [backup executor](../.circleci/config.yml) pins the CI image.
 
-CircleCI runs named feature groups in parallel. Use the same Make targets to
-rerun a group locally, for example `make features-storage-migrations`,
-`make features-queries-logs`, or `make features-site-metrics`. Find the other
-targets with `make help`. The five backup groups use Floci.
+CircleCI runs storage, queries, site, service, and the five backup groups in
+parallel. For a focused local run, use a narrower target such as
+`make features-storage-migrations`, `make features-queries-logs`, or
+`make features-site-metrics`. Find the other targets with `make help`.
+The five backup groups use Floci.
 The [backup test configuration](../test/.config/backup.yaml) uses a short retry
 delay so backup scenarios can exercise consecutive passes in one service run.
 
@@ -62,10 +63,10 @@ delay so backup scenarios can exercise consecutive passes in one service run.
 | `make features-backup-verification` | Verification failures and object changes (`@backup_verification`) |
 
 Put new scenarios in at most one of `@storage`, `@backup`, `@queries`, and
-`@site`. Within storage, queries, or site, use at most one more specific tag.
-Use `@metrics` or `@traces` for the corresponding signal and `@migration` for
-storage schema tests. Scenarios without a more specific tag run with logs in
-those three areas.
+`@site`. Within storage, queries, or site, use at most one more specific tag
+for the focused local targets. Use `@metrics` or `@traces` for the corresponding
+signal and `@migration` for storage schema tests. Scenarios without a more
+specific tag run with logs in those three areas.
 Give backup scenarios at most one of `@backup_restore`, `@backup_scheduling`,
 `@backup_staging`, and `@backup_verification`. The publication group covers the
 other backup scenarios. The service group covers scenarios outside the four

@@ -5,19 +5,14 @@ module Einblick
     # Searches application diagnostics through the deployed log query API.
     module World
       def publish_snapshot_and_find_diagnostics
-        with_mirrored_backup_diagnostics do
-          export_ordinary_and_marked_logs
-          @diagnostic_query = search_diagnostics
-          @invalid_diagnostic_query = search_diagnostics('severity' => 'unsupported')
-        end
-      end
-
-      def open_snapshot_publication_trace
-        config = YAML.safe_load_file(BACKUP_CONFIG)
-        config.fetch('telemetry')['tracer'] = YAML.safe_load_file(Startup.config_path).fetch('telemetry').fetch('tracer')
-        with_floci do
-          with_config_file(config) do |path|
-            run_snapshot(path) { @backup_trace = site_client.open(wait_for_backup_trace, 'en') }
+        with_config_file(backup_trace_config) do |path|
+          with_mirrored_backup_diagnostics(path) do
+            collect_mirrored_backup_diagnostics do
+              export_ordinary_and_marked_logs
+              @diagnostic_query = search_diagnostics
+              @invalid_diagnostic_query = search_diagnostics('severity' => 'unsupported')
+            end
+            @backup_trace = site_client.open(wait_for_backup_trace, 'en')
           end
         end
       end
@@ -25,7 +20,9 @@ module Einblick
       def reject_export_and_find_diagnostics
         prepare_conflicting_log_export
         with_log_write_conflict do
-          with_mirrored_backup_diagnostics { export_ordinary_and_marked_logs }
+          with_mirrored_backup_diagnostics do
+            collect_mirrored_backup_diagnostics { export_ordinary_and_marked_logs }
+          end
         end
       end
 
@@ -41,6 +38,12 @@ module Einblick
       end
 
       private
+
+      def backup_trace_config
+        config = YAML.safe_load_file(BACKUP_CONFIG)
+        config.fetch('telemetry')['tracer'] = YAML.safe_load_file(Startup.config_path).fetch('telemetry').fetch('tracer')
+        config
+      end
 
       def export_ordinary_and_marked_logs
         @ordinary_request_id = SecureRandom.uuid
@@ -60,11 +63,11 @@ module Einblick
         link
       end
 
-      def with_mirrored_backup_diagnostics(&)
+      def with_mirrored_backup_diagnostics(config_path = BACKUP_CONFIG, &)
         @query = { 'start_time' => query_time(@export_started_ns) }
         with_floci do
           @floci.hold_listing
-          with_server_config(BACKUP_CONFIG) { collect_mirrored_backup_diagnostics(&) }
+          with_server_config(config_path, &)
         end
       end
 

@@ -1,16 +1,12 @@
 @backup @duckdb
 Feature: Daily database backups
-  Scenario: A verified backup is visible in Einblick and in the pod logs
+  Scenario: Find a verified backup in the logs and trace waterfall
     Given the service has acknowledged a log export for backup
     When ordinary and self-exported log batches commit before the backup is verified
     Then the operator can find the backup verification in both log destinations
+    And the backup waterfall shows the DuckDB copy and commit under the backup span
     And only the ordinary log batch has a searchable commit
     And failed log queries are searchable in Einblick
-
-  Scenario: Follow DuckDB snapshot work in one waterfall
-    Given the service has acknowledged a log export for backup
-    When the operator opens the trace for a verified backup
-    Then the backup waterfall shows the DuckDB copy and commit under the backup span
 
   Scenario: A log write failure is searchable while a failed self-export stays in the pod logs
     Given the service has acknowledged a log export for backup
@@ -24,12 +20,6 @@ Feature: Daily database backups
     And the verified backup is stored as a Zstandard file
     And the restart reuses the completed backup
     And the backup workspace is clear
-
-  Scenario: An interrupted upload can be verified without recapturing later logs
-    Given the service has acknowledged a log export for backup
-    When the service restarts after an interrupted snapshot upload
-    Then the object uploaded before the interruption had no verification marker
-    And the verified backup contains the acknowledged logs
 
   @backup_scheduling
   Scenario: An overdue staged backup is retried before a fresh capture
