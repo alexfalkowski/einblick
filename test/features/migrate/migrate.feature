@@ -8,6 +8,12 @@ Feature: Versioned local schema migrations
     When the server reopens an up-to-date schema
     Then migration history and stored records should be unchanged
 
+  Scenario: Upgrade a telemetry-only database to support deployment events
+    Given acknowledged logs in the current schema
+    When the server upgrades the previous telemetry schema
+    Then migration history should record schema version 4
+    And the migration preserves stored telemetry and adds the events table
+
   Scenario: Reject a newer Goose schema without rewriting data or history
     When the server attempts to open a newer migration history
     Then startup should reject the newer migration history without changing storage
@@ -17,5 +23,5 @@ Feature: Versioned local schema migrations
     Then startup should fail without committing the migration's schema changes
     And migration history should record schema version 0 at the failure
     And the conflicting schema and unrelated data should remain intact
-    And migration history should record schema version 3
+    And migration history should record schema version 4
     And the server should accept and persist a new log export

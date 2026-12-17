@@ -118,6 +118,12 @@ Feature: Daily database backups
     When a second expired trace arrives during upload and the interrupted backup is verified
     Then only the late trace should remain on the live volume
 
+  Scenario: A late expired deployment event stays until a verified backup covers it
+    Given the service has acknowledged expired logs and deployment events on both sides of the retention cutoff
+    When another expired deployment event arrives during an interrupted backup
+    Then the first verified backup leaves the retained and late deployment events on disk
+    And the next verified backup removes only the late expired deployment event
+
   @backup_verification
   Scenario: A marked backup must pass read-back verification before logs expire after a compression change
     Given acknowledged logs outside the configured local retention window

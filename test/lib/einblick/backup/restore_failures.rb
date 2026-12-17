@@ -2,24 +2,25 @@
 
 module Einblick
   module Backup
+    SNAPSHOT_SCHEMA_CHANGES = {
+      'the snapshot uses a newer schema' => 'UPDATE goose_db_version SET version = 5 WHERE version = 4',
+      'the snapshot omits a prior migration' => 'DELETE FROM goose_db_version WHERE version = 1',
+      'the snapshot is missing a log column' => 'ALTER TABLE logs DROP COLUMN content',
+      'a log resource ID has no default' => 'ALTER TABLE log_resources ALTER COLUMN id DROP DEFAULT',
+      'a log scope ID has no default' => 'ALTER TABLE log_scopes ALTER COLUMN id DROP DEFAULT',
+      'a log record ID has no default' => 'ALTER TABLE logs ALTER COLUMN id DROP DEFAULT',
+      'the snapshot lacks a trace column' => 'ALTER TABLE trace_scopes DROP COLUMN scope_name',
+      'the snapshot lacks a metric column' => 'ALTER TABLE metric_points DROP COLUMN content',
+      'the snapshot lacks an event column' => 'ALTER TABLE events DROP COLUMN content',
+      'the migration history is a view' => <<~SQL,
+        ALTER TABLE goose_db_version RENAME TO old_history;
+        CREATE VIEW goose_db_version AS SELECT id, 4::BIGINT AS version, applied_at FROM old_history
+      SQL
+      'the snapshot contains a log view' => 'ALTER TABLE logs RENAME TO old_logs; CREATE VIEW logs AS FROM old_logs'
+    }.freeze
+
     # Exercises restore errors and linked database paths on a replacement volume.
     module World
-      SNAPSHOT_SCHEMA_CHANGES = {
-        'the snapshot uses a newer schema' => 'UPDATE goose_db_version SET version = 4 WHERE version = 3',
-        'the snapshot omits a prior migration' => 'DELETE FROM goose_db_version WHERE version = 1',
-        'the snapshot is missing a log column' => 'ALTER TABLE logs DROP COLUMN content',
-        'a log resource ID has no default' => 'ALTER TABLE log_resources ALTER COLUMN id DROP DEFAULT',
-        'a log scope ID has no default' => 'ALTER TABLE log_scopes ALTER COLUMN id DROP DEFAULT',
-        'a log record ID has no default' => 'ALTER TABLE logs ALTER COLUMN id DROP DEFAULT',
-        'the snapshot lacks a trace column' => 'ALTER TABLE trace_scopes DROP COLUMN scope_name',
-        'the snapshot lacks a metric column' => 'ALTER TABLE metric_points DROP COLUMN content',
-        'the migration history is a view' => <<~SQL,
-          ALTER TABLE goose_db_version RENAME TO old_history;
-          CREATE VIEW goose_db_version AS SELECT id, 4::BIGINT AS version, applied_at FROM old_history
-        SQL
-        'the snapshot contains a log view' => 'ALTER TABLE logs RENAME TO old_logs; CREATE VIEW logs AS FROM old_logs'
-      }.freeze
-
       def restore_with_failure(failure)
         with_floci { attempt_restore { configure_restore_failure(failure) } }
       end

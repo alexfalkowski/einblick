@@ -16,6 +16,10 @@ Given('acknowledged logs outside the configured local retention window') do
   prepare_expired_backup_logs
 end
 
+Given('the service has acknowledged expired logs and deployment events on both sides of the retention cutoff') do
+  prepare_backup_deployment_events
+end
+
 When('ordinary and self-exported log batches commit before the backup is verified') do
   publish_snapshot_and_find_diagnostics
 end
@@ -30,6 +34,10 @@ end
 
 When('a second expired trace arrives during upload and the interrupted backup is verified') do
   verify_backup_with_late_trace
+end
+
+When('another expired deployment event arrives during an interrupted backup') do
+  verify_backup_with_late_event
 end
 
 Then('only the late trace should remain on the live volume') do
@@ -70,6 +78,15 @@ end
 Then('the late export remains on disk until the next verified backup') do
   expect(@second_expiration_snapshot).to eq(@late_expired_times)
   expect(@live_after_second_verification).to be_empty
+end
+
+Then('the first verified backup leaves the retained and late deployment events on disk') do
+  expect(@event_ids_after_first_backup).to match_array([@retained_deployment.fetch('id'), @late_deployment.fetch('id')])
+  expect(@logs_after_first_event_backup).to be_empty
+end
+
+Then('the next verified backup removes only the late expired deployment event') do
+  expect(@event_ids_after_second_backup).to eq([@retained_deployment.fetch('id')])
 end
 
 Then('the worker skips expiration, clears staging, and keeps both exports') do

@@ -3,6 +3,7 @@ package search
 import (
 	"encoding/base64"
 	"encoding/hex"
+	"fmt"
 
 	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
@@ -27,7 +28,7 @@ func (r *Reader) logStatement(path string, filters storage.Query, args ...any) (
 		filterValues = append(filterValues, filters.Protocol)
 	}
 
-	querySQL := strings.Concat("WITH filtered_logs AS (", filter, ") ", statement)
+	querySQL := fmt.Sprintf(r.statements.MustLookup("queries/filtered_logs.sql"), filter, statement)
 	return querySQL, append(filterValues, args...)
 }
 

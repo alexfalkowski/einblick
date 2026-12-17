@@ -5,9 +5,10 @@ for direct construction, module registration and domain results.
 
 [The server module](../../../internal/cmd/module.go) selects the storage backend
 by including `duckdb.Module` before the listeners. The server consumes the
-repository contracts defined in the logs, metrics,
-and traces storage packages. Their requests, results, and errors describe
-signal behavior. Shared query rules live in
+repository contracts defined in the logs, metrics, traces and events storage
+packages. Their requests, results, and errors describe signal behavior.
+Startup resolves the event repository before the receiver checks whether
+webhook signing is configured. Shared query rules live in
 [`storage/query`](../../../internal/storage/query).
 
 The [DuckDB module](../../../internal/storage/duckdb) supplies the repositories,

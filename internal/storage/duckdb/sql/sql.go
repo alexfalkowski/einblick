@@ -1,6 +1,7 @@
 package sql
 
 import (
+	"embed"
 	"fmt"
 	"strconv"
 
@@ -16,9 +17,17 @@ import (
 	_ "github.com/duckdb/duckdb-go/v2" // Register DuckDB for the shared SQL opener.
 )
 
+//go:embed queries
+var queries embed.FS
+
 // Open opens the live DuckDB pool and registers startup verification and cleanup.
 // Run startup restore before calling Open.
 func Open(lc signal.Lifecycle, cfg *Config) (*DB, error) {
+	statements, err := LoadStatements(queries, "queries")
+	if err != nil {
+		return nil, err
+	}
+
 	option := telemetry.WithAttributes(attributes.DBSystemNameKey.String("duckdb"))
 	// Einblick records SQL text and driver exceptions to diagnose local database failures.
 	// We accept that these spans can contain local paths and bound telemetry values.
@@ -34,7 +43,7 @@ func Open(lc signal.Lifecycle, cfg *Config) (*DB, error) {
 		return nil, errors.Join(err, db.Close())
 	}
 
-	live := &DB{DB: db, registration: registration}
+	live := &DB{DB: db, registration: registration, statements: statements}
 	lc.Append(signal.Hook{
 		OnStart: func(ctx context.Context) error {
 			if err := db.PingContext(ctx); err != nil {
@@ -55,6 +64,7 @@ type DB struct {
 	*sql.DB
 
 	registration metrics.Registration
+	statements   Statements
 }
 
 // OpenReadOnly opens an existing DuckDB file with the configured engine limits.

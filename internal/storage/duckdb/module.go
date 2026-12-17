@@ -2,6 +2,7 @@ package duckdb
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/backup"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/events"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/health"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/logs"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics"
@@ -21,6 +22,7 @@ var Module = signal.Module(
 	logs.Module,
 	metrics.Module,
 	traces.Module,
+	events.Module,
 	backup.Module,
 	health.Module,
 )

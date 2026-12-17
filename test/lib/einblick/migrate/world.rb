@@ -2,12 +2,12 @@
 
 module Einblick
   module Migrate
+    HISTORY_SQL = 'SELECT version FROM goose_db_version ORDER BY id'
+    HISTORY_SNAPSHOT_SQL = 'SELECT id, version, applied_at FROM goose_db_version ORDER BY id'
+
     # Migration actions use the same service launcher and stopped-file access as
     # log persistence scenarios. SQL fixtures affect only the disposable database.
     module World
-      HISTORY_SQL = 'SELECT version FROM goose_db_version ORDER BY id'
-      HISTORY_SNAPSHOT_SQL = 'SELECT id, version, applied_at FROM goose_db_version ORDER BY id'
-
       def migration_snapshot(connection)
         [schema_data(connection), connection.query(HISTORY_SNAPSHOT_SQL).to_a]
       end
@@ -19,6 +19,14 @@ module Einblick
         with_log_database do |connection|
           @schema_data_after, @migration_history_after = migration_snapshot(connection)
         end
+      end
+
+      def upgrade_telemetry_schema
+        with_log_database do |connection|
+          @schema_data_before = schema_data(connection)
+          connection.query('DROP TABLE events; DELETE FROM goose_db_version WHERE version = 4')
+        end
+        inspect_migrated_database { |connection| @stored_events_after_upgrade = connection.query('SELECT source, id FROM events').to_a }
       end
 
       def open_startup_migration_trace
@@ -35,12 +43,12 @@ module Einblick
 
       def attempt_future_migration
         Nonnative.stop
-        change_schema_version(3, 4)
+        change_schema_version(4, 5)
         log_database { |connection| @schema_data_before, @migration_history_before = migration_snapshot(connection) }
         attempt_database_start('server.yaml')
       ensure
         log_database { |connection| @schema_data_after, @migration_history_after = migration_snapshot(connection) }
-        change_schema_version(4, 3)
+        change_schema_version(5, 4)
         Nonnative.start
       end
 
@@ -78,7 +86,10 @@ module Einblick
 
       def recover_conflicting_migration
         attempt_conflicting_migration
-        inspect_migrated_database
+        inspect_migrated_database do |connection|
+          @migration_probe = connection.query('SELECT marker FROM log_migration_probe').to_a
+          connection.query('DROP TABLE log_migration_probe')
+        end
         prepare_export('logs', representative_export('logs'))
         @response = export_telemetry('logs', @payload)
         inspect_log_storage
@@ -88,8 +99,7 @@ module Einblick
         with_log_database do |connection|
           @schema_data_after = schema_data(connection)
           @migration_history = connection.query(HISTORY_SQL).to_a
-          @migration_probe = connection.query('SELECT marker FROM log_migration_probe').to_a
-          connection.query('DROP TABLE log_migration_probe')
+          yield connection
         end
       end
 
@@ -110,8 +120,7 @@ module Einblick
         link = nil
         # Each search adds spans to the export the scenario is waiting for.
         wait(timeout: timeout, delay: 1).for do
-          page = site_client.open(path, 'en')
-          link = Nokogiri::HTML5(page.body).at_css('.trace-row a.open-trace')&.[]('href')
+          link = Nokogiri::HTML5(site_client.open(path, 'en').body).at_css('.trace-row a.open-trace')&.[]('href')
         end.to be_a(String)
         link
       end

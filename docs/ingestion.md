@@ -114,6 +114,44 @@ diagnostics to see stored, replayed and rejected point counts.
 OTLP clients do not retry partial success responses. Failed writes preserve
 existing records. [OTLP retry guidance](https://opentelemetry.io/docs/specs/otlp/)
 
+## 🚀 Confirmed deployments
+
+Infraops sends `POST /events` after it confirms a rollout. The receiver
+accepts structured CloudEvents 1.0 with `Content-Type: application/cloudevents+json`
+and a [Standard Webhooks signature](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md).
+The CloudEvents envelope and the CDEvents data must agree on the ID, source,
+type, subject ID and occurrence time. Set `data.context.specversion` to
+`v05.SpecVersion` from Einblick's [pinned CDEvents SDK](../go.mod), currently
+`0.5.1`, and use one of these types.
+
+| Confirmed action | `type` |
+| --- | --- |
+| Deploy | `dev.cdevents.service.deployed.0.3.0` |
+| Upgrade | `dev.cdevents.service.upgraded.0.3.0` |
+| Rollback | `dev.cdevents.service.rolledback.0.3.0` |
+
+Use the exact OpenTelemetry `service.name` for `data.subject.id`. Include
+`data.subject.content.environment.id` and `data.subject.content.artifactId`.
+[CDEvents deployment events](https://github.com/cdevents/spec/blob/v0.5.1/continuous-deployment.md)
+
+A successful response confirms a local commit or an identical retained event
+with the same source and ID. Retrying a retained event preserves the original
+receipt time, including after restore. Changed content for that identity
+returns HTTP 409. Einblick returns HTTP 400 when it rejects an invalid or
+unsupported deployment after decoding the CloudEvents envelope. The CloudEvents
+SDK can return HTTP 500 if it cannot decode the envelope, for example when
+the outer `time` is malformed. A database failure returns HTTP 503.
+
+Use the exact field names above and omit unused links. The pinned SDK can
+accept `specVersion` in place of `specversion`. Einblick keeps the original
+JSON, so correcting the spelling on a retry can cause HTTP 409. A null entry
+in `data.context.links` can cause HTTP 500. Correct the entry before retrying.
+
+Einblick stores the complete CDEvents data as JSON. Occurrence time controls
+the same retention window used for logs, metrics and traces. With backups
+enabled, an expired row stays on disk until a verified snapshot covers it.
+[Enable internal event intake](configuration.md#-deployment-event-intake)
+
 ## 🧪 Exercise the receivers
 
 From the repository root, run:

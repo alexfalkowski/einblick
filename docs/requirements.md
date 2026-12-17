@@ -41,6 +41,7 @@ OTLP intake uses gRPC. The browser runs on the embedded MVC site.
 | D-016 | Use the service catalog and go-service instrumentation to provide ready-made views. |
 | D-017 | Use go-micro-s3/client for R2 without either AWS Go SDK in its runtime path. |
 | D-018 | Reuse rolling updates with one active writer, graceful shutdown and bounded startup. |
+| D-019 | Retain confirmed deployments sent by Infraops using signed CDEvents on the internal HTTP route. Apply the same event-time retention and snapshot coverage rules as for telemetry. |
 
 DuckDB owns the consistent database copy and its recovery files. The backup
 worker owns scheduling, identity and staging. The R2 adapter transfers and
@@ -68,6 +69,8 @@ go-service dependency. Keep owner-approved implementation decisions in
 - **ING-006 — Gzip.** Support the compression behavior needed by the standard OTLP/gRPC clients, including gzip.
 - **ING-007 — Internal exposure.** Expose ingestion through an internal cluster service. Public browser ingress must not implicitly expose the OTLP listener.
 - **ING-008 — Client configuration.** Configure logger, metrics, and tracer OTLP endpoints explicitly using supported go-service configuration. Do not assume generic OTEL endpoint environment variables override that configuration.
+- **ING-009 — Confirmed deployments.** Accept signed structured CloudEvents 1.0 carrying service deployed, upgraded and rolled-back events on internal `POST /events`. Delegate CDEvents decoding and schema validation to the [pinned SDK](agents/accepted-design/telemetry.md#confirmed-deployments) and require its `v05.SpecVersion`. Infraops confirms rollouts and supplies the exact OpenTelemetry service name as the subject ID.
+- **ING-010 — Durable event delivery.** Acknowledge deployment events after local commit. Preserve the complete CDEvents JSON and separate occurrence and receipt times. An identical replay of a retained source and ID succeeds, including after restore. Changed content under the same identity returns HTTP 409.
 
 ### 8.2 Telemetry representation
 
@@ -318,6 +321,7 @@ the intended deployment and persistent volume. [Repository validation](developme
 | AC-025 | In Logs, apply a recent preset or open a saved time range, inspect a result, and find logs with its trace ID while keeping the exact time bounds and other filters. For chart and trace views, select a chart time window and instance/protocol, open logs, follow a trace ID, inspect a span, and return to related logs. Shared links reproduce the selection, and sampled traces are labelled accordingly. | QRY-001, QRY-014, WEB-003, WEB-015, WEB-016 |
 | AC-026 | Source/dependency review and linked-binary measurements confirm the selected storage runtime path excludes the AWS Go SDKs. Against Floci, upload/download/list/HEAD/delete, multipart failures, cancellation, ambiguous completion, and checksum reconciliation meet the bounded-memory/recovery contract. Review the requests used by those paths against the documented R2 S3 API. | STO-013, STO-014, STO-015 |
 | AC-027 | Full pages, partial views and visible error/status states render in English, German and Spanish from browser language preferences, including regional/weighted preferences and English fallback for unsupported or invalid preferences. Language/cache metadata matches the rendered language; telemetry and service identities remain unchanged. | WEB-001, WEB-017 |
+| AC-028 | Deliver valid and invalid signed deployment events and retry acknowledged events before and after restore. Verify source-scoped identity, rejection of conflicting content, the original JSON and receipt time, and expiration under the usual retention and verified-snapshot rules. | ING-009, ING-010 |
 
 ## 14. Pilot readiness
 

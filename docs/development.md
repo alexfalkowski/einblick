@@ -48,8 +48,9 @@ different port. The tests create and remove a disposable bucket. The
 
 CircleCI runs storage, queries, site, service, and the five backup groups in
 parallel. For a focused local run, use a narrower target such as
-`make features-storage-migrations`, `make features-queries-logs`, or
-`make features-site-metrics`. Find the other targets with `make help`.
+`make features-storage-events`, `make features-storage-migrations`,
+`make features-queries-logs`, or `make features-site-metrics`. Find the other
+targets with `make help`.
 The five backup groups use Floci.
 The [backup test configuration](../test/.config/backup.yaml) uses a short retry
 delay so backup scenarios can exercise consecutive passes in one service run.
@@ -65,7 +66,8 @@ delay so backup scenarios can exercise consecutive passes in one service run.
 Put new scenarios in at most one of `@storage`, `@backup`, `@queries`, and
 `@site`. Within storage, queries, or site, use at most one more specific tag
 for the focused local targets. Use `@metrics` or `@traces` for the corresponding
-signal and `@migration` for storage schema tests. Scenarios without a more
+signal, `@events` for HTTP deployment event storage and `@migration` for
+storage schema tests. Scenarios without a more
 specific tag run with logs in those three areas.
 Give backup scenarios at most one of `@backup_restore`, `@backup_scheduling`,
 `@backup_staging`, and `@backup_verification`. The publication group covers the
@@ -97,7 +99,9 @@ locally to run `make js-lint` or `make js-fix-lint`. The
 
 Replace `duckdb.Module` and its import in [`cmd.Module`](../internal/cmd/module.go)
 with the backend's module and rebuild. The module supplies the shared config
-and the log, metric and trace repositories. It calls `health.Register` with
+and the log, metric, trace and deployment event repositories. Startup requires
+the [event repository](../internal/events/storage/event.go) even when `hooks`
+is omitted. The module calls `health.Register` with
 its database check. Register any storage hooks that must run before the
 listeners start in the backend's own `signal.Register` callback. Repository
 constructors run when a consumer first requests them.

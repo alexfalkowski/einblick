@@ -90,6 +90,25 @@ Infraops applies object expiration and incomplete multipart upload cleanup to
 the entire R2 bucket. Use a dedicated bucket if other prefixes need different
 retention. [Configure the Infraops lifecycle rule](https://github.com/alexfalkowski/infraops/blob/master/docs/providers.md#-r2-object-expiration)
 
+## 🚀 Deployment event intake
+
+Before enabling intake, exclude `POST /events` from public browser ingress
+and allow Infraops to reach it over the internal HTTP service. The route uses
+the existing go-service `hooks` configuration and is absent when `hooks` is
+omitted.
+
+```yaml
+hooks:
+  key: infraops
+  secrets:
+    infraops: file:/etc/secrets/einblick/infraops-webhook
+```
+
+Use the same Standard Webhooks secret on both sides. During rotation, the
+receiver accepts signatures from every configured secret. Deployment events
+use `queries.retention`, just like logs, metrics and traces.
+[Deployment event format and responses](ingestion.md#-confirmed-deployments)
+
 ## 🩺 Health checks
 
 Set `health.duration` to the interval between checks and `health.timeout`

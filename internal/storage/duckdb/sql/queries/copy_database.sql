@@ -1,0 +1,1 @@
+COPY FROM DATABASE "%s" TO %s;
