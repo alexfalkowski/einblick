@@ -8,10 +8,8 @@ import (
 
 // Controls holds the display values for the trace search form.
 type Controls struct {
-	// StartTime is the inclusive UTC bound for matching spans.
-	StartTime time.Time
-	// EndTime is the exclusive UTC bound for matching spans.
-	EndTime time.Time
+	// LogControls carries fields from the originating Logs search for a trace lookup.
+	LogControls map[string]string
 	// Service is the selected service. Empty selects all services.
 	Service string
 	// Instance is the selected service instance. Empty selects all instances.
@@ -26,27 +24,16 @@ type Controls struct {
 	TraceID string
 	// MinDurationInput keeps the submitted Go duration expression.
 	MinDurationInput string
-	// SelectedWindow is the highlighted preset, or empty for exact dates.
-	SelectedWindow string
-	// RecentWindow carries a rolling preset through pagination.
-	RecentWindow string
-	// LogControls carries fields from the originating Logs search for a trace lookup.
-	LogControls map[string]string
-	// Windows holds the rolling presets allowed by the configured search limit.
-	Windows []timerange.Preset
+	timerange.Controls
 	// PageSize is the requested result count. Zero uses the configured size.
 	PageSize int
-	// KeepExactBounds preserves the applied dates on reload.
-	KeepExactBounds bool
 }
 
 // Controls presents the applied selection and allowed presets.
 func (s Search) Controls(maxRange time.Duration) Controls {
-	windows, selected := s.selection.Presets(maxRange)
 	return Controls{
-		StartTime: s.selection.StartTime, EndTime: s.selection.EndTime, KeepExactBounds: s.keepExactBounds,
-		Windows: windows, SelectedWindow: selected, RecentWindow: s.selection.SearchWindow,
-		Service: s.filters.Service, Instance: s.filters.Instance, Protocol: s.filters.Protocol,
+		Controls: s.selection.Controls(s.keepExactBounds, maxRange),
+		Service:  s.filters.Service, Instance: s.filters.Instance, Protocol: s.filters.Protocol,
 		Operation: s.filters.Operation, Status: s.filters.Status, TraceID: s.TraceID,
 		MinDurationInput: s.minDurationInput, PageSize: s.filters.PageSize, LogControls: s.logControls(),
 	}

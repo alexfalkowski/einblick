@@ -5,10 +5,10 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/services"
 	"github.com/alexfalkowski/einblick/v2/internal/site/logs/internal/filter"
 	"github.com/alexfalkowski/einblick/v2/internal/site/logs/model"
+	"github.com/alexfalkowski/einblick/v2/internal/site/response"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
-	"github.com/alexfalkowski/go-service/v3/net/http"
 	"github.com/alexfalkowski/go-service/v3/net/http/meta"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
 	"github.com/alexfalkowski/go-service/v3/strings"
@@ -32,11 +32,8 @@ type Logs struct {
 // Controller binds a full or partial logs view.
 func (l *Logs) Controller(view *mvc.View) mvc.Controller[model.LogPage] {
 	return func(ctx context.Context) (*mvc.View, *model.LogPage, error) {
-		req, header := meta.Request(ctx), meta.Response(ctx).Header()
-		partial := mvc.IsPut(ctx)
-		if partial {
-			header.Set("Einblick-View", "logs-results")
-		}
+		req := meta.Request(ctx)
+		partial := response.SetPutFragment(ctx, "logs-results")
 
 		formErr := req.ParseForm()
 		now, maxRange := time.Now(), l.config.RecentRange()
@@ -57,10 +54,7 @@ func (l *Logs) Controller(view *mvc.View) mvc.Controller[model.LogPage] {
 			return view, page, queryError(req, err)
 		}
 
-		if partial && http.IsHTMX(req) {
-			header.Set(http.HXPushURLKey, page.QueryURL)
-		}
-
+		response.PushQueryURL(ctx, page.QueryURL)
 		return view, page, nil
 	}
 }

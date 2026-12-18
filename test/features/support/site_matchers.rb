@@ -152,6 +152,12 @@ RSpec::Matchers.define :show_not_found_fragment do
   end
 end
 
+BROWSER_TIMEOUT_EMPTY_LABELS = {
+  'logs' => 'Sin coincidencias',
+  'traces' => 'No hay trazas que coincidan',
+  'events' => 'Ningún evento de despliegue coincide con esta búsqueda.'
+}.freeze
+
 RSpec::Matchers.define :show_browser_timeout do |path, layout|
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(503)
@@ -166,7 +172,7 @@ RSpec::Matchers.define :show_browser_timeout do |path, layout|
     if layout == 'full'
       alert = document.at_css(".workspace-title > h1##{signal}-heading + #query-timeout[role=alert]:not([hidden])")
       expect(document).to show_timeout_controls(signal, URI(path))
-      empty = { 'logs' => 'Sin coincidencias', 'traces' => 'No hay trazas que coincidan' }[signal]
+      empty = BROWSER_TIMEOUT_EMPTY_LABELS[signal]
       expect(results.at_css('.empty-state h2')&.text).to eq(empty)
       expect(results).to show_empty_metrics_charts(URI(path)) if signal == 'metrics'
       expect(results.css('figure, a:not([data-clear-instance]), button')).to be_empty if empty
@@ -197,7 +203,7 @@ RSpec::Matchers.define :show_timeout_controls do |signal, uri|
       expect(filters).not_to have_key('instance')
       expect(filters).to include(selection.slice('service', 'protocol', 'text', 'operation'))
     end
-    selection.slice('text', 'operation', 'trace_id', 'instance', 'min_duration').each do |filter, value|
+    selection.slice('text', 'operation', 'trace_id', 'instance', 'min_duration', 'environment').each do |filter, value|
       expect(form.at_css("input[name='#{filter}']")['value']).to eq(value)
     end
     selection.slice('service', 'protocol', 'severity').each do |filter, value|

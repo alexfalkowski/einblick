@@ -2,8 +2,10 @@ package model
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/events/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
 	"github.com/alexfalkowski/einblick/v2/internal/site/events/internal/filter"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 	v05 "github.com/cdevents/sdk-go/pkg/api/v05"
@@ -11,9 +13,8 @@ import (
 
 // NewPage prepares the applied search controls before reading the events.
 func NewPage(search filter.Search, services []string, cutoff time.Time, maxRange time.Duration) *Page {
-	windows, selected := search.Presets(maxRange)
 	return &Page{
-		Filters:  Controls{Search: search, Windows: windows, SelectedWindow: selected, RecentWindow: search.SearchWindow},
+		Filters:  Controls{Search: search, Controls: search.Controls(search.KeepExactBounds, maxRange)},
 		Services: services, RetentionStart: cutoff, maxRange: maxRange,
 	}
 }
@@ -24,6 +25,10 @@ type Page struct {
 	RetentionStart time.Time
 	// Navigation carries the selected service and time range between views.
 	Navigation timerange.Navigation
+	// Activity is the distribution of all matches over the retained interval.
+	Activity *activity.Activity
+	// ActivityURL supplies the exact search filters for selecting a chart range.
+	ActivityURL string
 	// Rows lists matching deployments by occurrence time, newest first.
 	Rows []Deployment
 	// Services lists the service names in catalog order for the filter.
@@ -37,8 +42,8 @@ type Page struct {
 	maxRange time.Duration
 }
 
-// SetEvents stores the matching rows and their continuation after a successful read.
-func (p *Page) SetEvents(found *storage.Events) {
+// SetEvents stores the matching rows, their continuation and any activity counts.
+func (p *Page) SetEvents(found *storage.Events, buckets *query.Activity) {
 	// The drawer links preserve the displayed bounds and only the event's service.
 	selection := timerange.Selection{StartTime: p.Filters.StartTime, EndTime: p.Filters.EndTime}
 	p.Rows = make([]Deployment, len(found.Events))
@@ -46,8 +51,9 @@ func (p *Page) SetEvents(found *storage.Events) {
 		links := selection.Navigation(event.ServiceName, strings.Empty, strings.Empty)
 		p.Rows[i] = Deployment{Metadata: event, LogsURL: links.Logs, TracesURL: links.Traces}
 	}
-	p.NextURL = p.Filters.NextURL(found.NextPageToken)
+	p.NextURL = p.Filters.Search.NextURL(found.NextPageToken)
 	p.RetentionStart = found.RetentionStart
+	p.Activity = activity.New(buckets, p.Filters.Search.BucketURL)
 	p.prepareNavigation()
 }
 
@@ -59,25 +65,22 @@ func (p *Page) PartialRange() bool {
 // ClearResults retains the submitted controls when a full-page search times out.
 func (p *Page) ClearResults() {
 	p.Rows, p.NextURL = nil, strings.Empty
+	p.Activity = nil
 	p.prepareNavigation()
 }
 
 // Build links only for rendered pages so queued searches retain no encoded copies of the filters.
 func (p *Page) prepareNavigation() {
-	p.Navigation = p.Filters.Navigation(p.Filters.ServiceName, strings.Empty, strings.Empty)
-	p.Navigation.Events = p.Filters.ReloadURL(p.maxRange)
+	p.Navigation = p.Filters.Navigation(p.Filters.Search.ServiceName, strings.Empty, strings.Empty)
+	p.Navigation.Events = p.Filters.Search.ReloadURL(p.maxRange)
+	p.ActivityURL = p.Filters.Search.BucketURL(p.Filters.StartTime, p.Filters.EndTime)
 }
 
 // Controls exposes the shared time picker values and the deployment filters.
 type Controls struct {
-	// Windows lists the time presets allowed by the configured query range.
-	Windows []timerange.Preset
-	// SelectedWindow identifies the highlighted preset, or is empty when none matches.
-	SelectedWindow string
-	// RecentWindow preserves the rolling preset for the next search across pages.
-	RecentWindow string
-	// Search holds the applied service, environment, time bounds and pagination settings.
-	filter.Search
+	timerange.Controls
+	// Search holds the deployment-specific filters and pagination settings.
+	Search filter.Search
 }
 
 // Deployment pairs stored metadata with the row's investigation links.

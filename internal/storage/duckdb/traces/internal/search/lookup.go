@@ -60,8 +60,10 @@ func (r *Reader) get(ctx context.Context, id []byte, cutoff time.Time) (*storage
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var resourceID, scopeID int64
-		var content []byte
+		var (
+			resourceID, scopeID int64
+			content             []byte
+		)
 		span := storage.Span{Record: &trace.Span{}}
 		if err := rows.Scan(&resourceID, &scopeID, &content, &span.ParentState); err != nil {
 			return nil, err
@@ -100,8 +102,10 @@ func readTraceHeaders[T traceHeader, M traceHeaderMessage[T]](rows *sql.Rows, er
 	headers := make(map[int64]M)
 	identities := make(map[string]M)
 	for rows.Next() {
-		var ids duckdb.Composite[[]int64]
-		var content []byte
+		var (
+			ids     duckdb.Composite[[]int64]
+			content []byte
+		)
 		if err := rows.Scan(&ids, &content); err != nil {
 			return nil, err
 		}

@@ -38,15 +38,8 @@
   <section id="results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "traces.results"}}"
            data-service="{{.Model.Filters.Service}}" data-instance="{{.Model.Filters.Instance}}" data-protocol="{{.Model.Filters.Protocol}}"
            data-query-url="{{.Model.QueryURL}}" data-lookup-url="{{.Model.LookupURL}}"
-           data-metrics-url="{{.Model.Navigation.Metrics}}"
-           data-logs-url="{{.Model.Navigation.Logs}}" data-traces-url="{{.Model.Navigation.Traces}}"
-           data-events-url="{{.Model.Navigation.Events}}"
            {{if .Model.ActivityURL}}data-activity-url="{{.Model.ActivityURL}}"{{end}}
-           data-start-time="{{.Model.Filters.StartTime.Format $exact}}"
-           data-end-time="{{.Model.Filters.EndTime.Format $exact}}"
-           data-retention-start="{{.Model.RetentionStart.Format $exact}}" data-keep-exact-bounds="{{.Model.Filters.KeepExactBounds}}"
-           {{if .Model.PartialRange}}data-partial-range{{end}}
-           data-window="{{.Model.Filters.SelectedWindow}}" data-recent-window="{{.Model.Filters.RecentWindow}}">
+           {{template "query-result-attributes" .Model}}>
     {{if not .Model.Filters.TraceID}}{{template "instance-options" .}}{{end}}
     {{if and .Fragment $search $search.Activity}}
       <template data-trace-activity>
@@ -95,15 +88,9 @@
     {{else}}
       {{template "empty-results" (dict "Icon" "search-x" "Message" (.Localizer.Text "traces.empty"))}}
     {{end}}
-    {{if and $search $search.NextURL}}{{template "trace-pagination" (dict "NextURL" $search.NextURL "Localizer" .Localizer)}}{{end}}
+    {{template "query-pagination" (dict "Localizer" .Localizer "NextURL" (and $search $search.NextURL)
+        "Swap" "outerHTML settle:0" "Sync" "#main:drop")}}
   </section>
-{{end}}
-
-{{define "trace-pagination"}}
-  <div class="pagination">
-    <a class="next btn btn-outline btn-primary btn-sm" href="{{.NextURL}}"
-       hx-put="{{.NextURL}}" hx-target="#results" hx-swap="outerHTML settle:0" hx-sync="#main:drop">{{.Localizer.Text "logs.next"}}</a>
-  </div>
 {{end}}
 
 {{define "trace-inspector"}}

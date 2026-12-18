@@ -34,6 +34,9 @@ events.heading: Events
 events.skip: Skip to events
 events.open: Open Events
 events.results: Deployment history
+events.activity: Deployment activity
+events.activity_detail: Counts matching deployments by occurrence time. Look for clusters of changes around an incident.
+events.activity_bucket: '{{.Start}} – {{.End}} · Deployments: {{.Count}}'
 events.details: Deployment details
 events.occurred: Occurred
 events.received: Received

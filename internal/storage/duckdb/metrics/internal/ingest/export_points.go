@@ -136,9 +136,11 @@ func (b *exportTx) findRetained(ctx context.Context) ([]bool, error) {
 }
 
 func (b *exportTx) storeNewPoints(ctx context.Context, retained []bool) error {
-	var keys pointKeys
-	var headers []*metricHeader
-	var contents []string
+	var (
+		keys     pointKeys
+		headers  []*metricHeader
+		contents []string
+	)
 	for i, group := range b.groups {
 		if err := ctx.Err(); err != nil {
 			return err

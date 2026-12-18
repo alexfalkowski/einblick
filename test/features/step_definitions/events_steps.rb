@@ -54,7 +54,7 @@ Then('the service reports a failed delivery and records no deployment') do
 end
 
 Then('deployment history should be available and no deployment should be recorded') do
-  expect(@deployment_search).to show_localized_events('Events', 'Environment', 'en')
+  expect(@deployment_search).to show_localized_events('Events', 'Deployment activity', 'Environment', 'en')
   expect(@delivery_code).to eq(405)
   expect(@deployment_rows).to be_empty
 end

@@ -92,8 +92,10 @@ func (b *exportTx) collectResource(ctx context.Context, group *metrics.ResourceM
 
 func (b *exportTx) collectMetric(ctx context.Context, scope *scopeHeader, metric *metrics.Metric) error {
 	header := metricHeader{scope: scope, metric: metric}
-	var numbers []*metrics.NumberDataPoint
-	var histograms []*metrics.HistogramDataPoint
+	var (
+		numbers    []*metrics.NumberDataPoint
+		histograms []*metrics.HistogramDataPoint
+	)
 	switch data := metric.GetData().(type) {
 	case *metrics.Metric_Gauge:
 		header.kind = otlp.Gauge

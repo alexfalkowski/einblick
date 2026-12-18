@@ -19,8 +19,10 @@ func nextStoredPoint(rows *sql.Rows, kind string) (*Point, error) {
 		return nil, rows.Err()
 	}
 
-	var point Point
-	var content []byte
+	var (
+		point   Point
+		content []byte
+	)
 	err := rows.Scan(&point.SeriesKey, &point.StartNS, &point.EndNS, &point.Temporality,
 		&content, &point.Bucket, &point.Ambiguous, &point.resource, &point.scope)
 	if err != nil {

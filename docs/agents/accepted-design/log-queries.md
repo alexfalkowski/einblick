@@ -12,7 +12,7 @@ appearance preference. Set `color-scheme` so native controls match.
 ## Shared browser layout
 
 Use the shared query heading and form for Metrics, Logs, Traces and Events.
-Each view supplies its own fields and search route. Metrics, Logs and Traces
+Each view supplies its own fields and search route. All four views
 use the shared Auto-refresh control and browser timer. Remember
 the Auto-refresh interval in browser-tab session storage so it carries over
 between views and on reload. Default to Off before a choice is saved.
@@ -125,17 +125,19 @@ occurrence for newly entered repeated times. Shareable fixed ranges use RFC
 [Browser log queries](../../queries.md#-investigate-logs-in-the-browser)
 
 Render the applied filters and results together when opening Logs, Metrics,
-and Traces. Full-page searches, in-page searches, and timed refreshes return
-log or trace rows, activity, and count from one DuckDB snapshot and retention
-cutoff. In-page pagination keeps the current chart and count. Full-page
-pagination renders the chart and count for the entire search.
+Traces and Events. Full-page searches, in-page searches, and timed refreshes
+return log, trace or deployment rows, activity, and count from one DuckDB
+snapshot and retention cutoff. In-page pagination keeps the current chart
+and count. Full-page pagination renders the chart and count for the entire
+search. Deployment activity counts by occurrence time and keeps the service
+and environment filters when selecting a bucket or range.
 Browser query deadlines use HTTP 503 for full pages and fragments, including
 searches, trace lookups, and activity requests, even if the HTTP request
 context has expired. Mark the response with `Einblick-Query-Error: timeout`
 so in-page requests distinguish deadline expiry from other service failures.
 On a full-page timeout, keep the search controls and selected filters. Show a
 red **Query timed out** pill beside the heading and the usual no-matches state
-in Logs and Traces. Use htmx for in-page trace lookups so the drawer shares the
+in Logs, Traces and Events. Use htmx for in-page trace lookups so the drawer shares the
 browser request deadline. The drawer shows a clock and offers **Try again**
 when either deadline expires. Trace links open the full page when htmx is unavailable.
 Show the exact count on the right of the chart heading. Stack it below the
@@ -165,7 +167,7 @@ show the timeout pill beside the heading and use **Search** to retry. Use the
 shared failure banner with **Open Logs** when Einblick reports a missing page
 and **Try again** for other manual errors. Failed manual requests pause timed
 updates until a manual search or retry succeeds.
-For timed updates, share the retry schedule and heading pills across all three
+For timed updates, share the retry schedule and heading pills across the four
 views so a transient failure recovers without user intervention. Use
 **Query timed out** for deadlines and **Refresh failed** for other errors,
 including connection loss. Keep retrying on later ticks. A 503 without
@@ -208,7 +210,7 @@ querier for the migrator.
 ## Search admission
 
 Allow one active local query across Logs, Metrics, Traces and Events, including
-log and trace activity. The request deadline includes admission waits and SQL
+log, trace and deployment activity. The request deadline includes admission waits and SQL
 execution. A synchronized refresh uses one admission and deadline for both reads.
 [Query configuration](../../configuration.md#-local-telemetry-queries)
 

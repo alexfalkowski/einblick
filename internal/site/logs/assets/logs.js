@@ -1,12 +1,11 @@
 import { setupActivity } from "../../activity/assets/activity.js";
 import { setupInstancePicker } from "../../assets/query/instances.js";
 import {
+  applyQueryResults,
   bindQueryHistory,
   bindTimeoutSearch,
   isSuccessfulQuery,
   setupQueryFeedback,
-  updatePartialRange,
-  updateQueryNavigation,
 } from "../../assets/query/query.js";
 import { bindQueryRefresh } from "../../assets/query/refresh.js";
 import { setupTimeFilters } from "../../assets/query/time-filters.js";
@@ -175,11 +174,9 @@ export function setupLogs(htmx) {
     instancePicker.close();
     results = document.querySelector("#results");
     details = setupLogDetails(results);
-    updateQueryNavigation(results);
     rememberTimeout();
     feedback.clear();
-    timeFilters.apply(results.dataset, { preservePicker });
-    updatePartialRange(results);
+    applyQueryResults(results, timeFilters, preservePicker);
     if (!request.paging) {
       const chart = results.querySelector("template[data-log-activity]");
       showActivity(chart.content.querySelector(".activity-summary"));

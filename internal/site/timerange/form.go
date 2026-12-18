@@ -7,6 +7,29 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
+// Controls holds the applied interval and the values displayed in the time picker.
+type Controls struct {
+	// Selection holds the exact query bounds and applied preset.
+	Selection
+	// SelectedWindow identifies the highlighted preset, or is empty for Custom dates.
+	SelectedWindow string
+	// RecentWindow is the preset submitted by Search outside Custom mode.
+	RecentWindow string
+	// Windows lists the presets allowed by the configured search limit.
+	Windows []Preset
+	// KeepExactBounds displays the Custom picker for a fixed interval.
+	KeepExactBounds bool
+}
+
+// Controls presents the applied selection and the presets allowed by the search limit.
+func (s Selection) Controls(keepExactBounds bool, maxRange time.Duration) Controls {
+	windows, selected := s.Presets(maxRange)
+	return Controls{
+		Selection: s, Windows: windows, SelectedWindow: selected,
+		RecentWindow: s.SearchWindow, KeepExactBounds: keepExactBounds,
+	}
+}
+
 // ResolveForm resolves the time controls for a browser search or continuation.
 // It retains the applied preset on continuation and reports whether reload keeps the exact bounds.
 func ResolveForm(form url.Values, token string, now time.Time, maxRange time.Duration) (Selection, bool, error) {

@@ -16,6 +16,10 @@ When('I change the environment in a saved continuation link') do
   change_environment_in_continuation
 end
 
+When('I inspect a deployment activity bucket and continue the search in place') do
+  inspect_deployment_activity
+end
+
 When('I inspect that deployment from a search across the cutoff and follow its investigation links') do
   investigate_deployment_near_cutoff
 end
@@ -43,6 +47,17 @@ Then('the modified link should be rejected') do
   expect(@changed_deployment_page).to show_rejected_deployment_continuation
 end
 
+Then('deployment activity should count {int} matches across pages') do |total|
+  expect(@deployment_pages).to all(show_deployment_activity(total))
+  expect(@deployment_fragment).to show_deployment_activity(total)
+  expect(@deployment_continuation).to show_deployment_continuation
+end
+
+Then('the selected deployment activity bucket should keep the service and environment') do
+  filters = { 'service' => @deployment_service, 'environment' => @deployment_environment, 'page_size' => '1' }
+  expect(@deployment_bucket_page).to show_selected_deployment_activity(@deployment_bucket, filters)
+end
+
 Then('the deployment details should show its source, identity and exact timestamps') do
   expect(@deployment_search).to show_partial_range_in_title('Events')
   expect(@deployment_details).to show_deployment_details(@deployment, @deployment_receipt_range)
@@ -61,8 +76,8 @@ Then('Events should report that the time range has expired') do
   expect(@deployment_search).to show_deployment_search_outcome(410, 'This time range is outside local event retention.')
 end
 
-Then('I should see the {string} page and its {string} filter in {string}') do |heading, environment, language|
-  expect(@deployment_search).to show_localized_events(heading, environment, language)
+Then('I should see the {string} page with {string} and its {string} filter in {string}') do |heading, activity, environment, language|
+  expect(@deployment_search).to show_localized_events(heading, activity, environment, language)
 end
 
 Then('Events should distinguish a successful empty search from storage unavailability') do

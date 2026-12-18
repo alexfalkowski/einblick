@@ -56,8 +56,10 @@ func (w *Window) Read(rows *sql.Rows, filters storage.MetricQuery) ([]storage.Ti
 		seriesCount++
 		key := point.SeriesKey
 		series := point.timeSeries()
-		var bucket Bucket
-		var previous *Point
+		var (
+			bucket   Bucket
+			previous *Point
+		)
 
 		for point != nil && point.SeriesKey == key {
 			bucket.AddPoint(point, previous, aggregation)

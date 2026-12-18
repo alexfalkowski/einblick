@@ -8,10 +8,10 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/errors"
 	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/internal/filter"
 	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/model"
+	"github.com/alexfalkowski/einblick/v2/internal/site/response"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/net/http"
 	"github.com/alexfalkowski/go-service/v3/net/http/meta"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
 	"github.com/alexfalkowski/go-service/v3/net/http/status"
@@ -35,11 +35,8 @@ type Metrics struct {
 // Controller renders the full page or the results fragment for one selection.
 func (o *Metrics) Controller(view *mvc.View) mvc.Controller[model.Dashboard] {
 	return func(ctx context.Context) (*mvc.View, *model.Dashboard, error) {
-		req, header := meta.Request(ctx), meta.Response(ctx).Header()
-		partial := mvc.IsPut(ctx)
-		if partial {
-			header.Set("Einblick-View", "metrics-results")
-		}
+		req := meta.Request(ctx)
+		response.SetPutFragment(ctx, "metrics-results")
 
 		formErr := req.ParseForm()
 		now := time.Now()
@@ -59,10 +56,7 @@ func (o *Metrics) Controller(view *mvc.View) mvc.Controller[model.Dashboard] {
 		}
 		dashboard.SetMetrics(readings)
 
-		if partial && http.IsHTMX(req) {
-			header.Set(http.HXPushURLKey, dashboard.Filters.ReloadURL())
-		}
-
+		response.PushQueryURL(ctx, dashboard.QueryURL)
 		return view, dashboard, nil
 	}
 }

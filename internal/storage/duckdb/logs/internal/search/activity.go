@@ -38,8 +38,10 @@ func (r *Reader) ListWithActivity(ctx context.Context, filters storage.Query) (*
 		return nil, nil, err
 	}
 
-	var records *storage.LogRecords
-	var activity *query.Activity
+	var (
+		records  *storage.LogRecords
+		activity *query.Activity
+	)
 	err := r.admission.Run(ctx, filters.EndTime, func(ctx context.Context, cutoff time.Time) error {
 		tx, err := r.db.BeginTx(ctx, nil)
 		if err != nil {

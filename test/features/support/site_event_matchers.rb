@@ -45,7 +45,37 @@ RSpec::Matchers.define :show_rejected_deployment_continuation do
   end
 end
 
-RSpec::Matchers.define :show_localized_events do |heading, environment, language|
+RSpec::Matchers.define :show_deployment_activity do |total|
+  match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(200)
+    document = Nokogiri::HTML5(response.body)
+    chart = document.at_css('.activity-summary')
+    expect(chart['data-total-label']).to eq(total == 1 ? '1 match' : "#{total} matches")
+    expect(chart.css('.activity-bar').sum { |bar| bar['data-count'].to_i }).to eq(total)
+    expect(document.css('#results .event-row').length).to eq(1)
+  end
+end
+
+RSpec::Matchers.define :show_deployment_continuation do
+  match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(200)
+    results = Nokogiri::HTML5.fragment(response.body).at_css('#results')
+    expect(results.css('.event-row').length).to eq(1)
+    expect(results.at_css('template[data-event-activity]')).to be_nil
+  end
+end
+
+RSpec::Matchers.define :show_selected_deployment_activity do |bucket, filters|
+  match(notify_expectation_failures: true) do |response|
+    url = URI(bucket['href'])
+    expect(url.path).to eq('/events')
+    bounds = { 'start_time' => bucket['data-start'], 'end_time' => bucket['data-end'] }
+    expect(URI.decode_www_form(url.query).to_h).to eq(filters.merge(bounds))
+    expect(response).to show_deployment_activity(bucket['data-count'].to_i)
+  end
+end
+
+RSpec::Matchers.define :show_localized_events do |heading, activity, environment, language|
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
     expect(response.headers[:content_language]).to eq(language)
@@ -53,6 +83,9 @@ RSpec::Matchers.define :show_localized_events do |heading, environment, language
     expect(response.headers[:cache_control]).to eq('no-store')
     document = Nokogiri::HTML5(response.body)
     expect(document.at_css('main h1').text.strip).to eq(heading)
+    activity_heading = document.at_css('#activity-heading')
+    expect(activity_heading.text.strip).to eq(activity)
+    expect(activity_heading['aria-description']).not_to be_empty
     expect(document.at_css('.query-navigation a[data-view=events]').text.strip).to eq(heading)
     input = document.at_css('#event-filters input[name=environment]')
     expect(document.at_css("#event-filters label[for=#{input['id']}]").text.strip).to eq(environment)

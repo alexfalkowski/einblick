@@ -89,9 +89,11 @@ func Build(ctx context.Context, records []*storage.Log, search filter.Search) ([
 }
 
 func newLog(stored *storage.Log, search string) (Log, error) {
-	var entry logs.LogRecord
-	var source logs.ResourceLogs
-	var scope logs.ScopeLogs
+	var (
+		entry  logs.LogRecord
+		source logs.ResourceLogs
+		scope  logs.ScopeLogs
+	)
 	decoder := proto.NewJSON()
 
 	if err := decoder.Decode(bytes.NewReader(stored.Record), &entry); err != nil {

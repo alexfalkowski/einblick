@@ -1,41 +1,38 @@
-.event-row time {
-  white-space: nowrap;
-  font-size: var(--text-small);
-  font-weight: 500;
+.event-table th:nth-child(2), .event-table th:nth-child(4) {
+  width: 8rem;
 }
 
-.event-detail-row {
-  display: none;
+[data-action="events.deployed"] {
+  --event-action-color: var(--severity-info);
 }
 
-:not([data-drawer]) > .table-card .event-row:has(.event-disclosure[open]) + .event-detail-row {
-  display: table-row;
+[data-action="events.upgraded"] {
+  --event-action-color: var(--color-primary);
 }
 
-.table .event-detail-row > td {
-  padding: 0;
+[data-action="events.rolled_back"] {
+  --event-action-color: var(--severity-warn);
 }
 
-[data-drawer] .event-row {
-  cursor: pointer;
+.event-row {
+  --row-accent: var(--event-action-color, var(--muted));
 }
 
-.event-row:is(:hover, :focus-within) {
-  background: var(--primary-tint);
+.event-action {
+  --badge-color: var(--event-action-color, var(--muted));
+  font-weight: 700;
 }
 
-.event-fields {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: .4rem 1rem;
-  margin-block-start: 0;
-  overflow-wrap: anywhere;
+.event-inspector .log-context {
+  --severity-accent: var(--event-action-color, var(--muted));
 }
 
-.event-fields dt {
+.event-investigation {
+  padding-block-start: .8rem;
+}
+
+.event-investigation > p {
+  margin: 0 1rem .25rem;
   color: var(--muted);
-}
-
-.event-fields dd {
-  margin: 0;
+  font-size: var(--text-small);
 }
