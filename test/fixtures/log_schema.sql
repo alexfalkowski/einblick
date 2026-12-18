@@ -1,4 +1,5 @@
 -- Reset the disposable feature database's application schema and history.
+DROP TABLE events;
 DROP TABLE metric_points;
 DROP TABLE metric_descriptors;
 DROP TABLE metric_scopes;

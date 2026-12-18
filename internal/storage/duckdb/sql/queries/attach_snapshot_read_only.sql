@@ -1,0 +1,1 @@
+ATTACH '%s' AS %s (READ_ONLY);

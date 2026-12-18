@@ -1,6 +1,8 @@
 package sql
 
 import (
+	"fmt"
+
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/errors"
@@ -18,18 +20,19 @@ func (d *DB) Copy(ctx context.Context, path string) (err error) {
 	}
 	defer conn.Close()
 
-	source, target, err := copyDatabases(ctx, conn)
+	source, target, err := d.copyDatabases(ctx, conn)
 	if err != nil {
 		return err
 	}
 
 	filename := strings.ReplaceAll(path, "'", "''")
-	attach := strings.Concat("ATTACH '", filename, "' AS ", target)
+	attach := fmt.Sprintf(d.statements.MustLookup("queries/attach_snapshot.sql"), filename, target)
 	if _, err := conn.ExecContext(ctx, attach); err != nil {
 		return err
 	}
 	defer func() {
-		_, detachErr := conn.ExecContext(context.WithoutCancel(ctx), strings.Concat("DETACH ", target))
+		detach := fmt.Sprintf(d.statements.MustLookup("queries/detach_snapshot.sql"), target)
+		_, detachErr := conn.ExecContext(context.WithoutCancel(ctx), detach)
 		err = errors.Join(err, detachErr)
 	}()
 
@@ -40,8 +43,7 @@ func (d *DB) Copy(ctx context.Context, path string) (err error) {
 	defer tx.Rollback()
 
 	source = strings.ReplaceAll(source, `"`, `""`)
-	copySQL := strings.Concat(`COPY FROM DATABASE "`, source, `" TO `, target)
-	// COPY requires quoted identifiers and the target is a fixed alias.
+	copySQL := fmt.Sprintf(d.statements.MustLookup("queries/copy_database.sql"), source, target)
 	if _, err := tx.ExecContext(ctx, copySQL); err != nil {
 		return err
 	}
@@ -56,12 +58,13 @@ func (d *DB) DiscardCopy(ctx context.Context) error {
 	}
 	defer conn.Close()
 
-	_, target, err := copyDatabases(ctx, conn)
+	_, target, err := d.copyDatabases(ctx, conn)
 	if err != nil {
 		return err
 	}
 
-	_, err = conn.ExecContext(ctx, strings.Concat("DETACH IF EXISTS ", target))
+	detach := fmt.Sprintf(d.statements.MustLookup("queries/detach_snapshot_if_exists.sql"), target)
+	_, err = conn.ExecContext(ctx, detach)
 	return err
 }
 
@@ -74,28 +77,30 @@ func (d *DB) ReadCopy(ctx context.Context, path string, run func(*sql.Conn, stri
 	}
 	defer conn.Close()
 
-	_, name, err := copyDatabases(ctx, conn)
+	_, name, err := d.copyDatabases(ctx, conn)
 	if err != nil {
 		return err
 	}
 
 	filename := strings.ReplaceAll(path, "'", "''")
-	attach := strings.Concat("ATTACH '", filename, "' AS ", name, " (READ_ONLY)")
+	attach := fmt.Sprintf(d.statements.MustLookup("queries/attach_snapshot_read_only.sql"), filename, name)
 
 	if _, err := conn.ExecContext(ctx, attach); err != nil {
 		return err
 	}
 	defer func() {
-		_, detachErr := conn.ExecContext(context.WithoutCancel(ctx), strings.Concat("DETACH ", name))
+		detach := fmt.Sprintf(d.statements.MustLookup("queries/detach_snapshot.sql"), name)
+		_, detachErr := conn.ExecContext(context.WithoutCancel(ctx), detach)
 		err = errors.Join(err, detachErr)
 	}()
 
 	return run(conn, name)
 }
 
-func copyDatabases(ctx context.Context, conn *sql.Conn) (string, string, error) {
+func (d *DB) copyDatabases(ctx context.Context, conn *sql.Conn) (string, string, error) {
 	var source string
-	if err := conn.QueryRowContext(ctx, "SELECT current_database()").Scan(&source); err != nil {
+	statement := d.statements.MustLookup("queries/current_database.sql")
+	if err := conn.QueryRowContext(ctx, statement).Scan(&source); err != nil {
 		return strings.Empty, strings.Empty, err
 	}
 

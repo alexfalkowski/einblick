@@ -253,3 +253,38 @@ and waterfall from repository results.
 [Trace query behavior](../../queries.md#-search-and-look-up-traces) ·
 [Browser filters](../../../internal/site/traces/internal/filter) ·
 [Trace rows and waterfall](../../../internal/site/traces/internal/row)
+
+## Confirmed deployments
+
+Use the signed go-service CloudEvents receiver on internal `POST /events`.
+Use the [CDEvents Go SDK](https://github.com/cdevents/sdk-go) to decode and
+validate deployment events. Use the pinned SDK's `v05.SpecVersion` as the
+accepted CDEvents spec version.
+
+Keep CDEvents decoding and schema validation in the SDK. Einblick checks the
+supported deployment types, envelope agreement and timestamp range. A second
+schema check in Einblick would duplicate the SDK's work and could diverge as
+the specification evolves.
+
+We accept two limitations in the CDEvents Go SDK v0.5.1. It validates the
+re-encoded event, so it can accept `specVersion` in place of `specversion`.
+A null element in `context.links` can panic during decoding and go-service
+returns HTTP 500.
+Pursue fixes upstream in the SDK and revisit these cases when upgrading it.
+
+We also accept two availability risks in the
+[CloudEvents Go SDK](https://github.com/cloudevents/sdk-go) v2.16.2 used by
+go-service v3.54.0. After signature verification, a malformed CloudEvents
+envelope can cause an unrecovered panic that terminates Einblick. A cancelled
+or timed-out delivery can leave an HTTP handler blocked indefinitely and
+stall later deliveries. Both failures occur before Einblick's deployment
+callback runs. Leave the fixes upstream and keep using the shared receiver
+without local workarounds. Revisit both risks when upgrading go-service or
+the CloudEvents SDK.
+
+Infraops owns rollout confirmation and supplies the exact OpenTelemetry service
+name as the CDEvents subject ID. Store the complete CDEvents JSON alongside the
+source, ID, versioned type, service, environment, artifact and both timestamps
+in one DuckDB table. The source and ID identify a retained event. Use the
+existing telemetry retention window and verified snapshot coverage.
+[Deployment intake](../../ingestion.md#-confirmed-deployments)

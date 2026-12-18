@@ -1,6 +1,7 @@
 package ingest
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/internal/protojson"
 	"github.com/alexfalkowski/go-service/v3/bytes"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
@@ -69,15 +70,7 @@ func (w *Writer) matchesSpan(ctx context.Context, tx *sql.Tx, incoming exportSpa
 		}
 	}
 
-	if proto.Equal(incoming.span, original.decoded) {
-		return true, nil
-	}
-
-	current, err := storedFields(incoming.span)
-	if err != nil {
-		return false, err
-	}
-	return proto.Equal(current, original.decoded), nil
+	return protojson.EqualStored(original.decoded, incoming.span)
 }
 
 func (w *Writer) matchesHeader(ctx context.Context, tx *sql.Tx, header, original *headerRow, path string) (bool, error) {
@@ -139,7 +132,7 @@ func (h *headerRow) normalize() error {
 	}
 
 	var err error
-	h.normalized, err = storedFields(h.message)
+	h.normalized, err = protojson.StoredFields(h.message)
 	return err
 }
 
@@ -147,18 +140,6 @@ func decodeSpan(content string) (*trace.Span, error) {
 	span := &trace.Span{}
 	err := proto.NewJSON().Decode(strings.NewReader(content), span)
 	return span, err
-}
-
-// storedFields omits unknown wire fields, which are absent from the stored ProtoJSON.
-func storedFields(message proto.Message) (proto.Message, error) {
-	content, err := encodeJSON(message)
-	if err != nil {
-		return nil, err
-	}
-
-	current := message.ProtoReflect().New().Interface()
-	err = proto.NewJSON().Decode(bytes.NewBufferString(content), current)
-	return current, err
 }
 
 func matchesJSON(current proto.Message, content []byte) (bool, error) {

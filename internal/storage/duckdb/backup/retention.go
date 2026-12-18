@@ -1,18 +1,39 @@
 package backup
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/events"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/logs"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/traces"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-signal/v2"
 )
+
+// RetentionParams supplies the signal repositories and retention settings.
+type RetentionParams struct {
+	// In marks the fields as constructor dependencies for go-signal.
+	signal.In
+
+	// Logs computes its own cutoff from the configured retention window.
+	Logs logs.Repository
+	// Traces expires spans by start time.
+	Traces traces.Repository
+	// Metrics expires individual points by event time.
+	Metrics metrics.Repository
+	// Events expires deployments by rollout time, regardless of receipt time.
+	Events events.Repository
+	// Queries defines the retention window used to compute the cutoff for traces, metrics and events.
+	Queries *query.Config
+}
 
 // NewRetention prepares telemetry expiration for the configured event-time window.
 // Pass the same value to NewWorker and NewPublisher.
-func NewRetention(logs logs.Repository, traces traces.Repository, metrics metrics.Repository, queries *query.Config) *Retention {
-	return &Retention{logs: logs, traces: traces, metrics: metrics, queries: queries}
+func NewRetention(params RetentionParams) *Retention {
+	return &Retention{
+		logs: params.Logs, traces: params.Traces, metrics: params.Metrics, events: params.Events, queries: params.Queries,
+	}
 }
 
 // Retention expires telemetry locally or against a verified snapshot.
@@ -20,6 +41,7 @@ type Retention struct {
 	logs    logs.Repository
 	traces  traces.Repository
 	metrics metrics.Repository
+	events  events.Repository
 	queries *query.Config
 }
 
@@ -31,4 +53,5 @@ func (r *Retention) Expire(ctx context.Context, snapshotPath string) {
 	_, _ = r.logs.Expire(ctx, snapshotPath)
 	_, _ = r.traces.Expire(ctx, snapshotPath, cutoff)
 	_, _ = r.metrics.Expire(ctx, snapshotPath, cutoff)
+	_, _ = r.events.Expire(ctx, snapshotPath, cutoff)
 }

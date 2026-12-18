@@ -23,12 +23,6 @@ func (r *repository) Expire(ctx context.Context, path string, cutoff time.Time) 
 
 	var count int64
 	err := r.db.ReadCopy(ctx, path, func(conn *sql.Conn, catalog string) error {
-		check := r.statements.MustLookup("queries/snapshot_has_spans.sql")
-		var hasSpans bool
-		if err := conn.QueryRowContext(ctx, check, catalog).Scan(&hasSpans); err != nil || !hasSpans {
-			return err
-		}
-
 		deleteSpans := r.statements.MustLookup("queries/expire_captured_spans.sql")
 		deleteSpans = strings.ReplaceAll(deleteSpans, "snapshot_db.", catalog+".")
 

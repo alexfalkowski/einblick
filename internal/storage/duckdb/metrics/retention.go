@@ -24,12 +24,6 @@ func (r *repository) Expire(ctx context.Context, path string, cutoff time.Time) 
 
 	var count int64
 	err := r.db.ReadCopy(ctx, path, func(conn *sql.Conn, catalog string) error {
-		check := r.statements.MustLookup("queries/snapshot_has_points.sql")
-		var hasPoints bool
-		if err := conn.QueryRowContext(ctx, check, catalog).Scan(&hasPoints); err != nil || !hasPoints {
-			return err
-		}
-
 		deletePoints := r.statements.MustLookup("queries/expire_captured_points.sql")
 		deletePoints = strings.ReplaceAll(deletePoints, "snapshot_db.", catalog+".")
 

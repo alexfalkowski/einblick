@@ -3,6 +3,7 @@ package cmd
 import (
 	v1 "github.com/alexfalkowski/einblick/v2/internal/api/v1"
 	"github.com/alexfalkowski/einblick/v2/internal/config"
+	"github.com/alexfalkowski/einblick/v2/internal/events"
 	"github.com/alexfalkowski/einblick/v2/internal/logs"
 	"github.com/alexfalkowski/einblick/v2/internal/metrics"
 	"github.com/alexfalkowski/einblick/v2/internal/site"
@@ -27,4 +28,5 @@ var Module = signal.Module(
 	site.Module,
 	metrics.Module,
 	traces.Module,
+	events.Module,
 )

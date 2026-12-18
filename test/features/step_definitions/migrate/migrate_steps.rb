@@ -9,6 +9,15 @@ When('the server reopens an up-to-date schema') do
   reopen_current_schema
 end
 
+When('the server upgrades the previous telemetry schema') do
+  upgrade_telemetry_schema
+end
+
+Then('the migration preserves stored telemetry and adds the events table') do
+  expect(@schema_data_after).to eq(@schema_data_before)
+  expect(@stored_events_after_upgrade).to be_empty
+end
+
 When('the server attempts to open a newer migration history') do
   attempt_future_migration
 end

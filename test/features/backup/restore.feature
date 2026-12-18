@@ -27,6 +27,12 @@ Feature: Recover a missing database at startup
     And the complete trace should be stored once
     And the covered trace should have expired from the original volume
 
+  Scenario: Restored deployment events retain their payload and replay identity
+    Given the service has acknowledged a deployment event for backup
+    And the replacement data volume is empty
+    When the operator restores the latest snapshot and the producer replays the deployment event
+    Then the replay succeeds and the original deployment event is stored once
+
   Scenario: A snapshot from the log-only schema restores after upgrade
     Given the service has acknowledged a log export for backup
     And the replacement data volume is empty
@@ -88,7 +94,7 @@ Feature: Recover a missing database at startup
       | the compressed snapshot is invalid     | decompress snapshot                                    |
       | the marker disagrees with the database | object checksum differs from expected                  |
       | the snapshot changes before download   | remote object changed during verification              |
-      | the snapshot uses a newer schema       | unsupported storage schema version 4                   |
+      | the snapshot uses a newer schema       | unsupported storage schema version 5                   |
       | the snapshot omits a prior migration   | missing (out-of-order) migration                       |
       | the snapshot is missing a log column   | snapshot is missing required storage tables or columns |
       | a log resource ID has no default       | snapshot is missing required log ID defaults           |
@@ -96,5 +102,6 @@ Feature: Recover a missing database at startup
       | a log record ID has no default         | snapshot is missing required log ID defaults           |
       | the snapshot lacks a trace column      | snapshot is missing required storage tables or columns |
       | the snapshot lacks a metric column     | snapshot is missing required storage tables or columns |
+      | the snapshot lacks an event column     | snapshot is missing required storage tables or columns |
       | the snapshot contains a log view       | snapshot is missing required storage tables or columns |
       | the migration history is a view        | snapshot is missing required storage tables or columns |

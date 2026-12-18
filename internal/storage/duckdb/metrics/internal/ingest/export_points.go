@@ -4,7 +4,7 @@ import (
 	"encoding/hex"
 	"strconv"
 
-	"github.com/alexfalkowski/go-service/v3/bytes"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/internal/protojson"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/encoding/proto"
 	"github.com/alexfalkowski/go-service/v3/errors"
@@ -205,7 +205,7 @@ func (b *exportTx) compareCopies(ctx context.Context, content string, copies []m
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		same, err := sameStoredPoint(retained, point)
+		same, err := protojson.EqualStored(retained, point)
 		if err != nil {
 			return err
 		}
@@ -216,23 +216,4 @@ func (b *exportTx) compareCopies(ctx context.Context, content string, copies []m
 		}
 	}
 	return nil
-}
-
-func sameStoredPoint(retained, point proto.Message) (bool, error) {
-	if proto.Equal(retained, point) {
-		return true, nil
-	}
-
-	// Ignore unknown wire fields, which are outside the stored ProtoJSON schema.
-	codec := proto.NewJSON()
-	var encoded bytes.Buffer
-	if err := codec.Encode(&encoded, point); err != nil {
-		return false, err
-	}
-
-	known := point.ProtoReflect().New().Interface()
-	if err := codec.Decode(&encoded, known); err != nil {
-		return false, err
-	}
-	return proto.Equal(retained, known), nil
 }

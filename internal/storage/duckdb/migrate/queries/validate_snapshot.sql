@@ -62,6 +62,17 @@ WITH schema_version(version) AS (VALUES (?::BIGINT)), log_schema(table_name, col
     ('metric_points', 'event_timestamp_ns', 'UBIGINT'),
     ('metric_points', 'received_timestamp_ns', 'UBIGINT'),
     ('metric_points', 'content', 'JSON')
+), event_schema(table_name, column_name, data_type) AS (VALUES
+    ('events', 'source', 'VARCHAR'),
+    ('events', 'id', 'VARCHAR'),
+    ('events', 'event_type', 'VARCHAR'),
+    ('events', 'event_timestamp_ns', 'UBIGINT'),
+    ('events', 'received_timestamp_ns', 'UBIGINT'),
+    ('events', 'service_name', 'VARCHAR'),
+    ('events', 'environment_id', 'VARCHAR'),
+    ('events', 'environment_source', 'VARCHAR'),
+    ('events', 'artifact_id', 'VARCHAR'),
+    ('events', 'content', 'JSON')
 ), log_id_defaults(table_name) AS (VALUES
     ('log_resources'),
     ('log_scopes'),
@@ -77,7 +88,8 @@ WITH schema_version(version) AS (VALUES (?::BIGINT)), log_schema(table_name, col
 SELECT NOT EXISTS (
     (SELECT * FROM log_schema
      UNION ALL SELECT * FROM trace_schema WHERE (SELECT version FROM schema_version) >= 2
-     UNION ALL SELECT * FROM metric_schema WHERE (SELECT version FROM schema_version) >= 3)
+     UNION ALL SELECT * FROM metric_schema WHERE (SELECT version FROM schema_version) >= 3
+     UNION ALL SELECT * FROM event_schema WHERE (SELECT version FROM schema_version) >= 4)
     EXCEPT
     SELECT table_name, column_name, data_type FROM present
 ), NOT EXISTS (

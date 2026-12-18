@@ -4,8 +4,16 @@ Given('the replacement data volume is empty') do
   prepare_restore_volume
 end
 
+Given('the service has acknowledged a deployment event for backup') do
+  prepare_deployment_snapshot
+end
+
 When('the operator starts from R2 with older completed and newer unfinished snapshots present') do
   restore_latest_backup
+end
+
+When('the operator restores the latest snapshot and the producer replays the deployment event') do
+  restore_deployment_snapshot
 end
 
 When('the operator publishes with {string} and restores with the default compression') do |compressor|
@@ -51,6 +59,13 @@ end
 Then('the restored service serves the acknowledged logs') do
   expect(@restored_response.code).to eq(200)
   expect(restore_response_logs(@restored_response)).to match_array(log_query_records(@request))
+end
+
+Then('the replay succeeds and the original deployment event is stored once') do
+  expect(@restored_deployment_code).to be_between(200, 299)
+  expect(@source_deployment_rows.length).to eq(1)
+  expect(JSON.parse(@source_deployment_rows.first.last)).to eq(@deployment_for_restore.fetch('data'))
+  expect(@restored_deployment_rows).to eq(@source_deployment_rows)
 end
 
 Then('the recovered DuckDB file contains the original rows and has no staged restore file') do

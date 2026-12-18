@@ -7,7 +7,7 @@ include bin/build/make/git.mak
 include bin/build/make/claude.mak
 include bin/build/make/codex.mak
 
-.PHONY: features-storage features-storage-logs features-storage-metrics features-storage-traces features-storage-migrations \
+.PHONY: features-storage features-storage-logs features-storage-metrics features-storage-traces features-storage-events features-storage-migrations \
 	features-backup features-backup-publication features-backup-restore features-backup-scheduling features-backup-staging features-backup-verification \
 	features-queries features-queries-logs features-queries-metrics features-queries-traces \
 	features-site features-site-logs features-site-metrics features-site-traces features-service \
@@ -21,7 +21,7 @@ features-storage:
 
 # Run durable log ingestion features.
 features-storage-logs:
-	@$(MAKE) features tags="@storage and not (@metrics or @traces or @migration)"
+	@$(MAKE) features tags="@storage and not (@metrics or @traces or @events or @migration)"
 
 # Run durable metric ingestion features.
 features-storage-metrics:
@@ -30,6 +30,10 @@ features-storage-metrics:
 # Run durable trace ingestion features.
 features-storage-traces:
 	@$(MAKE) features tags="@storage and @traces"
+
+# Run deployment event intake and local retention features.
+features-storage-events:
+	@$(MAKE) features tags="@storage and @events"
 
 # Run local schema migration features.
 features-storage-migrations:
