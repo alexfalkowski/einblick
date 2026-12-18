@@ -51,15 +51,15 @@
 }
 
 [data-status="STATUS_CODE_ERROR"] {
-  --log-severity-color: var(--color-error);
+  --status-color: var(--color-error);
 }
 
 [data-status="STATUS_CODE_OK"] {
-  --log-severity-color: var(--severity-info);
+  --status-color: var(--severity-info);
 }
 
 [data-status="STATUS_CODE_UNSET"] {
-  --log-severity-color: var(--severity-warn);
+  --status-color: var(--severity-warn);
 }
 
 .span-status {
@@ -67,6 +67,6 @@
   width: fit-content;
   padding: .1rem .5rem;
   border-radius: 1rem;
-  background: color-mix(in srgb, var(--log-severity-color, var(--muted)) 10%, var(--color-base-100));
+  background: color-mix(in srgb, var(--status-color, var(--muted)) 10%, var(--color-base-100));
   line-height: 1.35;
 }

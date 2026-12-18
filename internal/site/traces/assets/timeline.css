@@ -179,7 +179,7 @@
   position: absolute;
   inset: 0;
   min-width: 2px;
-  background: var(--log-severity-color, var(--muted));
+  background: var(--status-color, var(--muted));
   border-radius: .2rem;
 }
 

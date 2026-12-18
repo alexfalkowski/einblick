@@ -16,91 +16,91 @@
   overflow-wrap: anywhere;
 }
 
-.log-summary, .log-sections {
+.detail-summary, .detail-sections {
   border: var(--border) solid var(--color-base-300);
   border-radius: var(--radius-box);
   background: var(--color-base-100);
   overflow: hidden;
 }
 
-.log-context {
-  --severity-accent: var(--log-severity-color, var(--muted));
+.detail-context {
+  --detail-accent: var(--status-color, var(--muted));
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: .35rem .65rem;
   margin: 0;
   padding: .7rem 1rem;
-  border-inline-start: .25rem solid var(--severity-accent);
+  border-inline-start: .25rem solid var(--detail-accent);
   background: var(--color-base-200);
-  background: color-mix(in srgb, var(--severity-accent) 9%, var(--color-base-100));
+  background: color-mix(in srgb, var(--detail-accent) 9%, var(--color-base-100));
 }
 
-.log-context .severity {
+.detail-context .severity {
   padding: .15rem .5rem;
-  border: 1px solid color-mix(in srgb, var(--severity-accent) 24%, var(--color-base-100));
+  border: 1px solid color-mix(in srgb, var(--detail-accent) 24%, var(--color-base-100));
   border-radius: 1rem;
   background: var(--color-base-100);
 }
 
-.log-environment {
+.result-environment {
   color: var(--muted);
   font-size: var(--text-small);
 }
 
-.log-message {
+.detail-content {
   padding: 1rem;
 }
 
-.log-body {
+.detail-body {
   margin: 0;
   white-space: pre-wrap;
 }
 
-.log-body-value {
+.detail-body-value {
   margin-top: .45rem;
 }
 
-.log-summary-fields {
+.detail-summary-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .65rem;
   margin: 0;
 }
 
-.log-summary-fields dt, .log-fields dt {
+.detail-summary-fields dt, .detail-fields dt {
   color: var(--muted);
 }
 
-.log-summary-fields dt {
+.detail-summary-fields dt {
   font-size: var(--text-small);
 }
 
-.log-summary-fields dd {
+.detail-summary-fields dd {
   margin: 0;
   font-weight: 650;
 }
 
-.log-request-fields {
+.detail-highlight-fields {
   padding: 0 1rem 1rem;
 }
 
-.log-request-fields > div {
+.detail-highlight-fields > div {
   padding: .55rem .75rem;
   border-radius: var(--radius-field);
   background: var(--color-base-200);
 }
 
-.log-request-fields > div:only-child {
+.detail-highlight-fields > div:only-child {
   grid-column: 1 / -1;
 }
 
-.log-request-fields dd {
+.detail-highlight-fields dd {
   font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
 }
 
-.log-event-fields {
+.detail-timestamps {
   padding: .75rem 1rem;
   border-top: var(--border) solid var(--color-base-300);
   font-size: var(--text-small);
@@ -110,20 +110,20 @@
   white-space: normal;
 }
 
-/* Expandable fields include nested lists and maps from the log payload. */
-.log-sections {
+/* Expandable fields can include nested lists and maps. */
+.detail-sections {
   margin-top: 1rem;
 }
 
-.log-section + .log-section {
+.detail-section + .detail-section {
   border-top: var(--border) solid var(--color-base-300);
 }
 
-.log-section[open] {
+.detail-section[open] {
   padding-bottom: .875rem;
 }
 
-.log-section > summary {
+.detail-section > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -136,11 +136,11 @@
   white-space: normal;
 }
 
-.log-section > summary::-webkit-details-marker {
+.detail-section > summary::-webkit-details-marker {
   display: none;
 }
 
-.log-section > summary::after {
+.detail-section > summary::after {
   flex: none;
   width: .425rem;
   height: .425rem;
@@ -150,55 +150,55 @@
   content: "";
 }
 
-.log-section > summary:hover, .log-section[open] > summary {
+.detail-section > summary:hover, .detail-section[open] > summary {
   background: var(--color-base-200);
 }
 
-.log-section[open] > summary::after {
+.detail-section[open] > summary::after {
   transform: rotate(135deg);
 }
 
-.log-section h2 {
+.detail-section h2 {
   margin: .65rem 0 .3rem;
   font-size: var(--text-small);
 }
 
-.log-fields {
+.detail-fields {
   display: grid;
   grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
   gap: .3rem .75rem;
   margin: .55rem 0 .25rem;
 }
 
-.log-section > :is(h2, .log-fields, .detail-actions) {
+.detail-section > :is(h2, .detail-fields, .detail-actions) {
   margin-inline: 1rem;
 }
 
-.log-fields dd {
+.detail-fields dd {
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.log-fields dd:has(> .log-value[open]) {
+.detail-fields dd:has(> .detail-value[open]) {
   grid-column: 1 / -1;
 }
 
-.log-value {
+.detail-value {
   min-width: 0;
 }
 
-.log-value > summary {
+.detail-value > summary {
   width: fit-content;
   max-width: 100%;
 }
 
-.log-value ol {
+.detail-value ol {
   margin: .25rem 0;
   padding-inline-start: 1.6rem;
 }
 
-.log-value .log-fields {
+.detail-value .detail-fields {
   grid-template-columns: minmax(0, 1fr);
   gap: .2rem;
   margin: .45rem 0;
@@ -206,21 +206,21 @@
   border-inline-start: var(--border) solid var(--color-base-300);
 }
 
-.log-value .log-fields dd + dt {
+.detail-value .detail-fields dd + dt {
   margin-top: .35rem;
 }
 
-.log-value-text {
+.detail-value-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.log-value-label {
+.detail-value-label {
   color: var(--muted);
   font-size: var(--text-small);
 }
 
-.log-id {
+.detail-id {
   user-select: all;
 }
 
@@ -235,7 +235,7 @@
   text-decoration: none;
 }
 
-.log-section > .detail-actions {
+.detail-section > .detail-actions {
   margin-block-start: .75rem;
   padding-block-start: .75rem;
   border-block-start: var(--border) solid var(--color-base-300);

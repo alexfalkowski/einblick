@@ -278,14 +278,14 @@
 
 {{define "telemetry-source"}}
   {{if or .Resource .Scope}}
-    <details class="log-section log-source">
+    <details class="detail-section detail-source">
       <summary><span class="site-icon-label">{{template "site-icon" "server"}}{{.Localizer.Text "logs.source"}}</span></summary>
       {{if .Resource}}
-        <dl class="log-fields log-resource">{{template "telemetry-fields" (dict "Fields" .Resource "Localizer" .Localizer)}}</dl>
+        <dl class="detail-fields resource-fields">{{template "telemetry-fields" (dict "Fields" .Resource "Localizer" .Localizer)}}</dl>
       {{end}}
       {{if .Scope}}
         <h2 class="site-icon-label">{{template "site-icon" "code"}}{{.Localizer.Text "logs.instrumentation"}}</h2>
-        <dl class="log-fields log-scope">{{template "telemetry-fields" (dict "Fields" .Scope "Localizer" .Localizer)}}</dl>
+        <dl class="detail-fields scope-fields">{{template "telemetry-fields" (dict "Fields" .Scope "Localizer" .Localizer)}}</dl>
       {{end}}
     </details>
   {{end}}
@@ -302,7 +302,7 @@
 {{define "telemetry-value" -}}
   {{$value := .Value -}}
   {{if $value.Items -}}
-    <details class="log-value">
+    <details class="detail-value">
       <summary>{{.Localizer.Text $value.Label}} ({{len $value.Items}})</summary>
       <ol>
         {{range $value.Items}}
@@ -311,13 +311,13 @@
       </ol>
     </details>
   {{- else if $value.Fields -}}
-    <details class="log-value">
+    <details class="detail-value">
       <summary>{{.Localizer.Text $value.Label}} ({{len $value.Fields}})</summary>
-      <dl class="log-fields">
+      <dl class="detail-fields">
         {{template "telemetry-fields" (dict "Fields" $value.Fields "Localizer" .Localizer)}}
       </dl>
     </details>
   {{- else -}}
-    <code class="log-value-text">{{$value.Text}}</code>{{if $value.Label}} <span class="log-value-label">{{.Localizer.Text $value.Label}}</span>{{end}}
+    <code class="detail-value-text">{{$value.Text}}</code>{{if $value.Label}} <span class="detail-value-label">{{.Localizer.Text $value.Label}}</span>{{end}}
   {{- end}}
 {{- end}}

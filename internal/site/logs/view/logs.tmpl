@@ -112,24 +112,24 @@
   {{$request := $detail.Request}}
   {{$timing := $detail.Timing}}
   {{$locale := .Localizer}}
-  <div class="log-summary">
+  <div class="detail-summary">
     {{if or $row.Severity $row.ReportedSeverity $row.ServiceName $detail.Environment}}
-      <p class="log-context">
+      <p class="detail-context">
         {{if or $row.Severity $row.ReportedSeverity}}
           <span class="severity">{{template "log-severity" $row}}</span>
         {{end}}
         {{if $row.ServiceName}}<strong>{{$row.ServiceName}}</strong>{{end}}
-        {{if $detail.Environment}}<span class="log-environment">{{$detail.Environment}}</span>{{end}}
+        {{if $detail.Environment}}<span class="result-environment">{{$detail.Environment}}</span>{{end}}
       </p>
     {{end}}
-    <div class="log-message">
-      <p class="log-body">{{if $row.MessageLabel}}{{$locale.Text $row.MessageLabel}}{{else}}{{$row.Message}}{{end}}</p>
+    <div class="detail-content">
+      <p class="detail-body">{{if $row.MessageLabel}}{{$locale.Text $row.MessageLabel}}{{else}}{{$row.Message}}{{end}}</p>
       {{if or (eq $row.MessageLabel "logs.structured_body") (eq $detail.Body.Label "logs.blank_value")}}
-        <div class="log-body-value">{{template "telemetry-value" (dict "Value" $detail.Body "Localizer" $locale)}}</div>
+        <div class="detail-body-value">{{template "telemetry-value" (dict "Value" $detail.Body "Localizer" $locale)}}</div>
       {{end}}
     </div>
     {{if or $request.Status $request.Duration}}
-      <dl class="log-summary-fields log-request-fields">
+      <dl class="detail-summary-fields detail-highlight-fields">
         {{if $request.Status}}
           <div>
             <dt>{{$locale.Text $request.StatusLabel}}</dt>
@@ -144,7 +144,7 @@
         {{end}}
       </dl>
     {{end}}
-    <dl class="log-summary-fields log-event-fields">
+    <dl class="detail-summary-fields detail-timestamps">
       {{$displayTime := $row.EventTime.Round 1000000}}
       <div>
         <dt>{{$locale.Text $timing.EventTimeLabel}}</dt>
@@ -161,11 +161,11 @@
       {{end}}
     </dl>
   </div>
-  <div class="log-sections">
+  <div class="detail-sections">
     {{if or $detail.Attributes $detail.DroppedAttributes $detail.EventName}}
-      <details class="log-section log-attributes">
+      <details class="detail-section detail-attributes">
         <summary><span class="site-icon-label">{{template "site-icon" "tags"}}{{$locale.Text "logs.attributes"}}</span></summary>
-        <dl class="log-fields">
+        <dl class="detail-fields">
           {{if $detail.EventName}}
             <dt>{{$locale.Text "logs.event_name"}}</dt>
             <dd><code>{{$detail.EventName}}</code></dd>
@@ -179,9 +179,9 @@
       </details>
     {{end}}
     {{template "telemetry-source" (dict "Localizer" $locale "Resource" $detail.Resource "Scope" $detail.Scope)}}
-    <details class="log-section details-timing">
+    <details class="detail-section details-timing">
       <summary><span class="site-icon-label">{{template "site-icon" "clock"}}{{$locale.Text "logs.timing"}}</span></summary>
-      <dl class="log-fields">
+      <dl class="detail-fields">
         {{if eq $timing.EventTimeLabel "logs.timestamp"}}
           <dt>{{$locale.Text "logs.timestamp"}}</dt>
           <dd><time datetime="{{$row.EventTime.Format .ExactTime}}">{{$row.EventTime.Format .ExactTime}}</time></dd>
@@ -194,11 +194,11 @@
         <dd><time datetime="{{$timing.ReceivedAt.Format .ExactTime}}">{{$timing.ReceivedAt.Format .ExactTime}}</time></dd>
         {{if $row.TraceID}}
           <dt>{{$locale.Text "logs.trace_id"}}</dt>
-          <dd><code class="log-id">{{$row.TraceID}}</code></dd>
+          <dd><code class="detail-id">{{$row.TraceID}}</code></dd>
         {{end}}
         {{if $detail.SpanID}}
           <dt>{{$locale.Text "logs.span_id"}}</dt>
-          <dd><code class="log-id">{{$detail.SpanID}}</code></dd>
+          <dd><code class="detail-id">{{$detail.SpanID}}</code></dd>
         {{end}}
         {{if $detail.Flags}}
           <dt>{{$locale.Text "logs.flags"}}</dt>

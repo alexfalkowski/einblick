@@ -13,7 +13,7 @@ export function setupSpanSelection(container) {
     resources.set(resource.id, {
       service: resource.dataset.service,
       environment: resource.dataset.environment,
-      fields: resource.querySelector(".log-resource"),
+      fields: resource.querySelector(".resource-fields"),
     });
   }
   const scopes = new Map([...sources.querySelectorAll("[data-trace-scope]")].map(scope => [scope.id, scope]));
@@ -48,7 +48,7 @@ export function setupSpanSelection(container) {
     const detail = span.querySelector(".trace-span-detail");
     const resource = resources.get(span.dataset.resourceId);
     detail.querySelector("[data-span-service]").textContent = resource.service;
-    const environment = detail.querySelector(".log-environment");
+    const environment = detail.querySelector(".result-environment");
     environment.hidden = !resource.environment;
     environment.textContent = resource.environment;
 

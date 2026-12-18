@@ -353,11 +353,11 @@ RSpec::Matchers.define :show_log_entry do |service, record, receipt_window|
     message = record.body&.string_value
     if record.body && record.body.value != :string_value
       message = labels.fetch(:structured)
-      expect(panel.at_css('.log-body-value code').text).to eq(record.body.int_value.to_s)
+      expect(panel.at_css('.detail-body-value code').text).to eq(record.body.int_value.to_s)
     end
     message = labels.fetch(:no_message) if message.to_s.strip.empty?
     expect(row.at_css('summary').text.strip).to eq(message)
-    expect(panel.at_css('.log-body').text).to eq(message)
+    expect(panel.at_css('.detail-body').text).to eq(message)
     expect(row.at_css('.service').text).to eq(service)
     expect(LogView.timestamp(row.at_css('time'))).to eq(record.time_unix_nano)
     timing = panel.at_css('.details-timing')
@@ -366,7 +366,7 @@ RSpec::Matchers.define :show_log_entry do |service, record, receipt_window|
     expect(timing).to show_exact_log_timestamps(timestamps, receipt_window)
     trace = record.trace_id.unpack1('H*')
     span = record.span_id.unpack1('H*')
-    expect(timing.css('.log-id').map(&:text)).to eq([trace, span].reject(&:empty?))
+    expect(timing.css('.detail-id').map(&:text)).to eq([trace, span].reject(&:empty?))
     expect(timing.css('.related-logs').map(&:text)).to eq(trace.size == 32 ? [labels.fetch(:related_logs)] : [])
   end
 end
@@ -395,7 +395,7 @@ end
 RSpec::Matchers.define :show_log_time_fallback do |record, receipt_window|
   match(notify_expectation_failures: true) do |row|
     panel = LogView.inspector(row)
-    expect(panel.at_css('.log-body').text).to eq(record.body.string_value)
+    expect(panel.at_css('.detail-body').text).to eq(record.body.string_value)
     timing_panel = panel.at_css('.details-timing')
     observed = record.observed_time_unix_nano
     expect(timing_panel).to show_exact_log_timestamps([observed].select(&:positive?), receipt_window)
@@ -404,7 +404,7 @@ RSpec::Matchers.define :show_log_time_fallback do |record, receipt_window|
       [label, LogView.timestamp(time)] if time
     end.to_h
     receipt = timing.fetch('Received')
-    summary = panel.at_css('.log-event-fields')
+    summary = panel.at_css('.detail-timestamps')
     if observed.positive?
       expect(timing).to eq('Observed time' => observed, 'Received' => receipt)
       expect(summary.css('dt').map(&:text)).to eq(['Observed time', 'Received'])
@@ -474,20 +474,20 @@ RSpec::Matchers.define :show_literal_log do |service, message, term|
     expect(row.at_css('.severity').text).to include('100')
     panel = LogView.inspector(row)
     expect(panel.css('pre')).to be_empty
-    expect(panel.at_css('.log-body').text).to eq(message)
+    expect(panel.at_css('.detail-body').text).to eq(message)
     expect(panel).to show_http_log_summary
-    attributes = LogView.fields(panel.at_css('.log-attributes'))
+    attributes = LogView.fields(panel.at_css('.detail-attributes'))
     expect(attributes.fetch('request.id').text).to eq('<img src=x>attribute')
     expect(attributes.fetch('large_integer').text).to eq('9007199254740993')
     expect(LogView.fields(attributes.fetch('request.context')).fetch('request.id').text).to eq('ede10ddb-ae2e-4dd7-9146-dc585768aa9d')
     nested = attributes.fetch('nested')
     expect(nested.css('details > summary').map(&:text)).to eq(['Key-value pairs (1)', 'List (3)'])
-    expect(nested.css('ol .log-value-text').map(&:text)).to eq(['true', '1.25', 'AP8='])
-    source = panel.at_css('.log-source')
+    expect(nested.css('ol .detail-value-text').map(&:text)).to eq(['true', '1.25', 'AP8='])
+    source = panel.at_css('.detail-source')
     expect(source.at_css('dt[aria-description="service.name"] + dd').text).to eq(service)
     expect(source.at_css('dt[aria-description="service.version"] + dd').text).to eq('0.0.0')
     expect(LogView.fields(source).fetch('Schema URL').text).to eq('https://opentelemetry.io/schemas/1.43.0')
-    expect(source.at_css('.log-scope dd').text).to eq('e01-client')
+    expect(source.at_css('.scope-fields dd').text).to eq('e01-client')
   end
 end
 
@@ -510,8 +510,8 @@ end
 
 RSpec::Matchers.define :show_http_log_summary do
   match(notify_expectation_failures: true) do |panel|
-    expect(panel.at_css('.log-environment').text).to eq('development')
-    summary = panel.css('.log-summary-fields > div').to_h { |field| [field.at_css('dt').text, field.at_css('dd').text] }
+    expect(panel.at_css('.result-environment').text).to eq('development')
+    summary = panel.css('.detail-summary-fields > div').to_h { |field| [field.at_css('dt').text, field.at_css('dd').text] }
     expect(panel).to show_request_summary('HTTP status', '200', '235.06 ms')
     event, received = panel.css('.details-timing time').to_a.values_at(0, -1).map { |time| LogView.timestamp(time) }
     direction = received > event ? 'later' : 'earlier'
@@ -531,7 +531,7 @@ end
 
 RSpec::Matchers.define :show_request_summary do |label, status, duration|
   match(notify_expectation_failures: true) do |panel|
-    fields = panel.css('.log-request-fields > div').to_h { |field| [field.at_css('dt').text, field.at_css('dd').text] }
+    fields = panel.css('.detail-highlight-fields > div').to_h { |field| [field.at_css('dt').text, field.at_css('dd').text] }
     expect(fields).to eq(label => status, 'Request duration' => duration)
   end
 end
@@ -554,8 +554,8 @@ RSpec::Matchers.define :show_blank_log_details do |label, messages|
     expect(response.code).to eq(200)
     rows = LogView.rows(response)
     expect(rows.map { |row| row.at_css('details > summary').text.strip }).to eq([label] * messages.size)
-    expect(rows.map { |row| LogView.inspector(row).at_css('.log-body-value code').text }).to eq(messages)
-    expect(rows.map { |row| LogView.inspector(row).at_css('.log-body-value .log-value-label').text }).to all(eq('Leere Zeichenfolge'))
+    expect(rows.map { |row| LogView.inspector(row).at_css('.detail-body-value code').text }).to eq(messages)
+    expect(rows.map { |row| LogView.inspector(row).at_css('.detail-body-value .detail-value-label').text }).to all(eq('Leere Zeichenfolge'))
   end
 end
 

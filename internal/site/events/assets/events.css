@@ -23,16 +23,13 @@
   font-weight: 700;
 }
 
-.event-inspector .log-context {
-  --severity-accent: var(--event-action-color, var(--muted));
-}
-
-.event-investigation {
-  padding-block-start: .8rem;
+.event-inspector .detail-context {
+  --detail-accent: var(--event-action-color, var(--muted));
 }
 
 .event-investigation > p {
-  margin: 0 1rem .25rem;
+  flex-basis: 100%;
+  margin: 0;
   color: var(--muted);
   font-size: var(--text-small);
 }

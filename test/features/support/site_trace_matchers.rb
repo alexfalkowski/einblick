@@ -39,8 +39,8 @@ RSpec::Matchers.define :share_trace_details do
   match(notify_expectation_failures: true) do |response|
     inspector = Nokogiri::HTML5(response.body).at_css('.trace-inspector')
     spans = inspector.css('.trace-span')
-    resources = inspector.css('.log-resource').map { |fields| fields.parent['id'] }
-    scopes = inspector.css('.log-scope').map { |fields| fields.parent['id'] }
+    resources = inspector.css('.resource-fields').map { |fields| fields.parent['id'] }
+    scopes = inspector.css('.scope-fields').map { |fields| fields.parent['id'] }
     expect(resources).to match_array(spans.map { |span| span['data-resource-id'] }.uniq)
     expect(scopes).to match_array(spans.filter_map { |span| span['data-scope-id'] }.uniq)
     expect(inspector.css('.related-logs').size).to eq(1)
@@ -61,7 +61,7 @@ RSpec::Matchers.define :show_startup_migration_waterfall do
     spans = inspector.css('.trace-span')
     roots = spans.select { |span| span['data-parent-id'].empty? }
     expect(roots.map { |span| span.at_css('summary strong').text }).to eq(['sql.duckdb.migrate'])
-    scope = inspector.at_css("##{roots.first['data-scope-id']} .log-scope dd")
+    scope = inspector.at_css("##{roots.first['data-scope-id']} .scope-fields dd")
     expect(scope.text).to eq('github.com/alexfalkowski/einblick/duckdb/migrate')
     expect(page.at_css(".trace-row-context span[title='#{scope.text}']")).to have_attributes(text: 'migrate')
 
@@ -77,13 +77,13 @@ RSpec::Matchers.define :show_backup_waterfall do
     spans = inspector.css('.trace-span')
     roots = spans.select { |span| span['data-parent-id'].empty? }
     expect(roots.map { |span| span.at_css('summary strong').text }).to eq(['sql.duckdb.backup'])
-    scope = inspector.at_css("##{roots.first['data-scope-id']} .log-scope dd")
+    scope = inspector.at_css("##{roots.first['data-scope-id']} .scope-fields dd")
     expect(scope.text).to eq('github.com/alexfalkowski/einblick/duckdb/backup')
     expect(page.at_css(".trace-row-context span[title='#{scope.text}']")).to have_attributes(text: 'backup')
 
     children = spans.select { |span| span['data-parent-id'] == roots.first['data-span-id'] }
     expect(children.map { |span| span.at_css('summary strong').text }).to include('sql.tx.commit')
-    statements = children.flat_map { |span| span.css('.log-attributes dd').map(&:text) }
+    statements = children.flat_map { |span| span.css('.detail-attributes dd').map(&:text) }
     expect(statements).to include(a_string_starting_with('COPY FROM DATABASE '))
   end
 end
@@ -116,14 +116,14 @@ RSpec::Matchers.define :show_span_details do |span, resource|
     expect(row.at_css('.result-duration')['title']).to eq("#{duration} ns")
     detail = row.at_css('.trace-span-detail')
     request_id = span.attributes.find { |attribute| attribute.key == 'request.id' }.value.string_value
-    expect(LogView.fields(detail.at_css('.log-attributes')).fetch('request.id').text).to eq(request_id)
-    source, scope = detail.css('.log-source a').map { |link| inspector.at_css(link['href']) }
+    expect(LogView.fields(detail.at_css('.detail-attributes')).fetch('request.id').text).to eq(request_id)
+    source, scope = detail.css('.detail-source a').map { |link| inspector.at_css(link['href']) }
     expect([source['id'], scope['id']]).to eq([row['data-resource-id'], row['data-scope-id']])
     expect(source.at_css('dt[aria-description="service.name"] + dd').text).to eq('e01-client')
-    expect(scope.at_css('.log-scope dd').text).to eq(resource.scope_spans.first.scope.name)
+    expect(scope.at_css('.scope-fields dd').text).to eq(resource.scope_spans.first.scope.name)
     timing = detail.at_css('.details-timing')
     expect(timing.css('time').map { |time| LogView.timestamp(time) }).to eq([span.start_time_unix_nano, span.end_time_unix_nano])
-    expect(timing.css('.log-id').map(&:text)).to eq([span.trace_id, span.span_id].map { |id| id.unpack1('H*') })
+    expect(timing.css('.detail-id').map(&:text)).to eq([span.trace_id, span.span_id].map { |id| id.unpack1('H*') })
   end
 end
 
