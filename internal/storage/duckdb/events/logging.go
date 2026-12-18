@@ -10,6 +10,7 @@ import (
 )
 
 type loggingRepository struct {
+	// Repository performs the operations whose outcomes are logged.
 	Repository
 	logger *logger.Logger
 }
@@ -21,6 +22,21 @@ func (r *loggingRepository) Add(ctx context.Context, event storage.Event) error 
 			logger.String("component", "events"))
 	}
 	return err
+}
+
+func (r *loggingRepository) List(ctx context.Context, filters storage.Query) (*storage.Events, error) {
+	started := time.Now()
+	events, err := r.Repository.List(ctx, filters)
+	if err != nil {
+		r.logger.Log(ctx, logger.NewMessage("deployment event query failed", sql.SafeError(err)),
+			logger.String("component", "events"), logger.String("duration", time.Since(started).String()))
+		return nil, err
+	}
+
+	r.logger.Log(ctx, logger.NewText("deployment event query completed"),
+		logger.String("component", "events"), logger.Int("records", len(events.Events)),
+		logger.String("duration", time.Since(started).String()))
+	return events, nil
 }
 
 func (r *loggingRepository) Expire(ctx context.Context, path string, cutoff time.Time) (int64, error) {

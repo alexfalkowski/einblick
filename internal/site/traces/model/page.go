@@ -48,9 +48,11 @@ func (p *TracePage) ClearResults() {
 // PrepareResponse builds controls and links for the displayed search or lookup.
 func (p *TracePage) PrepareResponse() {
 	search, waterfall := p.Results.Search, p.Results.Waterfall
-	applied := p.search
+	var applied filter.Search
 	if search != nil && waterfall != nil {
-		applied = applied.WithoutLookup()
+		applied = p.search.WithoutLookup()
+	} else {
+		applied = p.search
 	}
 
 	p.Filters = applied.Controls(p.maxRange)
@@ -75,7 +77,7 @@ func (p *TracePage) PrepareResponse() {
 
 // RetentionStart returns the query cutoff when available, or the configured cutoff.
 func (p *TracePage) RetentionStart() time.Time {
-	if p.Results.Search != nil && p.Results.Search.ErrorLabel == "" {
+	if p.Results.Search != nil && strings.IsEmpty(p.Results.Search.ErrorLabel) {
 		return p.Results.Search.retentionStart
 	}
 	if p.Results.Waterfall != nil {

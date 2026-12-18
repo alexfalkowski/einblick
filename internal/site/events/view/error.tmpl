@@ -1,0 +1,27 @@
+{{define "title"}}{{.Localizer.Text "events.title"}}{{end}}
+{{define "skip"}}{{.Localizer.Text "events.skip"}}{{end}}
+
+{{define "content"}}
+  <div class="query-page">
+    {{template "query-navigation" (dict "Page" "events" "Localizer" .Localizer)}}
+    <section class="workspace" aria-labelledby="events-heading">
+      {{template "query-title" (dict "Localizer" .Localizer "Page" "events")}}
+      {{template "event-query-error" (dict "Localizer" .Localizer "Error" .Error "Full" true)}}
+    </section>
+  </div>
+{{end}}
+
+{{define "results"}}
+  {{template "event-query-error" (dict "Localizer" .Localizer "Error" .Error "Full" false)}}
+{{end}}
+
+{{define "event-query-error"}}
+  {{$label := "events.unavailable"}}
+  {{if eq .Error.Code 400}}{{$label = "events.invalid"}}
+  {{else if eq .Error.Code 410}}{{$label = "events.expired_range"}}
+  {{else if eq .Error.Message "site.query_timed_out"}}{{$label = "site.query_timed_out"}}
+  {{end}}
+  {{$open := ""}}
+  {{if .Full}}{{$open = "events.open"}}{{end}}
+  {{template "query-error-results" (dict "Localizer" .Localizer "Label" $label "ResultsLabel" "events.results" "OpenLabel" $open "OpenURL" "/events")}}
+{{end}}

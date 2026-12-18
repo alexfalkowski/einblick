@@ -28,6 +28,33 @@ time_range.invalid_local_time: 'Esta hora no existe en tu zona horaria.'
 time_range.partial_range: Intervalo parcial
 time_range.partial_range_detail: Los datos más antiguos quedan fuera de la retención local.
 
+# Deployment history
+events.title: Eventos · Einblick
+events.heading: Eventos
+events.skip: Ir a los eventos
+events.open: Abrir eventos
+events.results: Historial de despliegues
+events.details: Detalles del despliegue
+events.occurred: Hora del evento
+events.received: Recibido
+events.action: Acción
+events.environment: Entorno
+events.environment_placeholder: Buscar por ID de entorno exacto
+events.environment_source: Origen del entorno
+events.artifact: Artefacto
+events.source: Origen del evento
+events.id: ID del evento
+events.deployed: Desplegado
+events.upgraded: Actualizado
+events.rolled_back: Revertido
+events.service_wide: Los registros y las trazas abarcan todo el servicio en este intervalo.
+events.empty: Ningún evento de despliegue coincide con esta búsqueda.
+events.invalid: Revisa el intervalo, los filtros o el enlace de página.
+events.expired_range: Este intervalo queda fuera del período de retención local de eventos.
+events.unavailable: Los eventos de despliegue no están disponibles temporalmente.
+events.request_failed: La búsqueda en el historial de despliegues ha fallado.
+events.cancelled: Se canceló la búsqueda en el historial de despliegues.
+
 # Metrics dashboard
 metrics.heading: "Métricas"
 metrics.skip: "Saltar a las métricas"

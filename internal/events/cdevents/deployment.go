@@ -10,8 +10,8 @@ import (
 	v05 "github.com/cdevents/sdk-go/pkg/api/v05"
 )
 
-// ParseDeployment validates the CloudEvents binding and maps the original CDEvents data for storage.
-// The returned content shares the CloudEvent's data, which must remain read-only while the result is in use.
+// ParseDeployment validates the CloudEvents binding and maps a deployment to an event for storage.
+// The event's content shares the CloudEvent's data, which must remain read-only while the event is in use.
 func ParseDeployment(cloud events.Event) (storage.Event, bool) {
 	if cloud.SpecVersion() != events.VersionV1 || cloud.DataBase64 || !events.IsJSON(cloud) {
 		return storage.Event{}, false
@@ -32,10 +32,13 @@ func ParseDeployment(cloud events.Event) (storage.Event, bool) {
 		environmentSource = &environment.Source
 	}
 	return storage.Event{
-		EventTime: event.GetTimestamp(),
-		Source:    cloud.Source(), ID: cloud.ID(), Type: cloud.Type(),
-		ServiceName: event.GetSubjectId(), EnvironmentID: environment.Id,
-		EnvironmentSource: environmentSource, ArtifactID: artifact, Content: bytes.String(data),
+		Metadata: storage.Metadata{
+			EventTime: event.GetTimestamp(),
+			Source:    cloud.Source(), ID: cloud.ID(), Type: cloud.Type(),
+			ServiceName: event.GetSubjectId(), EnvironmentID: environment.Id,
+			EnvironmentSource: environmentSource, ArtifactID: artifact,
+		},
+		Content: bytes.String(data),
 	}, true
 }
 

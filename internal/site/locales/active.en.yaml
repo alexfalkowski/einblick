@@ -28,6 +28,33 @@ time_range.invalid_local_time: 'This time does not exist in your time zone.'
 time_range.partial_range: Partial range
 time_range.partial_range_detail: Older data is outside local retention.
 
+# Deployment history
+events.title: Events · Einblick
+events.heading: Events
+events.skip: Skip to events
+events.open: Open Events
+events.results: Deployment history
+events.details: Deployment details
+events.occurred: Occurred
+events.received: Received
+events.action: Action
+events.environment: Environment
+events.environment_placeholder: Search by exact environment ID
+events.environment_source: Environment source
+events.artifact: Artifact
+events.source: Event source
+events.id: Event ID
+events.deployed: Deployed
+events.upgraded: Upgraded
+events.rolled_back: Rolled back
+events.service_wide: Logs and traces include the entire service in this time range.
+events.empty: No deployment events match this search.
+events.invalid: Check the time range, filters or page link.
+events.expired_range: This time range is outside local event retention.
+events.unavailable: Deployment events are temporarily unavailable.
+events.request_failed: The deployment history search failed.
+events.cancelled: The deployment history search was cancelled.
+
 # Metrics dashboard
 metrics.heading: "Metrics"
 metrics.skip: "Skip to metrics"

@@ -50,9 +50,11 @@ func (w *queryWindow) readWaitSeries(rows *sql.Rows, first *servicePoint, readin
 		}
 		bucket.AddPoint(&point.Point, prior, rates)
 		if point.Bucket >= 0 {
-			start := point.StartNS
+			var start uint64
 			if previous != nil && (point.SameCumulativeStart(prior) || point.StartNS == prior.EndNS) {
 				start = previous.collectionNS
+			} else {
+				start = point.StartNS
 			}
 			increase, coverage := waitIncrease(point, prior, cutoff)
 			readings.AddWait(pool.WaitInterval{

@@ -1,4 +1,8 @@
 environment: development
+hooks:
+  key: events
+  secrets:
+    events: file:fixtures/events-webhook-secret.txt
 backup:
   workspace: reports/backup
   prefix: snapshots/v1

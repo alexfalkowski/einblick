@@ -18,9 +18,9 @@ import (
 //go:embed queries
 var queries embed.FS
 
-// Repository stores confirmed deployments and expires covered rows.
+// Repository stores, lists and expires confirmed deployments.
 type Repository interface {
-	// Repository commits deliveries for the HTTP receiver.
+	// Repository serves the deployment event receiver and browser queries.
 	storage.Repository
 	// Expire limits deletion to covered rows when a verified snapshot path is supplied.
 	Expire(ctx context.Context, path string, cutoff time.Time) (int64, error)
@@ -31,6 +31,10 @@ type RepositoryParams struct {
 	// In marks the fields as constructor dependencies for go-signal.
 	signal.In
 
+	// Config defines the result limit, time bounds and retention for deployment queries.
+	Config *query.Config
+	// Admission shares the query budget across callers.
+	Admission *query.Admission
 	// DB is the live DuckDB handle. Migrate it before using the repository.
 	DB *sql.DB
 	// Logger records repository diagnostics. A nil logger disables diagnostics.
@@ -44,12 +48,14 @@ func NewRepository(params RepositoryParams) (Repository, error) {
 		return nil, err
 	}
 
-	repo := &repository{db: params.DB, statements: statements}
+	repo := &repository{db: params.DB, config: params.Config, admission: params.Admission, statements: statements}
 	return &loggingRepository{Repository: repo, logger: params.Logger}, nil
 }
 
 type repository struct {
 	db         *sql.DB
+	config     *query.Config
+	admission  *query.Admission
 	statements sql.Statements
 }
 
@@ -60,10 +66,11 @@ func (r *repository) Add(ctx context.Context, event storage.Event) error {
 	}
 	defer tx.Rollback()
 
+	metadata := event.Metadata
 	insert := r.statements.MustLookup("queries/insert_event.sql")
-	inserted, err := tx.ExecContext(ctx, insert, event.Source, event.ID, event.Type,
-		query.UnixNanoseconds(event.EventTime).String(), query.UnixNanoseconds(event.ReceivedTime).String(),
-		event.ServiceName, event.EnvironmentID, event.EnvironmentSource, event.ArtifactID, event.Content)
+	inserted, err := tx.ExecContext(ctx, insert, metadata.Source, metadata.ID, metadata.Type,
+		query.UnixNanoseconds(metadata.EventTime).String(), query.UnixNanoseconds(metadata.ReceivedTime).String(),
+		metadata.ServiceName, metadata.EnvironmentID, metadata.EnvironmentSource, metadata.ArtifactID, event.Content)
 	if err != nil {
 		return err
 	}
@@ -75,7 +82,7 @@ func (r *repository) Add(ctx context.Context, event storage.Event) error {
 	if count == 0 {
 		var content string
 		lookup := r.statements.MustLookup("queries/event_content.sql")
-		if err := tx.QueryRowContext(ctx, lookup, event.Source, event.ID).Scan(&content); err != nil {
+		if err := tx.QueryRowContext(ctx, lookup, metadata.Source, metadata.ID).Scan(&content); err != nil {
 			return err
 		}
 		if !sameContent(content, event.Content) {

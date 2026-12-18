@@ -40,6 +40,7 @@
            data-query-url="{{.Model.QueryURL}}" data-lookup-url="{{.Model.LookupURL}}"
            data-metrics-url="{{.Model.Navigation.Metrics}}"
            data-logs-url="{{.Model.Navigation.Logs}}" data-traces-url="{{.Model.Navigation.Traces}}"
+           data-events-url="{{.Model.Navigation.Events}}"
            {{if .Model.ActivityURL}}data-activity-url="{{.Model.ActivityURL}}"{{end}}
            data-start-time="{{.Model.Filters.StartTime.Format $exact}}"
            data-end-time="{{.Model.Filters.EndTime.Format $exact}}"

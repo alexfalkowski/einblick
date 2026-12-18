@@ -12,8 +12,8 @@ When('a producer sends a deployment while event storage is unavailable') do
   deliver_without_event_storage
 end
 
-When('a producer sends a deployment to the server with its default configuration') do
-  @disabled_event_response = deliver_deployment_event(deployment_event)
+When('I open Events and submit a deployment without webhook signing configured') do
+  deliver_without_event_hooks
 end
 
 When('the service acknowledges two deployments a week apart and restarts with a shorter retention window') do
@@ -53,8 +53,10 @@ Then('the service reports a failed delivery and records no deployment') do
   expect(@deployment_rows).to be_empty
 end
 
-Then('the event intake route is unavailable') do
-  expect(@disabled_event_response.code).to eq(404)
+Then('deployment history should be available and no deployment should be recorded') do
+  expect(@deployment_search).to show_localized_events('Events', 'Environment', 'en')
+  expect(@delivery_code).to eq(405)
+  expect(@deployment_rows).to be_empty
 end
 
 Then('only the recent deployment remains on disk') do

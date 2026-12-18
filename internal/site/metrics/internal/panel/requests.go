@@ -24,9 +24,11 @@ func serverRequestCharts(filters filter.Selection, protocol string, readings *st
 		}
 		return empty
 	}
-	buckets := readings.GRPC
+	var buckets []storage.RequestBucket
 	if protocol == "http" {
 		buckets = readings.HTTP
+	} else {
+		buckets = readings.GRPC
 	}
 	return charts.withBuckets(filters, buckets, millisecondsPerSecond)
 }
@@ -36,16 +38,16 @@ func outboundRequestCharts(filters filter.Selection, unit string, buckets []stor
 	return newRequestCharts("metrics.outbound_traffic", failureVolume).withBuckets(filters, buckets, millisecondsPerSecond)
 }
 
-type requestCharts struct {
-	traffic, errorShare, latency, failureVolume Chart
-}
-
 func newRequestCharts(rateLabel string, failureVolume Chart) requestCharts {
 	errorShare := Chart{Label: "metrics.error_share", Unit: "metrics.percent", Series: failureVolume.Series, Primary: failureVolume.Primary}
 	latency := Chart{Label: "metrics.latency", Unit: "metrics.ms", Series: []string{"metrics.p50", "metrics.p95", "metrics.p99"}, Primary: 1}
 	return requestCharts{
 		traffic: Chart{Label: rateLabel, Unit: failureVolume.Unit}, errorShare: errorShare, latency: latency, failureVolume: failureVolume,
 	}
+}
+
+type requestCharts struct {
+	traffic, errorShare, latency, failureVolume Chart
 }
 
 func (r requestCharts) withBuckets(filters filter.Selection, buckets []storage.RequestBucket, milliseconds float64) []Chart {

@@ -59,9 +59,11 @@ func (r *Readings) AddWait(sample WaitInterval) {
 	if sample.CountsEvents || pair.events.coverage == storage.NoData {
 		pair.bucket = sample.Bucket
 	}
-	dest := &pair.milliseconds
+	var dest *waitIncrease
 	if sample.CountsEvents {
 		dest = &pair.events
+	} else {
+		dest = &pair.milliseconds
 	}
 	if dest.coverage == storage.NoData {
 		*dest = waitIncrease{increase: sample.Increase, coverage: sample.Coverage}

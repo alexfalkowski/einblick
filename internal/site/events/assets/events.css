@@ -1,0 +1,41 @@
+.event-row time {
+  white-space: nowrap;
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+
+.event-detail-row {
+  display: none;
+}
+
+:not([data-drawer]) > .table-card .event-row:has(.event-disclosure[open]) + .event-detail-row {
+  display: table-row;
+}
+
+.table .event-detail-row > td {
+  padding: 0;
+}
+
+[data-drawer] .event-row {
+  cursor: pointer;
+}
+
+.event-row:is(:hover, :focus-within) {
+  background: var(--primary-tint);
+}
+
+.event-fields {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .4rem 1rem;
+  margin-block-start: 0;
+  overflow-wrap: anywhere;
+}
+
+.event-fields dt {
+  color: var(--muted);
+}
+
+.event-fields dd {
+  margin: 0;
+}

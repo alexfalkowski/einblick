@@ -2,6 +2,7 @@ package site
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/errors"
+	"github.com/alexfalkowski/einblick/v2/internal/site/events"
 	"github.com/alexfalkowski/einblick/v2/internal/site/logs"
 	"github.com/alexfalkowski/einblick/v2/internal/site/metrics"
 	"github.com/alexfalkowski/einblick/v2/internal/site/root"
@@ -18,6 +19,7 @@ var Module = signal.Module(
 	logs.Module,
 	metrics.Module,
 	traces.Module,
+	events.Module,
 	static.Module,
 	errors.Module,
 	root.Module,

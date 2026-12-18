@@ -7,8 +7,9 @@
 # 🔭 Einblick
 
 Einblick collects OpenTelemetry logs, metrics and traces from go-service
-applications. It commits accepted telemetry to local DuckDB before responding
-to exporters. Use the browser or query API to investigate retained telemetry.
+applications and confirmed deployment events from Infraops. It commits accepted
+telemetry to local DuckDB before responding to exporters. Use the browser to
+investigate retained telemetry and deployments, or query telemetry through the API.
 Optional daily backups to Cloudflare R2 can restore a missing database.
 
 ## 🚀 Quickstart
@@ -50,6 +51,7 @@ hour across all services.
 | [Metrics](http://localhost:11000/metrics) | Read built-in request, Go runtime, filesystem and host charts. Select a chart interval and carry it into Logs or Traces. |
 | [Logs](http://localhost:11000/logs) | Filter messages and inspect structured fields, timings and linked trace IDs. |
 | [Traces](http://localhost:11000/traces) | Search sampled traces, inspect spans in a waterfall and find related logs. |
+| [Events](http://localhost:11000/events) | Browse deployments by service and environment and open logs or traces for the same interval. |
 
 The example configuration collects Einblick’s own logs, metrics and traces. Choose
 **einblick** in the service picker to see them. The local search window defaults

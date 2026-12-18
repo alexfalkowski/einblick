@@ -271,14 +271,31 @@ applied interval, choose **×** or **Clear search**.
 - **Recover a view.** If an in-page search fails, the last results remain
   visible. Select **Search** after a timeout or **Try again** for other errors.
 
+## 🚀 Browse deployment history in the browser
+
+Open **Events** at `/events` to see confirmed deployments, upgrades and
+rollbacks, newest by occurrence time. Choose a **Service** and **Time range**.
+Enter an exact **Environment** ID to narrow the search, or leave it blank
+to see all environments. **Next page** keeps the filters and exact bounds.
+
+Open an artifact in the results to see its deployment details, including the
+exact occurrence and receipt timestamps, environment, event source and ID.
+**Open Logs** and **Open Traces** carry the event's service and the applied
+time range. Those links search the whole service across environments. The
+destination reports partial or expired history when its retention cutoff
+limits the interval.
+
+Events uses the local retention window and distinguishes an empty search from
+an unavailable query. [Confirmed deployment intake](ingestion.md#-confirmed-deployments)
+
 ## 🗓️ Time ranges and refresh in the browser
 
 Search opens on the last hour, capped by the query limit. A rolling URL such as
 `/logs?window=6h` advances to now on reload. A **Custom** range or chart
 selection keeps exact start and end timestamps in the URL. Share that link
 to reopen the same interval. When local retention clips the search, Metrics,
-Logs, and Traces show **Partial range** beside the page title. A wholly expired
-range shows an expiration message.
+Logs, Traces and Events show **Partial range** beside the page title. A wholly
+expired range shows an expiration message.
 [Query limits](configuration.md#-local-telemetry-queries)
 
 Custom dates and display times use the browser’s time zone, with exact
@@ -301,7 +318,7 @@ Auto-refresh keeps retrying at the selected interval and honors valid
 `Retry-After` delays on timeout, rate-limit and service-unavailable responses.
 The pill clears after a successful update. After a failed manual update,
 use **Search** or **Try again** to resume timed updates.
-Logs, Metrics, and Traces open with the selected filters and results together.
+Logs, Metrics, Traces and Events open with the selected filters and results together.
 Without htmx or JavaScript, **Search** and pagination open full pages.
 On Logs and Traces, each activity bar links to the same filters over its exact
 interval. Metrics bucket links and direct trace links also work.
@@ -319,7 +336,7 @@ run a new query. In the trace drawer, **Try again** repeats a timed-out lookup.
 Switching views uses a brief fade in browsers that support page transitions
 when your system allows motion. The chart areas keep their space as they load.
 
-All three pages follow the browser’s light or dark preference and support
+All four pages follow the browser’s light or dark preference and support
 English, German and Spanish with English fallback. Anyone who can reach the
 HTTP route can query retained data without a site login.
 

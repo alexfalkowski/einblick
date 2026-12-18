@@ -1,0 +1,110 @@
+{{define "title"}}{{.Localizer.Text "events.title"}}{{end}}
+{{define "skip"}}{{.Localizer.Text "events.skip"}}{{end}}
+{{define "query-reload-url"}}{{if .Error}}null{{else}}{{.Model.Navigation.Events}}{{end}}{{end}}
+
+{{define "content"}}
+  <div class="query-page">
+    {{template "query-navigation" (dict "Page" "events" "Localizer" .Localizer "Links" .Model.Navigation)}}
+    <section class="workspace" aria-labelledby="events-heading" hx-swap:inherited="outerHTML settle:0">
+      {{template "query-heading" (dict "Localizer" .Localizer "Page" "events" "PartialRange" .Model.PartialRange "Error" .Error)}}
+      {{template "query-form" (dict "Localizer" .Localizer "Model" .Model "Error" .Error "FormID" "event-filters" "Path" "/events"
+          "Sync" "#main:replace" "Swap" "outerHTML settle:0" "Service" .Model.Filters.ServiceName "Services" .Model.Services
+          "Filters" .Model.Filters "RetentionStart" .Model.RetentionStart "ExpiredLabel" "events.expired_range")}}
+      {{template "query-status" (dict "Localizer" .Localizer "Page" "events" "RequestLabel" "events.request_failed" "Sync" "#main:replace")}}
+      <div aria-live="polite">{{template "results" .}}</div>
+    </section>
+  </div>
+{{end}}
+
+{{define "query-fields"}}
+  <label for="environment">{{.Localizer.Text "events.environment"}}</label>
+  <input id="environment" class="input input-sm" type="search" name="environment" spellcheck="false"
+         placeholder="{{.Localizer.Text "events.environment_placeholder"}}" value="{{.Model.Filters.Environment}}">
+  {{with .Model.Filters.PageSize}}<input type="hidden" name="page_size" value="{{.}}">{{end}}
+{{end}}
+
+{{define "results"}}
+  {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
+  {{$format := .Localizer.Text "logs.event_format"}}
+  {{$filters := .Model.Filters}}
+  <section id="results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "events.results"}}"
+           data-metrics-url="{{.Model.Navigation.Metrics}}"
+           data-logs-url="{{.Model.Navigation.Logs}}" data-traces-url="{{.Model.Navigation.Traces}}"
+           data-events-url="{{.Model.Navigation.Events}}" data-start-time="{{$filters.StartTime.Format $exact}}"
+           data-end-time="{{$filters.EndTime.Format $exact}}" data-retention-start="{{.Model.RetentionStart.Format $exact}}"
+           {{if .Model.PartialRange}}data-partial-range{{end}} data-keep-exact-bounds="{{$filters.KeepExactBounds}}"
+           data-window="{{$filters.SelectedWindow}}" data-recent-window="{{$filters.RecentWindow}}">
+    {{if .Model.Rows}}
+      <div class="table-card" tabindex="0" role="region" aria-label="{{.Localizer.Text "events.results"}}">
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th scope="col" aria-sort="descending">{{.Localizer.Text "events.occurred"}}</th>
+              <th scope="col">{{.Localizer.Text "events.action"}}</th>
+              <th scope="col">{{.Localizer.Text "logs.service"}}</th>
+              <th scope="col">{{.Localizer.Text "events.environment"}}</th>
+              <th scope="col" data-details-column>{{.Localizer.Text "events.artifact"}}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range $index, $row := .Model.Rows}}
+              <tr class="event-row">
+                <td><time datetime="{{.EventTime.Format $exact}}" data-display-time>{{.EventTime.Format $format}} UTC</time></td>
+                <td>{{with .ActionLabel}}{{$.Localizer.Text .}}{{else}}{{.Type}}{{end}}</td>
+                <td>{{.ServiceName}}</td>
+                <td>{{.EnvironmentID}}</td>
+                <td>
+                  <details class="event-disclosure">
+                    <summary aria-controls="event-details-{{$index}}">{{.ArtifactID}}</summary>
+                  </details>
+                </td>
+              </tr>
+              <tr class="event-detail-row">
+                <td colspan="5">
+                  <div class="inspector" id="event-details-{{$index}}">
+                    {{template "event-inspector" (dict "Row" $row "Localizer" $.Localizer "Exact" $exact)}}
+                  </div>
+                </td>
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      <dialog class="details-drawer" aria-labelledby="event-details-title">
+        {{template "details-header" (dict "Localizer" .Localizer "ID" "event-details-title" "Page" "events"
+            "Title" "events.details" "Close" "logs.close_details")}}
+        <div class="details-drawer-content"></div>
+      </dialog>
+      {{with .Model.NextURL}}
+        <div class="pagination">
+          <a class="next btn btn-outline btn-primary btn-sm" href="{{.}}" hx-put="{{.}}" hx-target="#results"
+             hx-sync="#main:replace">{{$.Localizer.Text "logs.next"}}</a>
+        </div>
+      {{end}}
+    {{else if not .Error}}
+      {{template "empty-results" (dict "Icon" "search-x" "Message" (.Localizer.Text "events.empty"))}}
+    {{end}}
+  </section>
+{{end}}
+
+{{define "event-inspector"}}
+  <dl class="event-fields details-timing">
+    <dt>{{.Localizer.Text "events.artifact"}}</dt><dd>{{.Row.ArtifactID}}</dd>
+    <dt>{{.Localizer.Text "logs.service"}}</dt><dd>{{.Row.ServiceName}}</dd>
+    <dt>{{.Localizer.Text "events.environment"}}</dt><dd>{{.Row.EnvironmentID}}</dd>
+    {{with .Row.EnvironmentSource}}
+      <dt>{{$.Localizer.Text "events.environment_source"}}</dt><dd>{{.}}</dd>
+    {{end}}
+    <dt>{{.Localizer.Text "events.occurred"}}</dt>
+    <dd><time datetime="{{.Row.EventTime.Format .Exact}}">{{.Row.EventTime.Format .Exact}}</time></dd>
+    <dt>{{.Localizer.Text "events.received"}}</dt>
+    <dd><time datetime="{{.Row.ReceivedTime.Format .Exact}}">{{.Row.ReceivedTime.Format .Exact}}</time></dd>
+    <dt>{{.Localizer.Text "events.source"}}</dt><dd>{{.Row.Source}}</dd>
+    <dt>{{.Localizer.Text "events.id"}}</dt><dd>{{.Row.ID}}</dd>
+  </dl>
+  <p>{{.Localizer.Text "events.service_wide"}}</p>
+  <div class="detail-actions">
+    <a class="btn btn-outline btn-sm" href="{{.Row.LogsURL}}">{{.Localizer.Text "logs.open"}}</a>
+    <a class="btn btn-outline btn-sm" href="{{.Row.TracesURL}}">{{.Localizer.Text "traces.open"}}</a>
+  </div>
+{{end}}

@@ -122,6 +122,9 @@
       <a data-view="traces" href="{{if .Links}}{{.Links.Traces}}{{else}}/traces{{end}}"{{if eq .Page "traces"}} aria-current="page"{{end}}>
         {{- template "signal-icon" "traces"}}{{.Localizer.Text "traces.heading" -}}
       </a>
+      <a data-view="events" href="{{if .Links}}{{.Links.Events}}{{else}}/events{{end}}"{{if eq .Page "events"}} aria-current="page"{{end}}>
+        {{- template "signal-icon" "events"}}{{.Localizer.Text "events.heading" -}}
+      </a>
     </nav>
     <span class="site-version">
       {{template "site-icon" "tag"}}
