@@ -256,9 +256,10 @@ and waterfall from repository results.
 
 ## Confirmed deployments
 
-Register the go-service CloudEvents receiver on internal `POST /events` only
-when webhook signing is configured. Without a webhook, go-service would
-pass deliveries through without verifying signatures.
+Use the go-service CloudEvents receiver for internal `POST /events`.
+Since v3.55.0, go-service requires a webhook verifier to mount the route.
+Einblick propagates the registration error at startup when webhook signing is
+missing.
 Use the [CDEvents Go SDK](https://github.com/cdevents/sdk-go) to decode and
 validate deployment events. Use the pinned SDK's `v05.SpecVersion` as the
 accepted CDEvents spec version.

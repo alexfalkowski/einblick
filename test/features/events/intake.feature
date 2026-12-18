@@ -19,9 +19,9 @@ Feature: Record confirmed deployment events
     When a producer sends a deployment while event storage is unavailable
     Then the service reports a failed delivery and records no deployment
 
-  Scenario: Browse deployments without enabling intake
-    When I open Events and submit a deployment without webhook signing configured
-    Then deployment history should be available and no deployment should be recorded
+  Scenario: Require webhook signing at startup
+    When I start Einblick without webhook signing configured
+    Then startup fails and reports a missing webhook verifier
 
   Scenario: Expire deployments by occurrence time without backups
     When the service acknowledges two deployments a week apart and restarts with a shorter retention window

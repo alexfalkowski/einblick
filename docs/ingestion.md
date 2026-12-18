@@ -150,7 +150,7 @@ in `data.context.links` can cause HTTP 500. Correct the entry before retrying.
 Einblick stores the complete CDEvents data as JSON. Occurrence time controls
 the same retention window used for logs, metrics and traces. With backups
 enabled, an expired row stays on disk until a verified snapshot covers it.
-[Enable internal event intake](configuration.md#-deployment-event-intake)
+[Configure webhook signing](configuration.md#-deployment-event-intake)
 
 ## 🧪 Exercise the receivers
 
