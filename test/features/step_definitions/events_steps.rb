@@ -12,8 +12,8 @@ When('a producer sends a deployment while event storage is unavailable') do
   deliver_without_event_storage
 end
 
-When('I open Events and submit a deployment without webhook signing configured') do
-  deliver_without_event_hooks
+When('I start Einblick without webhook signing configured') do
+  start_without_event_hooks
 end
 
 When('the service acknowledges two deployments a week apart and restarts with a shorter retention window') do
@@ -53,10 +53,10 @@ Then('the service reports a failed delivery and records no deployment') do
   expect(@deployment_rows).to be_empty
 end
 
-Then('deployment history should be available and no deployment should be recorded') do
-  expect(@deployment_search).to show_localized_events('Events', 'Deployment activity', 'Environment', 'en')
-  expect(@delivery_code).to eq(405)
-  expect(@deployment_rows).to be_empty
+Then('startup fails and reports a missing webhook verifier') do
+  expect(@startup_status).to be_a(Process::Status)
+  expect(@startup_status).not_to be_success
+  expect(@startup_output).to include('events: missing webhook verifier')
 end
 
 Then('only the recent deployment remains on disk') do

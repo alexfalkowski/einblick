@@ -13,17 +13,12 @@ module Einblick
     module World
       SIGNING_SECRET = Base64.strict_decode64(File.read('fixtures/events-webhook-secret.txt').strip)
 
-      def deliver_without_event_hooks
-        @deployment_event = deployment_event
+      def start_without_event_hooks
         config = YAML.safe_load_file(Startup.config_path)
         config.delete('hooks')
         with_config_file(config) do |path|
-          with_server_config(path) do
-            open_events_in_language('en')
-            @delivery_code = deliver_deployment_event(@deployment_event, signed: false).code
-          end
+          with_stopped_server { attempt_server_start(path) }
         end
-        read_deployment_rows
       end
 
       def deployment_event(action: 'deployed', spec_version: '0.5.1', id: SecureRandom.uuid,

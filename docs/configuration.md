@@ -92,10 +92,9 @@ retention. [Configure the Infraops lifecycle rule](https://github.com/alexfalkow
 
 ## 🚀 Deployment event intake
 
-Configure go-service `hooks` to enable signed deployment intake. Exclude
-`POST /events` from public browser ingress and allow Infraops to reach it over
-the internal HTTP service. Without `hooks`, Einblick starts with intake disabled.
-Browser searches still work through `GET /events` and `PUT /events`.
+Einblick requires go-service `hooks` for signed deployment intake. Startup fails
+if `hooks` is omitted. Exclude `POST /events` from public browser ingress and
+allow Infraops to reach it over the internal HTTP service.
 
 ```yaml
 hooks:

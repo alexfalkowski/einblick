@@ -7,8 +7,8 @@ for direct construction, module registration and domain results.
 by including `duckdb.Module` before the listeners. The server consumes the
 repository contracts defined in the logs, metrics, traces and events storage
 packages. Their requests, results, and errors describe signal behavior.
-The receiver registers `POST /events` only when go-service supplies a webhook.
-The Events browser routes remain available independently. Shared query rules live in
+The go-service receiver requires a webhook verifier to register `POST /events`.
+Einblick propagates registration errors during startup. Shared query rules live in
 [`storage/query`](../../../internal/storage/query).
 
 The [DuckDB module](../../../internal/storage/duckdb) supplies the repositories,

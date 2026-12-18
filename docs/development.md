@@ -100,8 +100,8 @@ locally to run `make js-lint` or `make js-fix-lint`. The
 
 Replace `duckdb.Module` and its import in [`cmd.Module`](../internal/cmd/module.go)
 with the backend's module and rebuild. The module supplies the shared config
-and the log, metric, trace and deployment event repositories. Keep `hooks`
-configured for scenarios that verify signatures. The module calls
+and the log, metric, trace and deployment event repositories. Configure `hooks`
+in the test profile so the service can start. The module calls
 `health.Register` with its database check. Register any storage hooks that must
 run before the listeners start in the backend's own `signal.Register` callback.
 Repository constructors run when a consumer first requests them.
