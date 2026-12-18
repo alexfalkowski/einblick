@@ -95,12 +95,26 @@ end
 RSpec::Matchers.define :show_deployment_details do |deployment, receipt_range|
   match(notify_expectation_failures: true) do |details|
     content = deployment.dig('data', 'subject', 'content')
-    expect(details.text).to include(deployment.fetch('source'), deployment.fetch('id'), content.fetch('artifactId'),
-                                    content.dig('environment', 'id'), content.dig('environment', 'source'),
-                                    'Logs and traces include the entire service in this time range.')
-    occurred, received = details.css('time[datetime]').map { |time| Time.iso8601(time['datetime']) }
+    summary = details.at_css('.detail-summary')
+    expect(summary.text).to include(content.fetch('artifactId'), content.dig('environment', 'id'))
+    expect(summary.css('dt').map(&:text)).to eq(%w[Occurred Received])
+
+    sections = details.css('.detail-sections > details')
+    expect(sections.map { |section| section.at_css('summary').text }).to eq(['Source', 'Timing and IDs'])
+    expect(sections).to all(satisfy('start collapsed') { |section| section['open'].nil? })
+    source, timing = sections
+    expect(source.text).to include(deployment.fetch('source'), content.dig('environment', 'source'))
+    expect(timing.text).to include(deployment.fetch('id'))
+
+    exact_times = timing.css('time[datetime]').map { |time| time['datetime'] }
+    expect(summary.css('time[datetime]').map { |time| time['datetime'] }).to eq(exact_times)
+    occurred, received = exact_times.map { |time| Time.iso8601(time) }
     expect(occurred).to eq(Time.iso8601(deployment.fetch('time'))), 'Occurrence time should retain all fractional seconds'
     expect(receipt_range).to cover(received), 'Receipt time should fall within the acknowledged HTTP delivery'
+
+    actions = timing.at_css('dl + .detail-actions')
+    expect(actions.css('a[href]').map(&:text)).to eq(['Open Logs', 'Open Traces'])
+    expect(actions.text).to include('Logs and traces include the entire service in this time range.')
   end
 end
 

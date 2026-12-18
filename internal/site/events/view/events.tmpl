@@ -64,7 +64,7 @@
                 <td><time datetime="{{.EventTime.Format $exact}}" data-display-time>{{.EventTime.Format $format}} UTC</time></td>
                 <td>{{template "event-action" (dict "Row" $row "Localizer" $.Localizer)}}</td>
                 <td class="service">{{.ServiceName}}</td>
-                <td><span class="log-environment">{{.EnvironmentID}}</span></td>
+                <td><span class="result-environment">{{.EnvironmentID}}</span></td>
                 <td>
                   <details class="event-disclosure">
                     <summary aria-controls="event-details-{{$index}}"><code>{{.ArtifactID}}</code></summary>
@@ -96,42 +96,55 @@
 {{- end}}
 
 {{define "event-inspector"}}
-  <div class="log-summary">
-    <p class="log-context">
+  {{$timeFormat := .Localizer.Text "logs.detail_time_format"}}
+  {{$occurred := .Row.EventTime.Round 1000000}}
+  {{$received := .Row.ReceivedTime.Round 1000000}}
+  <div class="detail-summary">
+    <p class="detail-context">
       {{template "event-action" .}}
       <strong>{{.Row.ServiceName}}</strong>
-      <span class="log-environment">{{.Row.EnvironmentID}}</span>
+      <span class="result-environment">{{.Row.EnvironmentID}}</span>
     </p>
-    <div class="log-message">
-      <p class="log-body"><code>{{.Row.ArtifactID}}</code></p>
+    <div class="detail-content">
+      <p class="detail-body"><code>{{.Row.ArtifactID}}</code></p>
     </div>
-  </div>
-  <div class="log-sections">
-    <details class="log-section details-timing" open>
-      <summary><span class="site-icon-label">{{template "site-icon" "clock"}}{{.Localizer.Text "logs.timing"}}</span></summary>
-      <dl class="log-fields">
+    <dl class="detail-summary-fields detail-timestamps">
+      <div>
         <dt>{{.Localizer.Text "events.occurred"}}</dt>
-        <dd><time datetime="{{.Row.EventTime.Format .Exact}}">{{.Row.EventTime.Format .Exact}}</time></dd>
+        <dd><time datetime="{{.Row.EventTime.Format .Exact}}"
+                  data-display-time="{{$occurred.Format .Exact}}">{{$occurred.Format $timeFormat}} UTC</time></dd>
+      </div>
+      <div>
         <dt>{{.Localizer.Text "events.received"}}</dt>
-        <dd><time datetime="{{.Row.ReceivedTime.Format .Exact}}">{{.Row.ReceivedTime.Format .Exact}}</time></dd>
-        <dt>{{.Localizer.Text "events.id"}}</dt><dd><code>{{.Row.ID}}</code></dd>
-      </dl>
-    </details>
-    <details class="log-section" open>
+        <dd><time datetime="{{.Row.ReceivedTime.Format .Exact}}"
+                  data-display-time="{{$received.Format .Exact}}">{{$received.Format $timeFormat}} UTC</time></dd>
+      </div>
+    </dl>
+  </div>
+  <div class="detail-sections">
+    <details class="detail-section detail-source">
       <summary><span class="site-icon-label">{{template "site-icon" "server"}}{{.Localizer.Text "logs.source"}}</span></summary>
-      <dl class="log-fields">
+      <dl class="detail-fields">
         <dt>{{.Localizer.Text "events.source"}}</dt><dd><code>{{.Row.Source}}</code></dd>
         {{with .Row.EnvironmentSource}}
           <dt>{{$.Localizer.Text "events.environment_source"}}</dt><dd><code>{{.}}</code></dd>
         {{end}}
       </dl>
     </details>
-    <div class="log-section event-investigation">
-      <p>{{.Localizer.Text "events.service_wide"}}</p>
-      <div class="detail-actions">
-        <a class="btn btn-outline btn-sm" href="{{.Row.LogsURL}}">{{template "signal-icon" "logs"}}{{.Localizer.Text "logs.open"}}</a>
-        <a class="btn btn-outline btn-sm" href="{{.Row.TracesURL}}">{{template "signal-icon" "traces"}}{{.Localizer.Text "traces.open"}}</a>
+    <details class="detail-section details-timing">
+      <summary><span class="site-icon-label">{{template "site-icon" "clock"}}{{.Localizer.Text "logs.timing"}}</span></summary>
+      <dl class="detail-fields">
+        <dt>{{.Localizer.Text "events.occurred"}}</dt>
+        <dd><time datetime="{{.Row.EventTime.Format .Exact}}">{{.Row.EventTime.Format .Exact}}</time></dd>
+        <dt>{{.Localizer.Text "events.received"}}</dt>
+        <dd><time datetime="{{.Row.ReceivedTime.Format .Exact}}">{{.Row.ReceivedTime.Format .Exact}}</time></dd>
+        <dt>{{.Localizer.Text "events.id"}}</dt><dd><code class="detail-id">{{.Row.ID}}</code></dd>
+      </dl>
+      <div class="detail-actions event-investigation">
+        <p>{{.Localizer.Text "events.service_wide"}}</p>
+        <a class="btn btn-outline btn-sm" href="{{.Row.LogsURL}}">{{.Localizer.Text "logs.open"}}</a>
+        <a class="btn btn-outline btn-sm" href="{{.Row.TracesURL}}">{{.Localizer.Text "traces.open"}}</a>
       </div>
-    </div>
+    </details>
   </div>
 {{end}}

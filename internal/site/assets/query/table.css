@@ -1,0 +1,182 @@
+.table-card {
+  border: var(--border) solid var(--color-base-300);
+  border-radius: var(--radius-box);
+  overflow: auto;
+  background: var(--color-base-100);
+  container-type: inline-size;
+}
+
+.table {
+  width: 100%;
+  min-width: 42rem;
+  table-layout: fixed;
+}
+
+.table :is(th, td) {
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.table thead {
+  background: linear-gradient(100deg, var(--primary-tint), var(--color-base-200));
+}
+
+.table thead th {
+  padding-block: .75rem;
+  border-bottom: var(--border) solid var(--color-base-300);
+  color: var(--color-base-content);
+  font-size: var(--text-small);
+  font-weight: 750;
+  vertical-align: middle;
+}
+
+.table th[aria-sort="descending"] {
+  color: var(--color-primary);
+}
+
+.table th[aria-sort="descending"]::after {
+  display: inline-block;
+  width: .35rem;
+  height: .35rem;
+  margin-inline-start: .4rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  vertical-align: .15em;
+  transform: rotate(45deg);
+  content: "";
+}
+
+.table th:first-child {
+  width: 11.5rem;
+}
+
+.table th:nth-child(2) {
+  width: 12%;
+}
+
+.table th:nth-child(3) {
+  width: 7rem;
+}
+
+.table .duration-column {
+  width: 7rem;
+  text-align: end;
+}
+
+:is(.result-duration, .event-action) {
+  --badge-color: var(--severity-info);
+  display: inline-block;
+  padding: .1rem .45rem;
+  border-radius: var(--radius-field);
+  background: color-mix(in srgb, var(--badge-color) 9%, var(--color-base-100));
+  color: var(--badge-color);
+  font-size: var(--text-small);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.result-duration-empty {
+  color: var(--muted);
+}
+
+:is(.log-row, .trace-row, .event-row) time {
+  white-space: nowrap;
+}
+
+:is(.log-row, .trace-row, .event-row) time, .inspector time, .severity {
+  font-size: var(--text-small);
+}
+
+:is(.log-row, .trace-row, .event-row) time, .inspector time {
+  font-weight: 500;
+}
+
+.severity {
+  color: var(--status-color, var(--muted));
+  font-weight: 700;
+}
+
+summary {
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:is(.log-row, .trace-row, .event-row) .service, .detail-context strong {
+  font-size: var(--text-body);
+  font-weight: 650;
+}
+
+details[open] summary {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Native disclosure opens the inline details. The drawer reuses that inspector. */
+:is(.log-detail-row, .event-detail-row) {
+  display: none;
+}
+
+:is(.log-row:has(.log-disclosure[open]) + .log-detail-row, .event-row:has(.event-disclosure[open]) + .event-detail-row) {
+  display: table-row;
+}
+
+[data-drawer] :is(.log-row, .event-row) {
+  cursor: pointer;
+}
+
+:is(.log-row, .trace-row, .event-row) {
+  --row-accent: var(--status-color, var(--muted));
+}
+
+:is(.log-row, .trace-row, .event-row) > td:first-child {
+  border-inline-start: .2rem solid var(--row-accent);
+}
+
+:is(.log-row, .trace-row, .event-row):is(:hover, :focus-within) {
+  background: color-mix(in srgb, var(--row-accent) 7%, var(--color-base-100));
+}
+
+.log-row:has(.log-disclosure[open]), .trace-row[data-open], .event-row:has(.event-disclosure[open]) {
+  background: color-mix(in srgb, var(--row-accent) 13%, var(--color-base-100));
+}
+
+[data-drawer] :is(.log-disclosure, .event-disclosure) > summary,
+.trace-row .open-trace {
+  position: relative;
+  padding-inline-end: 1rem;
+  outline-offset: -3px;
+  white-space: nowrap;
+}
+
+[data-drawer] :is(.log-disclosure, .event-disclosure) > summary {
+  list-style: none;
+}
+
+[data-drawer] :is(.log-disclosure, .event-disclosure) > summary::-webkit-details-marker {
+  display: none;
+}
+
+[data-drawer] :is(.log-disclosure, .event-disclosure) > summary::after,
+.trace-row .open-trace::after {
+  position: absolute;
+  top: calc(50% - .2rem);
+  inset-inline-end: .3rem;
+  width: .4rem;
+  height: .4rem;
+  border-top: 1px solid var(--muted);
+  border-right: 1px solid var(--muted);
+  transform: rotate(45deg);
+  content: "";
+}
+
+[data-drawer] :is(.log-row:has(.log-disclosure[open]) + .log-detail-row, .event-row:has(.event-disclosure[open]) + .event-detail-row) {
+  display: none;
+}
+
+.table :is(.log-detail-row, .event-detail-row) > td {
+  padding: 0;
+}

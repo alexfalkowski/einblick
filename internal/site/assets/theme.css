@@ -91,11 +91,11 @@ h1 {
   letter-spacing: -.035em;
 }
 
-code, time, pre, :is(.log-row, .trace-row) .message, .log-body, #trace-id {
+code, time, pre, :is(.log-row, .trace-row) .message, .detail-body, #trace-id {
   font-family: ui-monospace, Menlo, Consolas, monospace;
 }
 
-:is(.log-row, .trace-row) .message, .log-body {
+:is(.log-row, .trace-row) .message, .detail-body {
   font-size: .9375rem;
   font-weight: 550;
   line-height: 1.5;
