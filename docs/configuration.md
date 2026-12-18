@@ -92,10 +92,10 @@ retention. [Configure the Infraops lifecycle rule](https://github.com/alexfalkow
 
 ## 🚀 Deployment event intake
 
-Before enabling intake, exclude `POST /events` from public browser ingress
-and allow Infraops to reach it over the internal HTTP service. The route uses
-the existing go-service `hooks` configuration and is absent when `hooks` is
-omitted.
+Configure go-service `hooks` to enable signed deployment intake. Exclude
+`POST /events` from public browser ingress and allow Infraops to reach it over
+the internal HTTP service. Without `hooks`, Einblick starts with intake disabled.
+Browser searches still work through `GET /events` and `PUT /events`.
 
 ```yaml
 hooks:
@@ -106,7 +106,9 @@ hooks:
 
 Use the same Standard Webhooks secret on both sides. During rotation, the
 receiver accepts signatures from every configured secret. Deployment events
-use `queries.retention`, just like logs, metrics and traces.
+use `queries.retention`, just like logs, metrics and traces. The development and
+test profiles share a public signing fixture. Use an installation-specific
+secret when configuring a service instance.
 [Deployment event format and responses](ingestion.md#-confirmed-deployments)
 
 ## 🩺 Health checks
@@ -213,17 +215,17 @@ queries:
   retention: 168h
 ```
 
-- `max_results` is both the default and the maximum page size for log, trace
-  and metric queries. Log and trace searches reject larger values. Metric
-  discovery and series queries cap them. Trace ID lookups return all retained
-  spans for the ID in one response.
+- `max_results` is both the default and the maximum page size for log, trace,
+  metric and deployment event queries. Logs, Traces and Events reject larger
+  values. Metric discovery and series queries cap them. Trace ID lookups return
+  all retained spans for the ID in one response.
 - `max_range` bounds explicit intervals. `timeout` covers queue waits and
-  database work. All three signals share one active query slot. Set positive
-  durations and align the query budget with the transport deadlines. The
-  development HTTP timeout can end a request before the query deadline.
-- `retention` sets the rolling event-time search and expiration window for all
-  three signals. It defaults to seven days (`168h`). Use a shorter positive
-  duration for retention tests. A longer window exposes older rows that are
-  still on disk. R2 object-age expiration is configured separately.
+  database work. Telemetry and deployment event reads share one active query
+  slot. Set positive durations and align the query budget with the transport
+  deadlines. The development HTTP timeout can end a request before the query deadline.
+- `retention` sets the rolling event-time search and expiration window for logs,
+  metrics, traces and deployment events. It defaults to seven days (`168h`).
+  Use a shorter positive duration for retention tests. A longer window exposes
+  older rows that are still on disk. R2 object-age expiration is configured separately.
 
 [Browser and API query behavior](queries.md)

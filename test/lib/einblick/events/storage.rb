@@ -6,20 +6,26 @@ module Einblick
     module World
       def deliver_without_event_storage
         @deployment_event = deployment_event
+        with_unavailable_event_storage do
+          @failed_delivery_code = deliver_deployment_event(@deployment_event).code
+        end
+        read_deployment_rows
+      end
+
+      def with_unavailable_event_storage
         with_stopped_server { log_database { |connection| connection.query('ALTER TABLE events RENAME TO unavailable_events') } }
         begin
-          with_event_intake { @failed_delivery_code = deliver_deployment_event(@deployment_event).code }
+          yield
         ensure
           with_stopped_server { log_database { |connection| connection.query('ALTER TABLE unavailable_events RENAME TO events') } }
         end
-        read_deployment_rows
       end
 
       def expire_deployments_locally
         older = deployment_event(time: query_time(retention_cutoff - 1))
         @retained_deployment = deployment_event
         # Keep both rows until the restart restores the seven-day retention window.
-        offset = with_event_intake(retention_hours: 8 * 24) do
+        offset = with_extended_event_retention do
           acknowledge_deployment(older)
           acknowledge_deployment(@retained_deployment)
           File.size('reports/server.log')
@@ -38,6 +44,14 @@ module Einblick
           FROM events WHERE id IN (#{placeholders}) ORDER BY source
         SQL
         with_stopped_server { log_database { |connection| @deployment_rows = connection.query(sql, *ids).to_a } }
+      end
+
+      private
+
+      def with_extended_event_retention(&)
+        config = YAML.safe_load_file(Startup.config_path)
+        config.fetch('queries')['retention'] = '192h'
+        with_config_file(config) { |path| with_server_config(path, &) }
       end
     end
   end

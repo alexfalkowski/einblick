@@ -79,13 +79,13 @@ features-queries-metrics:
 features-queries-traces:
 	@$(MAKE) features tags="@queries and @traces"
 
-# Run Logs, Metrics, and Traces site features.
+# Run Logs, Metrics, Traces, and Events site features.
 features-site:
 	@$(MAKE) features tags="@site"
 
 # Run Logs site features.
 features-site-logs:
-	@$(MAKE) features tags="@site and not (@metrics or @traces)"
+	@$(MAKE) features tags="@site and not (@metrics or @traces or @events)"
 
 # Run Metrics site features.
 features-site-metrics:

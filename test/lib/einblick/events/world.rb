@@ -2,26 +2,28 @@
 
 module Einblick
   module Events
-    # Sends the encoded event and its signature through the usual HTTP client.
+    # Sends the encoded event and its headers through the usual HTTP client.
     class HTTP < Nonnative::HTTPClient
       def deliver(body, headers)
         post('/events', body, headers: headers, read_timeout: 10, open_timeout: 10)
       end
     end
 
-    # Delivers signed CDEvents to the service through the HTTP receiver.
+    # Delivers CDEvents to the service through the HTTP receiver.
     module World
-      SIGNING_SECRET = 'einblick-cucumber-webhook-fixture'
+      SIGNING_SECRET = Base64.strict_decode64(File.read('fixtures/events-webhook-secret.txt').strip)
 
-      def configure_event_intake(config)
-        config['hooks'] = { 'secrets' => { 'events' => Base64.strict_encode64(SIGNING_SECRET) }, 'key' => 'events' }
-      end
-
-      def with_event_intake(retention_hours: nil, &)
+      def deliver_without_event_hooks
+        @deployment_event = deployment_event
         config = YAML.safe_load_file(Startup.config_path)
-        config.fetch('queries')['retention'] = "#{retention_hours}h" if retention_hours
-        configure_event_intake(config)
-        with_config_file(config) { |path| with_server_config(path, &) }
+        config.delete('hooks')
+        with_config_file(config) do |path|
+          with_server_config(path) do
+            open_events_in_language('en')
+            @delivery_code = deliver_deployment_event(@deployment_event, signed: false).code
+          end
+        end
+        read_deployment_rows
       end
 
       def deployment_event(action: 'deployed', spec_version: '0.5.1', id: SecureRandom.uuid,
@@ -47,7 +49,7 @@ module Einblick
         @deployment_event = deployment_event(action: action, time: (Time.now - 30).utc.iso8601(9))
         deliveries = deployment_deliveries(action)
         @delivery_started = Time.now
-        with_event_intake { @delivery_codes = deliveries.map { |event| deliver_deployment_event(event).code } }
+        @delivery_codes = deliveries.map { |event| deliver_deployment_event(event).code }
         @delivery_finished = Time.now
         read_deployment_rows
       end
@@ -55,11 +57,9 @@ module Einblick
       def reject_deployment_deliveries
         @deployment_event = deployment_event
         rejected = rejected_deployments
-        with_event_intake do
-          @rejected_codes = rejected.to_h { |reason, event| [reason, deliver_deployment_event(event, signed: reason != :unsigned).code] }
-          @valid_delivery_code = deliver_deployment_event(@deployment_event).code
-          @conflicting_delivery_code = deliver_deployment_event(conflicting_deployment_event).code
-        end
+        @rejected_codes = rejected.to_h { |reason, event| [reason, deliver_deployment_event(event, signed: reason != :unsigned).code] }
+        @valid_delivery_code = deliver_deployment_event(@deployment_event).code
+        @conflicting_delivery_code = deliver_deployment_event(conflicting_deployment_event).code
         read_deployment_rows(@deployment_event, *rejected.values)
       end
 

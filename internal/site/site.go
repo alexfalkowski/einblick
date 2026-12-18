@@ -12,6 +12,7 @@ import (
 //go:embed root/layout/*.tmpl
 //go:embed errors/view/*.tmpl errors/assets/*.css
 //go:embed activity/view/*.tmpl logs/view/*.tmpl metrics/view/*.tmpl traces/view/*.tmpl
+//go:embed events/view/*.tmpl events/assets/*.css events/assets/*.js
 //go:embed assets/*.tmpl assets/*.css assets/*.js
 //go:embed assets/*/*.css assets/*/*.js
 //go:embed activity/assets/*.css activity/assets/*.js

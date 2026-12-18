@@ -8,8 +8,7 @@ module Einblick
         prepare_expired_backup_logs
         @expired_deployment = deployment_event(time: query_time(@expired_event_time))
         @retained_deployment = deployment_event
-        with_event_intake { [@expired_deployment, @retained_deployment].each { |event| acknowledge_deployment(event) } }
-        @backup_config_path = event_snapshot_config('event-retention', backup_config_path)
+        [@expired_deployment, @retained_deployment].each { |event| acknowledge_deployment(event) }
       end
 
       def verify_backup_with_late_event
@@ -25,12 +24,10 @@ module Einblick
       def prepare_deployment_snapshot
         prepare_snapshot
         @deployment_for_restore = deployment_event
-        with_event_intake { acknowledge_deployment(@deployment_for_restore) }
-        @backup_config_path = event_snapshot_config('event-backup', backup_config_path)
+        acknowledge_deployment(@deployment_for_restore)
       end
 
       def restore_deployment_snapshot
-        @restore_config = event_snapshot_config('event-restore', @restore_config)
         with_floci do
           run_snapshot
           with_server_config(@restore_config) { @restored_deployment_code = deliver_deployment_event(@deployment_for_restore).code }
@@ -42,12 +39,6 @@ module Einblick
       end
 
       private
-
-      def event_snapshot_config(profile, path)
-        config = YAML.safe_load_file(path)
-        configure_event_intake(config)
-        write_backup_config(profile, config)
-      end
 
       def record_event_expiration
         with_log_database do |connection|

@@ -30,7 +30,7 @@
   <section id="results" class="metrics-results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "metrics.heading"}}"
            data-service="{{$filters.Service}}" data-instance="{{$filters.Instance}}" data-protocol="{{$filters.Protocol}}"
            data-query-url="{{$filters.ReloadURL}}" data-metrics-url="{{.Model.Navigation.Metrics}}" data-logs-url="{{.Model.Navigation.Logs}}"
-           data-traces-url="{{.Model.Navigation.Traces}}" data-start-time="{{$filters.StartTime.Format $exact}}"
+           data-traces-url="{{.Model.Navigation.Traces}}" data-events-url="{{.Model.Navigation.Events}}" data-start-time="{{$filters.StartTime.Format $exact}}"
            data-end-time="{{$filters.EndTime.Format $exact}}" data-retention-start="{{.Model.RetentionStart.Format $exact}}"
            {{if .Model.PartialRange}}data-partial-range{{end}}
            data-keep-exact-bounds="{{$filters.KeepExactBounds}}" data-window="{{$filters.SelectedWindow}}" data-recent-window="{{$filters.RecentWindow}}">

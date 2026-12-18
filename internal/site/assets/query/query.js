@@ -88,6 +88,7 @@ export function setupQueryFeedback(form) {
       return failed;
     },
     requestMessage: banner.dataset.request,
+    cancelledMessage: banner.dataset.cancelled,
     responseMessage({ response, text }, view) {
       const reason = queryFailureReason(response);
       if (reason === "timeout") return;
@@ -125,8 +126,9 @@ export function setupQueryFeedback(form) {
 }
 
 export function updateQueryNavigation(results) {
-  const { metricsUrl, logsUrl, tracesUrl } = results.dataset;
+  const { metricsUrl, logsUrl, tracesUrl, eventsUrl } = results.dataset;
   document.querySelector('.query-navigation [data-view="metrics"]').href = metricsUrl;
   document.querySelector('.query-navigation [data-view="logs"]').href = logsUrl;
   document.querySelector('.query-navigation [data-view="traces"]').href = tracesUrl;
+  document.querySelector('.query-navigation [data-view="events"]').href = eventsUrl;
 }

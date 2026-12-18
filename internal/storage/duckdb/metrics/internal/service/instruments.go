@@ -22,9 +22,11 @@ func newInstrumentGroup(point *servicePoint, window *queryWindow) instrumentGrou
 	if point.Histogram != nil {
 		return newDistributionGroup(window, point.group == "service")
 	}
-	calculation := storage.LastValue
+	var calculation storage.Calculation
 	if point.isRate() {
 		calculation = storage.Rate
+	} else {
+		calculation = storage.LastValue
 	}
 	return instrumentGroup{values: series.NewAggregation(window.Window, calculation)}
 }

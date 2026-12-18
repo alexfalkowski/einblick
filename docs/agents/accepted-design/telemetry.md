@@ -256,7 +256,9 @@ and waterfall from repository results.
 
 ## Confirmed deployments
 
-Use the signed go-service CloudEvents receiver on internal `POST /events`.
+Register the go-service CloudEvents receiver on internal `POST /events` only
+when webhook signing is configured. Without a webhook, go-service would
+pass deliveries through without verifying signatures.
 Use the [CDEvents Go SDK](https://github.com/cdevents/sdk-go) to decode and
 validate deployment events. Use the pinned SDK's `v05.SpecVersion` as the
 accepted CDEvents spec version.
@@ -283,8 +285,9 @@ without local workarounds. Revisit both risks when upgrading go-service or
 the CloudEvents SDK.
 
 Infraops owns rollout confirmation and supplies the exact OpenTelemetry service
-name as the CDEvents subject ID. Store the complete CDEvents JSON alongside the
-source, ID, versioned type, service, environment, artifact and both timestamps
-in one DuckDB table. The source and ID identify a retained event. Use the
+name as the CDEvents subject ID. Every event type Einblick accepts supplies
+service, environment and artifact context. Store those fields alongside the
+source, ID, versioned type, occurrence time, receipt time and complete CDEvents
+JSON in one DuckDB table. The source and ID identify a retained event. Use the
 existing telemetry retention window and verified snapshot coverage.
 [Deployment intake](../../ingestion.md#-confirmed-deployments)

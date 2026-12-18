@@ -1,4 +1,8 @@
 environment: development
+hooks:
+  key: events
+  secrets:
+    events: file:fixtures/events-webhook-secret.txt
 queries:
   max_results: 100
   max_range: 168h

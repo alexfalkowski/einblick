@@ -67,8 +67,9 @@ Put new scenarios in at most one of `@storage`, `@backup`, `@queries`, and
 `@site`. Within storage, queries, or site, use at most one more specific tag
 for the focused local targets. Use `@metrics` or `@traces` for the corresponding
 signal, `@events` for HTTP deployment event storage and `@migration` for
-storage schema tests. Scenarios without a more
-specific tag run with logs in those three areas.
+storage schema tests. Events browser scenarios also use `@events` and can be
+run with `make features feature=features/site/events.feature`. Scenarios
+without a more specific tag run with logs in those three areas.
 Give backup scenarios at most one of `@backup_restore`, `@backup_scheduling`,
 `@backup_staging`, and `@backup_verification`. The publication group covers the
 other backup scenarios. The service group covers scenarios outside the four
@@ -99,12 +100,11 @@ locally to run `make js-lint` or `make js-fix-lint`. The
 
 Replace `duckdb.Module` and its import in [`cmd.Module`](../internal/cmd/module.go)
 with the backend's module and rebuild. The module supplies the shared config
-and the log, metric, trace and deployment event repositories. Startup requires
-the [event repository](../internal/events/storage/event.go) even when `hooks`
-is omitted. The module calls `health.Register` with
-its database check. Register any storage hooks that must run before the
-listeners start in the backend's own `signal.Register` callback. Repository
-constructors run when a consumer first requests them.
+and the log, metric, trace and deployment event repositories. Keep `hooks`
+configured for scenarios that verify signatures. The module calls
+`health.Register` with its database check. Register any storage hooks that must
+run before the listeners start in the backend's own `signal.Register` callback.
+Repository constructors run when a consumer first requests them.
 Give the executable disposable storage and the HTTP and gRPC
 listeners from the [default test profile](../test/nonnative.yml), so the
 OTLP fixtures, public query clients and browser scenarios can reach it.

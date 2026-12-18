@@ -28,6 +28,33 @@ time_range.invalid_local_time: 'Diese Uhrzeit gibt es in deiner Zeitzone nicht.'
 time_range.partial_range: Teilzeitraum
 time_range.partial_range_detail: Ältere Daten liegen außerhalb der lokalen Aufbewahrungsdauer.
 
+# Deployment history
+events.title: Ereignisse · Einblick
+events.heading: Ereignisse
+events.skip: Zu den Ereignissen springen
+events.open: Ereignisse öffnen
+events.results: Bereitstellungsverlauf
+events.details: Bereitstellungsdetails
+events.occurred: Zeitpunkt
+events.received: Empfangen
+events.action: Aktion
+events.environment: Umgebung
+events.environment_placeholder: Nach exakter Umgebungs-ID suchen
+events.environment_source: Quelle der Umgebung
+events.artifact: Artefakt
+events.source: Ereignisquelle
+events.id: Ereignis-ID
+events.deployed: Bereitgestellt
+events.upgraded: Aktualisiert
+events.rolled_back: Zurückgesetzt
+events.service_wide: Protokolle und Traces umfassen den gesamten Dienst in diesem Zeitraum.
+events.empty: Keine Bereitstellungsereignisse für diese Suche.
+events.invalid: Prüfen Sie den Zeitraum, die Filter oder den Seitenlink.
+events.expired_range: Dieser Zeitraum liegt außerhalb der lokalen Aufbewahrungsfrist für Ereignisse.
+events.unavailable: Bereitstellungsereignisse sind vorübergehend nicht verfügbar.
+events.request_failed: Die Suche im Bereitstellungsverlauf ist fehlgeschlagen.
+events.cancelled: Die Suche im Bereitstellungsverlauf wurde abgebrochen.
+
 # Metrics dashboard
 metrics.heading: "Metriken"
 metrics.skip: "Zu den Metriken springen"

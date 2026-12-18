@@ -133,7 +133,7 @@ RSpec::Matchers.define :show_not_found_page do |heading, language, action|
     expect(document.at_css('main a.btn-primary[href="/logs"]').text).to eq(action)
     expect(document).to show_site_version(response.headers.fetch(:service_version), language)
     navigation = document.css('nav a')
-    expect(navigation.map { |link| link['href'] }).to eq(%w[/metrics /logs /traces])
+    expect(navigation.map { |link| link['href'] }).to eq(%w[/metrics /logs /traces /events])
     expect(document.css('nav a[aria-current]')).to be_empty
     true
   end

@@ -11,9 +11,9 @@ appearance preference. Set `color-scheme` so native controls match.
 
 ## Shared browser layout
 
-Use the shared query heading and form for Metrics, Logs and Traces. Each view
-supplies its signal-specific fields and search route. The heading uses the
-shared Auto-refresh control and the views share its browser timer. Remember
+Use the shared query heading and form for Metrics, Logs, Traces and Events.
+Each view supplies its own fields and search route. Metrics, Logs and Traces
+use the shared Auto-refresh control and browser timer. Remember
 the Auto-refresh interval in browser-tab session storage so it carries over
 between views and on reload. Default to Off before a choice is saved.
 
@@ -23,7 +23,7 @@ while the page content crossfades. Reserve space for icons and Auto-refresh
 while the browser loads their assets and initializes the controls.
 
 Use Lucide outline icons in the navigation, headings and detail sections of
-all three views. Keep the text labels and reuse the browser favicon beside
+all four views. Keep the text labels and reuse the browser favicon beside
 the Einblick wordmark. Load the pinned Lucide icon font stylesheet from
 jsDelivr with Subresource Integrity. Full pages and refreshed results use
 the same icon classes.
@@ -85,7 +85,7 @@ After an upgrade, reload open tabs to pick up the matching browser assets.
 
 ## Browser time selection and refresh
 
-Use `KeepExactBounds` for the applied time selection across all three views.
+Use `KeepExactBounds` for the applied time selection across all four views.
 The **Custom** picker produces links with exact start and end timestamps.
 Use `window` for rolling links, and keep `search_window` on exact continuations
 that need to remember a rolling preset.
@@ -183,10 +183,11 @@ The query API and the Logs page both read local DuckDB.
 
 ## Local retention boundary
 
-Show **Partial range** beside the page title on Metrics, Logs, and Traces when
+Show **Partial range** beside the page title on Metrics, Logs, Traces and Events when
 local retention clips the search. Place it after **Sampling** on Traces. Its
 tooltip explains that older data is outside local retention. Use the same
-notice on full pages and after searches, pagination, and automatic refresh.
+notice on full pages and after searches or pagination. Update it on views
+that support automatic refresh.
 
 Search the retained part of an overlapping interval and report its effective
 start. Return an expiration error for wholly expired intervals. Keep page
@@ -206,9 +207,9 @@ querier for the migrator.
 
 ## Search admission
 
-Allow one active local query across all three signals, including log and trace activity. The
-request deadline includes admission waits and SQL execution. A synchronized
-refresh uses one admission and deadline for both reads.
+Allow one active local query across Logs, Metrics, Traces and Events, including
+log and trace activity. The request deadline includes admission waits and SQL
+execution. A synchronized refresh uses one admission and deadline for both reads.
 [Query configuration](../../configuration.md#-local-telemetry-queries)
 
 ## Response work after repository admission

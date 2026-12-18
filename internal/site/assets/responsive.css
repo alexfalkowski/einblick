@@ -8,6 +8,7 @@
   }
   .query-navigation {
     grid-column: 1 / -1;
+    flex-wrap: wrap;
     gap: .25rem;
   }
   .site-version {

@@ -12,11 +12,12 @@ import (
 
 func (s *Server) receive(ctx context.Context, cloud events.Event) events.Result {
 	received := time.Now()
+
 	event, ok := cdevents.ParseDeployment(cloud)
 	if !ok {
 		return events.NewHTTPResult(http.StatusBadRequest, "invalid or unsupported deployment event")
 	}
-	event.ReceivedTime = received
+	event.Metadata.ReceivedTime = received
 
 	switch err := s.repository.Add(ctx, event); {
 	case errors.Is(err, storage.ErrIdentityConflict):

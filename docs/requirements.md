@@ -8,11 +8,11 @@ and [operations](operations.md) for behavior available in the service today.
 ## Scope
 
 Einblick serves a single installation of go-service applications. Operators can
-find relevant logs, inspect distributed traces and open built-in metric charts
-without writing queries or authoring dashboards. The service acknowledges
-accepted telemetry after a local DuckDB commit, queries a rolling local window
-and optionally uses R2 snapshots to recover a missing database. Deployment
-readiness includes a measured one-application pilot.
+find relevant logs, inspect distributed traces, open built-in metric charts and
+browse confirmed deployments without writing queries or authoring dashboards.
+The service acknowledges accepted telemetry after a local DuckDB commit,
+queries a rolling local window and optionally uses R2 snapshots to recover a
+missing database. Deployment readiness includes a measured one-application pilot.
 
 The first version excludes multiple active writers, a second database backend,
 remote queries over R2, continuous replication, site login, multi-tenant
@@ -41,7 +41,7 @@ OTLP intake uses gRPC. The browser runs on the embedded MVC site.
 | D-016 | Use the service catalog and go-service instrumentation to provide ready-made views. |
 | D-017 | Use go-micro-s3/client for R2 without either AWS Go SDK in its runtime path. |
 | D-018 | Reuse rolling updates with one active writer, graceful shutdown and bounded startup. |
-| D-019 | Retain confirmed deployments sent by Infraops using signed CDEvents on the internal HTTP route. Apply the same event-time retention and snapshot coverage rules as for telemetry. |
+| D-019 | Retain confirmed deployments sent by Infraops using signed CDEvents on the internal HTTP route. Require service, environment and artifact context for all event types Einblick accepts. Apply the same event-time retention and snapshot coverage rules as for telemetry. |
 
 DuckDB owns the consistent database copy and its recovery files. The backup
 worker owns scheduling, identity and staging. The R2 adapter transfers and
@@ -69,7 +69,7 @@ go-service dependency. Keep owner-approved implementation decisions in
 - **ING-006 — Gzip.** Support the compression behavior needed by the standard OTLP/gRPC clients, including gzip.
 - **ING-007 — Internal exposure.** Expose ingestion through an internal cluster service. Public browser ingress must not implicitly expose the OTLP listener.
 - **ING-008 — Client configuration.** Configure logger, metrics, and tracer OTLP endpoints explicitly using supported go-service configuration. Do not assume generic OTEL endpoint environment variables override that configuration.
-- **ING-009 — Confirmed deployments.** Accept signed structured CloudEvents 1.0 carrying service deployed, upgraded and rolled-back events on internal `POST /events`. Delegate CDEvents decoding and schema validation to the [pinned SDK](agents/accepted-design/telemetry.md#confirmed-deployments) and require its `v05.SpecVersion`. Infraops confirms rollouts and supplies the exact OpenTelemetry service name as the subject ID.
+- **ING-009 — Confirmed deployments.** Enable internal `POST /events` only when webhook signing is configured. Keep deployment history available without intake. Accept signed structured CloudEvents 1.0 carrying service deployed, upgraded and rolled-back events. Delegate CDEvents decoding and schema validation to the [pinned SDK](agents/accepted-design/telemetry.md#confirmed-deployments) and require its `v05.SpecVersion`. Infraops confirms rollouts and supplies the exact OpenTelemetry service name as the subject ID.
 - **ING-010 — Durable event delivery.** Acknowledge deployment events after local commit. Preserve the complete CDEvents JSON and separate occurrence and receipt times. An identical replay of a retained source and ID succeeds, including after restore. Changed content under the same identity returns HTTP 409.
 
 ### 8.2 Telemetry representation
@@ -101,6 +101,7 @@ The exact SQL schema and typed-attribute representation are implementation desig
 - **QRY-012 — Local history.** Execute searches, activity counts and dashboard queries for retained data in local DuckDB. Limit new browser searches to the configured local lookback.
 - **QRY-013 — Built-in go-service metric queries.** Define and verify the native metric names, resource/scope attributes, units, temporality, and dimensions used by each standard panel against supported go-service payloads. Convert units for display and aggregate compatible histogram buckets before calculating percentiles. Do not infer all-request rates or error percentages from sampled traces.
 - **QRY-014 — Investigation context.** Offer exact instance entry and a picker on Metrics, Logs and Traces. List every instance reporting that page’s signal for the applied service and time range. Selecting or clearing an instance preserves the other applied search filters. Preserve service, instance, protocol, and absolute time context when moving between views or following a chart selection. A distributed-trace lookup may include other services in that trace; keep the originating investigation context for return navigation and show the lookup scope.
+- **QRY-015 — Deployment history.** Query retained deployments by occurrence time with exact service and environment ID filters. Order results newest first, using source and ID to break ties. Preserve the filters and exact bounds across pages and show each matching event once while paging. Apply the shared read limits, deadline and event retention cutoff.
 
 ### 8.4 Local persistence and backups
 
@@ -132,7 +133,7 @@ The exact SQL schema and typed-attribute representation are implementation desig
 ### 8.6 Embedded frontend
 
 - **WEB-001 — Existing MVC pattern.** Use go-service MVC, embedded Go templates/assets, and the web service's full-page/partial-view conventions. Partial views target the browser assets shipped with the same release. Users may need to reload open tabs after an upgrade.
-- **WEB-002 — Small frontend.** Use a lightweight browser stack with built-in charts. Load pinned htmx and the daisyUI component styles from jsDelivr with Subresource Integrity, following Web. Load the Lucide icon font stylesheet the same way on all three views, and uPlot on Metrics. Use the Einblick theme for shared controls, with light as the default and dark mode following the browser’s color scheme preference. Full-page queries work when the CDN is unavailable. Include the licenses for any third-party assets shipped with the service.
+- **WEB-002 — Small frontend.** Use a lightweight browser stack with built-in charts. Load pinned htmx and the daisyUI component styles from jsDelivr with Subresource Integrity, following Web. Load the Lucide icon font stylesheet the same way on all four views, and uPlot on Metrics. Use the Einblick theme for shared controls, with light as the default and dark mode following the browser’s color scheme preference. Full-page queries work when the CDN is unavailable. Include the licenses for any third-party assets shipped with the service.
 - **WEB-003 — Connected investigation.** Provide navigation from a log's trace ID to the trace and from a trace to related logs. Preserve useful investigation context in shareable URLs and return navigation.
 - **WEB-004 — File-based credentials.** Reserved; site authentication is outside v1 under WEB-012.
 - **WEB-005 — Password verification.** Reserved; site authentication is outside v1 under WEB-012.
@@ -150,6 +151,7 @@ The exact SQL schema and typed-attribute representation are implementation desig
 - **WEB-017 — Multilingual pages.** Follow Web's go-service i18n/MVC pattern: embed English, German and Spanish translation catalogs, negotiate the browser's preferred language, and use English as the fallback. Localize page titles, navigation, controls, chart labels, accessibility text and loading/empty/error/status messages in full pages and partial views. Keep telemetry content, service identities and technical identifiers in their original form. Verify supported languages, fallback and response language/cache metadata through the existing feature harness as each page is introduced.
 - **WEB-018 — Missing pages.** Return a localized HTTP 404 at a missing browser address. Use the shared navigation and offer **Open Logs** as the primary action. Display the message and status side by side on wide screens and stack them on narrow screens. When an in-page search receives Einblick’s 404, show the localized message and **Open Logs** in the failure banner while retaining the displayed results. Requests that do not ask for a browser response continue to receive the standard HTTP error.
 - **WEB-019 — Build version.** Show a tag icon and the running build version at the right edge of the shared header on every full browser page, including the missing-page view. On narrow screens, place the navigation tabs below the wordmark and version. Use a localized development label for unversioned builds.
+- **WEB-020 — Events view.** Show occurrence time, action, service, environment and artifact for each deployment. A row opens a details drawer with exact occurrence and receipt times, the event source and ID, and the resulting artifact. Drawer links open service-wide Logs or Traces for the event's service and the exact applied time range. Preserve the event's environment in the details and show empty, partial, expired and failed searches distinctly.
 
 ### 8.7 Service catalog and standard UX
 
@@ -190,7 +192,7 @@ and opens locally without a build. See its [overview](../prototype/screenshots/o
 
 #### Time controls
 
-Use the same time controls across the three views. Default to the last hour
+Use the same time controls across the four views. Default to the last hour
 and offer `15m`, `1h`, `3h`, `6h`, `12h`, `24h`, `3d` and `7d` within the
 configured limit. Use **Recent** with the full limit when it is under 15 minutes.
 
@@ -322,6 +324,7 @@ the intended deployment and persistent volume. [Repository validation](developme
 | AC-026 | Source/dependency review and linked-binary measurements confirm the selected storage runtime path excludes the AWS Go SDKs. Against Floci, upload/download/list/HEAD/delete, multipart failures, cancellation, ambiguous completion, and checksum reconciliation meet the bounded-memory/recovery contract. Review the requests used by those paths against the documented R2 S3 API. | STO-013, STO-014, STO-015 |
 | AC-027 | Full pages, partial views and visible error/status states render in English, German and Spanish from browser language preferences, including regional/weighted preferences and English fallback for unsupported or invalid preferences. Language/cache metadata matches the rendered language; telemetry and service identities remain unchanged. | WEB-001, WEB-017 |
 | AC-028 | Deliver valid and invalid signed deployment events and retry acknowledged events before and after restore. Verify source-scoped identity, rejection of conflicting content, the original JSON and receipt time, and expiration under the usual retention and verified-snapshot rules. | ING-009, ING-010 |
+| AC-029 | Deliver out-of-order deployments over HTTP. Filter Events by service and environment, page across equal occurrence times without repeats, inspect a deployment and follow both investigation links with exact bounds and the event's service. Verify retention coverage and distinct empty and unavailable results. | QRY-015, WEB-020 |
 
 ## 14. Pilot readiness
 

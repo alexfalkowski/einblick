@@ -42,6 +42,8 @@ type Navigation struct {
 	Logs string
 	// Traces opens the trace view with the applied interval and service.
 	Traces string
+	// Events opens deployment history with the applied interval and service.
+	Events string
 }
 
 // SetBounds preserves the displayed interval and rolling preset in an investigation link.
@@ -63,7 +65,11 @@ func (s Selection) Navigation(service, protocol, instance string) Navigation {
 		}
 	}
 	params := values.Encode()
-	return Navigation{Metrics: "/metrics?" + params, Logs: "/logs?" + params, Traces: "/traces?" + params}
+	values.Del("protocol")
+	values.Del("instance")
+	return Navigation{
+		Metrics: "/metrics?" + params, Logs: "/logs?" + params, Traces: "/traces?" + params, Events: "/events?" + values.Encode(),
+	}
 }
 
 // Preset is an available duration in the browser's time picker.

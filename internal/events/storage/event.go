@@ -1,7 +1,6 @@
 package storage
 
 import (
-	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
@@ -9,9 +8,18 @@ import (
 // ErrIdentityConflict reports that a retained event has different content.
 var ErrIdentityConflict = errors.New("event identity already has different content")
 
-// Event is a confirmed deployment and its complete CDEvents JSON.
+// Event holds one accepted CDEvent together with its original payload.
 type Event struct {
-	// EventTime is the producer's rollout occurrence time and determines retention.
+	// Metadata contains the common fields used to identify, filter and display the event.
+	Metadata Metadata
+
+	// Content is the original CDEvents JSON from the CloudEvents data field.
+	Content string
+}
+
+// Metadata describes an event and its service, environment and artifact context.
+type Metadata struct {
+	// EventTime is the producer's occurrence time and determines retention.
 	EventTime time.Time
 
 	// ReceivedTime is when Einblick received the event. Replays preserve the stored value.
@@ -26,23 +34,15 @@ type Event struct {
 	// ID is the producer-assigned identifier that stays the same across retries.
 	ID string
 
-	// Type is the versioned CDEvents type for the deployment, upgrade or rollback.
+	// Type is the versioned CDEvents type.
 	Type string
 
-	// ServiceName is the CDEvents subject ID and must match the OpenTelemetry service.name.
+	// ServiceName is the OpenTelemetry service.name associated with the event.
 	ServiceName string
 
-	// EnvironmentID identifies the rollout target within its environment source.
+	// EnvironmentID identifies the associated environment within its source.
 	EnvironmentID string
 
-	// ArtifactID is the package URL of the artifact running after the rollout.
+	// ArtifactID identifies the associated artifact by its package URL.
 	ArtifactID string
-
-	// Content is the original CDEvents JSON from the CloudEvents data field.
-	Content string
-}
-
-// Repository commits confirmed deployments for the event receiver.
-type Repository interface {
-	Add(ctx context.Context, event Event) error
 }
