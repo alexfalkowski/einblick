@@ -34,6 +34,9 @@ events.heading: Eventos
 events.skip: Ir a los eventos
 events.open: Abrir eventos
 events.results: Historial de despliegues
+events.activity: Actividad de despliegues
+events.activity_detail: Cuenta los despliegues que coinciden según la hora del evento. Busca grupos de cambios alrededor de un incidente.
+events.activity_bucket: '{{.Start}} – {{.End}} · Despliegues: {{.Count}}'
 events.details: Detalles del despliegue
 events.occurred: Hora del evento
 events.received: Recibido

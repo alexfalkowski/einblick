@@ -278,6 +278,10 @@ rollbacks, newest by occurrence time. Choose a **Service** and **Time range**.
 Enter an exact **Environment** ID to narrow the search, or leave it blank
 to see all environments. **Next page** keeps the filters and exact bounds.
 
+**Deployment activity** counts all matching deployments by occurrence time.
+Select a bar or a range to narrow the search while keeping the service and
+environment. In-page pagination keeps the current chart and count.
+
 Open an artifact in the results to see its deployment details, including the
 exact occurrence and receipt timestamps, environment, event source and ID.
 **Open Logs** and **Open Traces** carry the event's service and the applied
@@ -306,12 +310,12 @@ the page uses UTC.
 
 **Auto-refresh** defaults to **Off**. Choose **5s**, **10s**, or **15s** to
 update the applied search in place. Your choice carries over when you switch
-between Logs, Metrics and Traces or reload in the same browser tab. Logs and
-Traces refresh the rows, chart and count together. Updates pause during
-searches, while editing Custom dates or while focus is in the results. Open
-log and trace drawers also pause updates.
+between Logs, Metrics, Traces and Events or reload in the same browser tab.
+Logs, Traces and Events refresh the rows, chart and count together. Updates
+pause during searches, while editing Custom dates or while focus is in the
+results. Open result drawers also pause updates.
 **Search** applies new filters and takes priority over a timed update.
-After a failed timed update, all three views keep the last results visible.
+After a failed timed update, all four views keep the last results visible.
 A red pill beside the title shows **Query timed out** when a request times out
 or **Refresh failed** for other failures, including connection loss.
 Auto-refresh keeps retrying at the selected interval and honors valid
@@ -320,13 +324,13 @@ The pill clears after a successful update. After a failed manual update,
 use **Search** or **Try again** to resume timed updates.
 Logs, Metrics, Traces and Events open with the selected filters and results together.
 Without htmx or JavaScript, **Search** and pagination open full pages.
-On Logs and Traces, each activity bar links to the same filters over its exact
+On Logs, Traces and Events, each activity bar links to the same filters over its exact
 interval. Metrics bucket links and direct trace links also work.
 Einblick returns HTTP 503 and shows a red **Query timed out** pill beside the
 page heading. A full-page timeout keeps the search controls and selected
 filters, including a service outside the catalog. If a saved time preset is
-unavailable, the form uses the default interval and keeps the other valid
-filters. Logs and Traces show the usual no-matches state. Metrics shows the
+unavailable, all four views use the default interval and keep the other valid
+filters. Logs, Traces and Events show their empty states. Metrics shows the
 requested time axis for each selected inbound and Go runtime plot. Bucket
 links become available after a successful query. Use **Search** to retry or
 change the filters.

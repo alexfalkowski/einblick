@@ -1,6 +1,8 @@
 import { displayedService } from "./instances.js";
 
-export function updatePartialRange(results) {
+export function applyQueryResults(results, timeFilters, preservePicker = false) {
+  timeFilters.apply(results.dataset, { preservePicker });
+  updateQueryNavigation(results);
   document.querySelector("#partial-range").hidden = !results.hasAttribute("data-partial-range");
 }
 
@@ -125,7 +127,7 @@ export function setupQueryFeedback(form) {
   };
 }
 
-export function updateQueryNavigation(results) {
+function updateQueryNavigation(results) {
   const { metricsUrl, logsUrl, tracesUrl, eventsUrl } = results.dataset;
   document.querySelector('.query-navigation [data-view="metrics"]').href = metricsUrl;
   document.querySelector('.query-navigation [data-view="logs"]').href = logsUrl;

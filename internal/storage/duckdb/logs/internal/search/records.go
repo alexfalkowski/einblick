@@ -84,9 +84,11 @@ func (r *Reader) records(ctx context.Context, db duck.Reader, filters storage.Qu
 func scanRecords(rows *sql.Rows, size int, position *query.Cursor) (*storage.LogRecords, error) {
 	records := &storage.LogRecords{Logs: make([]*storage.Log, 0, size)}
 	for rows.Next() {
-		var log storage.Log
-		var event, received uint64
-		var resource, scope, record string
+		var (
+			log                     storage.Log
+			event, received         uint64
+			resource, scope, record string
+		)
 		if err := rows.Scan(&log.ID, &event, &received, &resource, &scope, &record); err != nil {
 			return nil, err
 		}

@@ -34,6 +34,9 @@ events.heading: Ereignisse
 events.skip: Zu den Ereignissen springen
 events.open: Ereignisse öffnen
 events.results: Bereitstellungsverlauf
+events.activity: Bereitstellungsaktivität
+events.activity_detail: Zählt passende Bereitstellungen nach ihrem Zeitpunkt. Achten Sie auf gehäufte Änderungen rund um eine Störung.
+events.activity_bucket: '{{.Start}} – {{.End}} · Bereitstellungen: {{.Count}}'
 events.details: Bereitstellungsdetails
 events.occurred: Zeitpunkt
 events.received: Empfangen

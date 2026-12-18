@@ -28,21 +28,10 @@
   {{$exactTime := "2006-01-02T15:04:05.999999999Z07:00"}}
   {{$eventFormat := .Localizer.Text "logs.event_format"}}
 
-  {{/* This fragment carries the applied query back to the browser after each swap. */}}
   <section id="results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "logs.results"}}"
            data-service="{{.Model.Filters.ServiceName}}" data-instance="{{.Model.Filters.Instance}}" data-protocol="{{.Model.Filters.Protocol}}"
-           data-query-url="{{.Model.QueryURL}}"
-           data-metrics-url="{{.Model.Navigation.Metrics}}"
-           data-logs-url="{{.Model.Navigation.Logs}}" data-traces-url="{{.Model.Navigation.Traces}}"
-           data-events-url="{{.Model.Navigation.Events}}"
-           data-activity-url="{{.Model.ActivityURL}}"
-           data-start-time="{{.Model.Filters.StartTime.Format $exactTime}}"
-           data-end-time="{{.Model.Filters.EndTime.Format $exactTime}}"
-           data-retention-start="{{.Model.RetentionStart.Format $exactTime}}"
-           {{if .Model.PartialRange}}data-partial-range{{end}}
-           data-keep-exact-bounds="{{.Model.Filters.KeepExactBounds}}"
-           data-window="{{.Model.Filters.SelectedWindow}}"
-           data-recent-window="{{.Model.Filters.RecentWindow}}">
+           data-query-url="{{.Model.QueryURL}}" data-activity-url="{{.Model.ActivityURL}}"
+           {{template "query-result-attributes" .Model}}>
     {{template "instance-options" .}}
     {{if and .Fragment .Model.Results.Activity}}
       <template data-log-activity>
@@ -97,18 +86,9 @@
         </table>
       </div>
 
-      <dialog class="details-drawer" aria-labelledby="log-details-title">
-        {{template "details-header" (dict "Localizer" .Localizer "ID" "log-details-title" "Page" "logs"
-            "Title" "logs.details" "Close" "logs.close_details")}}
-        <div class="details-drawer-content"></div>
-      </dialog>
-      {{if .Model.Results.NextURL}}
-        <div class="pagination">
-          <a class="next btn btn-outline btn-primary btn-sm" href="{{.Model.Results.NextURL}}"
-             hx-put="{{.Model.Results.NextURL}}" hx-target="#results"
-             hx-sync="#main:queue last">{{.Localizer.Text "logs.next"}}</a>
-        </div>
-      {{end}}
+      {{template "result-drawer" (dict "Localizer" .Localizer "ID" "log-details-title" "Page" "logs"
+          "Title" "logs.details" "Close" "logs.close_details")}}
+      {{template "query-pagination" (dict "Localizer" .Localizer "NextURL" .Model.Results.NextURL "Sync" "#main:queue last")}}
     {{else}}
       {{template "empty-results" (dict "Icon" "search-x" "Message" (.Localizer.Text "logs.empty") "Hint" (.Localizer.Text "logs.empty_hint"))}}
     {{end}}

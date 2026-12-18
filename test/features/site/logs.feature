@@ -314,6 +314,8 @@ Feature: Investigate recent logs in the browser
       | PUT    | /traces                                                                                                         |
       | GET    | /traces/activity                                                                                                |
       | PUT    | /traces?trace_id=00000000000000000000000000000001                                                               |
+      | GET    | /events?service=web&environment=production&window=15m                                                           |
+      | PUT    | /events?service=web&environment=production                                                                      |
     Then each view should show its Spanish timeout with HTTP 503
     And submitting the saved trace form without its trace ID should keep the original time range
 
@@ -324,6 +326,8 @@ Feature: Investigate recent logs in the browser
       | /metrics?service=web&instance=a&protocol=invalid                         | service=web&instance=a                 |
       | /traces?service=web&operation=slow&min_duration=invalid&page_size=2      | service=web&operation=slow&page_size=2 |
       | /traces?service=web&min_duration=2ms&page_size=9999999999999999999999999 | service=web&min_duration=2ms           |
+      | /events?service=web&environment=prod&window=invalid                      | service=web&environment=prod&window=1h |
+      | /events?service=web&environment=dev&window=15m&page_size=invalid         | service=web&environment=dev&window=15m |
     Then each retry should succeed with its expected filters
 
   Scenario Outline: Open each investigation with a complete response

@@ -1,11 +1,10 @@
 import { setupInstancePicker } from "../../assets/query/instances.js";
 import {
+  applyQueryResults,
   bindQueryHistory,
   bindTimeoutSearch,
   isSuccessfulQuery,
   setupQueryFeedback,
-  updatePartialRange,
-  updateQueryNavigation,
 } from "../../assets/query/query.js";
 import { bindQueryRefresh } from "../../assets/query/refresh.js";
 import { setupTimeFilters } from "../../assets/query/time-filters.js";
@@ -28,9 +27,7 @@ export function setupMetrics(htmx, uPlot) {
   let active;
 
   function showResults(preservePicker = false) {
-    timeFilters.apply(results.dataset, { preservePicker });
-    updateQueryNavigation(results);
-    updatePartialRange(results);
+    applyQueryResults(results, timeFilters, preservePicker);
     charts.update(results);
   }
 

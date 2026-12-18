@@ -46,10 +46,13 @@ type Dashboard struct {
 
 	// Navigation links to signal searches for the displayed interval and service.
 	Navigation timerange.Navigation
+	// QueryURL reloads the applied dashboard selection.
+	QueryURL string
 	// Instances offers reporting IDs for the applied service and interval.
 	Instances instances.Picker
 	// Services lists IDs with a configured dashboard.
 	Services []string
+
 	// Filters contains the exact selection and the browser presets.
 	Filters filter.Selection
 }
@@ -80,6 +83,7 @@ func (d *Dashboard) SetMetrics(readings *storage.ServiceMetrics) {
 		instance = d.Filters.Instance
 	}
 	d.Navigation = d.Filters.Navigation(d.Filters.Service, d.Filters.Protocol, instance)
+	d.QueryURL = d.Filters.ReloadURL()
 	d.Instances = instances.New(ids, "/metrics", d.Filters.Values(), d.Filters.Selection)
 }
 

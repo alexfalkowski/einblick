@@ -86,11 +86,9 @@ func (s Search) NextURL(token string) string {
 	if strings.IsEmpty(token) {
 		return strings.Empty
 	}
-	values := s.snapshotValues()
+	values := s.filterValues()
+	s.Time.SetBounds(values)
 	values.Set("page_token", token)
-	if !strings.IsEmpty(s.Time.SearchWindow) {
-		values.Set("search_window", s.Time.SearchWindow)
-	}
 	return "/logs?" + values.Encode()
 }
 
@@ -99,7 +97,7 @@ func (s Search) BucketURL(start, end time.Time) string {
 	values := s.filterValues()
 
 	selection := timerange.Selection{StartTime: start, EndTime: end}
-	selection.SetBounds(values)
+	selection.SetExactBounds(values)
 
 	return "/logs?" + values.Encode()
 }
@@ -133,8 +131,7 @@ func (s Search) TraceURL(traceID string) string {
 
 func (s Search) snapshotValues() url.Values {
 	values := s.filterValues()
-	values.Set("start_time", s.Time.StartTime.Format(time.RFC3339Nano))
-	values.Set("end_time", s.Time.EndTime.Format(time.RFC3339Nano))
+	s.Time.SetExactBounds(values)
 	return values
 }
 

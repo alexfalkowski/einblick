@@ -79,11 +79,31 @@
   </form>
 {{end}}
 
+{{/* The browser uses these attributes to update navigation and the time picker after a query. */}}
+{{define "query-result-attributes"}}
+  {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
+  data-metrics-url="{{.Navigation.Metrics}}" data-logs-url="{{.Navigation.Logs}}"
+  data-traces-url="{{.Navigation.Traces}}" data-events-url="{{.Navigation.Events}}"
+  data-start-time="{{.Filters.StartTime.Format $exact}}" data-end-time="{{.Filters.EndTime.Format $exact}}"
+  data-retention-start="{{.RetentionStart.Format $exact}}"{{if .PartialRange}} data-partial-range{{end}}
+  data-keep-exact-bounds="{{.Filters.KeepExactBounds}}" data-window="{{.Filters.SelectedWindow}}"
+  data-recent-window="{{.Filters.RecentWindow}}"
+{{end}}
+
+{{define "query-pagination"}}
+  {{with .NextURL}}
+    <div class="pagination">
+      <a class="next btn btn-outline btn-primary btn-sm" href="{{.}}" hx-put="{{.}}" hx-target="#results"
+         {{with $.Swap}}hx-swap="{{.}}" {{end}}hx-sync="{{$.Sync}}">{{$.Localizer.Text "logs.next"}}</a>
+    </div>
+  {{end}}
+{{end}}
+
 {{define "activity-panel"}}
       <section id="activity-panel" class="site-panel" aria-labelledby="activity-heading"{{if not .Activity}} hidden{{end}}>
         <header class="activity-header">
           <div class="activity-title">
-            <h2 id="activity-heading" class="site-icon-label" tabindex="-1">
+            <h2 id="activity-heading" class="site-icon-label"{{with .Detail}} tabindex="0" aria-description="{{$.Localizer.Text .}}"{{else}} tabindex="-1"{{end}}>
               {{- template "site-icon" "chart-column"}}{{.Localizer.Text .Label -}}
             </h2>
             <span id="activity-interval" class="activity-interval">{{if .Activity}}{{template "activity-interval" .}}{{end}}</span>
@@ -210,6 +230,13 @@
     <button class="btn btn-ghost btn-square close-details-drawer" type="button" autofocus
             aria-label="{{.Localizer.Text .Close}}">×</button>
   </header>
+{{end}}
+
+{{define "result-drawer"}}
+  <dialog class="details-drawer" aria-labelledby="{{.ID}}">
+    {{template "details-header" .}}
+    <div class="details-drawer-content"></div>
+  </dialog>
 {{end}}
 
 {{define "detail-actions"}}

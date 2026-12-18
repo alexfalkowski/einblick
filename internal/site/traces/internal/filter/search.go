@@ -131,11 +131,9 @@ func (s Search) NextURL(token string) string {
 	if strings.IsEmpty(token) {
 		return strings.Empty
 	}
-	values := s.exactValues()
+	values := s.values()
+	s.selection.SetBounds(values)
 	values.Set("page_token", token)
-	if !strings.IsEmpty(s.selection.SearchWindow) {
-		values.Set("search_window", s.selection.SearchWindow)
-	}
 	return tracesURL(values)
 }
 
@@ -154,7 +152,7 @@ func (s Search) BucketURL(start, end time.Time) string {
 	values := s.values()
 
 	selection := timerange.Selection{StartTime: start, EndTime: end}
-	selection.SetBounds(values)
+	selection.SetExactBounds(values)
 
 	return tracesURL(values)
 }
@@ -178,11 +176,8 @@ func (s Search) BackURL() string {
 
 // RelatedLogsURL searches the applied bounds for logs correlated with the selected trace.
 func (s Search) RelatedLogsURL() string {
-	values := url.Values{
-		"start_time": {s.selection.StartTime.Format(time.RFC3339Nano)},
-		"end_time":   {s.selection.EndTime.Format(time.RFC3339Nano)},
-		"trace_id":   {s.TraceID},
-	}
+	values := url.Values{"trace_id": {s.TraceID}}
+	s.selection.SetExactBounds(values)
 	maps.Copy(values, s.logFilters)
 	if s.logFilters != nil && s.filters.PageSize > 0 {
 		values.Set("page_size", strconv.Itoa(s.filters.PageSize))
@@ -197,8 +192,7 @@ func (s Search) RelatedLogsURL() string {
 
 func (s Search) exactValues() url.Values {
 	values := s.values()
-	values.Set("start_time", s.selection.StartTime.Format(time.RFC3339Nano))
-	values.Set("end_time", s.selection.EndTime.Format(time.RFC3339Nano))
+	s.selection.SetExactBounds(values)
 	return values
 }
 

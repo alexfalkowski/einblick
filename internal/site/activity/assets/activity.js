@@ -65,6 +65,7 @@ function setupActivitySelection(summary, selectRange) {
   }
 
   for (const [index, bar] of bars.entries()) {
+    bar.draggable = false;
     bar.tabIndex = index === 0 ? 0 : -1;
     const { start, end } = tooltipRange(index, index);
     bar.setAttribute("aria-label", summary.dataset.bucketFormat

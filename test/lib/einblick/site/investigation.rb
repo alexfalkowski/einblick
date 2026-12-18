@@ -2,7 +2,7 @@
 
 module Einblick
   module Site
-    # Publishes and follows a cross-signal request using the dashboard's fixture window.
+    # Follows investigation links between views and into chart intervals.
     module World
       def open_protocol_view(view, service, protocol)
         filters = URI.encode_www_form(service: service, protocol: protocol)
@@ -35,6 +35,15 @@ module Einblick
         page = open_service_metrics('fixed', filters: filters)
         selector = %([data-protocol="grpc"] [data-chart="metrics.traffic"] .metrics-bucket[data-start="#{start_time}"])
         @response = site_client.open_metric_bucket(page, 'en', selector)
+      end
+
+      def inspect_deployment_activity
+        @deployment_fragment = site_client.submit_query_form(@deployment_pages.first, 'en', submitter: 'Search')
+        results = Nokogiri::HTML5.fragment(@deployment_fragment.body)
+        next_page = results.at_css('#results a.next[href]')
+        @deployment_continuation = site_client.submit(next_page['hx-put'], {}, 'en')
+        @deployment_bucket = results.at_css('.activity-bar:not([data-count="0"])')
+        @deployment_bucket_page = site_client.open(@deployment_bucket['href'], 'en')
       end
 
       private

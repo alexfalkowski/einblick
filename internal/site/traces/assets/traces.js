@@ -1,12 +1,11 @@
 import { setupActivity } from "../../activity/assets/activity.js";
 import { setupInstancePicker } from "../../assets/query/instances.js";
 import {
+  applyQueryResults,
   bindQueryHistory,
   bindTimeoutSearch,
   isSuccessfulQuery,
   setupQueryFeedback,
-  updatePartialRange,
-  updateQueryNavigation,
 } from "../../assets/query/query.js";
 import { bindQueryRefresh } from "../../assets/query/refresh.js";
 import { setupTimeFilters } from "../../assets/query/time-filters.js";
@@ -148,10 +147,8 @@ export function setupTraces(htmx) {
     const preservePicker = timeFilters.isCustomOpen() && (paging || instanceSelection || pickerChanged);
     instancePicker.close();
     results = document.querySelector("#results");
-    timeFilters.apply(results.dataset, { preservePicker });
+    applyQueryResults(results, timeFilters, preservePicker);
     displayActivity();
-    updateQueryNavigation(results);
-    updatePartialRange(results);
     showTraceTimes(results);
     setupSpanSelection(results);
 

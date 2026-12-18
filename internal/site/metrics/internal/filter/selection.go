@@ -12,35 +12,26 @@ import (
 
 // Selection contains the applied service and the shared time controls.
 type Selection struct {
-	// Selection holds the exact time bounds and selected preset.
-	timerange.Selection
 	// Service is the catalog entry selected by its exact ID.
 	Service string
 	// Protocol limits the incoming server panels when supplied.
 	Protocol string
 	// Instance filters by exact service.instance.id when supplied.
 	Instance string
-	// RecentWindow is the preset applied by the search button outside Custom mode.
-	RecentWindow string
-	// SelectedWindow identifies the highlighted preset.
-	SelectedWindow string
-	// Windows contains the available presets for the configured range limit.
-	Windows []timerange.Preset
-	// KeepExactBounds preserves the applied start and end on reload.
-	KeepExactBounds bool
+	timerange.Controls
 }
 
 // New presents the selected query in the browser time controls.
 func New(selection timerange.Selection, keepExactBounds bool, maxRange time.Duration, service, protocol, instance string) Selection {
-	windows, selected := selection.Presets(maxRange)
-	var recent string
-	if !keepExactBounds {
-		recent = selection.ReloadWindow(maxRange)
+	controls := selection.Controls(keepExactBounds, maxRange)
+	if keepExactBounds {
+		controls.RecentWindow = strings.Empty
+	} else {
+		controls.RecentWindow = selection.ReloadWindow(maxRange)
 	}
 
 	return Selection{
-		Selection: selection, Service: service, Protocol: protocol, Instance: instance,
-		Windows: windows, SelectedWindow: selected, RecentWindow: recent, KeepExactBounds: keepExactBounds,
+		Controls: controls, Service: service, Protocol: protocol, Instance: instance,
 	}
 }
 
@@ -76,9 +67,9 @@ func (f Selection) ReloadURL() string {
 
 // BucketURL links to a fixed interval within the current selection.
 func (f Selection) BucketURL(start, end time.Time) string {
-	f.Selection = timerange.Selection{StartTime: start, EndTime: end}
 	values := f.Values()
-	f.SetBounds(values)
+	selection := timerange.Selection{StartTime: start, EndTime: end}
+	selection.SetExactBounds(values)
 	return "/metrics?" + values.Encode()
 }
 

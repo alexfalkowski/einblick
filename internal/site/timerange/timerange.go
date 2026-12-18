@@ -46,10 +46,15 @@ type Navigation struct {
 	Events string
 }
 
-// SetBounds preserves the displayed interval and rolling preset in an investigation link.
-func (s Selection) SetBounds(values url.Values) {
+// SetExactBounds writes the exact interval to the URL values.
+func (s Selection) SetExactBounds(values url.Values) {
 	values.Set("start_time", s.StartTime.Format(time.RFC3339Nano))
 	values.Set("end_time", s.EndTime.Format(time.RFC3339Nano))
+}
+
+// SetBounds preserves the displayed interval and rolling preset in an investigation link.
+func (s Selection) SetBounds(values url.Values) {
+	s.SetExactBounds(values)
 	if !strings.IsEmpty(s.SearchWindow) {
 		values.Set("search_window", s.SearchWindow)
 	}
@@ -59,16 +64,22 @@ func (s Selection) SetBounds(values url.Values) {
 func (s Selection) Navigation(service, protocol, instance string) Navigation {
 	values := url.Values{}
 	s.SetBounds(values)
+
 	for name, value := range map[string]string{"service": service, "protocol": protocol, "instance": instance} {
 		if !strings.IsEmpty(value) {
 			values.Set(name, value)
 		}
 	}
+
 	params := values.Encode()
 	values.Del("protocol")
 	values.Del("instance")
+
 	return Navigation{
-		Metrics: "/metrics?" + params, Logs: "/logs?" + params, Traces: "/traces?" + params, Events: "/events?" + values.Encode(),
+		Metrics: "/metrics?" + params,
+		Logs:    "/logs?" + params,
+		Traces:  "/traces?" + params,
+		Events:  "/events?" + values.Encode(),
 	}
 }
 
@@ -123,6 +134,7 @@ func rollingSelection(window string, duration time.Duration, now time.Time) Sele
 	end := now.UTC()
 	requestedStart := end.Add(-duration.Duration())
 	epoch := time.Unix(0).UTC()
+
 	var start time.Time
 	if requestedStart.Before(epoch) {
 		start = epoch

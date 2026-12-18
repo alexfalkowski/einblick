@@ -3,6 +3,7 @@ package controller
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/services"
 	site "github.com/alexfalkowski/einblick/v2/internal/site/errors"
+	"github.com/alexfalkowski/einblick/v2/internal/site/response"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/internal/filter"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/internal/row"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/model"
@@ -10,7 +11,6 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
-	"github.com/alexfalkowski/go-service/v3/net/http"
 	"github.com/alexfalkowski/go-service/v3/net/http/meta"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
 	"github.com/alexfalkowski/go-service/v3/strings"
@@ -34,11 +34,8 @@ type Traces struct {
 // Controller binds a full or partial traces view.
 func (t *Traces) Controller(view *mvc.View) mvc.Controller[model.TracePage] {
 	return func(ctx context.Context) (*mvc.View, *model.TracePage, error) {
-		req, header := meta.Request(ctx), meta.Response(ctx).Header()
-		partial := mvc.IsPut(ctx)
-		if partial {
-			header.Set("Einblick-View", "traces-results")
-		}
+		req := meta.Request(ctx)
+		partial := response.SetPutFragment(ctx, "traces-results")
 
 		formErr := req.ParseForm()
 		now, maxRange := time.Now(), t.config.RecentRange()
@@ -56,9 +53,7 @@ func (t *Traces) Controller(view *mvc.View) mvc.Controller[model.TracePage] {
 		}
 
 		page.PrepareResponse()
-		if partial && http.IsHTMX(req) {
-			header.Set(http.HXPushURLKey, page.QueryURL)
-		}
+		response.PushQueryURL(ctx, page.QueryURL)
 		return view, page, nil
 	}
 }

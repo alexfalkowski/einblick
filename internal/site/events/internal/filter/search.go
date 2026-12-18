@@ -33,26 +33,29 @@ type Search struct {
 	KeepExactBounds bool
 }
 
-// Parse binds the Events search and resolves exact or rolling time bounds.
+// Parse binds the Events search, preserving usable controls for a timeout retry.
 func Parse(form url.Values, now time.Time, maxRange time.Duration) (Search, error) {
+	token := form.Get("page_token")
+	selection, exact, dateErr := timerange.ResolveForm(form, token, now, maxRange)
+	if dateErr != nil {
+		selection = timerange.Default(now, maxRange)
+	}
+
 	search := Search{
-		ServiceName: form.Get("service"), Environment: form.Get("environment"), token: form.Get("page_token"),
+		Selection: selection, KeepExactBounds: exact,
+		ServiceName: form.Get("service"), Environment: form.Get("environment"), token: token,
 	}
 	if value := form.Get("page_size"); !strings.IsEmpty(value) {
 		size, err := strconv.Atoi(value)
 		if err != nil {
-			return Search{}, errors.Join(query.ErrInvalidQuery, err)
+			return search, errors.Join(query.ErrInvalidQuery, err)
 		}
 
 		search.PageSize = size
 	}
-
-	selection, exact, err := timerange.ResolveForm(form, search.token, now, maxRange)
-	if err != nil {
-		return Search{}, errors.Join(query.ErrInvalidQuery, err)
+	if dateErr != nil {
+		return search, errors.Join(query.ErrInvalidQuery, dateErr)
 	}
-
-	search.Selection, search.KeepExactBounds = selection, exact
 	return search, nil
 }
 
@@ -72,6 +75,14 @@ func (s Search) ReloadURL(maxRange time.Duration) string {
 	} else {
 		values.Set("window", s.ReloadWindow(maxRange))
 	}
+	return "/events?" + values.Encode()
+}
+
+// BucketURL searches an exact interval with the applied deployment filters.
+func (s Search) BucketURL(start, end time.Time) string {
+	values := s.values()
+	selection := timerange.Selection{StartTime: start, EndTime: end}
+	selection.SetExactBounds(values)
 	return "/events?" + values.Encode()
 }
 

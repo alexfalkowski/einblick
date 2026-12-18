@@ -13,6 +13,7 @@ Feature: Browse deployment history in the browser
       | -30     | deployed   | web-api | production          | 6.0.0   | primary  | api    |
       | 10      | deployed   | web     | production          | 7.0.0   | primary  | end    |
     When I open Events from Logs for "web" and search "production" one deployment at a time
+    And I inspect a deployment activity bucket and continue the search in place
     And I change the environment in a saved continuation link
     Then Events should show only these deployments once, newest first
       | seconds | action      | version |
@@ -22,6 +23,8 @@ Feature: Browse deployment history in the browser
       | -30     | Upgraded    | 2.0.0   |
       | -60     | Deployed    | 1.0.0   |
     And the modified link should be rejected
+    And deployment activity should count 5 matches across pages
+    And the selected deployment activity bucket should keep the service and environment
 
   Scenario: Investigate a deployment across the local retention cutoff
     Given an acknowledged deployment near the local retention cutoff
@@ -35,13 +38,13 @@ Feature: Browse deployment history in the browser
 
   Scenario Outline: Browse Events in the preferred browser language
     When I open Events with browser languages "<preferences>"
-    Then I should see the "<heading>" page and its "<environment>" filter in "<language>"
+    Then I should see the "<heading>" page with "<activity>" and its "<environment>" filter in "<language>"
 
     Examples:
-      | preferences     | heading    | environment | language |
-      | de-AT, en;q=0.5 | Ereignisse | Umgebung    | de       |
-      | es-MX, en;q=0.5 | Eventos    | Entorno     | es       |
-      | fr-CA, it;q=0.8 | Events     | Environment | en       |
+      | preferences     | heading    | activity                 | environment | language |
+      | de-AT, en;q=0.5 | Ereignisse | Bereitstellungsaktivität | Umgebung    | de       |
+      | es-MX, en;q=0.5 | Eventos    | Actividad de despliegues | Entorno     | es       |
+      | fr-CA, it;q=0.8 | Events     | Deployment activity      | Environment | en       |
 
   @duckdb
   Scenario: Distinguish a failed deployment search from an empty search

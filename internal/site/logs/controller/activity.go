@@ -3,6 +3,7 @@ package controller
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
 	"github.com/alexfalkowski/einblick/v2/internal/site/logs/internal/filter"
+	"github.com/alexfalkowski/einblick/v2/internal/site/response"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
@@ -15,7 +16,7 @@ import (
 func (l *Logs) Activity(view *mvc.View) mvc.Controller[activity.Fragment] {
 	return func(ctx context.Context) (*mvc.View, *activity.Fragment, error) {
 		req := meta.Request(ctx)
-		meta.Response(ctx).Header().Set("Einblick-View", "logs-activity")
+		response.SetFragment(ctx, "logs-activity")
 
 		if err := req.ParseForm(); err != nil {
 			return nil, nil, queryError(req, errors.Join(query.ErrInvalidQuery, err))

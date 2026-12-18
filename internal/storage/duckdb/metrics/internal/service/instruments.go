@@ -71,8 +71,10 @@ func (g *instrumentGroup) addSeries(rows *sql.Rows, first *servicePoint) (*servi
 		return g.addHistogramBuckets(rows, first, status)
 	}
 
-	var values, distribution series.Bucket
-	var previous *series.Point
+	var (
+		values, distribution series.Bucket
+		previous             *series.Point
+	)
 	point := first
 	for point != nil && point.SeriesKey == first.SeriesKey {
 		p := &point.Point

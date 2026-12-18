@@ -110,8 +110,10 @@ func (w *Writer) findRetained(ctx context.Context, tx *sql.Tx, groups []spanGrou
 }
 
 func (w *Writer) storeSpans(ctx context.Context, batch *exportTx, groups []spanGroup) error {
-	var identities, starts, ends, contents []string
-	var scopes []int64
+	var (
+		identities, starts, ends, contents []string
+		scopes                             []int64
+	)
 	for _, group := range groups {
 		if err := ctx.Err(); err != nil {
 			return err

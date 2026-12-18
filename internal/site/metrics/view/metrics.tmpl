@@ -1,6 +1,6 @@
 {{define "title"}}{{.Localizer.Text "metrics.heading"}} · Einblick{{end}}
 {{define "skip"}}{{.Localizer.Text "metrics.skip"}}{{end}}
-{{define "query-reload-url"}}{{if and (not .Error) .Model.Services}}{{.Model.Filters.ReloadURL}}{{else}}null{{end}}{{end}}
+{{define "query-reload-url"}}{{if and (not .Error) .Model.Services}}{{.Model.QueryURL}}{{else}}null{{end}}{{end}}
 {{define "page-assets"}}
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/uplot@1.6.32/dist/uPlot.min.css"
         integrity="sha384-IfV0B7MIOYuO95kO9G5ySKPz/85zqFNOAs8iy4tkK5zd9izhJAB8b7lHrwYqqmYE" crossorigin="anonymous">
@@ -26,14 +26,9 @@
 
 {{define "results"}}
   {{$filters := .Model.Filters}}
-  {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
   <section id="results" class="metrics-results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "metrics.heading"}}"
            data-service="{{$filters.Service}}" data-instance="{{$filters.Instance}}" data-protocol="{{$filters.Protocol}}"
-           data-query-url="{{$filters.ReloadURL}}" data-metrics-url="{{.Model.Navigation.Metrics}}" data-logs-url="{{.Model.Navigation.Logs}}"
-           data-traces-url="{{.Model.Navigation.Traces}}" data-events-url="{{.Model.Navigation.Events}}" data-start-time="{{$filters.StartTime.Format $exact}}"
-           data-end-time="{{$filters.EndTime.Format $exact}}" data-retention-start="{{.Model.RetentionStart.Format $exact}}"
-           {{if .Model.PartialRange}}data-partial-range{{end}}
-           data-keep-exact-bounds="{{$filters.KeepExactBounds}}" data-window="{{$filters.SelectedWindow}}" data-recent-window="{{$filters.RecentWindow}}">
+           data-query-url="{{.Model.QueryURL}}" {{template "query-result-attributes" .Model}}>
     <template data-metric-value>{{template "metric-value" (dict "Label" "" "Text" "" "Suffix" "")}}</template>
     {{template "instance-options" .}}
     {{if not .Model.Services}}

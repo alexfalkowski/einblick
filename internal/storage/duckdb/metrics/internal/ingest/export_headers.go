@@ -78,8 +78,10 @@ func (b *exportTx) assignHeaderIDs(ctx context.Context, ids []*int64) error {
 
 	// Match each generated ID to its header by ordinal, independent of result order.
 	for rows.Next() {
-		var ordinal int
-		var id int64
+		var (
+			ordinal int
+			id      int64
+		)
 		if err := rows.Scan(&ordinal, &id); err != nil {
 			return err
 		}

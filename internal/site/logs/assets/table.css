@@ -64,12 +64,13 @@
   text-align: end;
 }
 
-.result-duration {
+:is(.result-duration, .event-action) {
+  --badge-color: var(--severity-info);
   display: inline-block;
   padding: .1rem .45rem;
   border-radius: var(--radius-field);
-  background: color-mix(in srgb, var(--severity-info) 9%, var(--color-base-100));
-  color: var(--severity-info);
+  background: color-mix(in srgb, var(--badge-color) 9%, var(--color-base-100));
+  color: var(--badge-color);
   font-size: var(--text-small);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -80,15 +81,15 @@
   color: var(--muted);
 }
 
-:is(.log-row, .trace-row) time {
+:is(.log-row, .trace-row, .event-row) time {
   white-space: nowrap;
 }
 
-:is(.log-row, .trace-row) time, .inspector time, .severity {
+:is(.log-row, .trace-row, .event-row) time, .inspector time, .severity {
   font-size: var(--text-small);
 }
 
-:is(.log-row, .trace-row) time, .inspector time {
+:is(.log-row, .trace-row, .event-row) time, .inspector time {
   font-weight: 500;
 }
 
@@ -117,7 +118,7 @@ summary {
   text-overflow: ellipsis;
 }
 
-:is(.log-row, .trace-row) .service, .log-context strong {
+:is(.log-row, .trace-row, .event-row) .service, .log-context strong {
   font-size: var(--text-body);
   font-weight: 650;
 }
@@ -135,35 +136,35 @@ details[open] summary {
 }
 
 /* Native disclosure opens the inline details. The drawer reuses that inspector. */
-.log-detail-row {
+:is(.log-detail-row, .event-detail-row) {
   display: none;
 }
 
-.log-row:has(.log-disclosure[open]) + .log-detail-row {
+:is(.log-row:has(.log-disclosure[open]) + .log-detail-row, .event-row:has(.event-disclosure[open]) + .event-detail-row) {
   display: table-row;
 }
 
-[data-drawer] .log-row {
+[data-drawer] :is(.log-row, .event-row) {
   cursor: pointer;
 }
 
-:is(.log-row, .trace-row) {
+:is(.log-row, .trace-row, .event-row) {
   --row-accent: var(--log-severity-color, var(--muted));
 }
 
-:is(.log-row, .trace-row) > td:first-child {
+:is(.log-row, .trace-row, .event-row) > td:first-child {
   border-inline-start: .2rem solid var(--row-accent);
 }
 
-:is(.log-row, .trace-row):is(:hover, :focus-within) {
+:is(.log-row, .trace-row, .event-row):is(:hover, :focus-within) {
   background: color-mix(in srgb, var(--row-accent) 7%, var(--color-base-100));
 }
 
-.log-row:has(.log-disclosure[open]), .trace-row[data-open] {
+.log-row:has(.log-disclosure[open]), .trace-row[data-open], .event-row:has(.event-disclosure[open]) {
   background: color-mix(in srgb, var(--row-accent) 13%, var(--color-base-100));
 }
 
-[data-drawer] .log-disclosure > summary,
+[data-drawer] :is(.log-disclosure, .event-disclosure) > summary,
 .trace-row .open-trace {
   position: relative;
   padding-inline-end: 1rem;
@@ -171,15 +172,15 @@ details[open] summary {
   white-space: nowrap;
 }
 
-[data-drawer] .log-disclosure > summary {
+[data-drawer] :is(.log-disclosure, .event-disclosure) > summary {
   list-style: none;
 }
 
-[data-drawer] .log-disclosure > summary::-webkit-details-marker {
+[data-drawer] :is(.log-disclosure, .event-disclosure) > summary::-webkit-details-marker {
   display: none;
 }
 
-[data-drawer] .log-disclosure > summary::after,
+[data-drawer] :is(.log-disclosure, .event-disclosure) > summary::after,
 .trace-row .open-trace::after {
   position: absolute;
   top: calc(50% - .2rem);
@@ -192,10 +193,10 @@ details[open] summary {
   content: "";
 }
 
-[data-drawer] .log-row:has(.log-disclosure[open]) + .log-detail-row {
+[data-drawer] :is(.log-row:has(.log-disclosure[open]) + .log-detail-row, .event-row:has(.event-disclosure[open]) + .event-detail-row) {
   display: none;
 }
 
-.table .log-detail-row > td {
+.table :is(.log-detail-row, .event-detail-row) > td {
   padding: 0;
 }
