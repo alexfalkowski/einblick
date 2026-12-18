@@ -273,3 +273,6 @@ The [requirements](requirements.md) define product behavior and acceptance.
 The [initial design reference](requirements.md#87-service-catalog-and-standard-ux)
 guides changes to the browser workflows. Record owner-approved decisions in
 [accepted design](agents/accepted-design.md).
+
+The [embedded storage engine proposal](storage-engine.md) compares DuckDB
+with two experimental Go designs and describes how to evaluate them.
