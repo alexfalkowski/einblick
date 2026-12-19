@@ -9,8 +9,7 @@ import {
 } from "../../assets/query/query.js";
 import { bindQueryRefresh } from "../../assets/query/refresh.js";
 import { setupTimeFilters } from "../../assets/query/time-filters.js";
-import { setupTraceDrawer, showTraceTimes } from "./details.js";
-import { setupSpanSelection } from "./timeline.js";
+import { setupTraceDetails, setupTraceDrawer } from "./details.js";
 
 export function setupTraces(htmx) {
   // The drawer is also rendered on Logs for links from a log entry.
@@ -55,8 +54,7 @@ export function setupTraces(htmx) {
       panel.contains(focused) || timeFilters.isEditingCustom() || instancePicker.isOpen();
   }
 
-  showTraceTimes(results);
-  setupSpanSelection(results);
+  setupTraceDetails(results);
   displayActivity();
 
   if (!htmx) return;
@@ -149,8 +147,7 @@ export function setupTraces(htmx) {
     results = document.querySelector("#results");
     applyQueryResults(results, timeFilters, preservePicker);
     displayActivity();
-    showTraceTimes(results);
-    setupSpanSelection(results);
+    setupTraceDetails(results);
 
     if (scroll) {
       const table = results.querySelector(".table-card");

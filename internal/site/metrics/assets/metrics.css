@@ -3,6 +3,11 @@
   font-size: .78rem;
 }
 
+.metrics-bucket-popup time {
+  font-family: inherit;
+  font-weight: 550;
+}
+
 .metrics-section + .metrics-section { margin-block-start: 1.5rem; }
 
 .metrics-section-title {
@@ -212,8 +217,7 @@
 
 .metrics-values {
   display: grid;
-  gap: .2rem;
-  font-size: .8rem;
+  gap: .25rem;
 }
 
 .metrics-value {
@@ -221,25 +225,31 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: .5rem;
+  gap: 1rem;
   min-width: 0;
 }
 
-.metrics-value-label {
-  padding-inline: .35rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--reading-color) 13%, var(--color-base-100));
-  color: color-mix(in srgb, var(--reading-color) 65%, var(--color-base-content));
-  font-size: .69rem;
-  font-weight: 650;
-  overflow-wrap: anywhere;
+.metrics-value-label:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-width: 0;
+  color: var(--muted);
 }
 
-.metrics-value strong { font-size: .95rem; font-weight: 700; }
-.metrics-reading-unit { font-size: .78rem; font-weight: 600; }
+.metrics-value-label::before {
+  content: "";
+  flex: none;
+  width: .5rem;
+  height: .5rem;
+  border-radius: 50%;
+  background: var(--reading-color);
+}
+
+.metrics-value strong { font-size: var(--text-body); font-weight: 650; }
+.metrics-reading-unit { color: var(--muted); font-size: .78rem; font-weight: 500; }
 .metrics-partial {
   --reading-color: var(--severity-warn);
-  white-space: nowrap;
 }
 
 .metrics-plot, .metrics-empty-plot {
@@ -375,17 +385,9 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
 
 .metrics-bucket-popup:not([hidden]) {
   display: grid;
-  gap: .15rem;
+  gap: .375rem;
   position: absolute;
-  z-index: 1;
   inset-block-start: .35rem;
-  inline-size: max-content;
   max-inline-size: 100%;
-  padding: .5rem .65rem;
-  border: var(--border) solid var(--color-base-300);
-  border-radius: var(--radius-box);
-  background: var(--color-base-100);
-  box-shadow: 0 .3rem 1rem var(--overlay-shadow);
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
+  padding: .625rem .75rem;
 }

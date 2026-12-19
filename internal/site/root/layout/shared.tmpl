@@ -272,8 +272,8 @@
 {{end}}
 
 {{define "result-duration" -}}
-  {{if .Value}}<span class="result-duration"{{with .Exact}} title="{{.}}"{{end}}>{{.Value}}</span>
-  {{- else}}<span class="result-duration-empty" title="{{.Localizer.Text "logs.duration_unavailable"}}">—</span>{{end}}
+  {{if .Value}}<span class="result-duration"{{with .Exact}} tabindex="0" title="{{.}}"{{end}}>{{.Value}}</span>
+  {{- else}}<span class="result-duration-empty" tabindex="0" title="{{.Localizer.Text "logs.duration_unavailable"}}">—</span>{{end}}
 {{- end}}
 
 {{define "telemetry-source"}}

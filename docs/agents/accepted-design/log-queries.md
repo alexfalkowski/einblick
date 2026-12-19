@@ -14,6 +14,14 @@ Neutral surfaces replace white panels and green-tinted backgrounds to keep
 the focus on telemetry. Use indigo for primary actions, selections and focus,
 with distinct colors for warnings and errors. Group the time presets in one
 control and separate adjacent charts with subtle dividers.
+
+Use one [tooltip style](../../../internal/site/assets/tooltip/tooltip.css)
+across the site. Match the active palette and use a border and shadow to
+separate tooltips from the page. Keep exact values compact, give chart
+explanations a heading and pair readings with their series colors. Show
+additional details on hover and keyboard focus. Keep native titles as
+fallbacks for table and waterfall details when JavaScript is unavailable.
+
 [Frontend requirements](../../requirements.md#86-embedded-frontend)
 
 ## Shared browser layout
