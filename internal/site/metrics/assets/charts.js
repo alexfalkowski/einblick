@@ -10,10 +10,18 @@ import {
 
 function metricsPlotData(element, language, scaleMaximum, displayFactor) {
   const links = Array.from(element.querySelectorAll(".metrics-bucket"));
+  // Keep sub-millisecond fractions on the same time axis as deployments.
+  // A nearby UTC midnight preserves tick alignment without adding fractions to Unix seconds.
+  const origin = parseTimestamp(links[0].dataset.start).setUTCHours(0, 0, 0, 0);
+  function secondsSinceOrigin(timestamp) {
+    const millis = parseTimestamp(timestamp).getTime() - origin;
+    const fraction = timestamp.match(/\.\d{3}(\d+)Z$/)?.[1] ?? "";
+    return (millis * 1e6 + Number(fraction.padEnd(6, "0"))) / 1e9;
+  }
   const times = links.map((link) => {
-    const start = parseTimestamp(link.dataset.start).getTime();
-    const end = parseTimestamp(link.dataset.end).getTime();
-    return (start + (end - start) / 2) / 1000;
+    const start = secondsSinceOrigin(link.dataset.start);
+    const end = secondsSinceOrigin(link.dataset.end);
+    return start + (end - start) / 2;
   });
   const values = Array.from(links[0].children, (_, i) => links.map((link) => {
     const value = link.children[i].dataset.value;
@@ -31,14 +39,14 @@ function metricsPlotData(element, language, scaleMaximum, displayFactor) {
   const second = 10 ** (exponent - half);
   const scale = (value) => value / first / second * displayFactor;
   const scaled = values.map((series) => series.map((value) => value === null ? null : scale(value)));
-  const start = parseTimestamp(links[0].dataset.start).getTime() / 1000;
-  const end = parseTimestamp(links.at(-1).dataset.end).getTime() / 1000;
+  const start = secondsSinceOrigin(links[0].dataset.start);
+  const end = secondsSinceOrigin(links.at(-1).dataset.end);
   const useTime = end > start && times.every((value, i) => i === 0 || value > times[i - 1]);
   const largeRange = end - start >= 24 * 60 * 60;
   const dates = new Intl.DateTimeFormat(language, largeRange ? calendarFields : {
     ...clockFields, ...(end - start < 60 && { second: "2-digit" }),
   });
-  return { links, times, scaled, exponent, scale, start, end, useTime, dates,
+  return { links, times, scaled, exponent, scale, origin, start, end, useTime, dates,
     data: [useTime ? times : links.map((_, i) => i), ...scaled] };
 }
 
@@ -129,7 +137,7 @@ function renderMetricsPlot(element, language, instanceColors, uPlot) {
         grid: { show: false }, ticks: { show: false },
         values: (_, ticks) => ticks.map((tick) => {
           const seconds = useTime ? tick : readings.times[Math.round(tick)];
-          return Number.isFinite(seconds) ? readings.dates.format(seconds * 1000) : "";
+          return Number.isFinite(seconds) ? readings.dates.format(readings.origin + seconds * 1000) : "";
         }),
       },
       metricValueAxis(element, language, muted, grid, () => readings.exponent, card.dataset),
@@ -156,6 +164,12 @@ function renderMetricsPlot(element, language, instanceColors, uPlot) {
       };
     })],
     hooks: {
+      draw: [(plot) => {
+        const left = plot.over.offsetLeft;
+        const right = plot.width - left - plot.over.offsetWidth;
+        card.style.setProperty("--metrics-plot-left", `${left}px`);
+        card.style.setProperty("--metrics-plot-right", `${right}px`);
+      }],
       setCursor: [(plot) => {
         const link = readings.links[plot.cursor.idx];
         if (!link || !plot.over.matches(":hover")) return;
@@ -183,6 +197,7 @@ function renderMetricsPlot(element, language, instanceColors, uPlot) {
     },
   }, readings.data, surface);
   surface.classList.add("plot-ready");
+  surface.classList.toggle("plot-time-axis", useTime);
 
   chart.over.addEventListener("pointerdown", () => { selectedRange = false; });
   chart.over.addEventListener("click", () => {
@@ -216,7 +231,7 @@ function renderMetricsPlot(element, language, instanceColors, uPlot) {
     destroy() {
       resize.disconnect();
       chart.destroy();
-      surface.classList.remove("plot-ready");
+      surface.classList.remove("plot-ready", "plot-time-axis");
     },
   };
 }
@@ -333,6 +348,8 @@ export function setupMetricsCharts(workspace, uPlot) {
 
   function update(nextResults) {
     results = nextResults;
+    const details = results.querySelector(".metrics-deployment-details");
+    if (details) details.hidden = true;
     for (const time of results.querySelectorAll("time[datetime]")) {
       const date = parseTimestamp(time.dateTime);
       time.setAttribute("aria-description", exactLocalTime(timeFormat, zone, time.dateTime));

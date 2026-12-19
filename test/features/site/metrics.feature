@@ -30,6 +30,30 @@ Feature: Open the Metrics page for a configured service
     Then Metrics should show pooled duration, traffic, error percentages and failure volume in their display units
     And the goroutine chart should show zero and stale as distinct states
 
+  @dashboard
+  Scenario: Inspect deployments on Metrics charts
+    Given the dashboard service reports runtime, request and custom metrics
+    And these deployments occurred around the Metrics range:
+      | offset      | action     | service   | environment | version |
+      | 0           | deployed   | selected  | staging     | 1.0.0   |
+      | 2.000000001 | upgraded   | selected  | production  | 2.0.0   |
+      | 2.000000001 | rolledback | selected  | production  | 1.0.1   |
+      | 2.000000001 | deployed   | unrelated | production  | 3.0.0   |
+      | 5           | upgraded   | selected  | production  | 4.0.0   |
+    When I open and narrow Metrics for worker instance "worker-a" with a result limit of 1
+    Then the HTML charts should expose the deployments and keep their bucket actions
+    And the refreshed charts should show only the overlapping deployments
+
+  @dashboard
+  Scenario: Show only deployments within the retained Metrics range
+    Given the dashboard service reports metrics across the retention cutoff
+    And these deployments occurred around the Metrics range:
+      | offset | action   | service  | environment | version |
+      | 0      | deployed | selected | staging     | 1.0.0   |
+      | 600    | upgraded | selected | production  | 2.0.0   |
+    When I open its fixed-range Metrics page
+    Then the partial Metrics charts should show only the retained deployment
+
   @worker_dashboard
   Scenario: Inspect an empty bucket in a rolling range
     Given a worker reported allocations a few minutes ago

@@ -60,6 +60,7 @@ events.cancelled: Die Suche im Bereitstellungsverlauf wurde abgebrochen.
 
 # Metrics dashboard
 metrics.heading: "Metriken"
+metrics.deployment: "Bereitstellung"
 metrics.skip: "Zu den Metriken springen"
 metrics.inbound: "Eingehend"
 metrics.inbound_hint: "Zeigt Anfragen und Aufrufe, die der ausgewählte Dienst verarbeitet."

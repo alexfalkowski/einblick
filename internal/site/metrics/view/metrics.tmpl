@@ -44,6 +44,19 @@
         {{template "empty-results" (dict "Icon" "search-x" "Message" (.Localizer.Text "metrics.no_metrics"))}}
       {{else}}
         {{$panels := .Model.Panels}}
+        {{with $panels.Deployments}}
+          <details class="metrics-deployment-details">
+            <summary>{{$.Localizer.Text "events.details"}}</summary>
+            <ul>
+              {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
+              {{range $index, $deployment := .}}
+                {{$action := .Type}}{{with .ActionLabel}}{{$action = $.Localizer.Text .}}{{end}}
+                <li id="metrics-deployment-{{$index}}">{{printf "%s · %s · %s %s · %s %s" $action (.EventTime.Format $exact)
+                    ($.Localizer.Text "events.environment") .EnvironmentID ($.Localizer.Text "events.artifact") .ArtifactID}}</li>
+              {{end}}
+            </ul>
+          </details>
+        {{end}}
         {{template "metric-direction" (dict "Label" "metrics.inbound" "Icon" "arrow-down-right" "Groups" $panels.Inbound "Localizer" .Localizer "BucketFilters" $bucketFilters)}}
         {{template "metric-direction" (dict "Label" "metrics.outbound" "Icon" "arrow-up-right" "Groups" $panels.Outbound "Localizer" .Localizer)}}
         <section class="metrics-section" aria-labelledby="metrics.system-heading">
@@ -180,6 +193,15 @@
           {{template "site-icon" .Icon}}<span>{{$label}} <small class="metrics-unit">{{$unit}}</small></span>
         </span>
       </h4>
+      {{with $chart.Deployments}}
+        <div class="metrics-deployments" style="--deployment-width: {{$chart.DeploymentWidth}}%">
+          {{range $index, $deployment := .}}
+            <span class="metrics-deployment" role="img" tabindex="0" data-tooltip
+                  style="--deployment-position: {{.BucketPosition}}%; --deployment-time-position: {{.Position}}%; --deployment-row: {{.Row}}"
+                  aria-label="{{$.Localizer.Text "metrics.deployment"}}" aria-describedby="metrics-deployment-{{$index}}"></span>
+          {{end}}
+        </div>
+      {{end}}
     </figcaption>
     <div class="{{if $chart.Buckets}}metrics-plot{{else}}metrics-empty-plot{{end}}">
       {{if $chart.Buckets}}

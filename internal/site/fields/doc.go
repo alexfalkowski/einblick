@@ -1,2 +1,2 @@
-// Package fields presents OpenTelemetry attributes in the site detail panels.
+// Package fields presents telemetry attributes and deployment metadata in the site.
 package fields

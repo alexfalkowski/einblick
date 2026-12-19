@@ -40,6 +40,6 @@ type Repository interface {
 	// Query reads calculated time series for one native instrument.
 	Query(ctx context.Context, filters MetricQuery) (*MetricSeries, error)
 
-	// ServiceMetrics reads the dashboard's measurements in one admission.
+	// ServiceMetrics reads the dashboard's measurements and deployments in one admission.
 	ServiceMetrics(ctx context.Context, filters ServiceQuery) (*ServiceMetrics, error)
 }

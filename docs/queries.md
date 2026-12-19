@@ -126,6 +126,12 @@ service and time range.** appears once beneath the filters. Stale or unusable
 readings have their own labels. The current charts stay visible while
 **Search** runs, including when you select or clear an instance.
 
+Diamonds above each chart mark deployments for the selected service. Hover over
+or focus a diamond to see the action, exact UTC occurrence time, environment
+and artifact. Without JavaScript, expand **Deployment details** above the
+charts. Deployments apply to the service as a whole, including when you
+filter readings by instance. Open **Events** to browse deployment history.
+
 Drag a chart to search a narrower interval, or click a bucket for its exact
 bounds. Use the arrow keys and Enter to select a bucket with the keyboard.
 A server chart selection also applies its protocol. Charts use up to 60

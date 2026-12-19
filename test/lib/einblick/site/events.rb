@@ -4,8 +4,8 @@ module Einblick
   module Site
     # Browses deployment events through the same forms and links as operators.
     module World
-      def acknowledge_deployment_timeline(deployments)
-        @deployment_anchor = deployment_time(Time.now.utc - 120)
+      def acknowledge_deployment_timeline(deployments, anchor: deployment_time(Time.now.utc - 120))
+        @deployment_anchor = anchor
         @deployment_bounds = deployment_bounds(-60, 10)
         @deployment_suffix = SecureRandom.hex(6)
         @deployment_count = deployments.length
@@ -102,7 +102,7 @@ module Einblick
 
       def timeline_deployment(deployment)
         seconds, action, producer, id = deployment.values_at('seconds', 'action', 'producer', 'id')
-        time = (@deployment_anchor + Integer(seconds)).iso8601(9)
+        time = (@deployment_anchor + Rational(seconds)).iso8601(9)
         event = deployment_event(action: action, id: "#{@deployment_suffix}-#{id}",
                                  source: "https://#{producer}.example/events", time: time)
         set_deployment_subject(event, deployment)

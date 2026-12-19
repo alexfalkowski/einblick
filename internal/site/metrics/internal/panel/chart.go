@@ -37,6 +37,8 @@ type Chart struct {
 	Series []string
 	// Buckets contains time-ordered values and coverage.
 	Buckets []Bucket
+	// Deployments marks retained deployments at their occurrence times.
+	Deployments []Deployment
 	// Maximum optionally fixes the upper bound for the vertical scale.
 	Maximum float64
 	// Primary selects the featured series by its zero-based index.

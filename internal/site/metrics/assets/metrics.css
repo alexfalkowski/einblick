@@ -124,6 +124,51 @@
 
 .metrics-unit::before { content: "·"; margin-inline: 0 .35rem; }
 
+.metrics-deployment-details {
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.metrics-deployments {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1.125rem;
+  align-items: stretch;
+  margin-top: .3rem;
+}
+
+.metrics-chart:has(.plot-ready) .metrics-deployments {
+  margin-left: var(--metrics-plot-left, 0px);
+  margin-right: var(--metrics-plot-right, 0px);
+}
+
+.metrics-deployment {
+  display: grid;
+  place-items: center;
+  grid-area: var(--deployment-row) / 1;
+  justify-self: start;
+  width: min(1.125rem, var(--deployment-width));
+  margin-left: var(--deployment-position);
+  translate: -50% 0;
+  border-radius: .25rem;
+  color: var(--color-primary);
+  cursor: help;
+}
+
+.metrics-chart:has(.plot-time-axis) .metrics-deployment {
+  margin-left: var(--deployment-time-position);
+}
+
+.metrics-deployment::before {
+  content: "";
+  width: min(.5rem, 75%);
+  aspect-ratio: 1;
+  background: currentColor;
+  rotate: 45deg;
+}
+
+.metrics-deployment:is(:hover, :focus-visible) { background: var(--primary-tint); }
+
 .metrics-axis {
   display: flex;
   justify-content: space-between;

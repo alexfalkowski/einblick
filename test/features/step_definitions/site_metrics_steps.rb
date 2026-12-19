@@ -8,6 +8,44 @@ Given('the dashboard service reports runtime, request and custom metrics') do
   publish_metric_query_fixture
 end
 
+Given('the dashboard service reports metrics across the retention cutoff') do
+  publish_metrics_near_retention
+end
+
+Given('these deployments occurred around the Metrics range:') do |deployments|
+  publish_metric_deployments(deployments.hashes)
+end
+
+When('I open and narrow Metrics for worker instance {string} with a result limit of {int}') do |instance, limit|
+  open_and_narrow_metric_deployments(instance, limit)
+end
+
+Then('the HTML charts should expose the deployments and keep their bucket actions') do
+  overlap = (@deployment_anchor + Rational('2.000000001')).iso8601(9)
+  deployments = [
+    ['Deployed', @deployment_anchor.iso8601, timeline_environment('staging'), '1.0.0'],
+    ['Upgraded', overlap, timeline_environment('production'), '2.0.0'],
+    ['Rolled back', overlap, timeline_environment('production'), '1.0.1']
+  ]
+  expect(@metric_deployments).to show_metric_deployments(@metric_service, deployments)
+  expect(@metric_deployment_bucket).to show_selected_metric_bucket(@metric_deployments)
+end
+
+Then('the refreshed charts should show only the overlapping deployments') do
+  overlap = (@deployment_anchor + Rational('2.000000001')).iso8601(9)
+  deployments = [
+    ['Upgraded', overlap, timeline_environment('production'), '2.0.0'],
+    ['Rolled back', overlap, timeline_environment('production'), '1.0.1']
+  ]
+  expect(@narrowed_metric_deployments).to show_metric_deployments(@metric_service, deployments)
+end
+
+Then('the partial Metrics charts should show only the retained deployment') do
+  expect(@response).to report_partial_range(true)
+  deployments = [['Upgraded', (@deployment_anchor + 600).iso8601, timeline_environment('production'), '2.0.0']]
+  expect(@response).to show_metric_deployments(@metric_service, deployments)
+end
+
 Given('it reports a measured zero followed by a stale goroutine sample') do
   publish_metrics_goroutines
 end

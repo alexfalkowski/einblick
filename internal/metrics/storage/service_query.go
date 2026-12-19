@@ -26,6 +26,11 @@ type ClientMetrics struct {
 	Operations []RequestBucket
 }
 
+// HasReadings reports whether the client recorded operations or pool measurements.
+func (c ClientMetrics) HasReadings() bool {
+	return len(c.Operations) > 0 || c.Pool != nil
+}
+
 // RequestBucket holds calculations over the same UTC-aligned time bucket.
 type RequestBucket struct {
 	// Traffic contains the total rate in operations per second.
