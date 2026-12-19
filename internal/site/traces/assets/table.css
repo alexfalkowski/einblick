@@ -63,6 +63,7 @@
 }
 
 .span-status {
+  --reading-color: var(--status-color);
   display: inline-block;
   width: fit-content;
   padding: .1rem .5rem;

@@ -69,17 +69,18 @@
                 <td>{{template "span-status" (dict "Span" . "Localizer" $.Localizer)}}</td>
                 <td>
                   {{$operation := or .Operation .TraceID}}
-                  <a class="open-trace message" href="{{.URL}}" title="{{$operation}}">{{$operation}}</a>
+                  <a class="open-trace message" href="{{.URL}}" title="{{$operation}}"
+                     data-tooltip-heading="{{if .Operation}}{{$.Localizer.Text "traces.operation"}}{{else}}{{$.Localizer.Text "logs.trace_id"}}{{end}}">{{$operation}}</a>
                   <span class="trace-row-context">
                     {{if and .Scope (ne .Scope .Service)}}
                       {{$scope := .ScopeLabel}}
                       {{$protocol := index $protocols $scope}}
-                      <span title="{{.Scope}}"{{if ne .Scope (or $protocol $scope)}} tabindex="0"{{end}}{{with $protocol}} class="trace-protocol" data-protocol="{{.}}"{{end}}>{{or $protocol $scope}}</span>
+                      <span data-tooltip-heading="{{$.Localizer.Text "logs.instrumentation"}}" title="{{.Scope}}"{{if ne .Scope (or $protocol $scope)}} tabindex="0"{{end}}{{with $protocol}} class="trace-protocol" data-protocol="{{.}}"{{end}}>{{or $protocol $scope}}</span>
                     {{end}}
-                    {{if .Operation}}<code title="{{.TraceID}}">{{.TraceID}}</code>{{end}}
+                    {{if .Operation}}<code data-tooltip-heading="{{$.Localizer.Text "logs.trace_id"}}" title="{{.TraceID}}">{{.TraceID}}</code>{{end}}
                   </span>
                 </td>
-                <td class="duration-column">{{template "result-duration" (dict "Value" .Duration "Exact" (printf "%d ns" .DurationNS))}}</td>
+                <td class="duration-column">{{template "result-duration" (dict "Value" .Duration "Localizer" $.Localizer "Exact" (printf "%d ns" .DurationNS))}}</td>
               </tr>
             {{end}}
           </tbody>
@@ -124,7 +125,7 @@
                 <summary data-status="{{$span.Status}}">
                   <span class="trace-span-name">
                     <span class="trace-span-title">
-                      <strong title="{{$operation}}">{{$operation}}</strong>
+                      <strong data-tooltip-heading="{{$.Localizer.Text "traces.operation"}}" title="{{$operation}}">{{$operation}}</strong>
                       {{template "span-status" (dict "Span" $span "Localizer" $.Localizer)}}
                     </span>
                     <span class="trace-span-source">
@@ -134,7 +135,7 @@
                   <span class="trace-span-track">
                     <span class="trace-span-plot">
                       <span class="trace-span-bar" aria-hidden="true" style="margin-inline-start:{{.Bar.OffsetPercent}}%;inline-size:{{.Bar.WidthPercent}}%"></span>
-                      {{template "result-duration" (dict "Value" $span.Duration "Exact" (printf "%d ns" $span.DurationNS))}}
+                      {{template "result-duration" (dict "Value" $span.Duration "Localizer" $.Localizer "Exact" (printf "%d ns" $span.DurationNS))}}
                     </span>
                   </span>
                   {{if $span.Parent.IsMissing}}<span class="trace-parent-missing">{{$.Localizer.Text "traces.missing_parent"}}</span>{{end}}
@@ -194,7 +195,7 @@
       <dl class="detail-summary-fields detail-highlight-fields">
         <div>
           <dt>{{.Localizer.Text "traces.duration"}}</dt>
-          <dd tabindex="0" title="{{$span.DurationNS}} ns">{{$span.Duration}}</dd>
+          <dd tabindex="0" data-tooltip-heading="{{.Localizer.Text "traces.duration"}}" title="{{$span.DurationNS}} ns">{{$span.Duration}}</dd>
         </div>
         {{if $span.Kind}}
           <div>

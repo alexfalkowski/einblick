@@ -51,8 +51,12 @@
               {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
               {{range $index, $deployment := .}}
                 {{$action := .Type}}{{with .ActionLabel}}{{$action = $.Localizer.Text .}}{{end}}
-                <li id="metrics-deployment-{{$index}}">{{printf "%s · %s · %s %s · %s %s" $action (.EventTime.Format $exact)
-                    ($.Localizer.Text "events.environment") .EnvironmentID ($.Localizer.Text "events.artifact") .ArtifactID}}</li>
+                <li id="metrics-deployment-{{$index}}">
+                  <strong class="tooltip-heading">{{$action}}</strong>
+                  <time datetime="{{.EventTime.Format $exact}}">{{.EventTime.Format ($.Localizer.Text "metrics.deployment_time_format")}}</time>
+                  <span class="tooltip-row"><span>{{$.Localizer.Text "events.environment"}}</span> <strong>{{.EnvironmentID}}</strong></span>
+                  <span class="tooltip-row"><span>{{$.Localizer.Text "events.artifact"}}</span> <strong>{{.ArtifactID}}</strong></span>
+                </li>
               {{end}}
             </ul>
           </details>
@@ -182,7 +186,7 @@
   {{end}}
   {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
   <figure id="{{.Panel}}-{{$chart.Label}}" class="metrics-chart" data-chart="{{$chart.Label}}" aria-label="{{$label}} ({{$unit}})"
-          data-reading-suffix="{{$suffix}}" data-no-samples="{{.Localizer.Text "metrics.no_samples"}}"
+          data-reading-label="{{$label}}" data-reading-suffix="{{$suffix}}" data-no-samples="{{.Localizer.Text "metrics.no_samples"}}"
           data-primary="{{$chart.Primary}}" data-display-factor="{{$display.Factor}}"
           data-display-minimum="{{$display.Minimum}}" data-display-maximum="{{$display.Maximum}}"
           data-upper-display-bound="{{$display.UpperBound}}" data-lower-display-bound="{{$display.LowerBound}}"
@@ -200,7 +204,7 @@
         <div class="metrics-deployments">
           {{range $index, $deployment := .}}
             {{$action := .ActionLabel}}
-            <span class="metrics-deployment" role="img" tabindex="0" data-tooltip data-action="{{$action}}"
+            <span class="metrics-deployment" role="img" tabindex="0" data-tooltip="details" data-action="{{$action}}"
                   style="--deployment-position: {{.BucketPosition}}%; --deployment-time-position: {{.Position}}%; --deployment-row: {{.Row}}; --deployment-width: {{.BadgeWidth}}"
                   aria-label="{{$.Localizer.Text "metrics.deployment"}}" aria-describedby="metrics-deployment-{{$index}}">
               {{template "site-icon" (or (index $icons $action) "package")}}
@@ -251,14 +255,14 @@
 {{end}}
 
 {{define "metric-value"}}
-  <span class="metrics-value">
-    <span class="metrics-value-label"{{if not .Label}} hidden{{end}}>{{.Label}}</span>
+  <span class="tooltip-row metrics-value">
+    <span class="tooltip-label">{{.Label}}</span>
     <strong><span class="metrics-number">{{or .Text "—"}}</span><span class="metrics-reading-unit">{{if .Text}}{{.Suffix}}{{end}}</span></strong>
   </span>
 {{end}}
 
 {{define "metric-bucket-popup"}}
-  <div class="site-tooltip metrics-bucket-popup" aria-hidden="true" hidden><time></time><div class="metrics-values"></div></div>
+  <div class="site-tooltip metrics-bucket-popup" aria-hidden="true" hidden><time class="tooltip-heading"></time><div class="metrics-values"></div></div>
 {{end}}
 
 {{define "query-fields"}}
