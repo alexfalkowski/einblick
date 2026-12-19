@@ -29,6 +29,44 @@ module MetricsView
   end
 end
 
+RSpec::Matchers.define :show_metric_deployments do |service, expected_deployments|
+  match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(200)
+    document = Nokogiri::HTML5(response.body)
+    charts = document.css('.metrics-chart')
+    expect(charts).not_to be_empty
+    expected = expected_deployments.map do |action, time, environment, version|
+      "#{action} · #{time} · Environment #{environment} · Artifact pkg:oci/#{service}@#{version}"
+    end
+    descriptions = document.css('.metrics-deployment-details li').to_h { |detail| [detail['id'], detail.text.strip] }
+    expect(descriptions.values).to match_array(expected)
+    expected.each { |description| expect(response.body.scan(description).size).to eq(1) }
+    expect(charts).to all(position_metric_deployments(descriptions))
+    true
+  end
+end
+
+RSpec::Matchers.define :position_metric_deployments do |descriptions|
+  match(notify_expectation_failures: true) do |chart|
+    deployments = chart.css('.metrics-deployment[role="img"][tabindex="0"][aria-label="Deployment"]')
+    expect(deployments.map { |deployment| deployment['aria-describedby'] }).to match_array(descriptions.keys)
+    expect(deployments.map { |deployment| deployment['style'] }.uniq.length).to eq(deployments.length)
+
+    buckets = chart.css('.metrics-bucket')
+    start = Time.iso8601(buckets.first['data-start'])
+    finish = Time.iso8601(buckets.last['data-end'])
+    deployments.each do |deployment|
+      occurred = Time.iso8601(descriptions.fetch(deployment['aria-describedby']).split(' · ')[1])
+      elapsed = Float(deployment['style'][/--deployment-time-position: ([^%]+)%/, 1])
+      expect(elapsed).to be_within(1e-9).of(100 * (occurred - start) / (finish - start))
+      position = Float(deployment['style'][/--deployment-position: ([^%]+)%/, 1])
+      bucket = buckets[(position * buckets.length / 100).floor]
+      expect(Time.iso8601(bucket['data-start'])...Time.iso8601(bucket['data-end'])).to cover(occurred)
+    end
+    true
+  end
+end
+
 RSpec::Matchers.define :show_runtime_reading do |chart, start, reading|
   match(notify_expectation_failures: true) do |response|
     runtime = Nokogiri::HTML5(response.body).at_css('.metrics-runtime')
@@ -47,7 +85,7 @@ RSpec::Matchers.define :explain_metrics_charts do
       expect(hint).to match(/\S+\s+\S+/), "Expected guidance for #{chart['aria-label']}"
       expect(hint).not_to eq(heading.text.split.join(' '))
       expect(chart.at_css('figcaption').text.strip).to eq(heading.text.strip)
-      expect(chart.css('figcaption [title]')).to be_empty
+      expect(chart.css('figcaption h4 [title]')).to be_empty
       chart.css('.metrics-bucket').each do |bucket|
         expect(bucket['title']).to eq(bucket['aria-label'])
       end

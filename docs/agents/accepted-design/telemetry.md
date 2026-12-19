@@ -77,6 +77,12 @@ of the `queries.max_results` pagination limit. Chart memory grows with the
 number of mounts. Service-wide ID discovery shares the chart query deadline,
 including when one instance is selected.
 
+Read service-wide deployments, reporting instance IDs and measurements in
+one admission and transaction, with one deadline and retention cutoff.
+Include every deployment in the retained chart interval regardless of worker,
+resource filters or pagination. Render each deployment description once and
+reference it from every chart.
+
 Display every time-based rate per minute across Inbound, Outbound and System,
 including filesystem consumption and byte throughput. Keep query API rates
 per second and convert readings at the dashboard. Use compact axis labels and

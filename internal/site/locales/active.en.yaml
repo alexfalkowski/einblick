@@ -60,6 +60,7 @@ events.cancelled: The deployment history search was cancelled.
 
 # Metrics dashboard
 metrics.heading: "Metrics"
+metrics.deployment: "Deployment"
 metrics.skip: "Skip to metrics"
 metrics.inbound: "Inbound"
 metrics.inbound_hint: "Shows requests and calls handled by the selected service."

@@ -1,11 +1,12 @@
 package storage
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/events/storage"
 	"github.com/alexfalkowski/go-service/v3/time"
 	"go.opentelemetry.io/otel/semconv/v1.45.0/goconv"
 )
 
-// ServiceMetrics contains server request, client and system measurements for one service.
+// ServiceMetrics contains dashboard readings and deployments for one service.
 type ServiceMetrics struct {
 	// RetentionStart is the cutoff applied during query admission.
 	RetentionStart time.Time
@@ -15,6 +16,8 @@ type ServiceMetrics struct {
 	Host *HostMetrics
 	// InstanceIDs lists reporting instance IDs independently of the selected instance.
 	InstanceIDs []string
+	// Deployments lists occurrence time, type, environment and artifact for the whole service in time order.
+	Deployments []storage.Metadata
 	// HTTP contains the aggregate HTTP server observations.
 	HTTP []RequestBucket
 	// GRPC contains the aggregate gRPC server observations.
@@ -29,6 +32,12 @@ type ServiceMetrics struct {
 	Redis ClientMetrics
 	// Filesystems contains the observed filesystems by mountpoint.
 	Filesystems []FilesystemSeries
+}
+
+// HasReadings reports whether the dashboard has measurements to chart.
+func (s *ServiceMetrics) HasReadings() bool {
+	return len(s.HTTP) > 0 || len(s.GRPC) > 0 || len(s.HTTPClient) > 0 || len(s.GRPCClient) > 0 ||
+		s.SQL.HasReadings() || s.Redis.HasReadings() || len(s.Runtime) > 0 || len(s.Filesystems) > 0 || s.Host != nil
 }
 
 // GoMemoryAllocationsName identifies the heap allocation counter that ServiceMetrics converts to a rate.

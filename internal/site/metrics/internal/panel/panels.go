@@ -1,6 +1,7 @@
 package panel
 
 import (
+	events "github.com/alexfalkowski/einblick/v2/internal/events/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/services"
 	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/internal/filter"
@@ -11,27 +12,25 @@ import (
 // configured empty plots for a timeout. A completed query with no readings
 // returns nil so the page can show its empty state.
 func Build(filters filter.Selection, service *services.Service, readings *storage.ServiceMetrics) *Panels {
-	if service == nil {
+	if service == nil || (readings != nil && !readings.HasReadings()) {
 		return nil
 	}
 
-	var outbound []Panel
-	if readings != nil {
-		if filters.StartTime.Before(readings.RetentionStart) {
-			filters.StartTime = readings.RetentionStart
-		}
-		outbound = outboundPanels(filters, readings)
-		if len(readings.HTTP) == 0 && len(readings.GRPC) == 0 && len(outbound) == 0 &&
-			len(readings.Runtime) == 0 && len(readings.Filesystems) == 0 && readings.Host == nil {
-			return nil
-		}
+	if readings != nil && filters.StartTime.Before(readings.RetentionStart) {
+		filters.StartTime = readings.RetentionStart
 	}
 
-	return &Panels{
-		Inbound:  inboundPanels(filters, service, readings),
-		Outbound: outbound,
-		System:   systemPanels(filters, readings),
+	panels := &Panels{
+		Inbound: inboundPanels(filters, service, readings),
+		System:  systemPanels(filters, readings),
 	}
+	if readings != nil {
+		panels.Outbound = outboundPanels(filters, readings)
+		if len(readings.Deployments) > 0 {
+			panels.setDeployments(readings.Deployments)
+		}
+	}
+	return panels
 }
 
 // Panels groups a service's charts by the work they measure.
@@ -42,6 +41,22 @@ type Panels struct {
 	Outbound []Panel
 	// System contains Go runtime and any observed filesystem or host charts.
 	System []Panel
+	// Deployments shares positions and details across charts with the same retained time axis.
+	Deployments []Deployment
+}
+
+func (p *Panels) setDeployments(events []events.Metadata) {
+	for _, panels := range [][]Panel{p.Inbound, p.Outbound, p.System} {
+		for _, panel := range panels {
+			for i := range panel.Charts {
+				chart := &panel.Charts[i]
+				if p.Deployments == nil {
+					p.Deployments = chart.deployments(events)
+				}
+				chart.Deployments = p.Deployments
+			}
+		}
+	}
 }
 
 // Panel contains the charts for one group.

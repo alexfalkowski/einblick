@@ -6,7 +6,7 @@ import (
 )
 
 func databasePanel(filters filter.Selection, client storage.ClientMetrics, label string, milliseconds float64) *Panel {
-	if len(client.Operations) == 0 && client.Pool == nil {
+	if !client.HasReadings() {
 		return nil
 	}
 

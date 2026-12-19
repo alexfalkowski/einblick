@@ -4,11 +4,11 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/events/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
 	"github.com/alexfalkowski/einblick/v2/internal/site/events/internal/filter"
+	"github.com/alexfalkowski/einblick/v2/internal/site/fields"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
-	v05 "github.com/cdevents/sdk-go/pkg/api/v05"
 )
 
 // NewPage prepares the applied search controls before reading the events.
@@ -86,23 +86,9 @@ type Controls struct {
 // Deployment pairs stored metadata with the row's investigation links.
 type Deployment struct {
 	// Metadata supplies the deployment details shown in the row and drawer.
-	storage.Metadata
+	fields.Deployment
 	// LogsURL opens service-wide logs for the exact search interval.
 	LogsURL string
 	// TracesURL opens service-wide traces for the exact search interval.
 	TracesURL string
-}
-
-// ActionLabel maps the supported CDEvents types to localized action labels.
-func (d Deployment) ActionLabel() string {
-	switch d.Type {
-	case v05.ServiceDeployedEventType.String():
-		return "events.deployed"
-	case v05.ServiceUpgradedEventType.String():
-		return "events.upgraded"
-	case v05.ServiceRolledbackEventType.String():
-		return "events.rolled_back"
-	default:
-		return strings.Empty
-	}
 }

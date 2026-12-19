@@ -1,6 +1,7 @@
 package service
 
 import (
+	events "github.com/alexfalkowski/einblick/v2/internal/events/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/pool"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
@@ -57,7 +58,7 @@ type Reader struct {
 	servicePoints string
 }
 
-// Query reads one service's measurements and instance IDs in the same transaction.
+// Query reads one service's measurements, instance IDs and deployments in the same transaction.
 func (r *Reader) Query(ctx context.Context, filters storage.ServiceQuery) (*storage.ServiceMetrics, error) {
 	if err := r.config.ValidateRange(filters.StartTime, filters.EndTime); err != nil {
 		return nil, err
@@ -97,6 +98,13 @@ func (r *Reader) Query(ctx context.Context, filters storage.ServiceQuery) (*stor
 			return err
 		}
 
+		if result.HasReadings() {
+			result.Deployments, err = r.deployments(ctx, tx, filters.Service, start, filters.EndTime)
+			if err != nil {
+				return err
+			}
+		}
+
 		return tx.Commit()
 	})
 	if err != nil {
@@ -104,6 +112,32 @@ func (r *Reader) Query(ctx context.Context, filters storage.ServiceQuery) (*stor
 	}
 
 	return result, nil
+}
+
+// Deployments apply to the service even when the chart readings are filtered by worker or resource.
+func (r *Reader) deployments(ctx context.Context, tx *sql.Tx, service string, start, end time.Time) ([]events.Metadata, error) {
+	last := end.Add(-time.Nanosecond.Duration())
+	rows, err := tx.QueryContext(ctx, r.statements.MustLookup("queries/service_deployments.sql"),
+		service, query.UnixNanoseconds(start).String(), query.UnixNanoseconds(last).String())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var deployments []events.Metadata
+	for rows.Next() {
+		var (
+			deployment events.Metadata
+			occurred   uint64
+		)
+		if err := rows.Scan(&occurred, &deployment.Type, &deployment.EnvironmentID, &deployment.ArtifactID); err != nil {
+			return nil, err
+		}
+
+		deployment.EventTime = query.Timestamp(occurred)
+		deployments = append(deployments, deployment)
+	}
+	return deployments, rows.Err()
 }
 
 type queryWindow struct {

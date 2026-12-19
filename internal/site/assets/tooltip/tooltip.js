@@ -1,5 +1,5 @@
 export function setupTooltips() {
-  const selector = "[aria-description]";
+  const selector = "[aria-description], [data-tooltip][aria-describedby]";
   const tooltip = document.createElement("span");
   tooltip.className = "site-tooltip anchored-tooltip";
   tooltip.setAttribute("popover", "manual");
@@ -28,7 +28,8 @@ export function setupTooltips() {
     }
 
     tooltip.remove();
-    tooltip.textContent = trigger.getAttribute("aria-description");
+    tooltip.textContent = trigger.getAttribute("aria-description") ??
+      document.getElementById(trigger.getAttribute("aria-describedby")).textContent;
     // Keep the tooltip with its trigger when results are replaced or moved into the dialog.
     trigger.append(tooltip);
     tooltip.showPopover?.();
