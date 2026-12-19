@@ -129,11 +129,12 @@
   overflow-wrap: anywhere;
 }
 
-:is(.metrics-deployment, .metrics-deployment-group) .site-tooltip {
+.metrics-deployment .site-tooltip {
   --reading-color: var(--event-action-color, var(--muted));
 }
 
-.metrics-deployment .site-tooltip time {
+.metrics-deployment .site-tooltip time,
+.metrics-deployment-interval {
   display: block;
   font-family: inherit;
   padding-bottom: .5rem;
@@ -141,7 +142,7 @@
   border-bottom: var(--border) solid var(--tooltip-border);
 }
 
-:is(.metrics-deployment, .metrics-deployment-entry) .tooltip-row + .tooltip-row { margin-top: .25rem; }
+:is(.metrics-deployment, .metrics-deployment-group, .metrics-deployment-entry) .tooltip-row + .tooltip-row { margin-top: .25rem; }
 :is(.metrics-deployment, .metrics-deployment-entry) .tooltip-row > span { flex: none; }
 :is(.metrics-deployment, .metrics-deployment-entry) .tooltip-row strong { font-size: inherit; }
 
@@ -191,7 +192,21 @@
 .metrics-chart:has(.plot-time-axis) .metrics-deployment { left: var(--deployment-time-position); }
 
 .metrics-deployment-group { cursor: pointer; }
-.metrics-deployment-group .site-tooltip { white-space: pre-line; }
+.metrics-deployment-interval { white-space: pre-line; }
+.metrics-deployment-group .tooltip-row { align-items: center; }
+
+.metrics-deployment-group .tooltip-row .site-icon {
+  --site-icon-size: var(--text-body);
+  color: var(--event-action-color);
+}
+
+.metrics-deployment-hint {
+  display: block;
+  margin-top: .5rem;
+  padding-top: .5rem;
+  border-top: var(--border) solid var(--tooltip-border);
+}
+
 .metrics-deployment-group:has(+ .metrics-deployment-list:popover-open) .site-tooltip { visibility: hidden; }
 
 :is(.metrics-deployment, .metrics-deployment-group):is(:hover, :focus-visible) {
