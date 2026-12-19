@@ -203,6 +203,10 @@ Deployment settings live in the [application definitions](https://github.com/ale
 and [Einblick configuration](https://github.com/alexfalkowski/infraops/blob/master/area/apps/lean/einblick.yaml).
 See [CircleCI](../.circleci/config.yml) for the release workflow.
 
+Set `queries.concurrency` in the deployment configuration before upgrading.
+Use `1` to keep the previous limit. Startup fails if the setting is missing,
+zero or negative. [Local telemetry queries](configuration.md#-local-telemetry-queries)
+
 Update the running deployment's logging configuration before upgrading the
 Einblick binary. If logs already go to Einblick's loopback gRPC listener,
 add `telemetry.logger.headers.log-origin` with the running service name.

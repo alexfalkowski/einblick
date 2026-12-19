@@ -26,6 +26,9 @@ var ErrExpiredRange = errors.New("query: search interval has expired")
 
 // Config bounds local queries and controls how long telemetry is retained.
 type Config struct {
+	// Concurrency is the required positive limit on active reads across all signals.
+	Concurrency int64 `yaml:"concurrency" json:"concurrency" toml:"concurrency" validate:"gt=0"`
+
 	// MaxResults is the default and maximum result limit for paginated queries.
 	MaxResults int `yaml:"max_results" json:"max_results" toml:"max_results" validate:"gt=0,lt=9223372036854775807"`
 

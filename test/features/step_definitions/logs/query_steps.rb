@@ -88,8 +88,8 @@ When('the client queries temporarily unavailable local logs over HTTP and gRPC')
   query_unavailable_storage
 end
 
-When('a long-running native log query times out and the client continues its earlier query') do
-  query_with_native_cancellation
+When('log queries time out under the {word} limit and the client continues its earlier query') do |setting|
+  query_with_native_cancellation(setting)
 end
 
 When('the client reads logs using the default page size') do
@@ -192,9 +192,9 @@ Then('the expired log query should time out without a partial page') do
   expect(@query_elapsed).to be < 2
 end
 
-Then('concurrent log queries should respect the single-query work limit') do
+Then('peak log query concurrency should be {int}') do |peak|
   expect(@concurrent_query_responses.map(&:code)).to eq([504, 504, 504, 504])
-  expect(@query_metrics).to have_active_log_query_limit(1)
+  expect(@query_metrics).to have_active_log_query_limit(peak)
 end
 
 Then('the configured page limit should bound complete results without losing records') do

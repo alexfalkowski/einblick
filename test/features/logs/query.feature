@@ -165,12 +165,17 @@ Feature: Query recent logs
     And the query should return complete matching logs latest first
 
   @native_query_work @duckdb
-  Scenario: Native work stops at the query deadline and releases its slot
+  Scenario Outline: Concurrent searches respect the <setting> limit and release slots at the deadline
     Given a log investigation with substantial native query work
-    When a long-running native log query times out and the client continues its earlier query
+    When log queries time out under the <setting> limit and the client continues its earlier query
     Then the expired log query should time out without a partial page
-    And concurrent log queries should respect the single-query work limit
+    And peak log query concurrency should be <peak>
     And pagination should return each original matching log once in order
+
+    Examples:
+      | setting      | peak |
+      | single-query | 1    |
+      | two-query    | 2    |
 
   @duckdb
   Scenario: HTTP and gRPC clients distinguish unavailable storage from an empty result

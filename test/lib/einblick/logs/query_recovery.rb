@@ -19,8 +19,9 @@ module Einblick
         @query_elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
       end
 
-      def query_with_native_cancellation
-        with_server_profile('query_work') do
+      def query_with_native_cancellation(setting)
+        profile = { 'single-query' => 'query_work', 'two-query' => 'query_work_parallel' }.fetch(setting)
+        with_server_profile(profile) do
           capture_concurrent_query_timeouts
           collect_log_pages(@first_log_page)
         end

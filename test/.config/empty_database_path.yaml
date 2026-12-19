@@ -4,6 +4,7 @@ hooks:
   secrets:
     events: file:fixtures/events-webhook-secret.txt
 queries:
+  concurrency: 1
   max_results: 100
   max_range: 24h
   timeout: 30s

@@ -204,23 +204,28 @@ arrives. [Development configuration](../test/.config/server.yaml) ·
 
 ## 🔎 Local telemetry queries
 
-Page size, interval length and timeout are required:
+Set the concurrency limit, page size, maximum interval and timeout. All four
+settings are required.
 
 ```yaml
 queries:
+  concurrency: 1
   max_results: 100
   max_range: 168h
   timeout: 30s
   retention: 168h
 ```
 
+- `concurrency` limits active local queries across Logs, Metrics, Traces and
+  Events. Set it to a positive integer. Use `1` to preserve the previous limit.
+  Ingestion writes use no query slots, but they share CPU and memory with
+  searches. Check ingestion latency and memory use before raising the limit.
 - `max_results` is both the default and the maximum page size for log, trace,
   metric and deployment event queries. Logs, Traces and Events reject larger
   values. Metric discovery and series queries cap them. Trace ID lookups return
   all retained spans for the ID in one response.
 - `max_range` bounds explicit intervals. `timeout` covers queue waits and
-  database work. Telemetry and deployment event reads share one active query
-  slot. Set positive durations and align the query budget with the transport
+  database work. Set positive durations and align the query budget with the transport
   deadlines. The development HTTP timeout can end a request before the query deadline.
 - `retention` sets the rolling event-time search and expiration window for logs,
   metrics, traces and deployment events. It defaults to seven days (`168h`).
