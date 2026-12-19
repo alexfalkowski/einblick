@@ -48,9 +48,16 @@
           <template data-deployment-list>
             <div class="metrics-deployment-list" popover aria-label="{{$.Localizer.Text "events.details"}}" role="group"></div>
           </template>
-          <details class="metrics-deployment-details" data-label="{{$.Localizer.Text "metrics.deployments"}}"
-                   data-inspect="{{$.Localizer.Text "metrics.inspect_deployments"}}">
+          <details class="metrics-deployment-details" data-inspect="{{$.Localizer.Text "metrics.inspect_deployments"}}">
             <summary>{{$.Localizer.Text "events.details"}}</summary>
+            <template>
+              <span hidden>
+                <strong class="tooltip-heading">{{$.Localizer.Text "metrics.deployments"}}</strong>
+                <span class="metrics-deployment-interval"></span>
+                <span class="tooltip-row"><span class="site-icon-label"></span> <strong></strong></span>
+                <span class="metrics-deployment-hint">{{$.Localizer.Text "metrics.deployment_hint"}}</span>
+              </span>
+            </template>
             <ul>
               {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
               {{range $index, $deployment := .}}

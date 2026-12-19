@@ -70,7 +70,11 @@ function deploymentGroupButton(markers, actions, details, list) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "metrics-deployment-group";
-  const breakdown = [];
+  const summary = details.querySelector("template").content.firstElementChild.cloneNode(true);
+  summary.id = `${markers[0].closest("figure").id}-${deploymentDetails(markers[0]).id}`;
+  summary.querySelector(".tooltip-heading").prepend(`${markers.length} `);
+  summary.querySelector(".metrics-deployment-interval").textContent = deploymentInterval(markers[0], markers.at(-1));
+  const row = summary.querySelector(".tooltip-row");
   const order = ["events.deployed", "events.upgraded", "events.rolled_back"];
   const sorted = [...actions].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
   for (const [action, { marker, count }] of sorted) {
@@ -78,25 +82,30 @@ function deploymentGroupButton(markers, actions, details, list) {
     pair.dataset.action = action;
     pair.lastElementChild.textContent = String(count);
     button.append(pair);
+
+    const reading = row.cloneNode(true);
+    reading.dataset.action = action;
     const label = deploymentDetails(marker).querySelector("strong").textContent;
-    breakdown.push(`${label} · ${count}`);
+    reading.querySelector(".site-icon-label").append(pair.firstElementChild.cloneNode(true), label);
+    reading.querySelector("strong").textContent = String(count);
+    row.before(reading);
   }
-  const interval = deploymentInterval(markers[0], markers.at(-1));
-  button.dataset.tooltipHeading = `${markers.length} ${details.dataset.label}`;
-  button.setAttribute("aria-label", `${details.dataset.inspect} (${markers.length})`);
-  const summary = [interval, ...breakdown, details.dataset.inspect].join("\n");
-  button.setAttribute("aria-description", summary);
+  row.remove();
+  button.append(summary);
+  button.dataset.tooltip = "details";
+  button.setAttribute("aria-label", details.dataset.inspect);
+  button.setAttribute("aria-describedby", summary.id);
 
   button.popoverTargetElement = list;
   button.addEventListener("click", () => {
     if (list.matches(":popover-open")) return;
     // Native dismissal returns focus before the list has finished closing.
     // Restore the shared tooltip only once it is safe to open another popover.
-    button.removeAttribute("aria-description");
+    delete button.dataset.tooltip;
     button.focus({ preventScroll: true });
     list.ontoggle = (event) => {
       if (event.newState !== "closed") return;
-      button.setAttribute("aria-description", summary);
+      button.dataset.tooltip = "details";
       list.replaceChildren();
       list.ontoggle = null;
     };

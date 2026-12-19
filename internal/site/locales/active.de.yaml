@@ -66,6 +66,7 @@ metrics.deployment_time_format: 02.01.2006 · 15:04:05,999999999 UTC
 metrics.deployment: "Bereitstellung"
 metrics.deployments: "Bereitstellungen"
 metrics.inspect_deployments: "Bereitstellungen anzeigen"
+metrics.deployment_hint: "Zum Anzeigen klicken oder Enter drücken"
 metrics.skip: "Zu den Metriken springen"
 metrics.inbound: "Eingehend"
 metrics.inbound_hint: "Zeigt Anfragen und Aufrufe, die der ausgewählte Dienst verarbeitet."

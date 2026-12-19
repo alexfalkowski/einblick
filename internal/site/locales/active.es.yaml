@@ -66,6 +66,7 @@ metrics.deployment_time_format: 02/01/2006 · 15:04:05,999999999 UTC
 metrics.deployment: "Despliegue"
 metrics.deployments: "despliegues"
 metrics.inspect_deployments: "Ver despliegues"
+metrics.deployment_hint: "Haz clic o pulsa Intro para verlos"
 metrics.skip: "Saltar a las métricas"
 metrics.inbound: "Entrante"
 metrics.inbound_hint: "Muestra las solicitudes y llamadas que procesa el servicio seleccionado."
