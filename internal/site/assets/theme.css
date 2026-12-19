@@ -1,28 +1,32 @@
 /* Theme tokens shared by daisyUI components and the query pages. */
 [data-theme="einblick"] {
   color-scheme: light;
-  --color-base-100: #fff;
-  --color-base-200: #f3f6f5;
-  --color-base-300: #d6e2df;
-  --color-base-content: #182b32;
-  --color-primary: #0f766e;
+  --color-base-100: #f8f9fb;
+  --color-base-200: #eceef2;
+  --color-base-300: #dce0e7;
+  --color-base-content: #191c24;
+  --color-primary: #4f46d5;
   --color-primary-content: #fff;
-  --color-error: #a12535;
-  --primary-tint: #e7f1ee;
-  --radius-field: .35rem;
-  --radius-box: .55rem;
+  --color-error: #b92140;
+  --primary-tint: #e4e5fc;
+  --radius-field: .4375rem;
+  --radius-box: .75rem;
   --size-field: .28125rem;
   --border: 1px;
   --depth: 0;
   --noise: 0;
-  --muted: #49616a;
-  --control-border: #788c87;
-  --severity-warn: #825000;
-  --severity-info: #245e90;
-  --protocol-grpc: #69478e;
+  --muted: #555e70;
+  --control-border: #c7cdd8;
+  --control-background: #f3f5f9;
+  --severity-warn: #914809;
+  --severity-info: #1c57aa;
+  --protocol-http: #0d6963;
+  --protocol-grpc: #8538a5;
   --protocol-sql: #9a4317;
-  --search-highlight: #ceeee8;
-  --details-backdrop: rgb(22 39 45 / .42);
+  --search-highlight: #d2d0ff;
+  --details-backdrop: rgb(25 28 36 / .42);
+  --panel-shadow: 0 1px 2px rgb(32 36 61 / .04), 0 3px 8px rgb(32 36 61 / .01);
+  --overlay-shadow: rgb(25 28 36 / .14);
   --text-body: .875rem;
   --text-small: .8125rem;
   font: 16px/1.5 system-ui, sans-serif;
@@ -33,22 +37,26 @@
 @media (prefers-color-scheme: dark) {
   [data-theme="einblick"] {
     color-scheme: dark;
-    --color-base-100: #192a31;
-    --color-base-200: #101c21;
-    --color-base-300: #354c55;
-    --color-base-content: #e7f1ee;
-    --color-primary: #79c9b5;
-    --color-primary-content: #102820;
-    --color-error: #ffa4af;
-    --primary-tint: #223c3b;
-    --muted: #aec2c8;
-    --control-border: #6e8a90;
-    --severity-warn: #f3c37e;
-    --severity-info: #9bcdf6;
-    --protocol-grpc: #cdaef8;
+    --color-base-100: #1b1d24;
+    --color-base-200: #111216;
+    --color-base-300: #30333d;
+    --color-base-content: #eceef4;
+    --color-primary: #a5a0ff;
+    --color-primary-content: #141426;
+    --color-error: #ff8294;
+    --primary-tint: #2b2948;
+    --muted: #a4abbb;
+    --control-border: #414551;
+    --control-background: #20232c;
+    --severity-warn: #fdb66d;
+    --severity-info: #87b6ff;
+    --protocol-http: #79c9b5;
+    --protocol-grpc: #d594fc;
     --protocol-sql: #ffb682;
-    --search-highlight: #315b52;
+    --search-highlight: #45407d;
     --details-backdrop: rgb(0 0 0 / .60);
+    --panel-shadow: 0 1px 3px rgb(0 0 0 / .13);
+    --overlay-shadow: rgb(0 0 0 / .32);
   }
 }
 
@@ -86,8 +94,8 @@ a:not(.btn) {
 
 h1 {
   margin: 0;
-  font-size: clamp(1.65rem, 3vw, 2.2rem);
-  font-weight: 800;
+  font-size: clamp(1.5rem, 3vw, 1.75rem);
+  font-weight: 650;
   letter-spacing: -.035em;
 }
 

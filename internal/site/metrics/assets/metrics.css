@@ -8,21 +8,16 @@
 .metrics-section-title {
   display: flex;
   align-items: center;
-  gap: .6rem;
-  margin: 0 0 .55rem;
-  padding: .45rem .65rem;
-  border: var(--border) solid var(--color-base-300);
-  border-radius: var(--radius-box);
-  background: var(--color-base-200);
-  font-size: 1.1rem;
-  font-weight: 750;
+  margin: 0 0 .625rem;
+  font-size: 1.125rem;
+  font-weight: 650;
+  letter-spacing: -.02em;
 }
 
 .metrics-section-title .site-icon-badge {
-  padding: .325rem;
+  --site-icon-size: 1.125rem;
+  color: var(--muted);
 }
-
-.metrics-section-title .site-icon-label { gap: .6rem; }
 
 .metrics-section-title .site-icon-label,
 .metrics-panel-heading, .metrics-chart-heading {
@@ -32,48 +27,56 @@
 .metrics-panel-heading {
   width: fit-content;
   margin: 0;
-  font-size: var(--text-body);
-  font-weight: 700;
+  font-size: .9375rem;
+  font-weight: 650;
+  letter-spacing: -.015em;
 }
 
 .metrics-system {
   display: grid;
-  gap: .65rem;
+  gap: 1rem;
   grid-template-columns: minmax(0, 1fr);
 }
 
 .metrics-charts {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: .65rem;
-  margin-top: .55rem;
-}
-
-@container site-panel (max-width: 63rem) {
-  .metrics-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@container site-panel (max-width: 31rem) {
-  .metrics-charts { grid-template-columns: minmax(0, 1fr); }
+  gap: 1rem 2rem;
+  margin-top: 1rem;
 }
 
 .metrics-chart {
   --metrics-plot-height: 10rem;
   --metrics-axis-height: 23px;
   --metrics-dashed-series: -1;
-  --series-1: #266ade;
+  --series-1: #346fe1;
   --series-2: #b84d63;
   --series-3: #8a62c6;
+  position: relative;
   display: grid;
   grid-template-rows: subgrid;
   grid-row: span 2;
-  row-gap: .4rem;
+  row-gap: .75rem;
   min-width: 0;
   margin: 0;
-  padding: .7rem;
-  border: var(--border) solid var(--color-base-300);
-  border-radius: .45rem;
-  background: var(--color-base-100);
+}
+
+.metrics-chart:not(:nth-child(4n + 1))::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -1rem;
+  border-inline-start: var(--border) solid var(--color-base-300);
+}
+
+@container site-panel (max-width: 63rem) {
+  .metrics-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metrics-chart:nth-child(odd)::before { display: none; }
+}
+
+@container site-panel (max-width: 31rem) {
+  .metrics-charts { grid-template-columns: minmax(0, 1fr); }
+  .metrics-chart::before { display: none; }
 }
 
 .metrics-chart[data-chart="metrics.latency"] {
@@ -101,6 +104,7 @@
   gap: .5rem;
   margin: 0;
   font-size: var(--text-body);
+  font-weight: 600;
 }
 
 .metrics-chart-heading {
@@ -110,15 +114,11 @@
   overflow-wrap: anywhere;
 }
 
-.metrics-chart-heading > .site-icon {
-  color: var(--muted);
-}
-
 .metrics-unit {
   display: inline-block;
   color: var(--muted);
-  font-size: .82rem;
-  font-weight: 650;
+  font-size: .75rem;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -158,7 +158,7 @@
   aspect-ratio: 1;
   margin-left: calc(var(--deployment-x) - var(--deployment-badge-width) / 2);
   border: var(--border) solid currentColor;
-  border-radius: var(--radius-field);
+  border-radius: .25rem;
   background: var(--color-base-100);
   color: var(--event-action-color, var(--muted));
   cursor: help;
@@ -179,7 +179,7 @@
   left: var(--deployment-x);
   translate: -50% 0;
   border-left: 1px dashed currentColor;
-  opacity: .8;
+  opacity: .55;
   pointer-events: none;
 }
 
@@ -338,6 +338,12 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
 .metrics-series-panel .metrics-bucket span { background: var(--instance-color); }
 
 @media (prefers-color-scheme: dark) {
+  .metrics-chart {
+    --series-1: #70a8ff;
+    --series-2: #ff93a8;
+    --series-3: #c6a4ff;
+  }
+
   .metrics-series-panel { --instance-lightness: 68%; }
 }
 
@@ -379,7 +385,7 @@ button.metrics-bucket { border: 0; padding: 0; background: transparent; cursor: 
   border: var(--border) solid var(--color-base-300);
   border-radius: var(--radius-box);
   background: var(--color-base-100);
-  box-shadow: 0 .3rem 1rem rgb(22 39 45 / .14);
+  box-shadow: 0 .3rem 1rem var(--overlay-shadow);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }

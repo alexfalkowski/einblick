@@ -1,8 +1,12 @@
+.site-panel, .query-form, .table-card {
+  border: var(--border) solid var(--color-base-300);
+  border-radius: var(--radius-box);
+  background: var(--color-base-100);
+  box-shadow: var(--panel-shadow);
+}
+
 .site-panel {
   container: site-panel / inline-size;
-  margin-bottom: .65rem;
-  border: 1px solid var(--color-base-300);
-  border-radius: var(--radius-box);
-  padding: .75rem 1rem;
-  background: var(--color-base-100);
+  margin-bottom: .85rem;
+  padding: 1rem clamp(.75rem, 2vw, 1.25rem);
 }

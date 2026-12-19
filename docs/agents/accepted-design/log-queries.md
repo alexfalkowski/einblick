@@ -4,9 +4,16 @@ These entries are part of the [accepted-design index](../accepted-design.md).
 
 ## Browser appearance
 
-Use the existing light palette by default. Apply the dark palette through CSS
-`prefers-color-scheme` so the open page follows changes to the browser’s
-appearance preference. Set `color-scheme` so native controls match.
+Use the [shared Einblick theme](../../../internal/site/assets/theme.css) on
+all browser pages, including the missing-page view. Soft Silver is the default.
+Apply Graphite through CSS `prefers-color-scheme` so the open page follows
+changes to the browser’s appearance preference. Set `color-scheme` so native
+controls match.
+
+Neutral surfaces replace white panels and green-tinted backgrounds to keep
+the focus on telemetry. Use indigo for primary actions, selections and focus,
+with distinct colors for warnings and errors. Group the time presets in one
+control and separate adjacent charts with subtle dividers.
 [Frontend requirements](../../requirements.md#86-embedded-frontend)
 
 ## Shared browser layout

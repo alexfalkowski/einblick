@@ -12,7 +12,7 @@
   padding: 0;
   border: 0;
   background: var(--color-base-100);
-  box-shadow: -.75rem 0 2rem rgb(22 39 45 / .14);
+  box-shadow: -.75rem 0 2rem var(--overlay-shadow);
   color: inherit;
   overflow: hidden;
 }
