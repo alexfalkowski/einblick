@@ -21,7 +21,7 @@
 }
 
 .trace-protocol {
-  --protocol-color: var(--color-primary);
+  --protocol-color: var(--protocol-http);
   padding: .1rem .45rem;
   border-radius: var(--radius-field);
   background: color-mix(in srgb, var(--protocol-color) 10%, var(--color-base-100));

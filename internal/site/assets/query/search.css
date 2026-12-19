@@ -1,17 +1,24 @@
 label, #time-range-label {
+  color: var(--muted);
   font-size: var(--text-small);
-  font-weight: 700;
+  font-weight: 550;
 }
 
 .input, .select {
   --input-color: var(--control-border);
   width: 100%;
+  background-color: var(--control-background);
+  box-shadow: none;
   color: inherit;
   font-family: inherit;
   font-size: var(--text-body);
 }
 
-.query-form :is(.input, .select):focus-within {
+.input::placeholder {
+  color: var(--muted);
+}
+
+:is(.input, .select):focus-within {
   --input-color: var(--color-primary);
 }
 
@@ -20,22 +27,29 @@ label, #time-range-label {
   align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: .625rem;
   font-size: .85rem;
 }
 
 .actions .btn, .pagination .btn {
   font-family: inherit;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .actions .btn {
+  gap: .5rem;
+  padding-inline: 1rem;
   font-size: var(--text-body);
+  text-decoration: none;
 }
 
 .actions .btn-outline {
-  border-color: var(--control-border);
-  color: var(--color-base-content);
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.actions .btn-primary {
+  min-width: 6.875rem;
 }
 
 .pagination .btn {
@@ -46,7 +60,7 @@ label, #time-range-label {
 .query-status {
   display: grid;
   align-items: center;
-  min-block-size: 2.875rem;
+  min-block-size: 1.5rem;
   margin: .25rem 0;
   font-size: var(--text-small);
 }

@@ -1,8 +1,5 @@
 .table-card {
-  border: var(--border) solid var(--color-base-300);
-  border-radius: var(--radius-box);
   overflow: auto;
-  background: var(--color-base-100);
   container-type: inline-size;
 }
 
@@ -19,15 +16,15 @@
 }
 
 .table thead {
-  background: linear-gradient(100deg, var(--primary-tint), var(--color-base-200));
+  background: var(--control-background);
 }
 
 .table thead th {
   padding-block: .75rem;
   border-bottom: var(--border) solid var(--color-base-300);
-  color: var(--color-base-content);
+  color: var(--muted);
   font-size: var(--text-small);
-  font-weight: 750;
+  font-weight: 600;
   vertical-align: middle;
 }
 
@@ -132,7 +129,7 @@ details[open] summary {
   --row-accent: var(--status-color, var(--muted));
 }
 
-:is(.log-row, .trace-row, .event-row) > td:first-child {
+:is(.log-row, .trace-row) > td:first-child {
   border-inline-start: .2rem solid var(--row-accent);
 }
 
