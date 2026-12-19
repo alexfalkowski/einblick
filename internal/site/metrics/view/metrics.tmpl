@@ -45,7 +45,11 @@
       {{else}}
         {{$panels := .Model.Panels}}
         {{with $panels.Deployments}}
-          <details class="metrics-deployment-details">
+          <template data-deployment-list>
+            <div class="metrics-deployment-list" popover aria-label="{{$.Localizer.Text "events.details"}}" role="group"></div>
+          </template>
+          <details class="metrics-deployment-details" data-label="{{$.Localizer.Text "metrics.deployments"}}"
+                   data-inspect="{{$.Localizer.Text "metrics.inspect_deployments"}}">
             <summary>{{$.Localizer.Text "events.details"}}</summary>
             <ul>
               {{$exact := "2006-01-02T15:04:05.999999999Z07:00"}}
@@ -204,10 +208,10 @@
         <div class="metrics-deployments">
           {{range $index, $deployment := .}}
             {{$action := .ActionLabel}}
-            <span class="metrics-deployment" role="img" tabindex="0" data-tooltip="details" data-action="{{$action}}"
-                  style="--deployment-position: {{.BucketPosition}}%; --deployment-time-position: {{.Position}}%; --deployment-row: {{.Row}}; --deployment-width: {{.BadgeWidth}}"
+            <span class="metrics-deployment" hidden role="img" tabindex="0" data-tooltip="details" data-action="{{$action}}"
+                  style="--deployment-position: {{.BucketPosition}}%; --deployment-time-position: {{.Position}}%"
                   aria-label="{{$.Localizer.Text "metrics.deployment"}}" aria-describedby="metrics-deployment-{{$index}}">
-              {{template "site-icon" (or (index $icons $action) "package")}}
+              <span class="metrics-deployment-count">{{template "site-icon" (or (index $icons $action) "package")}}<span>1</span></span>
             </span>
           {{end}}
         </div>

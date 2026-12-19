@@ -38,6 +38,8 @@ RSpec::Matchers.define :show_metric_deployments do |service, expected_deployment
     expected = expected_deployments.map do |action, time, environment, version|
       [action, time, "Environment #{environment}", "Artifact pkg:oci/#{service}@#{version}"]
     end
+    expect(document.at_css('.metrics-deployment-list[popover]')['aria-label']).to eq('Deployment details')
+    expect(document.at_css('.metrics-deployment-details:not([hidden]) summary').text).to eq('Deployment details')
     details = document.css('.metrics-deployment-details li')
     expect(details.size).to eq(expected.size)
     descriptions = details.to_h do |detail|
@@ -56,13 +58,15 @@ RSpec::Matchers.define :position_metric_deployments do |descriptions|
   match(notify_expectation_failures: true) do |chart|
     deployments = chart.css('.metrics-deployment[role="img"][tabindex="0"][aria-label="Deployment"]')
     expect(deployments.map { |deployment| deployment['aria-describedby'] }).to match_array(descriptions.keys)
+    expect(chart.css('.metrics-deployment:not([hidden])')).to be_empty
 
     buckets = chart.css('.metrics-bucket')
     start = Time.iso8601(buckets.first['data-start'])
     finish = Time.iso8601(buckets.last['data-end'])
     icons = { 'Deployed' => 'rocket', 'Upgraded' => 'arrow-up', 'Rolled back' => 'undo-2' }
-    positions = deployments.map do |deployment|
+    occurrences = deployments.map do |deployment|
       action, time = descriptions.fetch(deployment['aria-describedby'])
+      expect(deployment.text.strip).to eq('1')
       expect(deployment.at_css(".icon-#{icons.fetch(action)}[aria-hidden='true']")).not_to be_nil
       occurred = Time.iso8601(time)
       elapsed = Float(deployment['style'][/--deployment-time-position: ([^%]+)%/, 1])
@@ -70,9 +74,9 @@ RSpec::Matchers.define :position_metric_deployments do |descriptions|
       position = Float(deployment['style'][/--deployment-position: ([^%]+)%/, 1])
       bucket = buckets[(position * buckets.length / 100).floor]
       expect(Time.iso8601(bucket['data-start'])...Time.iso8601(bucket['data-end'])).to cover(occurred)
-      [occurred, deployment['style'][/--deployment-row: (\d+)/, 1]]
+      occurred
     end
-    expect(positions.uniq).to eq(positions)
+    expect(occurrences).to eq(occurrences.sort)
     true
   end
 end

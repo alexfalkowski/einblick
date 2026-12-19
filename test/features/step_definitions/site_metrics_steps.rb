@@ -24,8 +24,10 @@ Then('the HTML charts should expose the deployments and keep their bucket action
   overlap = (@deployment_anchor + Rational('2.000000001')).iso8601(9)
   deployments = [
     ['Deployed', @deployment_anchor.iso8601, timeline_environment('staging'), '1.0.0'],
+    ['Upgraded', (@deployment_anchor + Rational('1.95')).iso8601(2), timeline_environment('production'), '1.1.0'],
     ['Upgraded', overlap, timeline_environment('production'), '2.0.0'],
-    ['Rolled back', overlap, timeline_environment('production'), '1.0.1']
+    ['Rolled back', overlap, timeline_environment('production'), '1.0.1'],
+    ['Upgraded', (@deployment_anchor + Rational('2.05')).iso8601(2), timeline_environment('production'), '1.0.2']
   ]
   expect(@metric_deployments).to show_metric_deployments(@metric_service, deployments)
   expect(@metric_deployment_bucket).to show_selected_metric_bucket(@metric_deployments)

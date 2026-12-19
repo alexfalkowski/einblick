@@ -43,8 +43,10 @@ for changes to released schemas.
 
 ## Browser interface
 
-Preserve the [initial design reference](prototype/index.html) and iterate in
-the working MVC service with real data. Use the [shared tooltip](internal/site/assets/tooltip/tooltip.js)
+Use the [working MVC site](internal/site) as the visual reference and iterate
+there with real data. Keep ideas for future changes in
+[Dashboard improvements](docs/improvements.md).
+Use the [shared tooltip](internal/site/assets/tooltip/tooltip.js)
 for pointer hover and keyboard focus. Tooltip text must add context beyond the
 trigger. For chart headings, explain what the chart measures and which patterns
 are worth investigating.

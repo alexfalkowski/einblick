@@ -36,9 +36,11 @@ Feature: Open the Metrics page for a configured service
     And these deployments occurred around the Metrics range:
       | offset      | action     | service   | environment | version |
       | 0           | deployed   | selected  | staging     | 1.0.0   |
+      | 1.950000000 | upgraded   | selected  | production  | 1.1.0   |
       | 2.000000001 | upgraded   | selected  | production  | 2.0.0   |
       | 2.000000001 | rolledback | selected  | production  | 1.0.1   |
       | 2.000000001 | deployed   | unrelated | production  | 3.0.0   |
+      | 2.050000000 | upgraded   | selected  | production  | 1.0.2   |
       | 5           | upgraded   | selected  | production  | 4.0.0   |
     When I open and narrow Metrics for worker instance "worker-a" with a result limit of 1
     Then the HTML charts should expose the deployments and keep their bucket actions

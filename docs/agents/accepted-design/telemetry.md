@@ -81,7 +81,10 @@ Read service-wide deployments, reporting instance IDs and measurements in
 one admission and transaction, with one deadline and retention cutoff.
 Include every deployment in the retained chart interval regardless of worker,
 resource filters or pagination. Render each deployment description once and
-reference it from every chart.
+reference it from every chart. Keep one row of badges per plot. Group them
+by available space. Pair each action icon with its own count, including
+single events. Inspect each event separately, even when timestamps coincide.
+Draw a synchronized guide only for the individual event under inspection.
 
 Display every time-based rate per minute across Inbound, Outbound and System,
 including filesystem consumption and byte throughput. Keep query API rates
