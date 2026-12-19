@@ -1,3 +1,8 @@
+.metrics-results {
+  /* Hiding Deployment details after a refresh must not move the restored viewport. */
+  overflow-anchor: none;
+}
+
 .metrics-axis {
   color: var(--muted);
   font-size: .78rem;

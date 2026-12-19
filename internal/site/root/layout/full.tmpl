@@ -16,6 +16,9 @@
     <meta name="htmx-config" content='{"history":"reload","includeIndicatorCSS":false}'>
     <title>{{block "title" .}}{{.Localizer.Text "site.title"}}{{end}}</title>
     <link rel="icon" href="/favicon.ico" type="image/png" sizes="64x64">
+    {{/* Match the full font URL in lucide.css so navigation icons are ready at first paint. */}}
+    <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous"
+          href="https://cdn.jsdelivr.net/npm/lucide-static@1.88.0/font/lucide.woff2?t=1796450855846">
     <style media="(prefers-reduced-motion: no-preference)">
       @view-transition { navigation: auto; }
     </style>
