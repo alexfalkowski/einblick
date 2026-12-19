@@ -100,9 +100,15 @@ function setupActivitySelection(summary, selectRange) {
     const range = `${start} – ${end}`;
     const action = selecting ? tooltip.dataset.search : tooltip.dataset.countLabel;
     const total = selecting ? "" : bars[index].dataset.count;
-    if (heading.textContent !== range) heading.textContent = range;
-    if (label.textContent !== action) label.textContent = action;
-    if (count.textContent !== total) count.textContent = total;
+    if (heading.textContent !== range) {
+      heading.textContent = range;
+    }
+    if (label.textContent !== action) {
+      label.textContent = action;
+    }
+    if (count.textContent !== total) {
+      count.textContent = total;
+    }
     tooltip.hidden = false;
     const width = chart.clientWidth;
     const center = width * (index + 0.5) / bars.length;
@@ -166,7 +172,9 @@ function setupActivitySelection(summary, selectRange) {
   chart.addEventListener("click", (event) => {
     // Pointer ranges are applied on release. Native keyboard and assistive
     // technology activation arrive as clicks without a pointer click count.
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.metaKey || event.ctrlKey || event.altKey) {
+      return;
+    }
     event.preventDefault();
     if (event.detail === 0) {
       const last = bars.indexOf(event.target.closest(".activity-bar"));
@@ -236,10 +244,14 @@ export function setupActivity(panel, path, currentURL) {
     interval.setAttribute("aria-description", summary.dataset.intervalDetail);
     interval.textContent = summary.dataset.intervalLabel;
     total.textContent = summary.dataset.totalLabel;
-    if (summary.parentElement !== content) content.replaceChildren(summary);
+    if (summary.parentElement !== content) {
+      content.replaceChildren(summary);
+    }
   }
 
   const chart = content.querySelector(".activity-summary");
-  if (chart) showActivity(chart);
+  if (chart) {
+    showActivity(chart);
+  }
   return showActivity;
 }

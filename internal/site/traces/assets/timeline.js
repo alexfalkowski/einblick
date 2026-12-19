@@ -21,16 +21,11 @@ export function setupSpanSelection(container) {
   const actions = inspector.querySelector(".detail-actions");
 
   const spans = new Map([...list.querySelectorAll(".trace-span")].map(span => [span.dataset.spanId, span]));
-  const children = new Map();
+  const children = spanChildren(spans);
   for (const span of spans.values()) {
     span.querySelector("summary [data-span-service]").textContent = resources.get(span.dataset.resourceId).service;
-    const parent = spans.get(span.dataset.parentId);
-    if (parent && parent !== span) {
-      if (!children.has(parent)) {
-        children.set(parent, []);
-        parent.previousElementSibling.hidden = false;
-      }
-      children.get(parent).push(span);
+    if (children.has(span)) {
+      span.previousElementSibling.hidden = false;
     }
   }
 
@@ -67,7 +62,7 @@ export function setupSpanSelection(container) {
     target.replaceChildren(detail);
   }
 
-  list.addEventListener("click", (event) => {
+  function selectOrToggleSpan(event) {
     const toggle = event.target.closest(".trace-branch-toggle");
     if (toggle) {
       const parent = toggle.nextElementSibling;
@@ -84,8 +79,24 @@ export function setupSpanSelection(container) {
       event.preventDefault();
       select(summary.parentElement);
     }
-  });
+  }
+
+  list.addEventListener("click", selectOrToggleSpan);
   select(list.querySelector(".trace-span"));
+}
+
+function spanChildren(spans) {
+  const children = new Map();
+  for (const span of spans.values()) {
+    const parent = spans.get(span.dataset.parentId);
+    if (parent && parent !== span) {
+      if (!children.has(parent)) {
+        children.set(parent, []);
+      }
+      children.get(parent).push(span);
+    }
+  }
+  return children;
 }
 
 function updateSpanBranch(parent, children, expanded) {

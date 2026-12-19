@@ -1,6 +1,6 @@
 import { queryFailureReason } from "./query.js";
 
-export function bindQueryRefresh(control, parseInterval, refresh, invalidate, rememberTimeout) {
+export function bindQueryRefresh(control, { htmx, refresh, invalidate, rememberTimeout }) {
   const storageKey = "einblick.refreshInterval";
   const timeout = document.querySelector("#query-timeout");
   const failure = document.querySelector("#query-refresh-failed");
@@ -9,10 +9,12 @@ export function bindQueryRefresh(control, parseInterval, refresh, invalidate, re
 
   function restartTimer() {
     clearInterval(timer);
-    const interval = parseInterval(control.value);
+    const interval = htmx.parseInterval(control.value);
     if (interval) {
       timer = setInterval(() => {
-        if (performance.now() >= retryAt) refresh();
+        if (performance.now() >= retryAt) {
+          refresh();
+        }
       }, interval);
     }
   }
@@ -24,7 +26,9 @@ export function bindQueryRefresh(control, parseInterval, refresh, invalidate, re
     } catch {
       return;
     }
-    if (!Array.from(control.options).some((option) => option.value === saved)) return;
+    if (!Array.from(control.options).some((option) => option.value === saved)) {
+      return;
+    }
 
     if (control.value !== saved) {
       control.value = saved;
@@ -45,7 +49,9 @@ export function bindQueryRefresh(control, parseInterval, refresh, invalidate, re
 
   restoreInterval();
   window.addEventListener("pageshow", ({ persisted }) => {
-    if (persisted) restoreInterval();
+    if (persisted) {
+      restoreInterval();
+    }
   });
 
   return {
@@ -69,11 +75,17 @@ export function bindQueryRefresh(control, parseInterval, refresh, invalidate, re
 }
 
 function queryRefreshRetryAt(response) {
-  if (![408, 429, 503, 504].includes(response?.status)) return 0;
+  if (![408, 429, 503, 504].includes(response?.status)) {
+    return 0;
+  }
 
   const value = response.headers.get("Retry-After")?.trim() ?? "";
-  if (/^\d+$/.test(value)) return performance.now() + Number(value) * 1000;
-  if (!/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)/i.test(value)) return 0;
+  if (/^\d+$/.test(value)) {
+    return performance.now() + Number(value) * 1000;
+  }
+  if (!/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)/i.test(value)) {
+    return 0;
+  }
 
   const date = Date.parse(value);
   return Number.isNaN(date) ? 0 : performance.now() + Math.max(0, date - Date.now());

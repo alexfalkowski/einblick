@@ -32,17 +32,23 @@ export function bindTimeoutSearch(form, refresh) {
   function remember(ctx) {
     timedOut = ctx && ctx.submittedFilters === filters() ? (ctx.timeoutRetry ?? ctx) : undefined;
     // A preset can run even when an unfinished Custom date would block a fresh Search.
-    for (const button of searchButtons) button.formNoValidate = Boolean(timedOut && !timedOut.request.validate);
+    for (const button of searchButtons) {
+      button.formNoValidate = Boolean(timedOut && !timedOut.request.validate);
+    }
   }
 
   form.addEventListener("input", () => remember());
   form.addEventListener("change", () => remember());
   form.addEventListener("click", () => {
-    if (timedOut && timedOut.submittedFilters !== filters()) remember();
+    if (timedOut && timedOut.submittedFilters !== filters()) {
+      remember();
+    }
   });
   document.addEventListener("htmx:config:request", ({ detail: { ctx } }) => {
     // A timed refresh uses the applied URL even while the operator edits the form.
-    if (ctx.sourceElement === refresh && !matchesRefresh(ctx.request.action)) return;
+    if (ctx.sourceElement === refresh && !matchesRefresh(ctx.request.action)) {
+      return;
+    }
     ctx.submittedFilters = filters();
     if (timedOut && ctx.sourceElement === form && ctx.request.submitter?.matches("[data-search-submit]") &&
         timedOut.submittedFilters === ctx.submittedFilters) {
@@ -57,8 +63,12 @@ export function bindTimeoutSearch(form, refresh) {
 }
 
 export function queryFailureReason({ status, headers }) {
-  if (status === 504 || (status === 503 && headers.get("Einblick-Query-Error") === "timeout")) return "timeout";
-  if (status === 499) return "cancelled";
+  if (status === 504 || (status === 503 && headers.get("Einblick-Query-Error") === "timeout")) {
+    return "timeout";
+  }
+  if (status === 499) {
+    return "cancelled";
+  }
 }
 
 function isQueryFragment(response, view) {
@@ -89,11 +99,17 @@ export function setupQueryFeedback(form) {
     get failed() {
       return failed;
     },
+    retryRequest(htmx, options = {}) {
+      const { method, action, body } = failed.request;
+      htmx.ajax(method, action, { source: retry, values: Object.fromEntries(body ?? []), ...options });
+    },
     requestMessage: banner.dataset.request,
     cancelledMessage: banner.dataset.cancelled,
     responseMessage({ response, text }, view) {
       const reason = queryFailureReason(response);
-      if (reason === "timeout") return;
+      if (reason === "timeout") {
+        return;
+      }
       const alert = !reason && isQueryFragment(response, view)
         ? new DOMParser().parseFromString(text, "text/html").querySelector("[role=alert] p, p[role=alert]")
         : undefined;
@@ -119,7 +135,9 @@ export function setupQueryFeedback(form) {
 
       const notFound = ctx.response?.status === 404 && isQueryFragment(ctx.response, "not-found");
       const label = notFound ? banner.dataset.notFound : text;
-      if (message.textContent !== label) message.textContent = label;
+      if (message.textContent !== label) {
+        message.textContent = label;
+      }
       retry.hidden = notFound;
       openLogs.hidden = !notFound;
       banner.hidden = false;

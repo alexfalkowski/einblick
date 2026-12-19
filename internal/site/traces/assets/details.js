@@ -22,7 +22,9 @@ export function setupTraceDetails(container) {
 
 function traceLookupResult({ response: { raw: response }, text }, messages) {
   const reason = queryFailureReason(response);
-  if (reason === "timeout") return { timedOut: true };
+  if (reason === "timeout") {
+    return { timedOut: true };
+  }
 
   const fragment = new DOMParser().parseFromString(text, "text/html");
   const inspector = response.ok && response.headers.get("Einblick-View") === "traces-results"
@@ -157,26 +159,36 @@ export function setupTraceDrawer(htmx) {
     initial.remove();
   }
 
-  if (!htmx) return;
+  if (!htmx) {
+    return;
+  }
 
   workspace.classList.add("trace-drawer-enabled");
   failure.querySelector("button").addEventListener("click", () => lookup(lookupURL));
   drawer.addEventListener("htmx:config:request", (event) => {
     // Keep the page's search retry state independent of the drawer lookup.
-    if (event.detail.ctx.sourceElement === drawer) event.stopPropagation();
+    if (event.detail.ctx.sourceElement === drawer) {
+      event.stopPropagation();
+    }
   });
   drawer.addEventListener("htmx:before:request", ({ detail: { ctx } }) => {
-    if (ctx.sourceElement !== drawer) return;
+    if (ctx.sourceElement !== drawer) {
+      return;
+    }
     pending = ctx;
     loading.hidden = false;
     failure.hidden = true;
   });
   drawer.addEventListener("htmx:after:request", (event) => {
     const { ctx } = event.detail;
-    if (ctx.sourceElement !== drawer) return;
+    if (ctx.sourceElement !== drawer) {
+      return;
+    }
     // The drawer owns the inspector swap and the trace history entry.
     event.preventDefault();
-    if (ctx !== pending || !drawer.open) return;
+    if (ctx !== pending || !drawer.open) {
+      return;
+    }
 
     const page = traceLookupResult(ctx, messages);
     if (!page.inspector) {
@@ -190,7 +202,9 @@ export function setupTraceDrawer(htmx) {
     }
   });
   drawer.addEventListener("htmx:error", ({ detail: { ctx } }) => {
-    if (ctx !== pending || !drawer.open) return;
+    if (ctx !== pending || !drawer.open) {
+      return;
+    }
     const { aborted, reason } = ctx.request.signal;
     if (reason === "timeout") {
       showError({ timedOut: true });
@@ -199,7 +213,9 @@ export function setupTraceDrawer(htmx) {
     }
   });
   drawer.addEventListener("htmx:finally:request", ({ detail: { ctx } }) => {
-    if (ctx !== pending) return;
+    if (ctx !== pending) {
+      return;
+    }
     pending = undefined;
     loading.hidden = true;
   });

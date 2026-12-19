@@ -16,7 +16,9 @@ export function setupTraces(htmx) {
   setupTraceDrawer(htmx);
 
   const form = document.querySelector("#trace-filters");
-  if (!form) return;
+  if (!form) {
+    return;
+  }
 
   let results = document.querySelector("#results");
   const timeFilters = setupTimeFilters(form);
@@ -57,24 +59,33 @@ export function setupTraces(htmx) {
   setupTraceDetails(results);
   displayActivity();
 
-  if (!htmx) return;
+  if (!htmx) {
+    return;
+  }
 
   const rememberTimeout = bindTimeoutSearch(form, refresh);
-  const autoRefresh = bindQueryRefresh(refresh, (value) => htmx.parseInterval(value), () => {
-    if (!active && !refreshPaused()) {
-      htmx.ajax("PUT", results.dataset.queryUrl, { source: refresh, swap: "outerHTML settle:0" });
-    }
-  }, () => {
-    refreshVersion += 1;
-    if (active?.automatic) {
-      active.context.request.abort("superseded");
-    }
-  }, rememberTimeout);
+  const autoRefresh = bindQueryRefresh(refresh, {
+    htmx,
+    rememberTimeout,
+    refresh() {
+      if (!active && !refreshPaused()) {
+        htmx.ajax("PUT", results.dataset.queryUrl, { source: refresh, swap: "outerHTML settle:0" });
+      }
+    },
+    invalidate() {
+      refreshVersion += 1;
+      if (active?.automatic) {
+        active.context.request.abort("superseded");
+      }
+    },
+  });
 
   function showFailure(request, message) {
     const { context: ctx, automatic } = request;
     autoRefresh.failed(ctx, automatic);
-    if (automatic) return;
+    if (automatic) {
+      return;
+    }
     rememberTimeout(message === undefined ? ctx : undefined);
     feedback.show(ctx, message);
   }
@@ -84,7 +95,9 @@ export function setupTraces(htmx) {
     const automatic = sourceElement === refresh;
     const paging = sourceElement?.matches("#results a.next");
     const instanceSelection = sourceElement?.matches("[data-instance-options]");
-    if (sourceElement !== form && sourceElement !== retry && !automatic && !paging && !instanceSelection) return;
+    if (sourceElement !== form && sourceElement !== retry && !automatic && !paging && !instanceSelection) {
+      return;
+    }
 
     const previous = ctx.timeoutRetry ?? (sourceElement === retry ? feedback.failed : undefined);
     const retried = requests.get(previous);
@@ -108,14 +121,18 @@ export function setupTraces(htmx) {
   function afterRequest(event) {
     const { ctx } = event.detail;
     const request = requests.get(ctx);
-    if (!request) return;
+    if (!request) {
+      return;
+    }
     if (request !== active || (request.automatic ? request.refreshVersion !== refreshVersion : drawer.open)) {
       event.preventDefault();
       return;
     }
 
     if (isSuccessfulQuery(ctx, "traces-results")) {
-      if (request.automatic && refreshPaused()) event.preventDefault();
+      if (request.automatic && refreshPaused()) {
+        event.preventDefault();
+      }
       return;
     }
     event.preventDefault();
@@ -123,9 +140,13 @@ export function setupTraces(htmx) {
   }
 
   function requestError({ detail: { ctx } }) {
-    if (ctx !== active?.context) return;
+    if (ctx !== active?.context) {
+      return;
+    }
     const { aborted, reason } = ctx.request.signal;
-    if (aborted && reason !== "timeout") return;
+    if (aborted && reason !== "timeout") {
+      return;
+    }
     showFailure(active, reason === "timeout" ? undefined : feedback.requestMessage);
   }
 
@@ -136,7 +157,9 @@ export function setupTraces(htmx) {
   }
 
   function afterResultsSwap({ detail: { ctx } }) {
-    if (ctx !== active?.context) return;
+    if (ctx !== active?.context) {
+      return;
+    }
     const { pickerVersion, paging, instanceSelection, scroll } = active;
     rememberTimeout();
     autoRefresh.succeeded();
@@ -151,27 +174,28 @@ export function setupTraces(htmx) {
 
     if (scroll) {
       const table = results.querySelector(".table-card");
-      if (table && scroll.table !== undefined) table.scrollLeft = scroll.table;
+      if (table && scroll.table !== undefined) {
+        table.scrollLeft = scroll.table;
+      }
       window.scrollTo({ top: scroll.page, behavior: "instant" });
     } else if (ctx.sourceElement !== form && document.activeElement === document.body) {
       results.querySelector(".trace-inspector, .table-card")?.focus({ preventScroll: true });
     }
   }
 
-  retry.addEventListener("click", () => {
-    const { method, action, body } = feedback.failed.request;
-    htmx.ajax(method, action, { source: retry, target: results, swap: "outerHTML", values: Object.fromEntries(body ?? []) });
-  });
+  function finishRequest({ detail: { ctx } }) {
+    if (ctx === active?.context) {
+      active = undefined;
+      progress.textContent = "";
+    }
+  }
+
+  retry.addEventListener("click", () => feedback.retryRequest(htmx, { target: results, swap: "outerHTML" }));
   document.addEventListener("htmx:before:request", beforeRequest);
   document.addEventListener("htmx:after:request", afterRequest);
   document.addEventListener("htmx:error", requestError);
   bindQueryHistory(() => active?.automatic);
   document.addEventListener("htmx:before:swap", beforeResultsSwap);
   document.addEventListener("htmx:after:swap", afterResultsSwap);
-  document.addEventListener("htmx:finally:request", ({ detail: { ctx } }) => {
-    if (ctx === active?.context) {
-      active = undefined;
-      progress.textContent = "";
-    }
-  });
+  document.addEventListener("htmx:finally:request", finishRequest);
 }

@@ -51,6 +51,11 @@ for pointer hover and keyboard focus. Tooltip text must add context beyond the
 trigger. For chart headings, explain what the chart measures and which patterns
 are worth investigating.
 
+Prefer native JavaScript and ES modules. Use braces and multiline bodies for
+conditionals and loops. Separate calculations from DOM reads and updates.
+Name substantial event handlers and use named options when callbacks would
+otherwise be hard to distinguish. Keep view-specific behavior with its view.
+
 ## Feature tests
 
 Keep the Ruby/Cucumber/Nonnative lifecycle. Put shared setup, actions, fixtures

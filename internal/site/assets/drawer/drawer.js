@@ -18,14 +18,18 @@ export function showDetailsDrawer(panel, container) {
 
 export function setupResultDrawer(results, rowSelector, disclosureSelector) {
   const panel = results.querySelector(".details-drawer");
-  if (!panel?.showModal) return;
+  if (!panel?.showModal) {
+    return;
+  }
 
   const content = panel.querySelector(".details-drawer-content");
   const closeButton = panel.querySelector(".close-details-drawer");
   let selection;
 
   const close = () => {
-    if (!selection) return;
+    if (!selection) {
+      return;
+    }
 
     const { disclosure, inlineCell, inspector } = selection;
     selection = undefined;
@@ -38,10 +42,14 @@ export function setupResultDrawer(results, rowSelector, disclosureSelector) {
 
   results.querySelector(".table-card").addEventListener("click", (event) => {
     const row = event.target.closest(rowSelector);
-    if (!row || event.defaultPrevented || event.button !== 0) return;
+    if (!row || event.defaultPrevented || event.button !== 0) {
+      return;
+    }
 
     event.preventDefault();
-    if (document.getSelection()?.isCollapsed === false) return;
+    if (document.getSelection()?.isCollapsed === false) {
+      return;
+    }
 
     const disclosure = row.querySelector(disclosureSelector);
     const inlineCell = row.nextElementSibling.cells[0];
@@ -55,7 +63,9 @@ export function setupResultDrawer(results, rowSelector, disclosureSelector) {
 
   closeButton.addEventListener("click", close);
   panel.addEventListener("click", (event) => {
-    if (event.target === panel && document.getSelection()?.isCollapsed !== false) close();
+    if (event.target === panel && document.getSelection()?.isCollapsed !== false) {
+      close();
+    }
   });
   panel.addEventListener("cancel", (event) => {
     event.preventDefault();
