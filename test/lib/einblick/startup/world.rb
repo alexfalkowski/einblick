@@ -76,6 +76,17 @@ module Einblick
         attempt_server_start(".config/#{config}")
       end
 
+      def start_with_query_concurrency(limit)
+        config = YAML.safe_load_file(Startup.config_path)
+        queries = config.fetch('queries')
+        if limit.nil?
+          queries.delete('concurrency')
+        else
+          queries['concurrency'] = limit
+        end
+        with_config_file(config) { |path| attempt_server_start(path) }
+      end
+
       # Captures the CLI failure, bounding the attempt with the harness timeout.
       def attempt_server_start(path)
         timeout = Nonnative.configuration.process_by_name('server').timeout

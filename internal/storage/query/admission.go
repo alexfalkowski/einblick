@@ -8,15 +8,15 @@ import (
 	"github.com/alexfalkowski/go-sync"
 )
 
-// NewAdmission gives all local queries one shared execution slot.
+// NewAdmission shares the configured execution slots across all local queries.
 func NewAdmission(cfg *Config) *Admission {
-	return &Admission{config: cfg, slot: sync.NewSemaphore(1)}
+	return &Admission{config: cfg, slots: sync.NewSemaphore(cfg.Concurrency)}
 }
 
 // Admission bounds concurrent database reads independently of ingestion.
 type Admission struct {
 	config *Config
-	slot   *sync.Semaphore
+	slots  *sync.Semaphore
 }
 
 // Run applies a single deadline to admission and execution. It passes the
@@ -35,10 +35,10 @@ func (a *Admission) RunRetained(ctx context.Context, read func(context.Context, 
 	ctx, cancel := context.WithTimeout(ctx, a.config.Timeout)
 	defer cancel()
 
-	if err := a.slot.Acquire(ctx, 1); err != nil {
+	if err := a.slots.Acquire(ctx, 1); err != nil {
 		return err
 	}
-	defer a.slot.Release(1)
+	defer a.slots.Release(1)
 
 	err := read(ctx, a.config.RetentionStart(time.Now()))
 	return cmp.Or(ctx.Err(), err)

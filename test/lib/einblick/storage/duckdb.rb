@@ -19,7 +19,7 @@ module Einblick
 
         # A disposable view creates native scan work without a large on-disk fixture.
         # The continuation excludes its extra rows, so recovery is exercised in the
-        # same process, with the same query slot and configured timeout.
+        # same process, with the same query limits and configured timeout.
         def prepare_native_query_work
           query_logs('page_size' => 1)
           @heavy_query = @query.merge('page_size' => 1, 'page_token' => Einblick::V1::ListLogsResponse.decode_json(@response.body).next_page_token)

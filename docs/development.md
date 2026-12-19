@@ -152,8 +152,8 @@ Each signal repository loads its SQL once and composes its logging decorator.
 Full Logs, Traces and Events pages, in-page searches, and timed refreshes call
 `ListWithActivity` to read the page and chart from one DuckDB snapshot.
 In-page pagination calls `List` and keeps the chart already displayed.
-All browser views share
-one query slot, including queue waits in their deadline. Ingestion writes
+Browser and API queries share the `queries.concurrency` limit. Each query
+deadline includes the wait for a slot. Ingestion writes
 enter through the signal repository independently of query admission.
 [Log query implementation](../internal/storage/duckdb/logs/internal/search) ·
 [Trace query implementation](../internal/storage/duckdb/traces/internal/search) ·

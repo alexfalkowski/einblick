@@ -12,11 +12,11 @@ RSpec::Matchers.define :have_active_log_query_limit do |limit|
         metric[2].to_i if metric && metric[1].split(',').include?('status="inuse"')
       end
     end
-    @active.any? && @active.max <= limit && (limit.zero? || @active.any?(&:positive?))
+    @active.max == limit
   end
 
   failure_message do
-    "expected native query work with at most #{limit} active SQL connections, observed #{@active}"
+    "expected a peak of #{limit} active SQL connections, observed #{@active}"
   end
 end
 

@@ -1,0 +1,51 @@
+environment: development
+hooks:
+  key: events
+  secrets:
+    events: file:fixtures/events-webhook-secret.txt
+queries:
+  concurrency: 2
+  max_results: 100
+  max_range: 24h
+  timeout: 500ms
+duckdb:
+  path: reports/recent.duckdb
+  memory_limit: 64MiB
+  threads: 1
+health:
+  duration: 1m
+  timeout: 1s
+id:
+  kind: uuid
+telemetry:
+  logger:
+    kind: otlp
+    level: debug
+    protocol: grpc
+    endpoint: localhost:12000
+    batch_timeout: 1m
+    export_timeout: 1s
+    headers:
+      log-origin: einblick
+  metrics:
+    kind: prometheus
+  tracer:
+    kind: otlp
+    endpoint: http://localhost:4318/v1/traces
+    export_timeout: 1s
+transport:
+  http:
+    address: tcp://:11000
+    limiter:
+      kind: service-method
+      tokens: 1000
+      interval: 1s
+    timeout: 5s
+  grpc:
+    address: tcp://:12000
+    max_receive_size: 1MB
+    limiter:
+      kind: service-method
+      tokens: 1000
+      interval: 1s
+    timeout: 5s

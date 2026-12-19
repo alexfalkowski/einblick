@@ -226,9 +226,11 @@ querier for the migrator.
 
 ## Search admission
 
-Allow one active local query across Logs, Metrics, Traces and Events, including
-log, trace and deployment activity. The request deadline includes admission waits and SQL
-execution. A synchronized refresh uses one admission and deadline for both reads.
+Require operators to set `queries.concurrency` to a positive integer so each
+deployment explicitly budgets local reads alongside ingestion. Logs, Metrics,
+Traces and Events share the limit, including log, trace and deployment activity.
+The request deadline includes admission waits and SQL execution.
+A synchronized refresh uses one admission and deadline for both reads.
 [Query configuration](../../configuration.md#-local-telemetry-queries)
 
 ## Response work after repository admission
