@@ -50,7 +50,7 @@ function metricsPlotData(element, language, scaleMaximum, displayFactor) {
     data: [useTime ? times : links.map((_, i) => i), ...scaled] };
 }
 
-function metricValueAxis(element, language, muted, grid, scaleExponent, display) {
+function metricValueAxis(language, muted, grid, scaleExponent, display) {
   const font = "10px system-ui";
   const gap = 5;
   const minimumWidth = 39;
@@ -83,7 +83,6 @@ function metricValueAxis(element, language, muted, grid, scaleExponent, display)
       const labels = ticks.map(label);
       width = Math.max(minimumWidth, ...labels.map(measure));
       ctx.restore();
-      element.style.setProperty("--metrics-value-axis-width", `${width}px`);
       return labels.map((text, index) => text === labels[index - 1] ? "" : text);
     },
   };
@@ -140,7 +139,7 @@ function renderMetricsPlot(element, language, instanceColors, uPlot) {
           return Number.isFinite(seconds) ? readings.dates.format(readings.origin + seconds * 1000) : "";
         }),
       },
-      metricValueAxis(element, language, muted, grid, () => readings.exponent, card.dataset),
+      metricValueAxis(language, muted, grid, () => readings.exponent, card.dataset),
     ],
     series: [{}, ...readings.scaled.map((_, i) => {
       const primary = !comparingSeries && i === primarySeries;
@@ -260,7 +259,7 @@ function showMetricsBucket(element, link, selectedSeries) {
     return;
   }
 
-  const { noSamples, readingSuffix } = card.dataset;
+  const { noSamples, readingLabel, readingSuffix } = card.dataset;
   const panel = card.closest(".metrics-series-panel");
   const labels = panel?.querySelectorAll(".metrics-series-label");
   const template = card.closest(".metrics-results").querySelector("[data-metric-value]");
@@ -269,9 +268,8 @@ function showMetricsBucket(element, link, selectedSeries) {
     const value = point.dataset.display;
     if ((!panel && !value) || (selectedSeries !== undefined && selectedSeries !== i)) return [];
     const item = template.content.firstElementChild.cloneNode(true);
-    const label = item.querySelector(".metrics-value-label");
-    label.textContent = panel ? labels[i].textContent.trim() : point.dataset.label ?? "";
-    label.hidden = !label.textContent;
+    const label = item.querySelector(".tooltip-label");
+    label.textContent = panel ? labels[i].textContent.trim() : point.dataset.label ?? readingLabel;
     item.querySelector(".metrics-number").textContent = value || point.dataset.note || noSamples;
     item.querySelector(".metrics-reading-unit").textContent = value ? readingSuffix : "";
     if (panel) item.style.setProperty("--instance-index", i);
@@ -279,13 +277,13 @@ function showMetricsBucket(element, link, selectedSeries) {
     return [item];
   });
   const inspected = (panel && points[selectedSeries]) || link;
-  if (inspected.dataset.coverage === "metrics.partial") {
-    const badge = document.createElement("span");
-    badge.className = "metrics-value-label metrics-partial";
-    badge.textContent = inspected.dataset.note;
-    values.push(badge);
-  } else if (!values.length) {
-    values.push(link.dataset.note || noSamples);
+  const partial = inspected.dataset.coverage === "metrics.partial";
+  if (partial || !values.length) {
+    const note = document.createElement("span");
+    note.className = "tooltip-label";
+    if (partial) note.classList.add("metrics-partial");
+    note.textContent = partial ? inspected.dataset.note : link.dataset.note || noSamples;
+    values.push(note);
   }
   output.querySelector(".metrics-values").replaceChildren(...values);
   output.querySelector("time").textContent = link.dataset.previewTime;
@@ -352,7 +350,7 @@ export function setupMetricsCharts(workspace, uPlot) {
     results = nextResults;
     const details = results.querySelector(".metrics-deployment-details");
     if (details) details.hidden = true;
-    for (const time of results.querySelectorAll("time[datetime]")) {
+    for (const time of results.querySelectorAll(".metrics-axis time")) {
       const date = parseTimestamp(time.dateTime);
       time.setAttribute("aria-description", exactLocalTime(timeFormat, zone, time.dateTime));
       time.tabIndex = 0;

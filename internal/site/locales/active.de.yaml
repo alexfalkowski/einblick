@@ -1,4 +1,5 @@
 # Shared navigation and filters
+site.timestamp: Zeitstempel
 site.title: Protokolle · Einblick
 site.development_version: (Entwicklung)
 site.skip: Zu den Protokollen
@@ -36,6 +37,7 @@ events.open: Ereignisse öffnen
 events.results: Bereitstellungsverlauf
 events.activity: Bereitstellungsaktivität
 events.activity_detail: Zählt passende Bereitstellungen nach ihrem Zeitpunkt. Achten Sie auf gehäufte Änderungen rund um eine Störung.
+events.activity_bucket_label: Bereitstellungen
 events.activity_bucket: '{{.Start}} – {{.End}} · Bereitstellungen: {{.Count}}'
 events.details: Bereitstellungsdetails
 events.occurred: Zeitpunkt
@@ -60,6 +62,7 @@ events.cancelled: Die Suche im Bereitstellungsverlauf wurde abgebrochen.
 
 # Metrics dashboard
 metrics.heading: "Metriken"
+metrics.deployment_time_format: 02.01.2006 · 15:04:05,999999999 UTC
 metrics.deployment: "Bereitstellung"
 metrics.skip: "Zu den Metriken springen"
 metrics.inbound: "Eingehend"
@@ -281,6 +284,7 @@ logs.activity: Protokollaktivität
 logs.activity_search: Suchen
 logs.activity_interval: '{{.Size}} {{.Unit}} pro Balken'
 logs.activity_interval_detail: Jeder Balken zählt Treffer. Ziehe, um einen Zeitraum zu wählen, oder nutze die Pfeiltasten. Mit Umschalt+Pfeiltaste erweiterst du die Auswahl, mit Eingabe startest du die Suche.
+logs.activity_bucket_label: Protokolle
 logs.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} Protokolle'
 logs.activity_tick_format: 02.01. 15:04
 logs.activity_seconds: s
@@ -367,6 +371,7 @@ traces.empty: Keine passenden Traces
 traces.sampling: Sampling
 traces.sampling_hint: Ergebnisse und Aktivität umfassen nur Traces, die Einblick empfangen hat. Durch Sampling in den sendenden Diensten können Anfragen fehlen.
 traces.activity: Trace-Aktivität
+traces.activity_bucket_label: Traces
 traces.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} Traces'
 
 # Trace and span details

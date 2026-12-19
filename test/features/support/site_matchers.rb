@@ -824,7 +824,8 @@ RSpec::Matchers.define :show_activity_times_for do |event_time|
     ticks = document.css('.activity-axis time')
     expect(ticks.map { |tick| tick['datetime'] }).to include(start.iso8601)
     tooltip = document.at_css('.activity-tooltip.site-tooltip[hidden][data-search="Search"]')
-    expect(tooltip.text).to be_empty
+    expect(tooltip['data-count-label']).to eq('Logs')
+    expect(tooltip.text.strip).to be_empty
     expect(ticks.map(&:text).grep(/UTC/)).to eq([ticks.last.text])
     true
   end

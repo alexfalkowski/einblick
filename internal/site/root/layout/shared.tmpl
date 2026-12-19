@@ -211,7 +211,11 @@
             </a>
           {{end}}
         </div>
-        <div id="activity-tooltip" class="site-tooltip activity-tooltip" hidden data-search="{{.Localizer.Text "logs.activity_search"}}"></div>
+        <div id="activity-tooltip" class="site-tooltip activity-tooltip" hidden
+             data-count-label="{{.Localizer.Text (printf "%s_label" .BucketLabel)}}" data-search="{{.Localizer.Text "logs.activity_search"}}">
+          <strong class="tooltip-heading"></strong>
+          <span class="tooltip-row"><span class="tooltip-label"></span> <strong></strong></span>
+        </div>
       </div>
       <div class="activity-axis">
         {{range $index, $tick := .Activity.Ticks}}
@@ -272,8 +276,8 @@
 {{end}}
 
 {{define "result-duration" -}}
-  {{if .Value}}<span class="result-duration"{{with .Exact}} tabindex="0" title="{{.}}"{{end}}>{{.Value}}</span>
-  {{- else}}<span class="result-duration-empty" tabindex="0" title="{{.Localizer.Text "logs.duration_unavailable"}}">—</span>{{end}}
+  {{if .Value}}<span class="result-duration"{{with .Exact}} tabindex="0" data-tooltip-heading="{{$.Localizer.Text "traces.duration"}}" title="{{.}}"{{end}}>{{.Value}}</span>
+  {{- else}}<span class="result-duration-empty" tabindex="0" data-tooltip-heading="{{.Localizer.Text "logs.duration"}}" title="{{.Localizer.Text "logs.duration_unavailable"}}">—</span>{{end}}
 {{- end}}
 
 {{define "telemetry-source"}}

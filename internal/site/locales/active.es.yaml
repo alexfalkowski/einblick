@@ -1,4 +1,5 @@
 # Shared navigation and filters
+site.timestamp: Marca de tiempo
 site.title: Registros · Einblick
 site.development_version: (desarrollo)
 site.skip: Ir a los registros
@@ -36,6 +37,7 @@ events.open: Abrir eventos
 events.results: Historial de despliegues
 events.activity: Actividad de despliegues
 events.activity_detail: Cuenta los despliegues que coinciden según la hora del evento. Busca grupos de cambios alrededor de un incidente.
+events.activity_bucket_label: Despliegues
 events.activity_bucket: '{{.Start}} – {{.End}} · Despliegues: {{.Count}}'
 events.details: Detalles del despliegue
 events.occurred: Hora del evento
@@ -60,6 +62,7 @@ events.cancelled: Se canceló la búsqueda en el historial de despliegues.
 
 # Metrics dashboard
 metrics.heading: "Métricas"
+metrics.deployment_time_format: 02/01/2006 · 15:04:05,999999999 UTC
 metrics.deployment: "Despliegue"
 metrics.skip: "Saltar a las métricas"
 metrics.inbound: "Entrante"
@@ -281,6 +284,7 @@ logs.activity: Actividad de registros
 logs.activity_search: Buscar
 logs.activity_interval: 'Intervalos de {{.Size}} {{.Unit}}'
 logs.activity_interval_detail: Cada barra cuenta coincidencias. Arrastra para elegir un intervalo o usa las flechas. Mayús+flecha amplía la selección e Intro inicia la búsqueda.
+logs.activity_bucket_label: Registros
 logs.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} registros'
 logs.activity_tick_format: 02/01 15:04
 logs.activity_seconds: s
@@ -367,6 +371,7 @@ traces.empty: No hay trazas que coincidan
 traces.sampling: Muestreo
 traces.sampling_hint: Los resultados y la actividad solo incluyen las trazas que ha recibido Einblick. El muestreo en origen puede omitir solicitudes.
 traces.activity: Actividad de trazas
+traces.activity_bucket_label: Trazas
 traces.activity_bucket: '{{.Start}} – {{.End}} · {{.Count}} trazas'
 
 # Trace and span details

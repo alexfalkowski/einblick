@@ -36,11 +36,17 @@ RSpec::Matchers.define :show_metric_deployments do |service, expected_deployment
     charts = document.css('.metrics-chart')
     expect(charts).not_to be_empty
     expected = expected_deployments.map do |action, time, environment, version|
-      "#{action} · #{time} · Environment #{environment} · Artifact pkg:oci/#{service}@#{version}"
+      [action, time, "Environment #{environment}", "Artifact pkg:oci/#{service}@#{version}"]
     end
-    descriptions = document.css('.metrics-deployment-details li').to_h { |detail| [detail['id'], detail.text.strip] }
+    details = document.css('.metrics-deployment-details li')
+    expect(details.size).to eq(expected.size)
+    descriptions = details.to_h do |detail|
+      time = detail.at_css('time')
+      clock = time['datetime'].split('T').last.delete_suffix('Z')
+      expect(time.text).to end_with("#{clock} UTC")
+      [detail['id'], [detail.at_css('strong').text, time['datetime'], *detail.css('span.tooltip-row').map(&:text)]]
+    end
     expect(descriptions.values).to match_array(expected)
-    expected.each { |description| expect(response.body.scan(description).size).to eq(1) }
     expect(charts).to all(position_metric_deployments(descriptions))
     true
   end
@@ -56,7 +62,7 @@ RSpec::Matchers.define :position_metric_deployments do |descriptions|
     finish = Time.iso8601(buckets.last['data-end'])
     icons = { 'Deployed' => 'rocket', 'Upgraded' => 'arrow-up', 'Rolled back' => 'undo-2' }
     positions = deployments.map do |deployment|
-      action, time = descriptions.fetch(deployment['aria-describedby']).split(' · ', 3)
+      action, time = descriptions.fetch(deployment['aria-describedby'])
       expect(deployment.at_css(".icon-#{icons.fetch(action)}[aria-hidden='true']")).not_to be_nil
       occurred = Time.iso8601(time)
       elapsed = Float(deployment['style'][/--deployment-time-position: ([^%]+)%/, 1])

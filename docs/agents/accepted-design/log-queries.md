@@ -17,9 +17,11 @@ control and separate adjacent charts with subtle dividers.
 
 Use one [tooltip style](../../../internal/site/assets/tooltip/tooltip.css)
 across the site. Match the active palette and use a border and shadow to
-separate tooltips from the page. Keep exact values compact, give chart
-explanations a heading and pair readings with their series colors. Show
-additional details on hover and keyboard focus. Keep native titles as
+separate tooltips from the page. Give each tooltip a heading and a colored
+marker. Put the time range above chart readings and match each marker to
+its series. For deployments, match the marker to the action and show the
+exact UTC time, environment and artifact on separate lines. Show additional
+details on hover and keyboard focus. Keep native titles as
 fallbacks for table and waterfall details when JavaScript is unavailable.
 
 [Frontend requirements](../../requirements.md#86-embedded-frontend)

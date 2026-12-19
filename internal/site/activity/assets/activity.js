@@ -12,6 +12,9 @@ function setupActivitySelection(summary, selectRange) {
   const chart = summary.querySelector(".activity-bars");
   const bars = [...chart.querySelectorAll(".activity-bar")];
   const tooltip = chart.parentElement.querySelector(".activity-tooltip");
+  const heading = tooltip.querySelector(".tooltip-heading");
+  const label = tooltip.querySelector(".tooltip-label");
+  const count = tooltip.querySelector(".tooltip-row strong");
   const ticks = [...summary.querySelectorAll(".activity-axis time")];
   const lastTick = ticks.at(-1);
   const precision = Number(summary.dataset.tooltipPrecision);
@@ -88,14 +91,18 @@ function setupActivitySelection(summary, selectRange) {
     const start = Math.min(first, last);
     const end = Math.max(first, last);
     bars.forEach((bar, index) => bar.toggleAttribute("data-selected", index >= start && index <= end));
-    const range = tooltipRange(start, end);
-    showTooltip(last, `${tooltip.dataset.search} ${range.start} – ${range.end}`);
+    showTooltip(last, start, end);
   };
 
-  function showTooltip(index, text) {
-    if (tooltip.textContent !== text) {
-      tooltip.textContent = text;
-    }
+  function showTooltip(index, from, to) {
+    const { start, end } = tooltipRange(from ?? index, to ?? index);
+    const selecting = from !== undefined;
+    const range = `${start} – ${end}`;
+    const action = selecting ? tooltip.dataset.search : tooltip.dataset.countLabel;
+    const total = selecting ? "" : bars[index].dataset.count;
+    if (heading.textContent !== range) heading.textContent = range;
+    if (label.textContent !== action) label.textContent = action;
+    if (count.textContent !== total) count.textContent = total;
     tooltip.hidden = false;
     const width = chart.clientWidth;
     const center = width * (index + 0.5) / bars.length;
@@ -121,7 +128,7 @@ function setupActivitySelection(summary, selectRange) {
       selectThrough(keyboardAnchor, focusedIndex);
       bar.setAttribute("aria-describedby", tooltip.id);
     } else if (first === undefined) {
-      showTooltip(focusedIndex, bar.getAttribute("aria-label"));
+      showTooltip(focusedIndex);
     }
   });
   chart.addEventListener("focusout", (event) => {
@@ -184,7 +191,7 @@ function setupActivitySelection(summary, selectRange) {
     }
     const last = barAt(event.clientX);
     if (first === undefined) {
-      showTooltip(last, bars[last].getAttribute("aria-label"));
+      showTooltip(last);
     } else {
       selectThrough(first, last);
     }

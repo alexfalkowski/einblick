@@ -52,17 +52,17 @@ export function setupTooltips() {
     }
 
     tooltip.remove();
-    if (trigger.dataset.tooltip === "overflow") {
-      tooltip.textContent = trigger.textContent;
+    if (trigger.dataset.tooltip === "details") {
+      const details = document.getElementById(trigger.getAttribute("aria-describedby"));
+      tooltip.replaceChildren(...details.cloneNode(true).childNodes);
     } else {
-      tooltip.textContent = trigger.getAttribute("aria-description") ??
-        document.getElementById(trigger.getAttribute("aria-describedby")).textContent;
-    }
-    if (trigger.closest("h2, h3, h4")) {
       const heading = document.createElement("strong");
       heading.className = "tooltip-heading";
-      heading.textContent = trigger.closest("figure")?.getAttribute("aria-label") ?? trigger.textContent.trim();
-      tooltip.prepend(heading);
+      heading.textContent = trigger.dataset.tooltipHeading ??
+        (trigger.matches("time") ? document.body.dataset.timeHeading : null) ??
+        trigger.closest("figure")?.getAttribute("aria-label") ?? trigger.textContent.trim();
+      const detail = trigger.getAttribute("aria-description") ?? trigger.textContent;
+      tooltip.replaceChildren(heading, detail);
     }
     // Keep the tooltip with its trigger when results are replaced or moved into the dialog.
     trigger.append(tooltip);
