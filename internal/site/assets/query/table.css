@@ -129,7 +129,7 @@ details[open] summary {
   --row-accent: var(--status-color, var(--muted));
 }
 
-:is(.log-row, .trace-row) > td:first-child {
+:is(.log-row, .trace-row, .event-row) > td:first-child {
   border-inline-start: .2rem solid var(--row-accent);
 }
 
