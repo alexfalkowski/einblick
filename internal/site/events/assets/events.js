@@ -13,19 +13,25 @@ import { localizeResultTimes } from "../../assets/time.js";
 
 export function setupEvents(htmx) {
   const form = document.querySelector("#event-filters");
-  if (!form) return;
+  if (!form) {
+    return;
+  }
 
   let results = document.querySelector("#results");
   let details;
   const timeFilters = setupTimeFilters(form);
-  const bindDetails = () => {
+
+  function bindDetails() {
     localizeResultTimes(results);
     details = setupResultDrawer(results, ".event-row", ".event-disclosure");
-  };
+  }
+
   bindDetails();
   const panel = document.querySelector("#activity-panel");
   const showActivity = setupActivity(panel, new URL(form.action).pathname, () => results.dataset.activityUrl);
-  if (!htmx) return;
+  if (!htmx) {
+    return;
+  }
 
   const feedback = setupQueryFeedback(form);
   const refresh = document.querySelector("#refresh-interval");
@@ -40,32 +46,37 @@ export function setupEvents(htmx) {
   }
 
   refresh.closest(".refresh-control").hidden = false;
-  const autoRefresh = bindQueryRefresh(refresh, (value) => htmx.parseInterval(value), () => {
-    if (!active && !refreshPaused()) {
-      htmx.ajax("PUT", results.dataset.queryUrl, { source: refresh });
-    }
-  }, () => {
-    if (active?.automatic) active.ctx.request.abort("superseded");
-  }, rememberTimeout);
+  const autoRefresh = bindQueryRefresh(refresh, {
+    htmx,
+    rememberTimeout,
+    refresh() {
+      if (!active && !refreshPaused()) {
+        htmx.ajax("PUT", results.dataset.queryUrl, { source: refresh });
+      }
+    },
+    invalidate() {
+      if (active?.automatic) {
+        active.ctx.request.abort("superseded");
+      }
+    },
+  });
 
   function showFailure(ctx, message) {
     autoRefresh.failed(ctx, active.automatic);
-    if (active.automatic) return;
+    if (active.automatic) {
+      return;
+    }
     rememberTimeout(message === undefined ? ctx : undefined);
     feedback.show(ctx, message);
   }
 
-  feedback.retry.addEventListener("click", () => {
-    const { method, action, body } = feedback.failed.request;
-    htmx.ajax(method, action, { source: feedback.retry, values: Object.fromEntries(body ?? []) });
-  });
-
-  bindQueryHistory(() => active?.automatic);
-  document.addEventListener("htmx:before:request", ({ detail: { ctx } }) => {
+  function beforeRequest({ detail: { ctx } }) {
     const { sourceElement } = ctx;
     const automatic = sourceElement === refresh;
     const paging = results.contains(sourceElement) && sourceElement.matches(".next");
-    if (sourceElement !== form && sourceElement !== feedback.retry && !paging && !automatic) return;
+    if (sourceElement !== form && sourceElement !== feedback.retry && !paging && !automatic) {
+      return;
+    }
 
     active = {
       ctx,
@@ -80,10 +91,13 @@ export function setupEvents(htmx) {
       progress.textContent = progress.dataset.message;
       feedback.clear();
     }
-  });
-  document.addEventListener("htmx:after:request", (event) => {
+  }
+
+  function afterRequest(event) {
     const { ctx } = event.detail;
-    if (!requests.has(ctx)) return;
+    if (!requests.has(ctx)) {
+      return;
+    }
     if (active?.ctx !== ctx || ctx.request.signal.aborted) {
       event.preventDefault();
       return;
@@ -91,28 +105,40 @@ export function setupEvents(htmx) {
     if (isSuccessfulQuery(ctx, "events-results")) {
       if (active.automatic ? refreshPaused() : details?.open) {
         event.preventDefault();
-        if (!active.automatic) showFailure(ctx, feedback.cancelledMessage);
+        if (!active.automatic) {
+          showFailure(ctx, feedback.cancelledMessage);
+        }
       }
       return;
     }
 
     event.preventDefault();
     showFailure(ctx, active.automatic ? undefined : feedback.responseMessage(ctx, "events-results"));
-  });
-  document.addEventListener("htmx:error", ({ detail: { ctx } }) => {
-    if (active?.ctx !== ctx) return;
+  }
+
+  function requestError({ detail: { ctx } }) {
+    if (active?.ctx !== ctx) {
+      return;
+    }
 
     const { aborted, reason } = ctx.request.signal;
-    if (reason === "timeout") showFailure(ctx);
-    else if (!aborted) showFailure(ctx, feedback.requestMessage);
-  });
-  document.addEventListener("htmx:before:swap", ({ detail: { ctx } }) => {
+    if (reason === "timeout") {
+      showFailure(ctx);
+    } else if (!aborted) {
+      showFailure(ctx, feedback.requestMessage);
+    }
+  }
+
+  function beforeResultsSwap({ detail: { ctx } }) {
     if (active?.ctx === ctx && active.automatic) {
       active.scroll = { page: window.scrollY, table: results.querySelector(".table-card")?.scrollLeft };
     }
-  });
-  document.addEventListener("htmx:after:swap", ({ detail: { ctx } }) => {
-    if (active?.ctx !== ctx) return;
+  }
+
+  function afterResultsSwap({ detail: { ctx } }) {
+    if (active?.ctx !== ctx) {
+      return;
+    }
 
     results = document.querySelector("#results");
     bindDetails();
@@ -130,16 +156,28 @@ export function setupEvents(htmx) {
     if (active.scroll) {
       const { page, table } = active.scroll;
       const card = results.querySelector(".table-card");
-      if (card && table !== undefined) card.scrollLeft = table;
+      if (card && table !== undefined) {
+        card.scrollLeft = table;
+      }
       window.scrollTo({ top: page, behavior: "instant" });
     } else if (active.restoreFocus && document.activeElement === document.body) {
       results.querySelector(".table-card")?.focus({ preventScroll: true });
     }
-  });
-  document.addEventListener("htmx:finally:request", ({ detail: { ctx } }) => {
+  }
+
+  function finishRequest({ detail: { ctx } }) {
     if (active?.ctx === ctx) {
       active = undefined;
       progress.textContent = "";
     }
-  });
+  }
+
+  feedback.retry.addEventListener("click", () => feedback.retryRequest(htmx));
+  bindQueryHistory(() => active?.automatic);
+  document.addEventListener("htmx:before:request", beforeRequest);
+  document.addEventListener("htmx:after:request", afterRequest);
+  document.addEventListener("htmx:error", requestError);
+  document.addEventListener("htmx:before:swap", beforeResultsSwap);
+  document.addEventListener("htmx:after:swap", afterResultsSwap);
+  document.addEventListener("htmx:finally:request", finishRequest);
 }

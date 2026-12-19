@@ -10,24 +10,33 @@ function deploymentWidths(marker) {
   };
 }
 
-function deploymentGroups(row, markers, times, width, sizes) {
+function readDeployments(row, markers, times) {
   const axis = row.parentElement.querySelector(".plot-time-axis") ? "--deployment-time-position" : "--deployment-position";
+  return markers.map((marker, index) => ({
+    action: marker.dataset.action,
+    time: times[index],
+    position: parseFloat(marker.style.getPropertyValue(axis)),
+  }));
+}
+
+function deploymentGroups(deployments, width, sizes) {
   const groups = [];
-  for (let index = 0; index < markers.length;) {
+  for (let index = 0; index < deployments.length;) {
     // Keep simultaneous events together before recentering any badges.
     const first = index;
     const actions = new Map();
     do {
-      const marker = markers[index];
-      const action = marker.dataset.action;
+      const { action } = deployments[index];
       const entry = actions.get(action);
-      if (entry) entry.count++;
-      else actions.set(action, { marker, count: 1 });
+      if (entry) {
+        entry.count++;
+      } else {
+        actions.set(action, { index, count: 1 });
+      }
       index++;
-    } while (index < markers.length && times[index] === times[first]);
+    } while (index < deployments.length && deployments[index].time === deployments[first].time);
 
-    const marker = markers[first];
-    const end = width * parseFloat(marker.style.getPropertyValue(axis)) / 100;
+    const end = width * deployments[first].position / 100;
     const group = { first, last: index - 1, start: end, center: end, width: sizes.badge, actions };
     // A wider count can overlap the preceding group, so recheck after each merge.
     while (true) {
@@ -39,7 +48,9 @@ function deploymentGroups(row, markers, times, width, sizes) {
         group.center = Math.max(group.width / 2, Math.min((group.start + end) / 2, width - group.width / 2));
       }
       const previous = groups.at(-1);
-      if (!previous || previous.center + previous.width / 2 <= group.center - group.width / 2) break;
+      if (!previous || previous.center + previous.width / 2 <= group.center - group.width / 2) {
+        break;
+      }
       groups.pop();
       group.first = previous.first;
       group.start = previous.start;
@@ -60,24 +71,31 @@ function deploymentDetails(marker) {
 function deploymentInterval(first, last) {
   const start = deploymentDetails(first).querySelector("time");
   const end = deploymentDetails(last).querySelector("time");
-  if (start.dateTime === end.dateTime) return start.textContent;
-  if (start.dateTime.slice(0, 10) !== end.dateTime.slice(0, 10)) return `${start.textContent} –\n${end.textContent}`;
+  if (start.dateTime === end.dateTime) {
+    return start.textContent;
+  }
+  if (start.dateTime.slice(0, 10) !== end.dateTime.slice(0, 10)) {
+    return `${start.textContent} –\n${end.textContent}`;
+  }
   const [date, clock] = start.textContent.split(" · ");
   return `${date}\n${clock.replace(" UTC", "")} – ${end.textContent.split(" · ").at(-1)}`;
 }
 
-function deploymentGroupButton(markers, actions, details, list) {
+function deploymentGroupButton(markers, group, details, list) {
+  const { first, last, actions } = group;
+  const entries = markers.slice(first, last + 1);
   const button = document.createElement("button");
   button.type = "button";
   button.className = "metrics-deployment-group";
   const summary = details.querySelector("template").content.firstElementChild.cloneNode(true);
-  summary.id = `${markers[0].closest("figure").id}-${deploymentDetails(markers[0]).id}`;
-  summary.querySelector(".tooltip-heading").prepend(`${markers.length} `);
-  summary.querySelector(".metrics-deployment-interval").textContent = deploymentInterval(markers[0], markers.at(-1));
+  summary.id = `${entries[0].closest("figure").id}-${deploymentDetails(entries[0]).id}`;
+  summary.querySelector(".tooltip-heading").prepend(`${entries.length} `);
+  summary.querySelector(".metrics-deployment-interval").textContent = deploymentInterval(entries[0], entries.at(-1));
   const row = summary.querySelector(".tooltip-row");
   const order = ["events.deployed", "events.upgraded", "events.rolled_back"];
   const sorted = [...actions].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
-  for (const [action, { marker, count }] of sorted) {
+  for (const [action, { index, count }] of sorted) {
+    const marker = markers[index];
     const pair = marker.querySelector(".metrics-deployment-count").cloneNode(true);
     pair.dataset.action = action;
     pair.lastElementChild.textContent = String(count);
@@ -97,19 +115,24 @@ function deploymentGroupButton(markers, actions, details, list) {
   button.setAttribute("aria-describedby", summary.id);
 
   button.popoverTargetElement = list;
-  button.addEventListener("click", () => {
-    if (list.matches(":popover-open")) return;
+
+  function openGroup() {
+    if (list.matches(":popover-open")) {
+      return;
+    }
     // Native dismissal returns focus before the list has finished closing.
     // Restore the shared tooltip only once it is safe to open another popover.
     delete button.dataset.tooltip;
     button.focus({ preventScroll: true });
     list.ontoggle = (event) => {
-      if (event.newState !== "closed") return;
+      if (event.newState !== "closed") {
+        return;
+      }
       button.dataset.tooltip = "details";
       list.replaceChildren();
       list.ontoggle = null;
     };
-    list.replaceChildren(...markers.map((marker) => {
+    list.replaceChildren(...entries.map((marker) => {
       const entry = document.createElement("button");
       entry.type = "button";
       entry.className = "metrics-deployment-entry";
@@ -124,8 +147,27 @@ function deploymentGroupButton(markers, actions, details, list) {
       return entry;
     }));
     list.firstElementChild.autofocus = true;
-  });
+  }
+
+  button.addEventListener("click", openGroup);
   return button;
+}
+
+function renderDeploymentGroups(markers, groups, details, template) {
+  for (const group of groups) {
+    const { first, last, center } = group;
+    for (let i = first; i <= last; i++) {
+      markers[i].hidden = first !== last;
+    }
+    if (first === last) {
+      continue;
+    }
+    // Separate targets let the browser switch groups in a single activation.
+    const list = template.content.firstElementChild.cloneNode(false);
+    const button = deploymentGroupButton(markers, group, details, list);
+    button.style.left = `${center}px`;
+    markers[first].before(button, list);
+  }
 }
 
 function showDeployment(results, marker) {
@@ -141,7 +183,9 @@ export function setupDeployments(workspace) {
   function inspect({ target, relatedTarget, type }) {
     const marker = target.closest(selector);
     const trigger = marker ?? target.closest(".metrics-deployment-group");
-    if (!trigger || trigger.contains(relatedTarget)) return;
+    if (!trigger || trigger.contains(relatedTarget)) {
+      return;
+    }
     const results = trigger.closest(".metrics-results");
     if (type === "pointerout" || type === "focusout") {
       const other = type === "pointerout" ? ":focus" : ":hover";
@@ -163,22 +207,17 @@ export function setupDeployments(workspace) {
       const template = results.querySelector("[data-deployment-list]");
       row.querySelector(".metrics-deployment-list:popover-open")?.hidePopover();
       for (const element of row.querySelectorAll(".metrics-deployment-group, .metrics-deployment-list")) {
-        if (element.matches(":focus-within")) showDeployment(results);
+        if (element.matches(":focus-within")) {
+          showDeployment(results);
+        }
         element.remove();
       }
       const markers = Array.from(row.querySelectorAll(".metrics-deployment"));
       sizes ??= deploymentWidths(markers[0]);
       times ??= Array.from(details.querySelectorAll("time"), (time) => time.dateTime);
-      const groups = deploymentGroups(row, markers, times, contentRect.width, sizes);
-      for (const { first, last, center, actions } of groups) {
-        for (let i = first; i <= last; i++) markers[i].hidden = first !== last;
-        if (first === last) continue;
-        // Separate targets let the browser switch groups in a single activation.
-        const list = template.content.firstElementChild.cloneNode(false);
-        const button = deploymentGroupButton(markers.slice(first, last + 1), actions, details, list);
-        button.style.left = `${center}px`;
-        markers[first].before(button, list);
-      }
+      const deployments = readDeployments(row, markers, times);
+      const groups = deploymentGroups(deployments, contentRect.width, sizes);
+      renderDeploymentGroups(markers, groups, details, template);
       details.hidden = true;
     }
   });
@@ -187,8 +226,12 @@ export function setupDeployments(workspace) {
     resize.disconnect();
     showDeployment(results);
     const details = results.querySelector(".metrics-deployment-details");
-    if (!details || !("popoverTargetElement" in HTMLButtonElement.prototype)) return;
+    if (!details || !("popoverTargetElement" in HTMLButtonElement.prototype)) {
+      return;
+    }
     results.querySelector(".metrics-deployment-list:popover-open")?.hidePopover();
-    for (const row of results.querySelectorAll(".metrics-deployments")) resize.observe(row);
+    for (const row of results.querySelectorAll(".metrics-deployments")) {
+      resize.observe(row);
+    }
   };
 }

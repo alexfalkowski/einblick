@@ -32,12 +32,20 @@ export function setupInstancePicker(form, currentResults, timeFilters, htmx) {
     close();
     const applied = currentResults();
     const source = applied.querySelector("[data-instance-options]");
-    if (!source || !matchesAppliedSelection(applied)) return;
+    if (!source || !matchesAppliedSelection(applied)) {
+      return;
+    }
 
     const text = input.value === applied.dataset.instance ? "" : input.value.toLowerCase();
     const matches = Array.from(source.querySelectorAll("a"))
       .filter((option) => option.textContent.toLowerCase().includes(text));
-    if (!matches.length) return;
+    renderSuggestions(matches);
+  }
+
+  function renderSuggestions(matches) {
+    if (!matches.length) {
+      return;
+    }
 
     const suggestions = document.createDocumentFragment();
     for (const [index, option] of matches.entries()) {
@@ -62,7 +70,9 @@ export function setupInstancePicker(form, currentResults, timeFilters, htmx) {
     const results = currentResults();
     const source = results.querySelector("[data-instance-options]");
     const targetUrl = url ?? source?.dataset.clearInstanceUrl;
-    if (!targetUrl) return;
+    if (!targetUrl) {
+      return;
+    }
     if (htmx) {
       htmx.ajax("PUT", targetUrl, { source, target: results, swap: form.getAttribute("hx-swap") });
     } else {
@@ -72,7 +82,9 @@ export function setupInstancePicker(form, currentResults, timeFilters, htmx) {
 
   input.addEventListener("focus", show);
   input.addEventListener("click", () => {
-    if (popup.hidden) show();
+    if (popup.hidden) {
+      show();
+    }
   });
   input.addEventListener("blur", close);
   input.addEventListener("input", () => {
@@ -93,9 +105,15 @@ export function setupInstancePicker(form, currentResults, timeFilters, htmx) {
       return;
     }
 
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    if (popup.hidden) show();
-    if (popup.hidden) return;
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
+      return;
+    }
+    if (popup.hidden) {
+      show();
+    }
+    if (popup.hidden) {
+      return;
+    }
 
     event.preventDefault();
     const next = event.key === "ArrowDown"
@@ -110,7 +128,9 @@ export function setupInstancePicker(form, currentResults, timeFilters, htmx) {
   options.addEventListener("mousedown", (event) => event.preventDefault());
   options.addEventListener("click", (event) => {
     const option = event.target.closest("[role=option]");
-    if (!option || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!option || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
     input.value = option.textContent;
     updateClear();
     event.preventDefault();

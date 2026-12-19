@@ -228,7 +228,7 @@ trace drawer and initializes it wherever it is rendered, including on Logs.
 Each view finds its own markup and imports its own modules and shared
 components. Shared modules import other shared code.
 
-The site entry point calls shared setup and the three view entry points and
+The site entry point calls shared setup and the four view entry points and
 passes htmx and uPlot to the setups that use them. Use explicit relative
 imports and run `make js-lint` to check these import boundaries.
 [JavaScript entry point](../internal/site/assets/site.js)

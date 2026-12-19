@@ -1,6 +1,7 @@
 {
   "env": { "browser": true },
   "rules": {
+    "eslint/curly": ["error", "all"],
     "eslint/no-undef": "error",
     "eslint/no-unused-vars": "error"
   },
@@ -11,8 +12,19 @@
         "eslint/no-restricted-imports": ["error", {
           "paths": ["./site.js", "../site.js"],
           "patterns": [{
-            "group": ["**/logs/**", "**/metrics/**", "**/traces/**", "**/assets/site.js"],
+            "group": ["**/events/**", "**/logs/**", "**/metrics/**", "**/traces/**", "**/assets/site.js"],
             "message": "Shared modules import shared components. Wire signal entry points in site.js."
+          }]
+        }]
+      }
+    },
+    {
+      "files": ["internal/site/events/**/*.js"],
+      "rules": {
+        "eslint/no-restricted-imports": ["error", {
+          "patterns": [{
+            "group": ["**/logs/**", "**/metrics/**", "**/traces/**", "**/assets/site.js"],
+            "message": "Events modules import Events code or shared components."
           }]
         }]
       }
@@ -22,7 +34,7 @@
       "rules": {
         "eslint/no-restricted-imports": ["error", {
           "patterns": [{
-            "group": ["**/metrics/**", "**/traces/**", "**/assets/site.js"],
+            "group": ["**/events/**", "**/metrics/**", "**/traces/**", "**/assets/site.js"],
             "message": "Logs modules import Logs code or shared components."
           }]
         }]
@@ -33,7 +45,7 @@
       "rules": {
         "eslint/no-restricted-imports": ["error", {
           "patterns": [{
-            "group": ["**/logs/**", "**/traces/**", "**/assets/site.js"],
+            "group": ["**/events/**", "**/logs/**", "**/traces/**", "**/assets/site.js"],
             "message": "Metrics modules import Metrics code or shared components."
           }]
         }]
@@ -44,7 +56,7 @@
       "rules": {
         "eslint/no-restricted-imports": ["error", {
           "patterns": [{
-            "group": ["**/logs/**", "**/metrics/**", "**/assets/site.js"],
+            "group": ["**/events/**", "**/logs/**", "**/metrics/**", "**/assets/site.js"],
             "message": "Traces modules import Traces code or shared components."
           }]
         }]
@@ -56,14 +68,16 @@
         "eslint/no-restricted-imports": ["error", {
           "patterns": [{
             "group": [
+              "**/events/**",
               "**/logs/**",
               "**/metrics/**",
               "**/traces/**",
+              "!../events/assets/events.js",
               "!../logs/assets/logs.js",
               "!../metrics/assets/metrics.js",
               "!../traces/assets/traces.js"
             ],
-            "message": "Import the Logs, Metrics and Traces setup entry points in site.js."
+            "message": "Import the Events, Logs, Metrics and Traces setup entry points in site.js."
           }]
         }]
       }

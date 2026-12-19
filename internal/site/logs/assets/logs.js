@@ -16,7 +16,9 @@ const searchFeedbackDelay = 300;
 
 export function setupLogs(htmx) {
   const form = document.querySelector("#log-filters");
-  if (!form) return;
+  if (!form) {
+    return;
+  }
 
   const workspace = form.closest(".workspace");
   const progress = document.querySelector("#query-progress");
@@ -52,7 +54,9 @@ export function setupLogs(htmx) {
   function showFailure(request, message) {
     const { context: ctx } = request;
     autoRefresh.failed(ctx, request.automatic);
-    if (request.automatic) return;
+    if (request.automatic) {
+      return;
+    }
     rememberTimeout(message === undefined ? ctx : undefined);
     progress.textContent = "";
     feedback.show(ctx, message);
@@ -120,7 +124,9 @@ export function setupLogs(htmx) {
     }
 
     if (isSuccessfulQuery(ctx, "logs-results")) {
-      if (request.automatic && refreshPaused()) event.preventDefault();
+      if (request.automatic && refreshPaused()) {
+        event.preventDefault();
+      }
       return;
     }
 
@@ -197,25 +203,27 @@ export function setupLogs(htmx) {
     }
   }
 
-  if (!htmx) return;
+  if (!htmx) {
+    return;
+  }
 
   refreshInterval.closest(".refresh-control").hidden = false;
-  const autoRefresh = bindQueryRefresh(refreshInterval, (value) => htmx.parseInterval(value), () => {
-    if (!activeRequest && !latestSearch && !refreshPaused()) {
-      htmx.ajax("PUT", results.dataset.queryUrl, { source: refreshInterval });
-    }
-  }, () => {
-    refreshVersion += 1;
-    if (activeRequest?.automatic) {
-      activeRequest.context.request.abort("superseded");
-    }
-  }, rememberTimeout);
-  retry.addEventListener("click", () => {
-    const failedQuery = feedback.failed;
-    const { method, action, body } = failedQuery.request;
-    const logRetry = requests.get(failedQuery);
-    htmx.ajax(method, action, { source: retry, values: Object.fromEntries(body ?? []), logRetry });
+  const autoRefresh = bindQueryRefresh(refreshInterval, {
+    htmx,
+    rememberTimeout,
+    refresh() {
+      if (!activeRequest && !latestSearch && !refreshPaused()) {
+        htmx.ajax("PUT", results.dataset.queryUrl, { source: refreshInterval });
+      }
+    },
+    invalidate() {
+      refreshVersion += 1;
+      if (activeRequest?.automatic) {
+        activeRequest.context.request.abort("superseded");
+      }
+    },
   });
+  retry.addEventListener("click", () => feedback.retryRequest(htmx, { logRetry: requests.get(feedback.failed) }));
 
   document.addEventListener("htmx:config:request", configureRequest);
   document.addEventListener("htmx:before:request", beforeRequest);

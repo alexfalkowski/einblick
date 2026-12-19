@@ -2,14 +2,19 @@
 export function setupResultTooltips(container) {
   const overflow = new ResizeObserver((entries) => {
     for (const { target } of entries) {
-      if (target.scrollWidth > target.clientWidth) target.tabIndex = 0;
-      else target.removeAttribute("tabindex");
+      if (target.scrollWidth > target.clientWidth) {
+        target.tabIndex = 0;
+      } else {
+        target.removeAttribute("tabindex");
+      }
     }
   });
   for (const trigger of container.querySelectorAll("[title]")) {
     if (trigger.title === trigger.textContent.trim()) {
       trigger.dataset.tooltip = "overflow";
-      if (trigger.tabIndex < 0) overflow.observe(trigger);
+      if (trigger.tabIndex < 0) {
+        overflow.observe(trigger);
+      }
     } else {
       trigger.setAttribute("aria-description", trigger.title);
     }
@@ -25,7 +30,9 @@ export function setupTooltips() {
 
   function tooltipTrigger(target) {
     const trigger = target?.closest?.("[aria-description], [data-tooltip]");
-    if (trigger?.dataset.tooltip === "overflow" && trigger.scrollWidth <= trigger.clientWidth) return null;
+    if (trigger?.dataset.tooltip === "overflow" && trigger.scrollWidth <= trigger.clientWidth) {
+      return null;
+    }
     return trigger;
   }
 
