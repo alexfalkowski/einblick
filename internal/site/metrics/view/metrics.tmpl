@@ -193,40 +193,46 @@
           {{template "site-icon" .Icon}}<span>{{$label}} <small class="metrics-unit">{{$unit}}</small></span>
         </span>
       </h4>
-      {{with $chart.Deployments}}
-        <div class="metrics-deployments" style="--deployment-width: {{$chart.DeploymentWidth}}%">
-          {{range $index, $deployment := .}}
-            <span class="metrics-deployment" role="img" tabindex="0" data-tooltip
-                  style="--deployment-position: {{.BucketPosition}}%; --deployment-time-position: {{.Position}}%; --deployment-row: {{.Row}}"
-                  aria-label="{{$.Localizer.Text "metrics.deployment"}}" aria-describedby="metrics-deployment-{{$index}}"></span>
-          {{end}}
-        </div>
-      {{end}}
     </figcaption>
-    <div class="{{if $chart.Buckets}}metrics-plot{{else}}metrics-empty-plot{{end}}">
-      {{if $chart.Buckets}}
-        <div class="metrics-canvas" aria-hidden="true" hx-morph-skip></div>
-        <div class="metrics-buckets" role="group" aria-label="{{.Localizer.Text "metrics.bucket_navigation"}}">
-          {{range $i, $bucket := $chart.Buckets}}
-            {{$reading := dict "Bucket" $bucket "Labels" ($bucket.Labels $.Localizer.Tag $display) "SeriesLabels" $.SeriesLabels "Localizer" $.Localizer "Suffix" $suffix}}
-            {{if .URL}}<a href="{{.URL}}"{{else}}<button type="submit" form="{{$.BucketForm}}" name="bucket" value="{{.Start.Format $exact}}/{{.End.Format $exact}}"{{end}} class="metrics-bucket"{{if $i}} tabindex="-1"{{end}}
-               data-start="{{.Start.Format $exact}}" data-end="{{.End.Format $exact}}" data-coverage="{{.Coverage}}"
-               {{with .Coverage}}data-note="{{$.Localizer.Text .}}"{{end}}
-               aria-label="{{template "metric-bucket-label" $reading}}" title="{{template "metric-bucket-label" $reading}}">
-              {{range $j, $value := .Values}}
-                <span aria-hidden="true" data-value="{{with .Reading}}{{.}}{{end}}"{{if .Reading}} data-display="{{index $reading.Labels $j}}"{{end}}{{with .Label}} data-label="{{$.Localizer.Text .}}"{{end}}{{with .Coverage}} data-coverage="{{.}}" data-note="{{$.Localizer.Text .}}"{{end}}{{if .Reading}} style="--height: {{.Height}}%;{{with .Bottom}} --bottom: {{.}}%;{{end}}{{if $.SeriesLabels}} --instance-index: {{$j}}{{end}}"{{else}} hidden{{end}}></span>
-              {{end}}
-            {{if .URL}}</a>{{else}}</button>{{end}}
+    <div>
+      {{with $chart.Deployments}}
+        {{$icons := dict "events.deployed" "rocket" "events.upgraded" "arrow-up" "events.rolled_back" "undo-2"}}
+        <div class="metrics-deployments">
+          {{range $index, $deployment := .}}
+            {{$action := .ActionLabel}}
+            <span class="metrics-deployment" role="img" tabindex="0" data-tooltip data-action="{{$action}}"
+                  style="--deployment-position: {{.BucketPosition}}%; --deployment-time-position: {{.Position}}%; --deployment-row: {{.Row}}; --deployment-width: {{.BadgeWidth}}"
+                  aria-label="{{$.Localizer.Text "metrics.deployment"}}" aria-describedby="metrics-deployment-{{$index}}">
+              {{template "site-icon" (or (index $icons $action) "package")}}
+            </span>
           {{end}}
         </div>
-      {{else}}
-        <div class="metrics-empty-grid" aria-hidden="true"></div>
       {{end}}
-      <div class="metrics-axis">
-        <time datetime="{{$chart.Start.Format $exact}}">{{$chart.Start.Format "02 Jan 15:04"}} UTC</time>
-        <time datetime="{{$chart.End.Format $exact}}">{{$chart.End.Format "02 Jan 15:04"}} UTC</time>
+      <div class="{{if $chart.Buckets}}metrics-plot{{else}}metrics-empty-plot{{end}}">
+        {{if $chart.Buckets}}
+          <div class="metrics-canvas" aria-hidden="true" hx-morph-skip></div>
+          <div class="metrics-buckets" role="group" aria-label="{{.Localizer.Text "metrics.bucket_navigation"}}">
+            {{range $i, $bucket := $chart.Buckets}}
+              {{$reading := dict "Bucket" $bucket "Labels" ($bucket.Labels $.Localizer.Tag $display) "SeriesLabels" $.SeriesLabels "Localizer" $.Localizer "Suffix" $suffix}}
+              {{if .URL}}<a href="{{.URL}}"{{else}}<button type="submit" form="{{$.BucketForm}}" name="bucket" value="{{.Start.Format $exact}}/{{.End.Format $exact}}"{{end}} class="metrics-bucket"{{if $i}} tabindex="-1"{{end}}
+                 data-start="{{.Start.Format $exact}}" data-end="{{.End.Format $exact}}" data-coverage="{{.Coverage}}"
+                 {{with .Coverage}}data-note="{{$.Localizer.Text .}}"{{end}}
+                 aria-label="{{template "metric-bucket-label" $reading}}" title="{{template "metric-bucket-label" $reading}}">
+                {{range $j, $value := .Values}}
+                  <span aria-hidden="true" data-value="{{with .Reading}}{{.}}{{end}}"{{if .Reading}} data-display="{{index $reading.Labels $j}}"{{end}}{{with .Label}} data-label="{{$.Localizer.Text .}}"{{end}}{{with .Coverage}} data-coverage="{{.}}" data-note="{{$.Localizer.Text .}}"{{end}}{{if .Reading}} style="--height: {{.Height}}%;{{with .Bottom}} --bottom: {{.}}%;{{end}}{{if $.SeriesLabels}} --instance-index: {{$j}}{{end}}"{{else}} hidden{{end}}></span>
+                {{end}}
+              {{if .URL}}</a>{{else}}</button>{{end}}
+            {{end}}
+          </div>
+        {{else}}
+          <div class="metrics-empty-grid" aria-hidden="true"></div>
+        {{end}}
+        <div class="metrics-axis">
+          <time datetime="{{$chart.Start.Format $exact}}">{{$chart.Start.Format "02 Jan 15:04"}} UTC</time>
+          <time datetime="{{$chart.End.Format $exact}}">{{$chart.End.Format "02 Jan 15:04"}} UTC</time>
+        </div>
+        {{if $chart.Buckets}}{{template "metric-bucket-popup"}}{{end}}
       </div>
-      {{if $chart.Buckets}}{{template "metric-bucket-popup"}}{{end}}
     </div>
   </figure>
 {{end}}

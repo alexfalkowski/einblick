@@ -126,9 +126,12 @@ service and time range.** appears once beneath the filters. Stale or unusable
 readings have their own labels. The current charts stay visible while
 **Search** runs, including when you select or clear an instance.
 
-Diamonds above each chart mark deployments for the selected service. Hover over
-or focus a diamond to see the action, exact UTC occurrence time, environment
-and artifact. Without JavaScript, expand **Deployment details** above the
+Outlined badges above each chart show deployments for the selected service.
+A rocket marks a deployment, an up arrow marks an upgrade, and a curved arrow
+marks a rollback. A dashed line extends from each badge through the chart at
+the time of the event. Hover over a badge or focus it with the keyboard to see
+the action, exact UTC occurrence time, environment and artifact.
+Without JavaScript, expand **Deployment details** above the
 charts. Deployments apply to the service as a whole, including when you
 filter readings by instance. Open **Events** to browse deployment history.
 
