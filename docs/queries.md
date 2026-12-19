@@ -126,13 +126,22 @@ service and time range.** appears once beneath the filters. Stale or unusable
 readings have their own labels. The current charts stay visible while
 **Search** runs, including when you select or clear an instance.
 
-Outlined badges above each chart show deployments for the selected service.
-A rocket marks a deployment, an up arrow marks an upgrade, and a curved arrow
-marks a rollback. A dashed line extends from each badge through the chart at
-the time of the event. Hover over a badge or focus it with the keyboard to see
-the action, exact UTC occurrence time, environment and artifact.
-Without JavaScript, expand **Deployment details** above the
-charts. Deployments apply to the service as a whole, including when you
+A single row above each chart shows deployments for the selected service.
+A rocket marks a deployment, an up arrow marks an upgrade and a curved arrow
+marks a rollback. Each icon has its own count, including 1 for a single event.
+When badges would overlap, they share a badge. For example, three upgrades
+and one rollback appear as ↑ 3 ↶ 1.
+
+Hover over a grouped badge or focus it to see the time range and totals by action.
+Click it or press **Enter** to open the list. Select an event to mark its exact
+time across the charts. Hovering over or focusing an individual badge also
+shows this guide, along with the action, UTC time, environment and artifact.
+Narrow the time range to separate nearby events. Events at the same instant
+always share a badge and have separate entries in its list.
+
+Without JavaScript or browser support for popovers, expand **Deployment details**
+above the charts to see every event in place of the badges.
+Deployments apply to the service as a whole, including when you
 filter readings by instance. Open **Events** to browse deployment history.
 
 Drag a chart to search a narrower interval, or click a bucket for its exact

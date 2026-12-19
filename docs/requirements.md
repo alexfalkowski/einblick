@@ -152,7 +152,7 @@ The exact SQL schema and typed-attribute representation are implementation desig
 - **WEB-018 — Missing pages.** Return a localized HTTP 404 at a missing browser address. Use the shared navigation and offer **Open Logs** as the primary action. Display the message and status side by side on wide screens and stack them on narrow screens. When an in-page search receives Einblick’s 404, show the localized message and **Open Logs** in the failure banner while retaining the displayed results. Requests that do not ask for a browser response continue to receive the standard HTTP error.
 - **WEB-019 — Build version.** Show a tag icon and the running build version at the right edge of the shared header on every full browser page, including the missing-page view. On narrow screens, place the navigation tabs below the wordmark and version. Use a localized development label for unversioned builds.
 - **WEB-020 — Events view.** Show occurrence time, action, service, environment and artifact for each deployment. Use the shared results table, searchable activity chart and count, and Auto-refresh controls. Each bar counts deployments by occurrence time over the applied service and environment. A row opens a details drawer with exact occurrence and receipt times, the event source and ID, and the resulting artifact. Drawer links open service-wide Logs or Traces for the event's service and the exact applied time range. Preserve the event's environment in the details and show empty, partial, expired and failed searches distinctly.
-- **WEB-021 — Deployments on Metrics charts.** Show retained deployments on the charts for the applied service and time range, including when a worker is selected. Use a small outlined badge with a distinct icon for deployments, upgrades and rollbacks. Extend a dashed guide from each badge through the plot at the event's occurrence time. Make the action, exact UTC occurrence time, environment and artifact available on hover and keyboard focus, with accessible details in the HTML chart. Keep overlapping events individually inspectable and preserve bucket actions and metric gaps. Use Events to browse deployment history.
+- **WEB-021 — Deployments on Metrics charts.** Show retained deployments on the charts for the applied service and time range, including when a worker is selected. Keep badges in one row above each plot. Group badges that would overlap at the displayed width. In every badge, show each action present in deployment, upgrade and rollback order, with its icon followed by its own count, including 1. Hover or focus a group for its time range and action counts. Open it with a click or Enter to inspect each event. Show a synchronized dashed guide across charts only while inspecting an individual deployment at its exact occurrence time. Keep the action, exact UTC occurrence time, environment and artifact accessible by pointer and keyboard. In the HTML fallback, show every event under **Deployment details** and keep badges hidden until the browser can group them. Preserve bucket actions and metric gaps. Use Events to browse deployment history.
 
 ### 8.7 Service catalog and standard UX
 
@@ -185,11 +185,8 @@ in the Instance ID field for the applied service and time range.
 Selecting an ID filters the Metrics page. Clearing it restores the overview.
 Explain the overview and exact-instance readings in the chart tooltips.
 
-The [initial interactive prototype](../prototype/index.html) preserves the
-visual reference for iterating on the live MVC pages. It uses synthetic data
-and opens locally without a build. See its [overview](../prototype/screenshots/overview.png),
-[Logs](../prototype/screenshots/logs.png) and
-[trace details](../prototype/screenshots/trace-detail.png).
+The [working MVC site](../internal/site) with real telemetry is the visual
+reference for browser changes.
 
 #### Time controls
 

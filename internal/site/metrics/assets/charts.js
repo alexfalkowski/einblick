@@ -7,6 +7,7 @@ import {
   parseTimestamp,
   timeZoneAt,
 } from "../../assets/time.js";
+import { setupDeployments } from "./deployments.js";
 
 function metricsPlotData(element, language, scaleMaximum, displayFactor) {
   const links = Array.from(element.querySelectorAll(".metrics-bucket"));
@@ -315,6 +316,7 @@ export function setupMetricsCharts(workspace, uPlot) {
   const secondsClock = new Intl.DateTimeFormat(document.documentElement.lang, { ...clockFields, second: "2-digit" });
   const zone = browserTimeZone();
   const plots = new Map();
+  const updateDeployments = setupDeployments(workspace);
   let results;
 
   function mountPlot(element) {
@@ -348,8 +350,6 @@ export function setupMetricsCharts(workspace, uPlot) {
 
   function update(nextResults) {
     results = nextResults;
-    const details = results.querySelector(".metrics-deployment-details");
-    if (details) details.hidden = true;
     for (const time of results.querySelectorAll(".metrics-axis time")) {
       const date = parseTimestamp(time.dateTime);
       time.setAttribute("aria-description", exactLocalTime(timeFormat, zone, time.dateTime));
@@ -376,6 +376,7 @@ export function setupMetricsCharts(workspace, uPlot) {
       link.removeAttribute("title");
     }
     drawPlots();
+    updateDeployments(results);
   }
 
   workspace.addEventListener("focusin", ({ target }) => {

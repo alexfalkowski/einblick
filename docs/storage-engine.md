@@ -101,12 +101,50 @@ committed rows and immutable files. Both would live on the local volume.
 | Candidate | What Einblick would own | Main trade-off |
 | --- | --- | --- |
 | Optimised DuckDB | Project search fields during ingestion and evaluate a shared filtered result for the page and chart. | Retains SQL, transactions and snapshot support. Extra columns cost space and write work. |
-| Go with local Parquet | Use [parquet-go](https://github.com/parquet-go/parquet-go) for sealed files. Implement commits, reads across files and recent rows, compaction and recovery. | An established format reduces encoding work. Measure the cost of small files and selective record retrieval. |
-| Go with a custom segment format | Own the same responsibilities plus page encodings, indexes, integrity checks, format evolution and inspection tools. | Allows precise control over reads. Every supported format needs a recovery and upgrade path. |
+| Pebble alone | Design ordered keys and secondary indexes for retained records. Implement filtering, aggregation, expiration and verified backups. | One store handles commits and recovery. Measure the cost of scanning message bodies and rewriting data during compaction. |
+| Pebble with local Parquet | Keep active rows, identity indexes and the manifest in Pebble. Seal older transactions into Parquet and query both together. | An established columnar format reduces encoding work. Einblick coordinates publication, recovery and snapshots across both stores. |
+| Pebble with custom segments | Keep the same writer and replace Parquet with specialised pages, indexes and integrity checks. | Isolates the benefit of a custom layout. Einblick owns format evolution, inspection tools and upgrades. |
+| Fully custom Go engine | Implement the transaction log, commit protocol, recovery and segment storage. | Allows control over write scheduling and data layout. Every failure and upgrade path becomes Einblick’s responsibility. |
 
 DuckDB already [stores columns and skips row groups using min/max statistics](https://duckdb.org/2025/05/14/sorting-for-fast-selective-queries).
 Keep the current implementation as the control. If projecting fields in
 DuckDB delivers the benefit, that is a reason to stop there.
+
+## 📚 Go libraries to investigate
+
+These are research candidates. Evaluate the writer, file format and indexes
+independently so that a gain in one area can be used without replacing the
+others.
+
+| Library | What to try | What to measure |
+| --- | --- | --- |
+| [Pebble](https://github.com/cockroachdb/pebble) | Commit active records and identity keys in one synchronous batch. Read the page and activity chart from one snapshot. | Acknowledgement latency, memory used by caches and write buffers, bytes rewritten by compaction and checkpoint space. |
+| [bbolt](https://github.com/etcd-io/bbolt#transactions) | Compare its single read-write transaction and concurrent read transactions with Pebble for the same active rows and metadata. | Writer stalls, file growth and space reuse while queries hold read transactions open. |
+| [parquet-go](https://github.com/parquet-go/parquet-go) | Read projected search columns from sealed row groups, then fetch full records for the selected page. Try column Bloom filters for exact trace IDs. | Bytes read, writer memory, small-file overhead and the cost of retrieving scattered rows. |
+| [RoaringBitmap](https://github.com/RoaringBitmap/roaring) | Intersect sets of row positions for service, severity and instance within a segment. Try the same approach for metric stream IDs. | Index size, build time and intersection cost compared with scanning the selected columns. |
+| [bits-and-blooms/bloom](https://github.com/bits-and-blooms/bloom) | Build a Bloom filter of message byte trigrams per block as a baseline. | Construction cost, filter size and how many blocks pass the filter without a match. |
+| [FastFilter/xorfilter](https://github.com/FastFilter/xorfilter) | Build a binary fuse filter from the same trigrams when sealing a block. Rebuild it when compaction changes the block. | Peak construction memory, build time and bytes skipped at comparable filter sizes. |
+| [klauspost/compress](https://github.com/klauspost/compress) | Encode each custom page as a [Zstandard frame](https://pkg.go.dev/github.com/klauspost/compress/zstd#Encoder.EncodeAll) or a [Snappy block](https://pkg.go.dev/github.com/klauspost/compress/snappy#Encode). Use the same uncompressed pages as a baseline. | Stored bytes, encoding and decoding CPU time, and peak memory for selective reads and full scans. |
+
+Einblick already vendors both codecs. If compression costs justify another
+dependency, repeat the comparison with [MinLZ](https://github.com/minio/minlz).
+The [S2 maintainer](https://pkg.go.dev/github.com/klauspost/compress/s2#pkg-overview)
+recommends MinLZ for new work and has deprecated S2-specific encoding.
+Snappy encoding and S2 decoding remain supported.
+
+### Where custom code might help
+
+Start with the smallest component that addresses a measured cost. For
+example, a [Parquet Bloom filter](https://parquet.apache.org/docs/file-format/bloomfilter/)
+over whole messages can rule out an exact value. It cannot rule out
+`timeout` inside `upstream timeout`. Try a separate trigram index alongside
+Parquet before designing a file format. If fetching a few full records
+still dominates the query, compare custom pages with the same index.
+
+Use the same approach for writes. If Pebble compaction competes with
+ingestion, compare bbolt and a purpose-built append-only transaction log
+while keeping the same Parquet files. This preserves the option of a custom
+writer even if Parquet meets the read requirements.
 
 ## 🧱 Proposed Go design
 
@@ -116,6 +154,9 @@ existing [signal repository contracts](agents/accepted-design/composition.md)
 and share [query admission](../internal/storage/query). Keep the receivers,
 API and MVC callers unchanged. Implement the fixed repository operations
 inside the engine and retain the existing deadlines and cancellation behaviour.
+
+The design below applies to candidates that seal rows into separate files.
+The Pebble-only experiment keeps all retained records in one database.
 
 ```text
 OTLP exports and confirmed deployments
@@ -136,6 +177,28 @@ which they cover the log. A query would pin one manifest, the corresponding
 committed rows beyond that checkpoint and one retention cutoff. Publication
 would switch the segment list and active rows together. An older reader
 could finish without losing rows or reading them twice.
+
+### Using Pebble for active rows and the manifest
+
+The single writer could check replay identities and commit new rows, index
+entries and an Einblick commit sequence in one [atomic batch](https://pkg.go.dev/github.com/cockroachdb/pebble/v2#Batch).
+Keep the write-ahead log enabled and wait for a successful
+`Batch.Commit(pebble.Sync)` before acknowledging the export. Use that log
+for recovery of active rows to avoid writing the export to a second log.
+
+After synchronising a sealed file and its directory entry, publish its
+manifest entry and advance the covered sequence in one synchronous batch.
+Read the manifest and remaining active rows from the same
+[Pebble snapshot](https://pkg.go.dev/github.com/cockroachdb/pebble/v2#DB.NewSnapshot).
+Pin the referenced files while acquiring that view so compaction cannot
+remove them underneath a reader. Retain replay identities for sealed data
+until the corresponding records expire.
+
+A [Pebble checkpoint](https://pkg.go.dev/github.com/cockroachdb/pebble/v2#DB.Checkpoint)
+captures Pebble’s own files. For a hybrid backup, also pin and include every
+segment referenced by the checkpoint’s manifest. Verify that the combined
+capture restores the same committed view before using it to authorise
+expiration.
 
 ### Physical layout
 
@@ -162,8 +225,8 @@ an older one. Never infer coverage from the file creation time.
 
 **Logs.** For an error search in one service over the last hour, narrow the
 blocks by time and service, then filter severity. A search for `timeout`
-requires the byte trigrams `tim`, `ime`, `meo`, `eou` and `out`. A block
-Bloom filter missing any of them rules out the block. Verify every candidate
+requires the byte trigrams `tim`, `ime`, `meo`, `eou` and `out`. If a Bloom
+or binary fuse filter rules out any of them, skip the block. Verify every candidate
 with a case-sensitive literal substring search on string bodies. Scan directly
 for shorter strings or blocks without an index. Token filters alone could miss
 matches inside words.
@@ -199,6 +262,9 @@ points and deployments require identity checks against active and sealed
 data, including after restore. Identical replays keep the original receipt
 time. Conflicting content follows each signal's rejection rules. Once the
 original expires from storage, its identity can be accepted again.
+
+For a custom writer, evaluate the following recovery protocol against the
+library-backed alternatives.
 
 1. Classify the export and assign stable IDs to new records. Append those
    records as one versioned, checksummed transaction to the write-ahead log
@@ -263,21 +329,27 @@ needs a decision about the development workflow on other platforms.
 ## 🧪 Experiments and decision criteria
 
 1. **Reproduce the control.** Replay identical exports and queries under the
-   [documented resource settings](operations.md#-combined-workload-sizing).
+   [documented resource settings](operations.md#-combined-workload-sizing)
+   of 500 mCPU and 512 MiB per container.
    Separate idle reads from reads during ingestion and backup. Record cache
    state, data distribution, batch sizes and compression settings.
 2. **Change the DuckDB layout.** Project log search fields at ingestion while
    retaining the full record. Measure the effect separately from sharing
    filter work between the page and activity queries.
-3. **Compare sealed log files.** Read the same projected fields from Parquet
-   and custom pages. Compare absent, common and rare substrings, short text,
-   trace ID and service searches. Measure the cost of building and storing
-   trigrams alongside the bytes skipped. Compare Linux I/O options only
-   after identifying where the reader spends time.
+3. **Compare log reads.** Query the same projected fields in Pebble alone,
+   Parquet and custom pages. Compare absent, common and rare substrings,
+   short text, trace ID and service searches. On sealed blocks, compare a
+   direct scan, Bloom filters and binary fuse filters. Check that every
+   variant returns the same ordered page and activity counts. Measure bitmap
+   intersections separately. Compare Linux I/O options only after identifying
+   where the reader spends time.
 4. **Exercise a complete writer.** If the read results justify further work,
    evaluate WAL commit, crash recovery, compaction, backup and restore.
    Interrupt a writer before and after acknowledgement, overlap readers with
    compaction and replay the late-arrival example during upload and retry.
+   For hybrid designs, interrupt publication after the file is durable and
+   again after the manifest changes. Check for missing or duplicate rows,
+   lost replay identities and unreferenced files after restart.
 5. **Broaden the comparison.** Use the [development backend workflow](development.md#try-a-storage-backend)
    and shared Cucumber scenarios for public ingestion, query and browser
    behaviour. Include trace assembly, metric calculations and deployment
