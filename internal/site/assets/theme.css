@@ -27,6 +27,8 @@
   --details-backdrop: rgb(25 28 36 / .42);
   --panel-shadow: 0 1px 2px rgb(32 36 61 / .04), 0 3px 8px rgb(32 36 61 / .01);
   --overlay-shadow: rgb(25 28 36 / .14);
+  --tooltip-background: #f8f9fc;
+  --tooltip-border: #d5d9e5;
   --text-body: .875rem;
   --text-small: .8125rem;
   font: 16px/1.5 system-ui, sans-serif;
@@ -57,6 +59,8 @@
     --details-backdrop: rgb(0 0 0 / .60);
     --panel-shadow: 0 1px 3px rgb(0 0 0 / .13);
     --overlay-shadow: rgb(0 0 0 / .32);
+    --tooltip-background: #252832;
+    --tooltip-border: #3b3f4d;
   }
 }
 

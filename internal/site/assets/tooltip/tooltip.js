@@ -1,9 +1,33 @@
+// Keep native titles until the result table or inspector is enhanced.
+export function setupResultTooltips(container) {
+  const overflow = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      if (target.scrollWidth > target.clientWidth) target.tabIndex = 0;
+      else target.removeAttribute("tabindex");
+    }
+  });
+  for (const trigger of container.querySelectorAll("[title]")) {
+    if (trigger.title === trigger.textContent.trim()) {
+      trigger.dataset.tooltip = "overflow";
+      if (trigger.tabIndex < 0) overflow.observe(trigger);
+    } else {
+      trigger.setAttribute("aria-description", trigger.title);
+    }
+    trigger.removeAttribute("title");
+  }
+}
+
 export function setupTooltips() {
-  const selector = "[aria-description], [data-tooltip][aria-describedby]";
   const tooltip = document.createElement("span");
   tooltip.className = "site-tooltip anchored-tooltip";
   tooltip.setAttribute("popover", "manual");
   tooltip.setAttribute("aria-hidden", "true");
+
+  function tooltipTrigger(target) {
+    const trigger = target?.closest?.("[aria-description], [data-tooltip]");
+    if (trigger?.dataset.tooltip === "overflow" && trigger.scrollWidth <= trigger.clientWidth) return null;
+    return trigger;
+  }
 
   function position(trigger) {
     const anchor = trigger.getBoundingClientRect();
@@ -28,8 +52,18 @@ export function setupTooltips() {
     }
 
     tooltip.remove();
-    tooltip.textContent = trigger.getAttribute("aria-description") ??
-      document.getElementById(trigger.getAttribute("aria-describedby")).textContent;
+    if (trigger.dataset.tooltip === "overflow") {
+      tooltip.textContent = trigger.textContent;
+    } else {
+      tooltip.textContent = trigger.getAttribute("aria-description") ??
+        document.getElementById(trigger.getAttribute("aria-describedby")).textContent;
+    }
+    if (trigger.closest("h2, h3, h4")) {
+      const heading = document.createElement("strong");
+      heading.className = "tooltip-heading";
+      heading.textContent = trigger.closest("figure")?.getAttribute("aria-label") ?? trigger.textContent.trim();
+      tooltip.prepend(heading);
+    }
     // Keep the tooltip with its trigger when results are replaced or moved into the dialog.
     trigger.append(tooltip);
     tooltip.showPopover?.();
@@ -37,7 +71,7 @@ export function setupTooltips() {
   }
 
   function showForEvent(event) {
-    show(event.target.closest(selector));
+    show(tooltipTrigger(event.target));
   }
 
   function hide(event) {
@@ -45,12 +79,12 @@ export function setupTooltips() {
     if (!trigger?.contains(event.target) || trigger.contains(event.relatedTarget)) {
       return;
     }
-    const focused = event.type === "pointerout" ? document.activeElement?.closest(selector) : null;
+    const focused = event.type === "pointerout" ? tooltipTrigger(document.activeElement) : null;
     if (trigger === focused) {
       return;
     }
     tooltip.remove();
-    if (focused && !event.relatedTarget?.closest?.(selector)) {
+    if (focused && !tooltipTrigger(event.relatedTarget)) {
       show(focused);
     }
   }

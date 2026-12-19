@@ -59,7 +59,7 @@
             <th scope="col">{{.Localizer.Text "logs.service"}}</th>
             <th scope="col">{{.Localizer.Text "traces.status"}}</th>
             <th scope="col" data-details-column>{{.Localizer.Text "traces.operation"}}</th>
-            <th class="duration-column" scope="col" title="{{.Localizer.Text "traces.duration"}}">{{.Localizer.Text "logs.duration"}}</th>
+            <th class="duration-column" scope="col" tabindex="0" title="{{.Localizer.Text "traces.duration"}}">{{.Localizer.Text "logs.duration"}}</th>
           </tr></thead>
           <tbody>
             {{range $search.Traces}}
@@ -74,7 +74,7 @@
                     {{if and .Scope (ne .Scope .Service)}}
                       {{$scope := .ScopeLabel}}
                       {{$protocol := index $protocols $scope}}
-                      <span title="{{.Scope}}"{{with $protocol}} class="trace-protocol" data-protocol="{{.}}"{{end}}>{{or $protocol $scope}}</span>
+                      <span title="{{.Scope}}"{{if ne .Scope (or $protocol $scope)}} tabindex="0"{{end}}{{with $protocol}} class="trace-protocol" data-protocol="{{.}}"{{end}}>{{or $protocol $scope}}</span>
                     {{end}}
                     {{if .Operation}}<code title="{{.TraceID}}">{{.TraceID}}</code>{{end}}
                   </span>
@@ -194,7 +194,7 @@
       <dl class="detail-summary-fields detail-highlight-fields">
         <div>
           <dt>{{.Localizer.Text "traces.duration"}}</dt>
-          <dd title="{{$span.DurationNS}} ns">{{$span.Duration}}</dd>
+          <dd tabindex="0" title="{{$span.DurationNS}} ns">{{$span.Duration}}</dd>
         </div>
         {{if $span.Kind}}
           <div>

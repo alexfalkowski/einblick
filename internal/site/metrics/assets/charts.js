@@ -292,11 +292,13 @@ function showMetricsBucket(element, link, selectedSeries) {
   output.hidden = false;
   const bucket = link.getBoundingClientRect();
   const plot = element.getBoundingClientRect();
-  const left = bucket.left - plot.left + bucket.width / 2;
+  const before = bucket.left - plot.left;
+  const after = plot.right - bucket.right;
+  const left = before > after ? before - output.offsetWidth : bucket.right - plot.left;
   output.style.left = `${Math.max(0, Math.min(left, plot.width - output.offsetWidth))}px`;
 }
 
-function metricGapInterval(start, end, clock, zone, fullInterval) {
+function metricClockInterval(start, end, clock, zone, fullInterval) {
   const first = parseTimestamp(start);
   const last = parseTimestamp(end);
   if (first.toDateString() !== last.toDateString() || first.getTimezoneOffset() !== last.getTimezoneOffset()) {
@@ -357,17 +359,20 @@ export function setupMetricsCharts(workspace, uPlot) {
       time.textContent = shortTime.format(date);
     }
     const span = parseTimestamp(results.dataset.endTime) - parseTimestamp(results.dataset.startTime);
-    let previewTime = clock;
-    if (span >= 86400000) previewTime = shortTime;
-    else if (span < 60000) previewTime = secondsClock;
+    const previewTime = span >= 86400000 ? shortTime : clock;
     for (const link of results.querySelectorAll(".metrics-bucket")) {
       const { start, end } = link.dataset;
       const readings = link.getAttribute("aria-label").split(" · ").slice(1);
       const interval = `${exactLocalTime(timeFormat, zone, start)} – ${exactLocalTime(timeFormat, zone, end)}`;
-      if (link.dataset.coverage === "metrics.no_samples") {
-        link.dataset.previewTime = span >= 86400000 ? interval : metricGapInterval(start, end, secondsClock, zone, interval);
+      const wholeMinutes = start.endsWith(":00Z") && end.endsWith(":00Z");
+      if (link.dataset.coverage === "metrics.no_samples" || !wholeMinutes) {
+        link.dataset.previewTime = span >= 86400000 ? interval : metricClockInterval(start, end, secondsClock, zone, interval);
       } else {
-        link.dataset.previewTime = previewTime.format(parseTimestamp(end));
+        const first = parseTimestamp(start);
+        const last = parseTimestamp(end);
+        link.dataset.previewTime = first.getTimezoneOffset() === last.getTimezoneOffset()
+          ? `${previewTime.formatRange(first, last)} · ${zone.label}`
+          : interval;
       }
       link.setAttribute("aria-label", [interval, ...readings].join(" · "));
       link.removeAttribute("title");

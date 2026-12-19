@@ -6,15 +6,18 @@ import {
   exactLocalTime,
   localizeResultTimes,
 } from "../../assets/time.js";
+import { setupResultTooltips } from "../../assets/tooltip/tooltip.js";
 import { setupSpanSelection } from "./timeline.js";
 
-export function showTraceTimes(container) {
+export function setupTraceDetails(container) {
+  setupResultTooltips(container);
   localizeResultTimes(container);
   const formatter = detailTimeFormatter(document.documentElement.lang);
   const zone = browserTimeZone();
   for (const time of container.querySelectorAll("[data-trace-time]")) {
     time.textContent = exactLocalTime(formatter, zone, time.dateTime);
   }
+  setupSpanSelection(container);
 }
 
 function traceLookupResult({ response: { raw: response }, text }, messages) {
@@ -55,8 +58,7 @@ export function setupTraceDrawer(htmx) {
   function showInspector(inspector) {
     const restoreFocus = content.contains(document.activeElement) || failure.contains(document.activeElement);
     content.replaceChildren(inspector);
-    showTraceTimes(content);
-    setupSpanSelection(content);
+    setupTraceDetails(content);
     drawer.querySelector(".details-drawer-content").scrollTop = 0;
     if (restoreFocus) {
       inspector.focus({ preventScroll: true });

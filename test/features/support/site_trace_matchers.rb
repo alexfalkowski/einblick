@@ -21,7 +21,7 @@ end
 
 RSpec::Matchers.define :show_sql_trace_badge do |scope|
   match do |response|
-    badge = Nokogiri::HTML5(response.body).at_css('.trace-row .trace-protocol[data-protocol="SQL"]')
+    badge = Nokogiri::HTML5(response.body).at_css('.trace-row .trace-protocol[data-protocol="SQL"][tabindex="0"]')
     badge&.text == 'SQL' && badge['title'] == scope
   end
 end
@@ -113,8 +113,9 @@ RSpec::Matchers.define :show_span_details do |span, resource|
     row = inspector.at_css('.trace-span')
     expect(row.at_css('.span-status')['data-status']).to eq(span.status.code.to_s)
     duration = span.end_time_unix_nano - span.start_time_unix_nano
-    expect(row.at_css('.result-duration')['title']).to eq("#{duration} ns")
+    expect(row.at_css('.result-duration[tabindex="0"]')&.[]('title')).to eq("#{duration} ns")
     detail = row.at_css('.trace-span-detail')
+    expect(detail.at_css('.detail-highlight-fields dd[tabindex="0"]')&.[]('title')).to eq("#{duration} ns")
     request_id = span.attributes.find { |attribute| attribute.key == 'request.id' }.value.string_value
     expect(LogView.fields(detail.at_css('.detail-attributes')).fetch('request.id').text).to eq(request_id)
     source, scope = detail.css('.detail-source a').map { |link| inspector.at_css(link['href']) }
