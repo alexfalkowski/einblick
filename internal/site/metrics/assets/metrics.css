@@ -130,11 +130,15 @@
 }
 
 .metrics-deployments {
+  --deployment-row-height: 1.25rem;
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: 1.125rem;
-  align-items: stretch;
-  margin-top: .3rem;
+  grid-auto-rows: var(--deployment-row-height);
+  align-items: center;
+  container-type: inline-size;
+  pointer-events: none;
 }
 
 .metrics-chart:has(.plot-ready) .metrics-deployments {
@@ -143,31 +147,50 @@
 }
 
 .metrics-deployment {
+  --deployment-x: var(--deployment-position);
+  --deployment-badge-width: min(.875rem, calc(var(--deployment-width) * 1%));
+  --site-icon-size: min(.625rem, calc(var(--deployment-width) * 1cqi - 2 * var(--border)));
   display: grid;
   place-items: center;
   grid-area: var(--deployment-row) / 1;
   justify-self: start;
-  width: min(1.125rem, var(--deployment-width));
-  margin-left: var(--deployment-position);
-  translate: -50% 0;
-  border-radius: .25rem;
-  color: var(--color-primary);
+  inline-size: var(--deployment-badge-width);
+  aspect-ratio: 1;
+  margin-left: calc(var(--deployment-x) - var(--deployment-badge-width) / 2);
+  border: var(--border) solid currentColor;
+  border-radius: var(--radius-field);
+  background: var(--color-base-100);
+  color: var(--event-action-color, var(--muted));
   cursor: help;
+  pointer-events: auto;
 }
 
 .metrics-chart:has(.plot-time-axis) .metrics-deployment {
-  margin-left: var(--deployment-time-position);
+  --deployment-x: var(--deployment-time-position);
 }
 
+/* The guide starts behind the badge and ends at the plot's time axis. */
 .metrics-deployment::before {
   content: "";
-  width: min(.5rem, 75%);
-  aspect-ratio: 1;
-  background: currentColor;
-  rotate: 45deg;
+  position: absolute;
+  z-index: -2;
+  top: calc((var(--deployment-row) - .5) * var(--deployment-row-height));
+  bottom: calc(var(--metrics-axis-height) - var(--metrics-plot-height));
+  left: var(--deployment-x);
+  translate: -50% 0;
+  border-left: 1px dashed currentColor;
+  opacity: .8;
+  pointer-events: none;
 }
 
-.metrics-deployment:is(:hover, :focus-visible) { background: var(--primary-tint); }
+.metrics-deployment:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, currentColor 14%, var(--color-base-100));
+}
+
+.metrics-deployment:is(:hover, :focus-visible)::before {
+  z-index: -1;
+  opacity: 1;
+}
 
 .metrics-axis {
   display: flex;

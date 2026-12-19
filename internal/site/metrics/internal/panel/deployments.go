@@ -5,7 +5,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/fields"
 )
 
-const deploymentWidth = 5
+const deploymentRowSpacing = 5
 
 // Deployment pairs deployment details with their position on a chart.
 type Deployment struct {
@@ -16,11 +16,8 @@ type Deployment struct {
 	BucketPosition float64
 	// Row keeps overlapping deployments individually inspectable.
 	Row int
-}
-
-// DeploymentWidth is the maximum width of a deployment diamond as a percentage of the axis.
-func (chart Chart) DeploymentWidth() int {
-	return deploymentWidth
+	// BadgeWidth caps the badge at its nearest same-row neighbor on either axis.
+	BadgeWidth float64
 }
 
 func (chart Chart) deployments(events []storage.Metadata) []Deployment {
@@ -43,9 +40,13 @@ func (chart Chart) deployments(events []storage.Metadata) []Deployment {
 
 		// Reuse a row only when the deployments are clear on both axes.
 		var row int
-		if next < i && deployments[next].Position+deploymentWidth <= position &&
-			deployments[next].BucketPosition+deploymentWidth <= bucketPosition {
-			row = deployments[next].Row
+		width := float64(percentScale)
+		if next < i && deployments[next].Position+deploymentRowSpacing <= position &&
+			deployments[next].BucketPosition+deploymentRowSpacing <= bucketPosition {
+			previous := &deployments[next]
+			row = previous.Row
+			width = min(position-previous.Position, bucketPosition-previous.BucketPosition)
+			previous.BadgeWidth = min(previous.BadgeWidth, width)
 			next++
 		} else {
 			rows++
@@ -53,7 +54,7 @@ func (chart Chart) deployments(events []storage.Metadata) []Deployment {
 		}
 
 		deployments[i] = Deployment{
-			Metadata: event, Position: position, BucketPosition: bucketPosition, Row: row,
+			Metadata: event, Position: position, BucketPosition: bucketPosition, Row: row, BadgeWidth: width,
 		}
 	}
 	return deployments

@@ -50,19 +50,23 @@ RSpec::Matchers.define :position_metric_deployments do |descriptions|
   match(notify_expectation_failures: true) do |chart|
     deployments = chart.css('.metrics-deployment[role="img"][tabindex="0"][aria-label="Deployment"]')
     expect(deployments.map { |deployment| deployment['aria-describedby'] }).to match_array(descriptions.keys)
-    expect(deployments.map { |deployment| deployment['style'] }.uniq.length).to eq(deployments.length)
 
     buckets = chart.css('.metrics-bucket')
     start = Time.iso8601(buckets.first['data-start'])
     finish = Time.iso8601(buckets.last['data-end'])
-    deployments.each do |deployment|
-      occurred = Time.iso8601(descriptions.fetch(deployment['aria-describedby']).split(' · ')[1])
+    icons = { 'Deployed' => 'rocket', 'Upgraded' => 'arrow-up', 'Rolled back' => 'undo-2' }
+    positions = deployments.map do |deployment|
+      action, time = descriptions.fetch(deployment['aria-describedby']).split(' · ', 3)
+      expect(deployment.at_css(".icon-#{icons.fetch(action)}[aria-hidden='true']")).not_to be_nil
+      occurred = Time.iso8601(time)
       elapsed = Float(deployment['style'][/--deployment-time-position: ([^%]+)%/, 1])
       expect(elapsed).to be_within(1e-9).of(100 * (occurred - start) / (finish - start))
       position = Float(deployment['style'][/--deployment-position: ([^%]+)%/, 1])
       bucket = buckets[(position * buckets.length / 100).floor]
       expect(Time.iso8601(bucket['data-start'])...Time.iso8601(bucket['data-end'])).to cover(occurred)
+      [occurred, deployment['style'][/--deployment-row: (\d+)/, 1]]
     end
+    expect(positions.uniq).to eq(positions)
     true
   end
 end
