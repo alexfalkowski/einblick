@@ -75,7 +75,7 @@ func (s Search) ReloadURL(maxRange time.Duration) string {
 	} else {
 		values.Set("window", s.ReloadWindow(maxRange))
 	}
-	return "/events?" + values.Encode()
+	return strings.Concat("/events?", values.Encode())
 }
 
 // BucketURL searches an exact interval with the applied deployment filters.
@@ -83,7 +83,7 @@ func (s Search) BucketURL(start, end time.Time) string {
 	values := s.values()
 	selection := timerange.Selection{StartTime: start, EndTime: end}
 	selection.SetExactBounds(values)
-	return "/events?" + values.Encode()
+	return strings.Concat("/events?", values.Encode())
 }
 
 // NextURL preserves the exact filters and interval while continuing the results.
@@ -94,7 +94,7 @@ func (s Search) NextURL(token string) string {
 	values := s.values()
 	s.SetBounds(values)
 	values.Set("page_token", token)
-	return "/events?" + values.Encode()
+	return strings.Concat("/events?", values.Encode())
 }
 
 func (s Search) values() url.Values {

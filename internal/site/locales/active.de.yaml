@@ -394,6 +394,8 @@ traces.skip: Zu den Traces springen
 traces.open: Traces öffnen
 traces.operation: Operation
 traces.operation_placeholder: Nach exakter Operation suchen
+traces.operation_suggestions: Erfasste Root-Operationen
+traces.clear_operation: Operationsfilter löschen
 traces.min_duration: Min. Dauer
 traces.min_duration_placeholder: Dauer eingeben, z. B. 250ms
 traces.status: Span-Status

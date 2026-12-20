@@ -1,7 +1,7 @@
 package model
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/site/instances"
+	"github.com/alexfalkowski/einblick/v2/internal/site/picker"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/internal/filter"
 	"github.com/alexfalkowski/go-service/v3/strings"
@@ -20,7 +20,9 @@ type TracePage struct {
 	// Filters contains the active selections displayed in the form.
 	Filters filter.Controls
 	// Instances offers reporting IDs for the applied service and interval.
-	Instances instances.Picker
+	Instances picker.Links
+	// Operations offers the root span names observed in the applied search scope.
+	Operations picker.Links
 	// Navigation carries the service and applied time range between views.
 	Navigation timerange.Navigation
 	// QueryURL opens the first page or the selected trace lookup.
@@ -68,11 +70,12 @@ func (p *TracePage) PrepareResponse() {
 	}
 
 	p.QueryURL = applied.ReloadURL(p.maxRange)
-	var ids []string
+	var ids, operations []string
 	if search != nil {
-		ids = search.instanceIDs
+		ids, operations = search.instanceIDs, search.operations
 	}
 	p.Instances = applied.InstancePicker(ids)
+	p.Operations = applied.OperationPicker(operations)
 }
 
 // RetentionStart returns the query cutoff when available, or the configured cutoff.

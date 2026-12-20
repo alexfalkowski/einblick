@@ -15,17 +15,23 @@
       <option value="grpc"{{if eq .Protocol "grpc"}} selected{{end}}>gRPC</option>
     </select>
   </div>
+  {{template "filter-picker" (dict "Name" "instance" "Value" .Instance "Label" (.Localizer.Text "site.instance_id")
+      "Placeholder" (.Localizer.Text "site.instance_placeholder") "Clear" (.Localizer.Text "site.clear_instance")
+      "Caption" (.Localizer.Text "site.instance_suggestions"))}}
+{{end}}
+
+{{define "filter-picker"}}
   <div class="signal-filter">
-    <label for="instance">{{.Localizer.Text "site.instance_id"}}</label>
-    <div class="instance-field">
-      <input id="instance" class="input input-sm" type="search" name="instance" spellcheck="false"
-             placeholder="{{.Localizer.Text "site.instance_placeholder"}}" value="{{.Instance}}">
-      <button type="button" class="btn btn-ghost btn-sm clear-instance" aria-label="{{.Localizer.Text "site.clear_instance"}}" hidden>
+    <label for="{{.Name}}">{{.Label}}</label>
+    <div class="picker-field">
+      <input id="{{.Name}}" class="input input-sm" type="search" name="{{.Name}}" spellcheck="false"
+             placeholder="{{.Placeholder}}" value="{{.Value}}">
+      <button type="button" class="btn btn-ghost btn-sm clear-picker" aria-label="{{.Clear}}" hidden>
         ×
       </button>
-      <div class="instance-suggestions" hidden>
-        <div class="instance-caption" id="instance-caption">{{.Localizer.Text "site.instance_suggestions"}}</div>
-        <div id="instance-options" role="listbox" aria-labelledby="instance-caption"></div>
+      <div class="picker-suggestions" hidden>
+        <div class="picker-caption" id="{{.Name}}-caption">{{.Caption}}</div>
+        <div id="{{.Name}}-options" role="listbox" aria-labelledby="{{.Name}}-caption"></div>
       </div>
     </div>
   </div>
@@ -36,10 +42,10 @@
   {{if and .Model.Filters.Instance $instances.ClearURL}}
     <a data-clear-instance href="{{$instances.ClearURL}}">{{.Localizer.Text "site.clear_instance"}}</a>
   {{end}}
-  <details data-instance-options data-clear-instance-url="{{$instances.ClearURL}}" hx-sync="#main:replace"
+  <details data-instance-options data-clear-url="{{$instances.ClearURL}}" hx-sync="#main:replace"
            {{if not $instances.Options}}hidden{{end}}>
     <summary>{{.Localizer.Text "site.instance_suggestions"}}</summary>
-    <ul>{{range $instances.Options}}<li><a href="{{.URL}}">{{.ID}}</a></li>{{end}}</ul>
+    <ul>{{range $instances.Options}}<li><a href="{{.URL}}">{{.Value}}</a></li>{{end}}</ul>
   </details>
 {{end}}
 

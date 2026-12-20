@@ -4,6 +4,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
+	"github.com/alexfalkowski/go-service/v3/slices"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
@@ -16,21 +17,26 @@ type Reader interface {
 func (s Statements) InstanceIDs(ctx context.Context, db Reader, start, end time.Time, resource ...any) ([]string, error) {
 	bounds := []any{query.UnixNanoseconds(start).String(), query.UnixNanoseconds(end.Add(-time.Nanosecond.Duration())).String()}
 
-	rows, err := db.QueryContext(ctx, s.MustLookup("queries/service_instances.sql"), append(bounds, resource...)...)
+	return QueryStrings(ctx, db, s.MustLookup("queries/service_instances.sql"), slices.Concat(bounds, resource)...)
+}
+
+// QueryStrings reads a single column of filter values in the order returned by the query.
+func QueryStrings(ctx context.Context, db Reader, statement string, args ...any) ([]string, error) {
+	rows, err := db.QueryContext(ctx, statement, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	var ids []string
+	var values []string
 	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
+		var value string
+		if err := rows.Scan(&value); err != nil {
 			return nil, err
 		}
 
-		ids = append(ids, id)
+		values = append(values, value)
 	}
 
-	return ids, rows.Err()
+	return values, rows.Err()
 }

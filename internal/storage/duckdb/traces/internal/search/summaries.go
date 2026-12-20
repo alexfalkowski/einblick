@@ -65,12 +65,18 @@ func (r *Reader) list(ctx context.Context, q *summaryQuery, cutoff time.Time) (*
 	}
 
 	summaries := &storage.TraceSummaries{RetentionStart: cutoff}
-	if search.IncludeInstanceIDs {
+	if search.SpanSelection == storage.RootSpans {
 		ids, err := r.statements.InstanceIDs(ctx, r.db, effectiveStart(search, cutoff), search.EndTime, search.Service)
 		if err != nil {
 			return nil, err
 		}
 		summaries.InstanceIDs = ids
+
+		operations, err := r.operations(ctx, search, cutoff)
+		if err != nil {
+			return nil, err
+		}
+		summaries.Operations = operations
 	}
 	rows, err := r.db.QueryContext(ctx, statement+r.statements.MustLookup(path), args...)
 	if err != nil {
@@ -82,6 +88,19 @@ func (r *Reader) list(ctx context.Context, q *summaryQuery, cutoff time.Time) (*
 		return nil, err
 	}
 	return summaries, nil
+}
+
+func (r *Reader) operations(ctx context.Context, search storage.Search, cutoff time.Time) ([]string, error) {
+	bounds := storage.SearchBounds{StartTime: search.StartTime, EndTime: search.EndTime}
+	scope := storage.Search{
+		SearchBounds:  bounds,
+		Service:       search.Service,
+		Instance:      search.Instance,
+		Protocol:      search.Protocol,
+		SpanSelection: storage.RootSpans,
+	}
+	statement, args := r.traceStatement("queries/trace_operations.sql", scope, cutoff)
+	return duck.QueryStrings(ctx, r.db, statement, args...)
 }
 
 func (r *Reader) traceStatement(path string, search storage.Search, cutoff time.Time, extra ...any) (string, []any) {

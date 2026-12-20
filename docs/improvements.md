@@ -43,21 +43,6 @@ resolution. Check whether the collection frequency supports finer detail and
 whether operators can identify the start and end of a spike more easily.
 Measure query time and browser rendering cost before changing the bucket limit.
 
-## 🧭 Proposed Operation picker for Traces
-
-[Traces](queries.md#-search-and-look-up-traces) requires an exact name to
-filter by **Operation**. An operator investigating a spike may have to page
-through results to find that name.
-
-Give **Operation** a searchable picker like **Instance ID**. Suggest distinct
-root span names recorded across the full selected time range for the applied
-service, instance and protocol. For example, typing `orders` could suggest
-`POST /orders`. Keep exact matching when the operator selects a suggestion
-or enters a full name. Clearing the field should preserve the other filters.
-
-Sampling can omit operations. The suggestions show what Einblick observed
-and cannot establish which operation had the highest failure rate.
-
 ## 📝 How to decide after an incident
 
 Replay the incident using the same service and fixed time range. Ask an

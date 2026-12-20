@@ -8,6 +8,14 @@ Given('a service reports correlated telemetry and requests from other sources') 
   prepare_linked_requests
 end
 
+Given('a worker reports repeated operations alongside other services, instances and protocols') do
+  prepare_operation_search
+end
+
+When('I select {string} in the Operation picker on the next page and then clear it') do |operation|
+  switch_trace_operation(operation)
+end
+
 When('I select {string} in the {word} instance picker and then clear it') do |worker, page|
   select_reporting_instance(page, worker)
 end
@@ -44,6 +52,20 @@ When('I clear the protocol on the original log search') do
   @response = site_client.submit_query_form(@bucket_logs, 'en', edits: { 'protocol' => '' })
 end
 
+Then('the picker should offer only these root operations throughout the search') do |table|
+  [@initial_search, @selected_search, @cleared_search].each do |response|
+    links = Nokogiri::HTML5(response.body).css('details[data-operation-options]:not([hidden]) a[href]')
+    expect(links.map(&:text)).to match_array(table.raw.flatten)
+  end
+end
+
+Then('selecting and clearing the operation should keep the other filters and return to the first page') do
+  expect(@selected_search).to show_exact_search_filters(@operation_filters.merge('operation' => 'POST /orders'))
+  expect(@selected_search).to show_investigation_roots('POST /orders')
+  expect(@cleared_search).to show_exact_search_filters(@operation_filters)
+  expect(@cleared_search).to show_investigation_roots('POST /orders/preview')
+end
+
 Then('the picker should offer only {string} and {string} throughout the search') do |worker, shared|
   [@initial_search, @selected_search, @cleared_search].each do |response|
     expect(response).to suggest_instances([worker, shared])
@@ -52,7 +74,7 @@ end
 
 Then('selecting and clearing the worker should preserve the other search filters') do
   expect(@selected_search).to show_investigation_selection(@instance_filters)
-  expect(@cleared_search).to show_cleared_instance_selection(@instance_filters)
+  expect(@cleared_search).to show_exact_search_filters(@instance_filters)
 end
 
 Then('the selected Logs result should come from {string}') do |worker|

@@ -485,6 +485,17 @@ latest match for each trace. **Trace activity** counts each matching trace
 once at that span’s start time. Sampling can omit requests from both the
 chart and the list. Open **Sampling** beside the heading for details.
 
+To find an **Operation**, type part of its name, such as `orders`, and select
+a suggestion like `POST /orders`. You can also enter the full name and choose
+**Search**. Both searches match the name exactly. Selecting or clearing an
+operation returns to the first page with the same time range and other filters.
+
+Suggestions include distinct root span names observed across the full retained
+interval for the applied service, instance and protocol. They remain available
+even when the current operation, status or minimum duration hides those traces.
+Sampling can omit operations, so the list cannot tell you which operation had
+the highest failure rate.
+
 Select a row or search for a known trace ID to open the waterfall over the
 current results. The ID lookup loads every retained span for that trace,
 including spans from other services or outside the original interval.

@@ -1,4 +1,4 @@
-import { displayedService } from "./instances.js";
+import { displayedService } from "./picker.js";
 
 export function applyQueryResults(results, timeFilters, preservePicker = false) {
   timeFilters.apply(results.dataset, { preservePicker });

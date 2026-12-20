@@ -260,6 +260,14 @@ parent anywhere in the trace, and a referenced parent missing at lookup time.
 Storage classifies that state in the lookup snapshot and returns chronological
 spans with shared, read-only OTLP resource and scope headers. The API groups
 those spans by source, and the drawer consumes them in timeline order.
+
+Use the same picker interaction for Operation and Instance ID. To let operators
+switch operations without paging through results, suggest distinct nonempty
+root span names for the applied service, instance, protocol and retained interval.
+Keep the suggestions independent of operation, status, minimum duration and
+pagination. Only the suggestions use substring matching. The search still
+matches the exact name and sampling can omit operations.
+
 Count each matching trace once in Trace activity, using its latest matching
 root span's start. Refresh the first result page and chart together from one local
 snapshot. Keep the chart as the operator pages through results.

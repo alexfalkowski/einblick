@@ -4,7 +4,7 @@ import (
 	"maps"
 	"strconv"
 
-	"github.com/alexfalkowski/einblick/v2/internal/site/instances"
+	"github.com/alexfalkowski/einblick/v2/internal/site/picker"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
@@ -143,8 +143,13 @@ func (s Search) Navigation() timerange.Navigation {
 }
 
 // InstancePicker offers IDs that reported spans during this search interval.
-func (s Search) InstancePicker(ids []string) instances.Picker {
-	return instances.New(ids, "/traces", s.values(), s.selection)
+func (s Search) InstancePicker(ids []string) picker.Links {
+	return picker.New("instance", ids, "/traces", s.values(), s.selection)
+}
+
+// OperationPicker offers root span names within the applied investigation.
+func (s Search) OperationPicker(names []string) picker.Links {
+	return picker.New("operation", names, "/traces", s.values(), s.selection)
 }
 
 // BucketURL searches one activity bucket with the applied signal filters.
@@ -159,7 +164,7 @@ func (s Search) BucketURL(start, end time.Time) string {
 
 // ActivityURL preserves the exact bounds and filters used by the chart.
 func (s Search) ActivityURL() string {
-	return "/traces/activity?" + s.exactValues().Encode()
+	return strings.Concat("/traces/activity?", s.exactValues().Encode())
 }
 
 // TraceURL opens a trace in the exact search context displayed in the results.
@@ -187,7 +192,7 @@ func (s Search) RelatedLogsURL() string {
 			values.Set(key, value)
 		}
 	}
-	return "/logs?" + values.Encode()
+	return strings.Concat("/logs?", values.Encode())
 }
 
 func (s Search) exactValues() url.Values {
@@ -226,5 +231,5 @@ func (s Search) values() url.Values {
 }
 
 func tracesURL(values url.Values) string {
-	return "/traces?" + values.Encode()
+	return strings.Concat("/traces?", values.Encode())
 }

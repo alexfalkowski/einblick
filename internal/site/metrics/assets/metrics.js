@@ -1,4 +1,4 @@
-import { setupInstancePicker } from "../../assets/query/instances.js";
+import { setupFilterPicker } from "../../assets/query/picker.js";
 import {
   applyQueryResults,
   bindQueryHistory,
@@ -23,7 +23,7 @@ export function setupMetrics(htmx, uPlot) {
   const timeFilters = setupTimeFilters(form);
   const workspace = form.closest(".workspace");
   let results = document.querySelector("#results");
-  const instancePicker = setupInstancePicker(form, () => results, timeFilters, htmx);
+  const instancePicker = setupFilterPicker(form.elements.instance, () => results, timeFilters, htmx);
   const charts = setupMetricsCharts(workspace, uPlot);
   const requests = new WeakMap();
   let active;

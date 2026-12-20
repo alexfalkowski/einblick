@@ -199,31 +199,32 @@
   white-space: nowrap;
 }
 
-.instance-field {
+.picker-field {
   position: relative;
   min-width: 0;
 }
 
-.instance-field:has(.clear-instance:not([hidden])) input {
+.picker-field:has(.clear-picker:not([hidden])) input {
   padding-inline-end: 2.5rem;
 }
 
-.instance-field:has(.clear-instance:not([hidden])) input::-webkit-search-cancel-button {
+.picker-field:has(.clear-picker:not([hidden])) input::-webkit-search-cancel-button {
   display: none;
 }
 
-.clear-instance {
+.clear-picker {
   position: absolute;
   inset-block-start: 50%;
   inset-inline-end: .175rem;
   transform: translateY(-50%);
 }
 
-.clear-instance[hidden] { display: none; }
+.clear-picker[hidden] { display: none; }
 
-.workspace:has(#instance[role=combobox]) :is([data-instance-options], [data-clear-instance]) { display: none; }
+.workspace:has(#instance[role=combobox]) :is([data-instance-options], [data-clear-instance]),
+.workspace:has(#operation[role=combobox]) :is([data-operation-options], [data-clear-operation]) { display: none; }
 
-.instance-suggestions {
+.picker-suggestions {
   position: absolute;
   z-index: 8;
   inset: calc(100% + .25rem) 0 auto;
@@ -234,18 +235,18 @@
   box-shadow: 0 .25rem .85rem var(--overlay-shadow);
 }
 
-.instance-caption {
+.picker-caption {
   padding: .35rem .65rem;
   color: var(--muted);
   font-size: .78rem;
 }
 
-.instance-suggestions [role=listbox] {
+.picker-suggestions [role=listbox] {
   max-height: 15rem;
   overflow-y: auto;
 }
 
-.instance-suggestions a {
+.picker-suggestions a {
   display: block;
   padding: .4rem .65rem;
   color: var(--color-base-content);
@@ -254,6 +255,6 @@
   text-decoration: none;
 }
 
-.instance-suggestions a:is(:hover, [aria-selected="true"]) {
+.picker-suggestions a:is(:hover, [aria-selected="true"]) {
   background: var(--primary-tint);
 }

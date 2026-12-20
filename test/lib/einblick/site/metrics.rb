@@ -48,7 +48,7 @@ module Einblick
 
       def select_and_clear_metric_instance(id, range)
         @unfiltered_metrics = open_service_metrics(range, filters: { 'protocol' => 'http' })
-        @instance_metrics, @response = select_and_clear_instance(@unfiltered_metrics, id)
+        @instance_metrics, @response = select_and_clear_filter(@unfiltered_metrics, :instance, id)
       end
 
       def open_worker_bucket(instance)

@@ -5,7 +5,7 @@ import (
 	"strconv"
 
 	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/site/instances"
+	"github.com/alexfalkowski/einblick/v2/internal/site/picker"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/errors"
@@ -68,16 +68,16 @@ func (s Search) Query() storage.Query {
 // ReloadURL opens the first page for the applied filters and time selection.
 func (s Search) ReloadURL(maxRange time.Duration) string {
 	if s.KeepExactBounds {
-		return "/logs?" + s.snapshotValues().Encode()
+		return strings.Concat("/logs?", s.snapshotValues().Encode())
 	}
 	values := s.filterValues()
 	values.Set("window", s.Time.ReloadWindow(maxRange))
-	return "/logs?" + values.Encode()
+	return strings.Concat("/logs?", values.Encode())
 }
 
 // InstancePicker offers IDs that logged during this search interval.
-func (s Search) InstancePicker(ids []string) instances.Picker {
-	return instances.New(ids, "/logs", s.filterValues(), s.Time)
+func (s Search) InstancePicker(ids []string) picker.Links {
+	return picker.New("instance", ids, "/logs", s.filterValues(), s.Time)
 }
 
 // NextURL continues the current date range and filters with the repository's token.
@@ -89,7 +89,7 @@ func (s Search) NextURL(token string) string {
 	values := s.filterValues()
 	s.Time.SetBounds(values)
 	values.Set("page_token", token)
-	return "/logs?" + values.Encode()
+	return strings.Concat("/logs?", values.Encode())
 }
 
 // BucketURL searches one activity bucket with the applied signal filters.
@@ -99,12 +99,12 @@ func (s Search) BucketURL(start, end time.Time) string {
 	selection := timerange.Selection{StartTime: start, EndTime: end}
 	selection.SetExactBounds(values)
 
-	return "/logs?" + values.Encode()
+	return strings.Concat("/logs?", values.Encode())
 }
 
 // ActivityURL requests counts for the exact search independently of pagination.
 func (s Search) ActivityURL() string {
-	return "/logs/activity?" + s.snapshotValues().Encode()
+	return strings.Concat("/logs/activity?", s.snapshotValues().Encode())
 }
 
 // RelatedLogsURL searches the applied bounds with the row's trace ID. It returns
@@ -115,7 +115,7 @@ func (s Search) RelatedLogsURL(traceID string) string {
 	}
 	values := s.snapshotValues()
 	values.Set("trace_id", traceID)
-	return "/logs?" + values.Encode()
+	return strings.Concat("/logs?", values.Encode())
 }
 
 // TraceURL opens the retained trace and carries the log filters for the return link.
@@ -126,7 +126,7 @@ func (s Search) TraceURL(traceID string) string {
 	values := s.snapshotValues()
 	values.Set("trace_id", traceID)
 	values.Set("from", "logs")
-	return "/traces?" + values.Encode()
+	return strings.Concat("/traces?", values.Encode())
 }
 
 func (s Search) snapshotValues() url.Values {

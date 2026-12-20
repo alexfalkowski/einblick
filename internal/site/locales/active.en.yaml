@@ -394,6 +394,8 @@ traces.skip: Skip to traces
 traces.open: Open Traces
 traces.operation: Operation
 traces.operation_placeholder: Search by exact operation
+traces.operation_suggestions: Observed root operations
+traces.clear_operation: Clear operation filter
 traces.min_duration: Min. duration
 traces.min_duration_placeholder: Enter a duration, e.g. 250ms
 traces.status: Span status

@@ -25,7 +25,8 @@ type SpanSelection string
 // AllSpans includes root and child spans.
 const AllSpans SpanSelection = strings.Empty
 
-// RootSpans includes spans without a parent ID.
+// RootSpans matches spans without a parent ID. Summary searches also return
+// the reporting instances and root operations for the browser pickers.
 const RootSpans SpanSelection = "root"
 
 // Search selects one summary per trace with a span matching all filters.
@@ -46,8 +47,6 @@ type Search struct {
 	SearchBounds
 	// MinDurationNS selects spans lasting at least this many nanoseconds.
 	MinDurationNS uint64
-	// IncludeInstanceIDs requests the service-wide reporting IDs for the selected interval.
-	IncludeInstanceIDs bool `json:"-"`
 }
 
 // Prepare normalizes the time bounds, applies the default page size, and
@@ -94,8 +93,10 @@ type Summary struct {
 
 // TraceSummaries contains the latest matching span from each selected trace.
 type TraceSummaries struct {
-	// InstanceIDs lists the requested reporting IDs, most recent first.
+	// InstanceIDs lists reporting IDs for the service and interval on RootSpans searches, most recent first.
 	InstanceIDs []string
+	// Operations lists distinct names for the service, instance, protocol and interval on RootSpans searches.
+	Operations []string
 	// RetentionStart is the inclusive retention cutoff used for this search.
 	RetentionStart time.Time
 	// NextPageToken continues this query; empty means no further rows.

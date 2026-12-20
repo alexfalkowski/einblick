@@ -88,7 +88,6 @@ func (t *Traces) readPage(ctx context.Context, page *model.TracePage, search fil
 
 func (t *Traces) readSearch(ctx context.Context, page *model.TracePage, search filter.Search, partial bool) error {
 	filters := search.Query()
-	filters.IncludeInstanceIDs = true
 
 	var (
 		summaries *storage.TraceSummaries

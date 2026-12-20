@@ -87,9 +87,9 @@ module Einblick
         record.attributes.push(*request_attributes(protocol, status, '1ms'))
       end
 
-      def set_investigation_source(resource, instance)
+      def set_investigation_source(resource, instance, service: @metric_service)
         attributes = resource.attributes
-        attributes.find { |attribute| attribute.key == 'service.name' }.value.string_value = @metric_service
+        attributes.find { |attribute| attribute.key == 'service.name' }.value.string_value = service
         attributes.find { |attribute| attribute.key == 'service.instance.id' }.value.string_value = instance
       end
     end

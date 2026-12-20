@@ -76,10 +76,10 @@ func (s Selection) Navigation(service, protocol, instance string) Navigation {
 	values.Del("instance")
 
 	return Navigation{
-		Metrics: "/metrics?" + params,
-		Logs:    "/logs?" + params,
-		Traces:  "/traces?" + params,
-		Events:  "/events?" + values.Encode(),
+		Metrics: strings.Concat("/metrics?", params),
+		Logs:    strings.Concat("/logs?", params),
+		Traces:  strings.Concat("/traces?", params),
+		Events:  strings.Concat("/events?", values.Encode()),
 	}
 }
 
