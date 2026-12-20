@@ -194,7 +194,7 @@ metrics.open_connections_hint: >-
 metrics.runtime_overview_hint: "Each interval shows the highest memory, goroutine count and reported GC pause p95 across instances. Allocation rates are summed."
 metrics.runtime: "Go runtime"
 metrics.runtime_hint: "Shows memory, goroutines, allocation rate and either GC pause duration or allocation throughput for the selected instance."
-metrics.memory: "Go memory used"
+metrics.memory: "Memory used"
 metrics.memory_hint: >-
   Shows memory held by the Go runtime for each instance. Compare instances and look for a baseline
   that keeps rising after traffic settles.
@@ -208,19 +208,19 @@ metrics.goroutines_hint: >-
 metrics.goroutines_overview_hint: >-
   In each bucket, shows the highest of the instances' latest live goroutine counts.
   A count that stays high after traffic subsides can point to blocked work.
-metrics.allocations: "Heap allocation rate"
+metrics.allocations: "Allocations"
 metrics.allocations_hint: >-
   Shows how many heap objects Go allocates per minute on each instance.
   Sustained increases can mean more garbage collection work. Compare with Request rate.
 metrics.allocations_overview_hint: >-
-  Adds the allocation rates calculated separately for each instance. Look for sustained increases in allocations per minute.
-  Rates are calculated per instance so a pod replacement does not create a spike from a counter reset.
+  Sums per-instance heap allocation rates to avoid false spikes when pods are replaced.
+  Watch for sustained increases.
 metrics.gc_pause: "GC pause p95"
 metrics.gc_pause_hint: >-
   Shows the 95th percentile of stop-the-world garbage collection pauses for each instance. Compare spikes with request duration.
 metrics.gc_pause_overview_hint: >-
   Shows the highest per-instance GC pause p95 in each bucket. Compare spikes with request duration.
-metrics.allocation_throughput: "Heap allocation throughput"
+metrics.allocation_throughput: "Bytes allocated"
 metrics.allocation_throughput_hint: >-
   Shows bytes allocated to the heap per minute for each instance. Rising throughput with a steady allocation count points to larger allocations.
 metrics.allocation_throughput_overview_hint: >-
@@ -232,14 +232,14 @@ metrics.filesystem_hint: "Compares disk use, headroom and the rate that space ch
 metrics.filesystem_utilization: "Utilization"
 metrics.filesystem_utilization_hint: >-
   Shows the percentage of writable space in use. Look for a mount rising toward 100%, where the service can run out of space.
-metrics.filesystem_available: "Available space"
+metrics.filesystem_available: "Available"
 metrics.filesystem_available_hint: >-
   Shows space an unprivileged process can still write. A steady drop can indicate that the mount is filling.
-metrics.filesystem_consumption: "Space consumption rate"
+metrics.filesystem_consumption: "Consumption"
 metrics.filesystem_consumption_hint: >-
-  Shows how fast writable space shrinks on each mount. Positive values indicate consumption and negative values indicate reclaimed space.
-  Look for sustained consumption on mounts with little available space.
-metrics.filesystem_capacity: "Total capacity"
+  Positive values mean a mount is filling up. Negative values mean space was reclaimed.
+  Watch for sustained growth on nearly full mounts.
+metrics.filesystem_capacity: "Capacity"
 metrics.filesystem_capacity_hint: >-
   Shows the full size reported for each mount, including reserved space. A step can indicate a volume resize.
 
@@ -253,13 +253,13 @@ metrics.process_cpu_hint: >-
 metrics.host_cpu: "Host CPU"
 metrics.host_cpu_hint: >-
   Shows the highest share of reported host CPU time outside idle, including I/O wait. Compare spikes with Process CPU and request duration.
-metrics.host_memory_available: "Available memory"
+metrics.host_memory_available: "Available RAM"
 metrics.host_memory_available_hint: >-
   Shows the lowest available host memory reported in each bucket. Look for a sustained drop that coincides with slower requests.
-metrics.network_throughput: "Network throughput"
+metrics.network_throughput: "Network"
 metrics.network_throughput_hint: >-
-  Shows the highest reported receive and transmit rates separately. Compare sudden changes with Request rate.
-  On Linux, the rates reflect network interfaces visible to the reporting instance.
+  Shows the highest receive and transmit rates across instances. Compare spikes with Request rate.
+  Linux instances report only the interfaces they can see.
 metrics.network_receive: "Receive"
 metrics.network_transmit: "Transmit"
 

@@ -447,6 +447,12 @@ Then('HTTP and gRPC should show 120 observed calls per minute and latency within
   end
 end
 
+Then('gRPC should show unavailable error share and failed calls when no status was reported') do
+  panel = Nokogiri::HTML5(@response.body).at_css('[data-protocol="grpc"]')
+  expect(MetricsView.bucket_at(panel, 'error_share', metric_time(2))['aria-label']).to end_with(' · Value unavailable')
+  expect(MetricsView.bucket_at(panel, 'non_success', metric_time(2))['aria-label']).to end_with(' · Value unavailable')
+end
+
 Then('idle request charts should show zero traffic and failures with no failure percentage') do
   expect(@response).to show_idle_request_metrics
 end

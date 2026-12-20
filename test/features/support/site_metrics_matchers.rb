@@ -169,7 +169,7 @@ RSpec::Matchers.define :show_filesystem_metrics do |readings|
     expect(charts.map { |chart| chart['aria-label'].split(' (').first }).to eq(readings.map { |row| row.fetch('chart') })
     expect(charts).to explain_metrics_charts
     consumption = panel.at_css('[data-chart="metrics.filesystem_consumption"]')
-    expect(consumption['aria-label']).to eq('Space consumption rate (MiB/min)')
+    expect(consumption['aria-label']).to eq('Consumption (MiB/min)')
     expect(consumption.css('.metrics-bucket').last['data-note']).to eq('No samples')
     charts.zip(readings).each do |chart, row|
       series = mounts.map { |mount| row.fetch(mount) }
@@ -261,7 +261,7 @@ RSpec::Matchers.define :show_host_readings do |start, row|
     expect(response.code).to eq(200)
     charts = Nokogiri::HTML5(response.body).css('.metrics-host > .metrics-charts > figure')
     expect(charts.map { |chart| chart['aria-label'] }).to eq(
-      ['Process CPU (cores)', 'Host CPU (%)', 'Available memory (GiB)', 'Network throughput (MiB/min)']
+      ['Process CPU (cores)', 'Host CPU (%)', 'Available RAM (GiB)', 'Network (MiB/min)']
     )
     expect(charts).to explain_metrics_charts
     charts.each do |chart|
@@ -338,13 +338,16 @@ RSpec::Matchers.define :explain_runtime_readings do |mode|
     page = Nokogiri::HTML5(response.body)
     charts = page.css('.metrics-runtime figure')
     expect(charts).to explain_metrics_charts
+    expect(charts.map { |chart| chart['aria-label'] }).to eq(
+      ['Memory used (MiB)', 'Goroutines (count)', 'Allocations (alloc/min)', 'Bytes allocated (MiB/min)']
+    )
     runtime_hint = page.at_css('.metrics-runtime h3[tabindex="0"]')['aria-description']
     hints = charts.map { |chart| chart.at_css('.metrics-chart-heading')['aria-description'] }
     if mode == :overview
       expect(page.at_css('#instance')['value']).to be_empty
       expect(runtime_hint).to include('highest memory', 'Allocation rates are summed')
       expect(hints.values_at(0, 1)).to all(include('highest'))
-      expect(hints[2]).to include('Adds the allocation rates calculated separately')
+      expect(hints[2]).to include('Sums per-instance heap allocation rates')
       expect(hints[3]).to include('Sums heap bytes allocated per minute')
     else
       expect(page.at_css('#instance')['value']).not_to be_empty
