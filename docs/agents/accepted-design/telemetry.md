@@ -31,7 +31,13 @@ recorded failures per minute even with partial coverage and mark it as partial.
 On the six request and operation panels, count each series from its first
 observed bucket. A retained reading before the range makes the series expected
 from the first bucket. This keeps a new series from hiding earlier percentages
-while preserving gaps in established series.
+while preserving gaps in established series. Expect each identified worker's
+series through the last bucket containing any metric from that worker in the
+selection. A missing status alone cannot establish that the worker stopped.
+Use the same observations as the instance picker so a rollout needs no
+timeout or deployment event. A worker that stops exporting entirely looks
+like a retired worker until another reading arrives. Keep expecting anonymous
+series through the end of the range.
 Separate HTTP 4xx and 5xx for inbound HTTP, include recorded transport failures
 for outbound HTTP, and use non-OK statuses for gRPC. Include command and pipeline
 observations in Redis, with missing keys treated as successful. Add a visible pool row beneath the operation charts inside each reporting SQL or Redis panel.

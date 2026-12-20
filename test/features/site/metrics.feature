@@ -23,12 +23,29 @@ Feature: Open the Metrics page for a configured service
       | Traces  |
 
   @dashboard
-  Scenario: Read traffic and latency across instances
-    Given the dashboard service reports runtime, request and custom metrics
+  Scenario: Read traffic, latency and errors across a worker replacement
+    Given the service replaces its workers while serving requests and calling dependencies
     And it reports a measured zero followed by a stale goroutine sample
     When I open its fixed-range Metrics page
-    Then Metrics should show pooled duration, traffic, error percentages and failure volume in their display units
+    Then Metrics should show pooled duration, traffic and failure volume in their display units
+    And Error share should show these readings before and after the replacement
+      | panel       | before                       | after                        |
+      | HTTP server | HTTP 4xx 0 % · HTTP 5xx 50 % | HTTP 4xx 50 % · HTTP 5xx 0 % |
+      | gRPC server | gRPC non-OK 50 %             | gRPC non-OK 50 %             |
+      | HTTP client | 60 %                         | 60 %                         |
+      | gRPC client | 33.33 %                      | 33.33 %                      |
+      | SQL         | 25 %                         | 25 %                         |
+      | Redis       | 20 %                         | 20 %                         |
     And the goroutine chart should show zero and stale as distinct states
+
+  @dashboard
+  Scenario: Keep gaps after workers without instance IDs stop reporting
+    Given the service replaces workers that reported without instance IDs
+    When I open its fixed-range Metrics page
+    Then Error share should show these readings before and after the replacement
+      | panel       | before                       | after            |
+      | HTTP server | HTTP 4xx 0 % · HTTP 5xx 50 % | Partial coverage |
+      | gRPC server | gRPC non-OK 50 %             | Partial coverage |
 
   @dashboard
   Scenario Outline: Keep earlier error percentages when a new HTTP status appears
@@ -119,11 +136,18 @@ Feature: Open the Metrics page for a configured service
       | de       | <0,001 | 10.000 | 740.700 | >9 Trillionen  |
       | es       | <0,001 | 10.000 | 740.700 | >9 trillones   |
 
-  Scenario: Include every reporting instance when the result limit is one
-    Given two workers report Go runtime levels and allocation rates
+  Scenario: Include every reporting instance and mount when the result limit is one
+    Given two workers report Go runtime metrics and filesystem readings
     When I open Metrics with a result limit of 1
     Then the Go runtime overview should show the largest levels and the total allocation rate with its coverage
     And the chart tooltips should explain the service overview
+    And Filesystem should identify the mounts and show these bucket readings
+      | chart       | /data          | /work           |
+      | Utilization | 75 %           | 20 %            |
+      | Available   | 5 GiB          | 8 GiB           |
+      | Consumption | 61,440 MiB/min | -61,440 MiB/min |
+      | Capacity    | 22 GiB         | 12 GiB          |
+    And the used-only sample for "/data" at second 4 should leave utilization unavailable
 
   @dashboard
   Scenario: Distinguish runtime reporters without an instance ID
@@ -136,17 +160,6 @@ Feature: Open the Metrics page for a configured service
     Given a worker reports an allocation at the last OTLP timestamp
     When I open its Metrics page for instance "worker-allocations-0001"
     Then the instance suggestions should include the full ID "worker-allocations-0001"
-
-  Scenario: Compare every observed mount when the result limit is one
-    Given a worker reports filesystem capacity and usage
-    When I open Metrics with a result limit of 1
-    Then Filesystem should identify the mounts and show these bucket readings
-      | chart       | /data          | /work           |
-      | Utilization | 75 %           | 20 %            |
-      | Available   | 5 GiB          | 8 GiB           |
-      | Consumption | 61,440 MiB/min | -61,440 MiB/min |
-      | Capacity    | 22 GiB         | 12 GiB          |
-    And the used-only sample for "/data" at second 4 should leave utilization unavailable
 
   Scenario: Follow a persistent volume across a rollout
     Given two pods report the same persistent mount before and after a rollout handoff

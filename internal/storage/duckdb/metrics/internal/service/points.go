@@ -5,7 +5,6 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
-	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/duckdb/duckdb-go/v2"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
@@ -30,7 +29,8 @@ func nextServicePoint(rows *sql.Rows) (*servicePoint, error) {
 		&flags, &intValue, &doubleValue, &count, &bounds, &counts,
 		&point.outcome.httpCode, &point.outcome.rpcCode, &point.outcome.redisStatus, &point.outcome.errorType, &point.outcome.overflow,
 		&point.mountKey, &point.mountSourceKey, &point.mountpoint, &point.measurement, &point.group,
-		&point.elapsedSeconds, &point.missingBaseline, &point.firstExpectedBucket, &point.capacitySinceNS, &point.collectionNS)
+		&point.elapsedSeconds, &point.missingBaseline, &point.firstExpectedBucket, &point.lastExpectedBucket,
+		&point.capacitySinceNS, &point.collectionNS)
 	if err != nil {
 		return nil, err
 	}
@@ -75,6 +75,8 @@ type servicePoint struct {
 	elapsedSeconds sql.NullFloat64
 	// firstExpectedBucket on the first histogram row is zero if a retained reading predates the query.
 	firstExpectedBucket int
+	// lastExpectedBucket on the first histogram row includes the worker's last report of any metric.
+	lastExpectedBucket int
 	// missingBaseline marks an initial cumulative reading whose start precedes retention.
 	missingBaseline bool
 }
@@ -94,46 +96,6 @@ func (p *servicePoint) isRate() bool {
 	}
 }
 
-func (p *servicePoint) responseStatus() responseStatus {
-	outcome := p.outcome
-	switch p.name {
-	case dbClientOperationDurationName:
-		return outcome.sqlStatus()
-	case redisConnectionsUseTimeName:
-		return redisResponseStatus(outcome.redisStatus)
-	case rpcServerCallDurationName, rpcClientCallDurationName:
-		return grpcResponseStatus(outcome.rpcCode)
-	case httpServerRequestDurationName:
-		return httpResponseStatus(outcome.httpCode)
-	case httpClientRequestDurationName:
-		status := httpResponseStatus(outcome.httpCode)
-		if status == clientError || (status == unknownStatus && !strings.IsEmpty(outcome.errorType)) {
-			return failedStatus
-		}
-		return status
-	}
-	return unknownStatus
-}
-
-type serviceOutcome struct {
-	// rpcCode is the canonical gRPC response status when reported.
-	rpcCode string
-	// redisStatus is the client outcome, including ordinary missing keys.
-	redisStatus string
-	// errorType identifies a reported operation or transport failure.
-	errorType string
-	// httpCode is the HTTP response status, or zero when absent.
-	httpCode int64
-	// overflow indicates that the SDK aggregated away the SQL outcome.
-	overflow bool
-}
-
-func (o serviceOutcome) sqlStatus() responseStatus {
-	if o.overflow {
-		return unknownStatus
-	}
-	if !strings.IsEmpty(o.errorType) {
-		return failedStatus
-	}
-	return otherStatus
+func (p *servicePoint) sameInstrument(first *servicePoint) bool {
+	return p.name == first.name && p.group == first.group && p.instanceKey == first.instanceKey && p.measurement == first.measurement
 }

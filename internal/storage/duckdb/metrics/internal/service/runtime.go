@@ -1,8 +1,27 @@
 package service
 
-import "github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
+import (
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
+	"github.com/alexfalkowski/go-service/v3/database/sql"
+)
 
-func (r *serviceInstruments) addRuntime(name string, group *instrumentGroup) {
+type runtimeInstruments struct {
+	metrics *storage.ServiceMetrics
+	// missingGC records omitted intervals even when every observed distribution so far was empty.
+	missingGC []bool
+}
+
+func (r *runtimeInstruments) read(rows *sql.Rows, first *servicePoint, w *queryWindow) (*servicePoint, error) {
+	group := newInstrumentGroup(first, w)
+	next, err := group.read(rows, first)
+	if err != nil {
+		return nil, err
+	}
+	r.addRuntime(first.name, &group)
+	return next, nil
+}
+
+func (r *runtimeInstruments) addRuntime(name string, group *instrumentGroup) {
 	s := r.metrics
 	if s.Runtime == nil {
 		s.Runtime = make(map[string][]storage.MetricBucket)
@@ -19,8 +38,8 @@ func (r *serviceInstruments) addRuntime(name string, group *instrumentGroup) {
 	}
 }
 
-func (r *serviceInstruments) mergeGCPauses(previous []storage.MetricBucket, group *instrumentGroup) []storage.MetricBucket {
-	buckets := group.distributions.Buckets(true, group.streams)
+func (r *runtimeInstruments) mergeGCPauses(previous []storage.MetricBucket, group *instrumentGroup) []storage.MetricBucket {
+	buckets := group.metricBuckets()
 	if r.missingGC == nil {
 		r.missingGC = make([]bool, len(buckets))
 	}
@@ -33,7 +52,7 @@ func (r *serviceInstruments) mergeGCPauses(previous []storage.MetricBucket, grou
 			mergePauseMaximum(bucket, &previous[i])
 		}
 		// A reporter can supply a complete histogram with no pauses and therefore no p95.
-		r.missingGC[i] = r.missingGC[i] || group.distributions.HasGaps(i, group.streams)
+		r.missingGC[i] = r.missingGC[i] || group.values.HasGaps(i, group.streams)
 		if r.missingGC[i] && bucket.Coverage == storage.Observed {
 			bucket.Coverage = storage.Partial
 		}

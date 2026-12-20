@@ -12,7 +12,59 @@ module Einblick
         end
       end
 
+      def publish_worker_replacement
+        publish_metric_query_fixture do |request|
+          resources = request.resource_metrics
+          scopes = resources.first.scope_metrics
+          scopes.concat(outbound_request_metrics)
+          scopes.concat(metric_query_fixture('metric_clients').resource_metrics.first.scope_metrics.to_a)
+          resources.concat(replacement_workers(request))
+        end
+        @metric_range['end_time'] = metric_time(7)
+      end
+
+      def publish_anonymous_worker_replacement
+        publish_metric_query_fixture do |request|
+          resources = request.resource_metrics
+          replacements = replacement_workers(request)
+          resources.each do |worker|
+            identify_host(worker)
+            worker.scope_metrics.replace(worker.scope_metrics.select { |scope| scope.metrics.any?(&:histogram) })
+          end
+          resources.concat(replacements)
+        end
+        @metric_range['end_time'] = metric_time(7)
+      end
+
       private
+
+      def outbound_request_metrics
+        outbound = metric_query_fixture('metric_outbound').resource_metrics.first
+        http = request_histogram(outbound, 'http.client.request.duration')
+        http.data_points.replace(http.data_points.select do |point|
+          point.time_unix_nano > @metric_base && point.attributes.none? { |attr| attr.key == 'otel.metric.overflow' }
+        end)
+        outbound.scope_metrics.to_a
+      end
+
+      def replacement_workers(request)
+        replacement = Google::Protobuf.deep_copy(request)
+        shift_metric_points(replacement, @metric_base + 4_000_000_000)
+        workers = replacement.resource_metrics.to_a
+        report_rate_limit(workers.last)
+        workers.each do |resource|
+          id = resource.resource.attributes.find { |attr| attr.key == 'service.instance.id' }.value
+          id.string_value = "new-#{id.string_value}"
+        end
+      end
+
+      def report_rate_limit(worker)
+        histogram = request_histogram(worker, 'http.server.request.duration')
+        histogram.data_points.each do |point|
+          code = point.attributes.find { |attr| attr.key == 'http.response.status_code' }
+          code.value.int_value = 429
+        end
+      end
 
       def request_histogram(resource, name)
         instruments = resource.scope_metrics.flat_map { |scope| scope.metrics.to_a }

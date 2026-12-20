@@ -273,22 +273,22 @@ RSpec::Matchers.define :show_host_readings do |start, row|
   end
 end
 
-RSpec::Matchers.define :show_request_metrics do
+RSpec::Matchers.define :show_request_metrics do |start|
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200), response.body
+    page = Nokogiri::HTML5(response.body)
     %w[http grpc].each do |protocol|
-      expect(MetricsView.chart(response, protocol, 'latency')['aria-label']).to eq('Duration (ms)')
+      panel = page.at_css("[data-protocol='#{protocol}']")
+      expect(panel.at_css('[data-chart="metrics.latency"]')['aria-label']).to eq('Duration (ms)')
       unit = protocol == 'http' ? 'req/min' : 'calls/min'
-      expect(MetricsView.bucket_labels(response, protocol, 'traffic')).to include(a_string_including("240 #{unit}"))
-      expect(MetricsView.bucket_labels(response, protocol, 'latency'))
-        .to include(a_string_including('p50 100 ms', 'p95 190 ms', 'p99 198 ms'))
+      expect(MetricsView.bucket_at(panel, 'traffic', start)['aria-label']).to end_with(" · 240 #{unit}")
+      expect(MetricsView.bucket_at(panel, 'latency', start)['aria-label']).to end_with(' · p50 100 ms · p95 190 ms · p99 198 ms')
+      failures = protocol == 'http' ? 'HTTP 4xx 0 req/min · HTTP 5xx 120 req/min' : 'gRPC non-OK 120 calls/min'
+      expect(MetricsView.bucket_at(panel, 'non_success', start)['aria-label']).to end_with(" · #{failures}")
     end
-    expect(MetricsView.bucket_labels(response, 'http', 'latency')).to include(a_string_including('Value unavailable'))
-    expect(MetricsView.bucket_labels(response, 'http', 'error_share')).to include(a_string_including('HTTP 4xx 0 %', 'HTTP 5xx 50 %'))
-    expect(MetricsView.bucket_labels(response, 'grpc', 'error_share')).to include(a_string_including('gRPC non-OK 50 %'))
-    expect(MetricsView.bucket_labels(response, 'http', 'non_success')).to include(a_string_including('HTTP 4xx 0', 'HTTP 5xx 120 req/min'))
-    expect(MetricsView.bucket_labels(response, 'grpc', 'non_success')).to include(a_string_including('gRPC non-OK 120 calls/min'))
-    runtime = Nokogiri::HTML5(response.body).at_css('section.metrics-runtime')
+    http = page.at_css('[data-protocol="http"]')
+    expect(http.css('[data-chart="metrics.latency"] .metrics-bucket').map { |bucket| bucket['data-note'] }).to include('Value unavailable')
+    runtime = page.at_css('section.metrics-runtime')
     expect(runtime.css('.metrics-series-legend')).to be_empty
     expect(runtime.css('details')).to be_empty
     expect(runtime.css('figure').to_h { |chart| [chart['data-chart'], chart.at_css('.metrics-unit').text] })

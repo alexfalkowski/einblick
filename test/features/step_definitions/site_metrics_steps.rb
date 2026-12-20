@@ -12,6 +12,14 @@ Given('a worker first reports HTTP 500 in a later {word} histogram but has repor
   publish_late_http_failures(temporality)
 end
 
+Given('the service replaces its workers while serving requests and calling dependencies') do
+  publish_worker_replacement
+end
+
+Given('the service replaces workers that reported without instance IDs') do
+  publish_anonymous_worker_replacement
+end
+
 Given('the dashboard service reports metrics across the retention cutoff') do
   publish_metrics_near_retention
 end
@@ -96,8 +104,8 @@ Given('an instance reports allocation rates from a small fraction to a very larg
   publish_metric_query_fixture('metric_allocation_rates')
 end
 
-Given('two workers report Go runtime levels and allocation rates') do
-  publish_runtime_overview
+Given('two workers report Go runtime metrics and filesystem readings') do
+  publish_system_overview
 end
 
 Given('two workers report delta and cumulative host counters and cumulative GC pauses') do
@@ -289,8 +297,8 @@ Then('the service picker should follow configuration order and select the first 
   expect(@default_metrics).to offer_metric_services(%w[grpc-only worker abgleich bezeichner einblick standort web])
 end
 
-Then('Metrics should show pooled duration, traffic, error percentages and failure volume in their display units') do
-  expect(@response).to show_request_metrics
+Then('Metrics should show pooled duration, traffic and failure volume in their display units') do
+  expect(@response).to show_request_metrics(metric_time(2))
 end
 
 Then('HTTP should show complete readings before the first failure and include it afterwards') do
@@ -308,6 +316,18 @@ Then('missing readings from established HTTP and gRPC series should leave gaps i
     panel = document.at_css("[data-protocol='#{protocol}']")
     bucket = MetricsView.bucket_at(panel, 'error_share', metric_time(second))
     expect(bucket['aria-label'].split(' · ').drop(1)).to eq(['Partial coverage'])
+  end
+end
+
+Then('Error share should show these readings before and after the replacement') do |table|
+  panels = Nokogiri::HTML5(@response.body).css('.metrics-panel').to_h { |panel| [panel.at_css('h3').text, panel] }
+  table.hashes.each do |row|
+    panel = panels.fetch(row.fetch('panel'))
+    readings = [2, 6].map do |second|
+      bucket = MetricsView.bucket_at(panel, 'error_share', metric_time(second))
+      bucket['aria-label'].split(' · ').drop(1).join(' · ')
+    end
+    expect(readings).to eq(row.values_at('before', 'after'))
   end
 end
 
