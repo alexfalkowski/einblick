@@ -74,7 +74,7 @@
         {{end}}
         {{template "metric-direction" (dict "Label" "metrics.inbound" "Icon" "arrow-down-right" "Groups" $panels.Inbound "Localizer" .Localizer "BucketFilters" $bucketFilters)}}
         {{template "metric-direction" (dict "Label" "metrics.outbound" "Icon" "arrow-up-right" "Groups" $panels.Outbound "Localizer" .Localizer)}}
-        <section class="metrics-section" aria-labelledby="metrics.system-heading">
+        <details id="metrics.system" class="metrics-section" aria-labelledby="metrics.system-heading" open>
           {{template "metric-section-title" (dict "Label" "metrics.system" "Icon" "cpu" "Localizer" .Localizer)}}
           <div class="site-panel">
             <div class="metrics-system">
@@ -83,7 +83,7 @@
               {{end}}
             </div>
           </div>
-        </section>
+        </details>
       {{end}}
     {{end}}
   </section>
@@ -91,18 +91,19 @@
 
 {{define "metric-direction"}}
   {{if .Groups}}
-    <section class="metrics-section" aria-labelledby="{{.Label}}-heading">
+    <details id="{{.Label}}" class="metrics-section" aria-labelledby="{{.Label}}-heading" open>
       {{template "metric-section-title" .}}
       {{range .Groups}}
         {{template "metric-panel" (dict "Panel" . "Localizer" $.Localizer "BucketFilters" $.BucketFilters)}}
       {{end}}
-    </section>
+    </details>
   {{end}}
 {{end}}
 
 {{define "metric-section-title"}}
-  <h2 class="metrics-section-title" id="{{.Label}}-heading"><span class="site-icon-label" tabindex="0"
-      aria-description="{{.Localizer.Text (printf "%s_hint" .Label)}}"><span class="site-icon-badge">{{template "site-icon" .Icon}}</span>{{.Localizer.Text .Label}}</span></h2>
+  <summary class="metrics-section-title" aria-description="{{.Localizer.Text (printf "%s_hint" .Label)}}">
+    <h2 class="site-icon-label" id="{{.Label}}-heading"><span class="site-icon-badge">{{template "site-icon" .Icon}}</span>{{.Localizer.Text .Label}}{{template "site-icon" "chevron-right"}}</h2>
+  </summary>
 {{end}}
 
 {{define "metric-bucket-form"}}

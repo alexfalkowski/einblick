@@ -10,6 +10,9 @@ Leave **Instance ID** blank to include all instances, or enter an exact
 System panels keep the selected service, instance and time range.
 [Service catalog](configuration.md#-service-catalog)
 
+Select **Inbound**, **Outbound** or **System** to hide or show its charts.
+Each section starts open and keeps its state during in-page refreshes.
+
 Read the Inbound and Outbound charts from left to right.
 
 | Panel | Completed per minute | Percentage that failed | Time in ms | Failed per minute |

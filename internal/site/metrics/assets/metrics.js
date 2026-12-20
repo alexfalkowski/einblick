@@ -128,8 +128,16 @@ export function setupMetrics(htmx, uPlot) {
     showFailure(active, reason === "timeout" ? undefined : feedback.requestMessage);
   }
 
-  function beforeResultsSwap({ detail: { ctx } }) {
-    if (ctx === active?.context && active.automatic) {
+  function beforeResultsSwap({ detail: { ctx, tasks } }) {
+    if (ctx !== active?.context) {
+      return;
+    }
+    for (const section of results.querySelectorAll(".metrics-section:not([open])")) {
+      for (const { fragment } of tasks) {
+        fragment.getElementById(section.id)?.removeAttribute("open");
+      }
+    }
+    if (active.automatic) {
       active.scrollY = window.scrollY;
     }
   }

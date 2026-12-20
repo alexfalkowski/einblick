@@ -144,12 +144,12 @@ RSpec::Matchers.define :show_metrics_protocols do |*protocols|
       unit = panel['data-protocol'] == 'http' ? 'req/min' : 'calls/min'
       expect(labels).to eq(MetricsView::REQUEST_CHARTS.fetch(unit))
     end
-    expect(results.at_css('[aria-labelledby="metrics.system-heading"] > h2').text).to eq('System')
+    expect(results.at_css('[aria-labelledby="metrics.system-heading"] > summary > h2').text).to eq('System')
     expect(results.at_css('.metrics-runtime h3').text).to eq('Go runtime')
     expect(results.at_css('.metrics-filesystem')).to be_nil
     expect(results.css('.metrics-unit').map(&:text)).to include('MiB', 'count', 'alloc/min')
-    results.css('h2 .site-icon-label, h3').each do |heading|
-      expect(heading['tabindex']).to eq('0')
+    results.css('h3').each { |heading| expect(heading['tabindex']).to eq('0') }
+    results.css('.metrics-section > summary, h3').each do |heading|
       expect(heading['aria-description']).to match(/\S+\s+\S+/), "Expected guidance for #{heading.text.strip}"
     end
     true
@@ -441,7 +441,8 @@ RSpec::Matchers.define :show_client_metric_readings do |expected|
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
     results = Nokogiri::HTML5(response.body).at_css('#results')
-    expect(results.xpath('./section/h2').map(&:text)).to eq(%w[Inbound Outbound System])
+    sections = results.xpath('./details[@open][not(@name)]/summary/h2')
+    expect(sections.map(&:text)).to eq(%w[Inbound Outbound System])
     panels = results.css('[aria-labelledby="metrics.outbound-heading"] .metrics-panel')
     panel = panels.find { |section| section.at_css('h3').text == expected.fetch('client') }
     expect(panel).not_to be_nil
@@ -526,7 +527,7 @@ RSpec::Matchers.define :show_outbound_request_metrics do |readings|
     expect(results.at_css('[aria-labelledby="metrics.inbound-heading"]')).to be_nil
     expect(results.css('[data-protocol]')).to be_empty
     outbound = results.at_css('[aria-labelledby="metrics.outbound-heading"]')
-    expect(results.xpath('./section/h2').map(&:text)).to eq(%w[Outbound System])
+    expect(results.xpath('./details[@open]/summary/h2').map(&:text)).to eq(%w[Outbound System])
     panels = outbound.css('.metrics-panel')
     expect(panels.map { |panel| panel.at_css('h3').text }).to eq(readings.map { |row| row.fetch('client') })
     panels.zip(readings).each do |panel, row|
