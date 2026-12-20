@@ -8,6 +8,10 @@ Given('the dashboard service reports runtime, request and custom metrics') do
   publish_metric_query_fixture
 end
 
+Given('a worker first reports HTTP 500 in a later {word} histogram but has reported gRPC failures before the range') do |temporality|
+  publish_late_http_failures(temporality)
+end
+
 Given('the dashboard service reports metrics across the retention cutoff') do
   publish_metrics_near_retention
 end
@@ -287,6 +291,24 @@ end
 
 Then('Metrics should show pooled duration, traffic, error percentages and failure volume in their display units') do
   expect(@response).to show_request_metrics
+end
+
+Then('HTTP should show complete readings before the first failure and include it afterwards') do
+  panel = Nokogiri::HTML5(@response.body).at_css('[data-protocol="http"]')
+  expect(MetricsView.bucket_at(panel, 'traffic', metric_time(2))['aria-label']).to end_with(' · 120 req/min')
+  expect(MetricsView.bucket_at(panel, 'latency', metric_time(2))['aria-label']).to end_with(' · p99 196 ms')
+  expect(MetricsView.bucket_at(panel, 'non_success', metric_time(2))['aria-label']).to end_with(' · HTTP 5xx 0 req/min')
+  expect(MetricsView.bucket_at(panel, 'error_share', metric_time(2))['aria-label']).to end_with(' · HTTP 5xx 0 %')
+  expect(MetricsView.bucket_at(panel, 'error_share', metric_time(4))['aria-label']).to end_with(' · HTTP 5xx 33.33 %')
+end
+
+Then('missing readings from established HTTP and gRPC series should leave gaps in Error share') do
+  document = Nokogiri::HTML5(@response.body)
+  { 'http' => 5, 'grpc' => 2 }.each do |protocol, second|
+    panel = document.at_css("[data-protocol='#{protocol}']")
+    bucket = MetricsView.bucket_at(panel, 'error_share', metric_time(second))
+    expect(bucket['aria-label'].split(' · ').drop(1)).to eq(['Partial coverage'])
+  end
 end
 
 Then('the goroutine chart should show zero and stale as distinct states') do

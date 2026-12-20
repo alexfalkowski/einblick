@@ -44,6 +44,11 @@ Error share requires traffic and complete outcome coverage. The last chart
 can still show known failures. Hover over or focus an affected bucket to see
 **Partial coverage**.
 
+When a new series appears, such as the first HTTP 500 response for a route,
+earlier Error share readings stay visible. If a series has already reported
+and then misses a bucket, the chart leaves a gap in that bucket. A retained
+reading before the selected range counts as an earlier report.
+
 Pool charts appear inside the **SQL** and **Redis** panels below their
 operation charts when the selection contains pool readings. Open connections
 shows total, idle and in-use connections from each pool's latest snapshot in
@@ -354,7 +359,7 @@ the page uses UTC.
 A thin bar below the page title appears while the view loads, searches or
 refreshes. You can keep reading the current results while an update runs.
 
-**Auto-refresh** defaults to **Off**. Choose **5s**, **10s**, or **15s** to
+**Auto-refresh** defaults to **Off**. Choose **15s**, **30s**, or **60s** to
 update the applied search in place. Your choice carries over when you switch
 between Logs, Metrics, Traces and Events or reload in the same browser tab.
 Logs, Traces and Events refresh the rows, chart and count together. Updates

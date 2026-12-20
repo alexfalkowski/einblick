@@ -35,7 +35,7 @@ func newDistributionGroup(window *queryWindow, requests bool) instrumentGroup {
 	group := instrumentGroup{distributions: series.NewDurationAggregation(window.Window)}
 	if requests {
 		group.values = series.NewAggregation(window.Window, storage.Rate)
-		group.statuses = make([][statusCount]float64, len(window.Periods()))
+		group.requests = make([]requestBucketTotals, len(window.Periods()))
 	}
 	return group
 }
@@ -45,10 +45,15 @@ type instrumentGroup struct {
 	values *series.Aggregation
 	// distributions pool compatible request histograms before calculating quantiles.
 	distributions *series.Aggregation
-	// statuses group request rates by recorded response status in each bucket.
-	statuses [][statusCount]float64
-	// streams counts distinct streams contributing to this group.
+	// requests holds the status rates and new request streams in each bucket.
+	requests []requestBucketTotals
+	// streams counts streams expected throughout a non-request group.
 	streams int
+}
+
+type requestBucketTotals struct {
+	statusRates [statusCount]float64
+	newStreams  int
 }
 
 func (g *instrumentGroup) read(rows *sql.Rows, first *servicePoint) (*servicePoint, error) {
@@ -66,7 +71,11 @@ func (g *instrumentGroup) read(rows *sql.Rows, first *servicePoint) (*servicePoi
 
 func (g *instrumentGroup) addSeries(rows *sql.Rows, first *servicePoint) (*servicePoint, error) {
 	status := first.responseStatus()
-	g.streams++
+	if g.requests != nil {
+		g.requests[first.firstExpectedBucket].newStreams++
+	} else {
+		g.streams++
+	}
 	if first.elapsedSeconds.Valid {
 		return g.addHistogramBuckets(rows, first, status)
 	}
@@ -118,7 +127,7 @@ func (g *instrumentGroup) addHistogramBuckets(rows *sql.Rows, first *servicePoin
 		if g.values != nil {
 			rate, observed := g.values.AddHistogramRate(&point.Point, point.elapsedSeconds.Float64, point.missingBaseline)
 			if observed {
-				g.statuses[point.Bucket][status] += rate
+				g.requests[point.Bucket].statusRates[status] += rate
 			}
 		}
 
@@ -132,9 +141,9 @@ func (g *instrumentGroup) addHistogramBuckets(rows *sql.Rows, first *servicePoin
 }
 
 func (g *instrumentGroup) addStatus(bucket *series.Bucket, status responseStatus) {
-	if g.statuses != nil {
+	if g.requests != nil {
 		if rate, observed := bucket.Rate(); observed {
-			g.statuses[bucket.Index()][status] += rate
+			g.requests[bucket.Index()].statusRates[status] += rate
 		}
 	}
 }
@@ -144,11 +153,13 @@ func (g *instrumentGroup) metricBuckets() []storage.MetricBucket {
 }
 
 func (g *instrumentGroup) requestBuckets() []storage.RequestBucket {
-	traffic := g.metricBuckets()
-	latency := g.distributions.Buckets(true, g.streams)
-	buckets := make([]storage.RequestBucket, len(traffic))
-	for i, rate := range traffic {
-		status, coverage := g.statuses[i], rate.Coverage
+	buckets := make([]storage.RequestBucket, len(g.requests))
+	var streams int
+	for i, totals := range g.requests {
+		streams += totals.newStreams
+		rate := g.values.Bucket(i, true, streams)
+		latency := g.distributions.Bucket(i, true, streams)
+		status, coverage := totals.statusRates, rate.Coverage
 		if rate.DoubleValue != nil && status[unknownStatus] > 0 {
 			if status[otherStatus]+status[clientError]+status[failedStatus] > 0 {
 				coverage = storage.Partial
@@ -157,7 +168,7 @@ func (g *instrumentGroup) requestBuckets() []storage.RequestBucket {
 			}
 		}
 		buckets[i] = storage.RequestBucket{
-			Traffic: rate, Latency: latency[i], ClientErrors: status[clientError], Errors: status[failedStatus], StatusCoverage: coverage,
+			Traffic: rate, Latency: latency, ClientErrors: status[clientError], Errors: status[failedStatus], StatusCoverage: coverage,
 		}
 	}
 	return buckets

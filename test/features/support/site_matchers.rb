@@ -291,8 +291,8 @@ RSpec::Matchers.define :show_full_log_layout do |language, labels, status|
       expect(document.at_css('#custom-range').text).to eq(labels.fetch(:custom))
       expect(document.at_css('label[for=refresh-interval]').text).to eq(labels.fetch(:auto_refresh))
       intervals = document.css('#refresh-interval option')
-      expect(intervals.map(&:text)).to eq([labels.fetch(:refresh_off), '5s', '10s', '15s'])
-      expect(intervals.map { |option| option['value'] }).to eq(%w[off 5s 10s 15s])
+      expect(intervals.map(&:text)).to eq([labels.fetch(:refresh_off), '15s', '30s', '60s'])
+      expect(intervals.map { |option| option['value'] }).to eq(%w[off 15s 30s 60s])
       expect(document.at_css('#query-failure[hidden]')).to show_log_failure_status(labels.fetch(:retry))
     end
     true

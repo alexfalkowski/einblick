@@ -30,7 +30,7 @@ func nextServicePoint(rows *sql.Rows) (*servicePoint, error) {
 		&flags, &intValue, &doubleValue, &count, &bounds, &counts,
 		&point.outcome.httpCode, &point.outcome.rpcCode, &point.outcome.redisStatus, &point.outcome.errorType, &point.outcome.overflow,
 		&point.mountKey, &point.mountSourceKey, &point.mountpoint, &point.measurement, &point.group,
-		&point.elapsedSeconds, &point.missingBaseline, &point.capacitySinceNS, &point.collectionNS)
+		&point.elapsedSeconds, &point.missingBaseline, &point.firstExpectedBucket, &point.capacitySinceNS, &point.collectionNS)
 	if err != nil {
 		return nil, err
 	}
@@ -73,6 +73,8 @@ type servicePoint struct {
 	collectionNS uint64
 	// elapsedSeconds is set for a cumulative histogram summary, which can cover zero seconds.
 	elapsedSeconds sql.NullFloat64
+	// firstExpectedBucket on the first histogram row is zero if a retained reading predates the query.
+	firstExpectedBucket int
 	// missingBaseline marks an initial cumulative reading whose start precedes retention.
 	missingBaseline bool
 }
