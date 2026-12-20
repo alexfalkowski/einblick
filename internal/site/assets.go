@@ -10,6 +10,7 @@ import (
 func NewAssets(fs io.FS) (*mvc.Assets, error) {
 	assets := []mvc.Asset{
 		{Name: "site.css", Manifest: "assets/site.css.tmpl"},
+		{Name: "error.css", Manifest: "assets/error.css.tmpl"},
 		{Name: "site.js", EntryPoint: "assets/site.js"},
 	}
 

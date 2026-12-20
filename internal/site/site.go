@@ -34,11 +34,7 @@ func NewCatalog(fs io.FS) (*i18n.Catalog, error) {
 	return i18n.NewCatalog(language.English, fs, "locales/*.yaml")
 }
 
-// NewLayout shares template definitions and lets error pages inline the site's
-// embedded styles when the rate limiter also rejects asset requests.
+// NewLayout makes the shared template definitions available to full pages and fragments.
 func NewLayout() *mvc.Layout {
-	return mvc.NewLayout("root/layout/full.tmpl", "root/layout/partial.tmpl",
-		"root/layout/shared.tmpl", "assets/theme.css", "assets/query/layout.css",
-		"errors/assets/status.css", "assets/responsive.css",
-	)
+	return mvc.NewLayout("root/layout/full.tmpl", "root/layout/partial.tmpl", "root/layout/shared.tmpl")
 }
