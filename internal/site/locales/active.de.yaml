@@ -14,11 +14,26 @@ site.instance_suggestions: "In diesem Zeitraum gemeldet"
 site.clear_instance: "Instanzfilter löschen"
 site.trace_id_placeholder: Nach exakter Trace-ID suchen
 
-# Not found page
-not_found.title: Seite nicht gefunden · Einblick
-not_found.skip: Zum Seiteninhalt
+# HTTP errors
+site.skip_content: Zum Seiteninhalt
 not_found.heading: Seite nicht gefunden
 not_found.message: Prüfe die Adresse oder wähle eine Ansicht in der Navigation.
+method_not_allowed.heading: Methode nicht erlaubt
+method_not_allowed.message: Diese Adresse unterstützt die Anfragemethode nicht. Wähle eine Ansicht in der Navigation.
+expired_range.heading: Zeitraum abgelaufen
+expired_range.message: Wähle einen neueren Zeitraum und versuche es erneut.
+request_too_large.heading: Anfrage zu groß
+request_too_large.message: Verkleinere die Anfrage und versuche es erneut.
+too_many_requests.heading: Zu viele Anfragen
+too_many_requests.message: 'Das Anfragelimit ist erreicht. {{if .RetryAfter}}Versuche es in {{.RetryAfter}} s erneut.{{else}}Warte einen Moment und versuche es erneut.{{end}}'
+request_timeout.heading: Zeitüberschreitung
+request_timeout.message: Einblick konnte die Anfrage nicht rechtzeitig abschließen. Versuche es gleich noch einmal.
+service_unavailable.heading: Dienst nicht verfügbar
+service_unavailable.message: Einblick ist vorübergehend nicht verfügbar. Versuche es gleich noch einmal.
+server_error.heading: Serverfehler
+server_error.message: Einblick konnte die Anfrage nicht abschließen. Versuche es gleich noch einmal.
+request_error.heading: Ungültige Anfrage
+request_error.message: Prüfe die Adresse und die Angaben in der Anfrage und versuche es erneut.
 
 # Time range
 time_range.recent: Letzte Einträge

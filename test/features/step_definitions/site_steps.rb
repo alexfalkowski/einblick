@@ -64,6 +64,14 @@ When('a client requests a mistyped page address as protobuf JSON') do
   @mistyped_page = site_client.open('/logz', 'en', headers: { accept: 'application/pbjson' }, max_redirects: 0)
 end
 
+When('I open the log query API address in a German browser') do
+  @response = site_client.open('/einblick.v1.Service/ListLogs', 'de')
+end
+
+When('I reach the HTTP request limit while searching Logs') do
+  reach_http_request_limit
+end
+
 When('I open the Logs page and load its assets') do
   open_logs_with_assets
 end
@@ -214,17 +222,45 @@ Then('the mistyped page should return 404') do
 end
 
 Then('the missing page should show {string} in {string} with a link labelled {string} to Logs') do |heading, language, action|
-  expect(@mistyped_page).to show_not_found_page(heading, language, action)
+  expect(@mistyped_page).to show_http_error_page(404, heading, language, action, '/logs')
 end
 
 Then('the missing search should offer to open Logs in a 404 fragment') do
-  expect(@mistyped_page).to show_not_found_fragment
+  expect(@mistyped_page).to show_http_error_fragment(404, 'Page not found', 'en')
+  expect(Nokogiri::HTML5.fragment(@mistyped_page.body).at_css('a[href="/logs"]').text).to eq('Open Logs')
 end
 
 Then('the mistyped page should return the standard 404 error') do
   expect(@mistyped_page.code).to eq(404)
   expect(@mistyped_page.headers[:content_type]).to eq('text/error; charset=utf-8')
   expect(@mistyped_page.body.strip).to eq('http: not found')
+end
+
+Then('I should see a German method error with a link to Logs and POST allowed') do
+  expect(@response).to show_http_error_page(405, 'Methode nicht erlaubt', 'de', 'Protokolle öffnen', '/logs')
+  expect(@response.headers.fetch(:allow)).to eq('POST')
+end
+
+Then('the rate-limited page should show when to retry the same search') do
+  expect(@limited_page).to show_http_error_page(429, 'Too many requests', 'en', 'Try again', '')
+  delay = @limited_page.headers.fetch(:retry_after)
+  expect(delay.to_i).to be_positive
+  expect(@limited_page.headers.fetch(:ratelimit)).to include('r=0')
+  expect(@limited_page.headers.fetch(:ratelimit_policy)).not_to be_empty
+  expect(Nokogiri::HTML5(@limited_page.body).at_css('main p').text).to include("Try again in #{delay} s.")
+end
+
+Then('an in-page search should return a localized rate limit alert') do
+  expect(@limited_search).to show_http_error_fragment(429, 'Demasiadas solicitudes', 'es')
+  expect(@limited_search.headers.fetch(:retry_after).to_i).to be_positive
+  expect(Nokogiri::HTML5.fragment(@limited_search.body).at_css('a[href="/logs"]')).to be_nil
+end
+
+Then('a client requesting protobuf JSON should receive the standard rate limit error') do
+  expect(@limited_client.code).to eq(429)
+  expect(@limited_client.headers.fetch(:content_type)).to eq('text/error; charset=utf-8')
+  expect(@limited_client.headers.fetch(:retry_after).to_i).to be_positive
+  expect(@limited_client.body.strip).to eq('Too Many Requests')
 end
 
 Then('I should see the recent log controls without a sign-in flow') do

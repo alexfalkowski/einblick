@@ -1,2 +1,2 @@
-// Package model defines the view model for missing browser pages.
+// Package model defines the view model for browser HTTP errors.
 package model

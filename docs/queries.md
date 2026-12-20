@@ -358,6 +358,12 @@ run a new query. In the trace drawer, **Try again** repeats a timed-out lookup.
 Switching views uses a brief fade in browsers that support page transitions
 when your system allows motion. The chart areas keep their space as they load.
 
+If you see **Too many requests** (HTTP 429), wait for the delay shown on the
+page, then choose **Try again** to reopen the same URL with its filters.
+An in-page search keeps the last results visible while you wait. For a
+missing page (HTTP 404), choose **Open Logs** or use the navigation to
+start a new search.
+
 All four pages follow the browser’s light or dark preference and support
 English, German and Spanish with English fallback. Anyone who can reach the
 HTTP route can query retained data without a site login.

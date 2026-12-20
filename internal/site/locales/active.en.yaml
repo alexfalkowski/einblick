@@ -14,11 +14,26 @@ site.instance_suggestions: "Reported in this time range"
 site.clear_instance: "Clear instance filter"
 site.trace_id_placeholder: Search by exact trace ID
 
-# Not found page
-not_found.title: Page not found · Einblick
-not_found.skip: Skip to page content
+# HTTP errors
+site.skip_content: Skip to page content
 not_found.heading: Page not found
 not_found.message: Check the address or choose a view from the navigation.
+method_not_allowed.heading: Method not allowed
+method_not_allowed.message: This address doesn’t support the request method. Choose a view from the navigation.
+expired_range.heading: Time range expired
+expired_range.message: Choose a more recent time range and try again.
+request_too_large.heading: Request too large
+request_too_large.message: Reduce the size of the request and try again.
+too_many_requests.heading: Too many requests
+too_many_requests.message: 'The request limit has been reached. {{if .RetryAfter}}Try again in {{.RetryAfter}} s.{{else}}Wait a moment and try again.{{end}}'
+request_timeout.heading: Request timed out
+request_timeout.message: Einblick couldn’t finish the request in time. Try again in a moment.
+service_unavailable.heading: Service unavailable
+service_unavailable.message: Einblick is temporarily unavailable. Try again in a moment.
+server_error.heading: Server error
+server_error.message: Einblick couldn’t complete the request. Try again in a moment.
+request_error.heading: Invalid request
+request_error.message: Check the address and request details, then try again.
 
 # Time range
 time_range.recent: Recent

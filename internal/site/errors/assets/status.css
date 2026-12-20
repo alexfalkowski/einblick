@@ -1,10 +1,10 @@
-.not-found-page {
+.http-error-page {
   display: grid;
   flex: 1;
   grid-template-rows: auto 1fr;
 }
 
-.not-found {
+.http-error {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, .8fr);
   grid-template-areas: "message status";
@@ -16,7 +16,7 @@
   padding: clamp(3rem, 7vw, 7rem) clamp(1.25rem, 6vw, 6rem);
 }
 
-.not-found-status {
+.http-error-status {
   grid-area: status;
   display: grid;
   justify-items: center;
@@ -25,14 +25,14 @@
   border-inline-start: var(--border) solid var(--color-base-300);
 }
 
-.not-found-icon {
+.http-error-icon {
   inline-size: clamp(3rem, 6vw, 4.75rem);
   block-size: clamp(3rem, 6vw, 4.75rem);
   border-radius: var(--radius-box);
   --site-icon-size: clamp(1.65rem, 3vw, 2.5rem);
 }
 
-.not-found-code {
+.http-error-code {
   padding-inline-end: .095em;
   color: var(--color-primary);
   font-size: clamp(4.75rem, 13vw, 10rem);
@@ -41,25 +41,27 @@
   letter-spacing: -.095em;
 }
 
-.not-found-message {
+.http-error-message {
   grid-area: message;
+  min-inline-size: 0;
   max-inline-size: 34rem;
+  overflow-wrap: anywhere;
 }
 
-.not-found-message h1 {
+.http-error-message h1 {
   font-size: clamp(2.1rem, 4.8vw, 4rem);
   line-height: 1.08;
   text-wrap: balance;
 }
 
-.not-found-message p {
+.http-error-message p {
   max-inline-size: 29rem;
   margin: 1rem 0 1.75rem;
   color: var(--muted);
   font-size: clamp(1rem, 1.6vw, 1.125rem);
 }
 
-.not-found-action {
+.http-error-action {
   display: inline-flex;
   align-items: center;
   gap: .625rem;
@@ -73,19 +75,19 @@
   text-decoration: none;
 }
 
-.not-found-action:hover {
+.http-error-action:hover {
   text-decoration: underline;
 }
 
 @media (max-width: 47rem) {
-  .not-found {
+  .http-error {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "status" "message";
     align-content: start;
     gap: 1.5rem;
   }
 
-  .not-found-status {
+  .http-error-status {
     grid-template-columns: auto auto;
     justify-content: start;
     align-items: center;
@@ -93,5 +95,5 @@
     border: 0;
   }
 
-  .not-found-code { font-size: clamp(3.25rem, 10vw, 4.75rem); }
+  .http-error-code { font-size: clamp(3.25rem, 10vw, 4.75rem); }
 }

@@ -14,11 +14,26 @@ site.instance_suggestions: "Con datos en este intervalo"
 site.clear_instance: "Quitar filtro de instancia"
 site.trace_id_placeholder: Buscar por ID de traza exacto
 
-# Not found page
-not_found.title: Página no encontrada · Einblick
-not_found.skip: Ir al contenido de la página
+# HTTP errors
+site.skip_content: Ir al contenido de la página
 not_found.heading: Página no encontrada
 not_found.message: Comprueba la dirección o elige una vista en la navegación.
+method_not_allowed.heading: Método no permitido
+method_not_allowed.message: Esta dirección no admite el método de la solicitud. Elige una vista en la navegación.
+expired_range.heading: Intervalo caducado
+expired_range.message: Elige un intervalo más reciente y vuelve a intentarlo.
+request_too_large.heading: Solicitud demasiado grande
+request_too_large.message: Reduce el tamaño de la solicitud y vuelve a intentarlo.
+too_many_requests.heading: Demasiadas solicitudes
+too_many_requests.message: 'Se ha alcanzado el límite de solicitudes. {{if .RetryAfter}}Vuelve a intentarlo en {{.RetryAfter}} s.{{else}}Espera un momento y vuelve a intentarlo.{{end}}'
+request_timeout.heading: Tiempo de espera agotado
+request_timeout.message: Einblick no pudo completar la solicitud a tiempo. Vuelve a intentarlo en un momento.
+service_unavailable.heading: Servicio no disponible
+service_unavailable.message: Einblick no está disponible temporalmente. Vuelve a intentarlo en un momento.
+server_error.heading: Error del servidor
+server_error.message: Einblick no pudo completar la solicitud. Vuelve a intentarlo en un momento.
+request_error.heading: Solicitud no válida
+request_error.message: Comprueba la dirección y los datos de la solicitud y vuelve a intentarlo.
 
 # Time range
 time_range.recent: Reciente

@@ -9,14 +9,20 @@ import (
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
 )
 
-// NewNotFound serves the partial view for in-page PUT requests and the full view otherwise.
-func NewNotFound(full, partial *mvc.View) mvc.NotFoundController[model.NotFound] {
-	return func(ctx context.Context) (*mvc.View, *model.NotFound) {
+// NewStatus selects a fragment for in-page requests and a full page for navigation.
+func NewStatus(full, partial *mvc.View, status model.Status) mvc.ErrorController[model.Status] {
+	return func(ctx context.Context) (*mvc.View, *model.Status) {
 		header := meta.Response(ctx).Header()
 		header.Set(http.CacheControlKey, "no-store")
-		if response.SetPutFragment(ctx, "not-found") {
-			return partial, nil
+
+		req := meta.Request(ctx)
+		page := status
+		page.Retry = page.Retry && req.Method == http.MethodGet
+		page.RetryAfter = header.Get(http.RetryAfterKey)
+		if mvc.IsPut(ctx) || http.IsHTMX(req) {
+			response.SetFragment(ctx, "http-error")
+			return partial, &page
 		}
-		return full, nil
+		return full, &page
 	}
 }

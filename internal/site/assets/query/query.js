@@ -110,7 +110,7 @@ export function setupQueryFeedback(form) {
       if (reason === "timeout") {
         return;
       }
-      const alert = !reason && isQueryFragment(response, view)
+      const alert = !reason && (isQueryFragment(response, view) || isQueryFragment(response, "http-error"))
         ? new DOMParser().parseFromString(text, "text/html").querySelector("[role=alert] p, p[role=alert]")
         : undefined;
       return alert?.textContent || banner.dataset[reason ?? "request"];
@@ -133,10 +133,9 @@ export function setupQueryFeedback(form) {
         return;
       }
 
-      const notFound = ctx.response?.status === 404 && isQueryFragment(ctx.response, "not-found");
-      const label = notFound ? banner.dataset.notFound : text;
-      if (message.textContent !== label) {
-        message.textContent = label;
+      const notFound = ctx.response?.status === 404 && isQueryFragment(ctx.response, "http-error");
+      if (message.textContent !== text) {
+        message.textContent = text;
       }
       retry.hidden = notFound;
       openLogs.hidden = !notFound;

@@ -1,0 +1,39 @@
+{{define "title"}}{{.Localizer.Text (printf "%s.heading" .Model.Label)}} · Einblick{{end}}
+{{define "skip"}}{{.Localizer.Text "site.skip_content"}}{{end}}
+
+{{define "site-assets"}}
+  <style>
+    {{template "assets/theme.css"}}
+    {{template "assets/query/layout.css"}}
+    {{template "errors/assets/status.css"}}
+    {{template "assets/responsive.css"}}
+  </style>
+{{end}}
+
+{{define "content"}}
+  <div class="http-error-page">
+    {{template "query-navigation" (dict "Page" "http-error" "RateLimited" (eq .Error.Code 429) "Localizer" .Localizer)}}
+    <section class="http-error" aria-labelledby="http-error-heading">
+      <div class="http-error-status">
+        <span class="site-icon-badge http-error-icon">{{template "site-icon" .Model.Icon}}</span>
+        <code class="http-error-code">{{.Error.Code}}</code>
+      </div>
+      <div class="http-error-message">
+        <h1 id="http-error-heading">{{.Localizer.Text (printf "%s.heading" .Model.Label)}}</h1>
+        <p>{{.Localizer.Message (printf "%s.message" .Model.Label) .Model}}</p>
+        {{if .Model.Retry}}
+          <a class="btn btn-primary http-error-action" href="">{{template "site-icon" "rotate-cw"}}{{.Localizer.Text "logs.retry"}}</a>
+        {{else}}
+          <a class="btn btn-primary http-error-action" href="/logs">{{.Localizer.Text "logs.open"}}{{template "site-icon" "arrow-right"}}</a>
+        {{end}}
+      </div>
+    </section>
+  </div>
+{{end}}
+
+{{define "results"}}
+  {{$heading := printf "%s.heading" .Model.Label}}
+  {{$open := ""}}
+  {{if eq .Error.Code 404}}{{$open = "logs.open"}}{{end}}
+  {{template "query-error-results" (dict "Localizer" .Localizer "Label" $heading "ResultsLabel" $heading "OpenLabel" $open "OpenURL" "/logs")}}
+{{end}}

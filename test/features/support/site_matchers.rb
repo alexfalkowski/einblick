@@ -118,9 +118,9 @@ RSpec::Matchers.define :show_log_view do |layout, language, status|
   end
 end
 
-RSpec::Matchers.define :show_not_found_page do |heading, language, action|
+RSpec::Matchers.define :show_http_error_page do |code, heading, language, action, href|
   match(notify_expectation_failures: true) do |response|
-    expect(response.code).to eq(404)
+    expect(response.code).to eq(code)
     expect(response.headers).to include(content_type: 'text/html; charset=utf-8', content_language: language,
                                         cache_control: 'no-store')
     expect(response.headers.fetch(:vary).downcase.split(/,\s*/)).to include('accept', 'accept-language', 'hx-request')
@@ -129,8 +129,10 @@ RSpec::Matchers.define :show_not_found_page do |heading, language, action|
     expect(document.at_css('html')['lang']).to eq(language)
     expect(document.at_css('title').text).to eq("#{heading} · Einblick")
     expect(document.at_css('main h1').text).to eq(heading)
-    expect(document.at_css('main code').text).to eq('404')
-    expect(document.at_css('main a.btn-primary[href="/logs"]').text).to eq(action)
+    expect(document.at_css('main code').text).to eq(code.to_s)
+    link = document.at_css('main a.btn-primary')
+    expect(link['href']).to eq(href)
+    expect(link.text).to eq(action)
     expect(document).to show_site_version(response.headers.fetch(:service_version), language)
     navigation = document.css('nav a')
     expect(navigation.map { |link| link['href'] }).to eq(%w[/metrics /logs /traces /events])
@@ -139,15 +141,14 @@ RSpec::Matchers.define :show_not_found_page do |heading, language, action|
   end
 end
 
-RSpec::Matchers.define :show_not_found_fragment do
+RSpec::Matchers.define :show_http_error_fragment do |code, heading, language|
   match(notify_expectation_failures: true) do |response|
-    expect(response.code).to eq(404)
-    expect(response.headers).to include(content_type: 'text/html; charset=utf-8', content_language: 'en',
-                                        einblick_view: 'not-found')
+    expect(response.code).to eq(code)
+    expect(response.headers).to include(content_type: 'text/html; charset=utf-8', content_language: language,
+                                        cache_control: 'no-store', einblick_view: 'http-error')
     results = Nokogiri::HTML5.fragment(response.body).element_children
     expect(results.map { |node| node['id'] }).to eq(['results'])
-    expect(results.first.at_css('[role="alert"] p').text).to eq('Page not found')
-    expect(results.first.at_css('a[href="/logs"]').text).to eq('Open Logs')
+    expect(results.first.at_css('[role="alert"] p').text).to eq(heading)
     true
   end
 end
@@ -298,7 +299,6 @@ RSpec::Matchers.define :show_log_failure_status do |retry_label|
     expect(failure.at_css('#retry-query[type=button]').text).to eq(retry_label)
     expect(failure.at_css('#open-logs[href="/logs"][hidden]').text).not_to be_empty
     expect(failure.at_css('#query-failure-message').text).to be_empty
-    expect(failure['data-not-found']).not_to be_empty
     true
   end
 end
