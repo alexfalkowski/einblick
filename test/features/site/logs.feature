@@ -349,3 +349,4 @@ Feature: Investigate recent logs in the browser
       | Logs    |
       | Metrics |
       | Traces  |
+      | Events  |

@@ -351,6 +351,9 @@
   block-size: var(--metrics-plot-height);
 }
 
+.query-initializing .metrics-buckets,
+.query-initializing .metrics-plot .metrics-axis { display: none; }
+
 .metrics-buckets, .metrics-empty-grid {
   display: flex;
   align-items: stretch;

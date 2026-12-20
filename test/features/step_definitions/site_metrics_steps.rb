@@ -149,7 +149,7 @@ Given('two hosts without instance IDs report the same mount and device name duri
 end
 
 Given('a worker reported allocations a few minutes ago') do
-  publish_metric_query_fixture('metric_runtime_precision', seconds_ago: 130)
+  publish_metric_query_fixture('metric_runtime_precision', seconds_ago: 360)
 end
 
 Given('a service reports SQL operations with overflowed attributes') do
@@ -208,8 +208,8 @@ When('I open Metrics for the interval with only a SQL pool reading') do
   open_service_metrics('fixed', filters: { 'start_time' => metric_time(0), 'end_time' => metric_time(1) })
 end
 
-When("I view the worker's last 15 minutes of Metrics") do
-  open_service_metrics('rolling', filters: { 'window' => '15m' })
+When("I view the worker's Metrics with the {string} preset") do |preset|
+  open_service_metrics('rolling', filters: { 'window' => preset })
 end
 
 When('I open its Metrics page for instance {string}') do |instance|
@@ -401,6 +401,10 @@ end
 
 Then('Outbound should show four charts for each client with these readings') do |table|
   expect(@response).to show_outbound_request_metrics(table.hashes)
+end
+
+Then('every chart should cover {int} minutes in {int}-second buckets clipped to the selected range') do |minutes, seconds|
+  expect(@response).to show_metric_intervals(minutes, seconds)
 end
 
 Then('each chart should use at most 60 buckets for the long range') do

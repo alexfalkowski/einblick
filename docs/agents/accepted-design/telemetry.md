@@ -89,6 +89,11 @@ by available space. Pair each action icon with its own count, including
 single events. Inspect each event separately, even when timestamps coincide.
 Draw a synchronized guide only for the individual event under inspection.
 
+Use the same UTC minute boundaries for a one-hour range in Metrics, Logs,
+Traces, Events and the metric series API so operators can follow short spikes
+across signals. Allow 61 buckets when the first and last minutes are partial.
+Keep the 60-bucket limit for longer ranges.
+
 Display every time-based rate per minute across Inbound, Outbound and System,
 including filesystem consumption and byte throughput. Keep query API rates
 per second and convert readings at the dashboard. Use compact axis labels and
@@ -123,7 +128,9 @@ Use **Search** to try again.
 Keep the current charts visible during Search and update compatible plots in
 place when the results arrive. Reserve the same chart height for the
 HTML chart and the interactive plot so loading uPlot leaves the dashboard in
-place.
+place. Hide fallback bars while the interactive charts initialize to avoid
+flashing bars before the lines appear. Show the HTML charts when JavaScript
+is disabled or the chart scripts fail to load.
 [Metrics template](../../../internal/site/metrics/view/metrics.tmpl)
 
 Einblick code uses [`Log`](../../../internal/telemetry/logger) with the

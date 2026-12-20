@@ -62,6 +62,7 @@
             aria-description="{{.Localizer.Text "time_range.partial_range_detail"}}"{{if not .PartialRange}} hidden{{end}}>{{.Localizer.Text "time_range.partial_range"}}</span>
     </div>
     {{template "refresh-control" .}}
+    <span class="query-loading-bar" aria-hidden="true"></span>
   </header>
 {{end}}
 
