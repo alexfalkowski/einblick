@@ -178,9 +178,9 @@
           <label for="refresh-interval">{{.Localizer.Text "logs.auto_refresh"}}</label>
           <select id="refresh-interval" class="select select-sm" hx-target="#results" hx-sync="#main:drop">
             <option value="off">{{.Localizer.Text "logs.refresh_off"}}</option>
-            <option value="5s">5s</option>
-            <option value="10s">10s</option>
             <option value="15s">15s</option>
+            <option value="30s">30s</option>
+            <option value="60s">60s</option>
           </select>
         </div>
 {{end}}

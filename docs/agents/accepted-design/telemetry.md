@@ -28,6 +28,10 @@ operations they measure so operators can distinguish failures per minute from
 **Error share**. Use the existing bucketed rates and histograms. Show a
 percentage only with positive traffic and complete outcome coverage. Show
 recorded failures per minute even with partial coverage and mark it as partial.
+On the six request and operation panels, count each series from its first
+observed bucket. A retained reading before the range makes the series expected
+from the first bucket. This keeps a new series from hiding earlier percentages
+while preserving gaps in established series.
 Separate HTTP 4xx and 5xx for inbound HTTP, include recorded transport failures
 for outbound HTTP, and use non-OK statuses for gRPC. Include command and pipeline
 observations in Redis, with missing keys treated as successful. Add a visible pool row beneath the operation charts inside each reporting SQL or Redis panel.

@@ -30,9 +30,10 @@ fallbacks for table and waterfall details when JavaScript is unavailable.
 
 Use the shared query heading and form for Metrics, Logs, Traces and Events.
 Each view supplies its own fields and search route. All four views
-use the shared Auto-refresh control and browser timer. Remember
-the Auto-refresh interval in browser-tab session storage so it carries over
-between views and on reload. Default to Off before a choice is saved.
+use the shared Auto-refresh control and browser timer. Offer 15s, 30s and
+60s to reduce the frequency of automatic queries. Remember the selected
+interval in browser-tab session storage so it carries over between views
+and on reload. Default to Off before a choice is saved.
 
 Use the browser's cross-document transition for full-page navigation when the
 browser supports it and the user allows motion. Keep the shared header steady

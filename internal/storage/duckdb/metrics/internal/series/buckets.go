@@ -73,15 +73,20 @@ func (a *Aggregation) AddHistogramRate(point *Point, elapsed float64, missingBas
 // Buckets renders the calculated readings and their coverage in query order.
 func (a *Aggregation) Buckets(combine bool, seriesCount int) []storage.MetricBucket {
 	buckets := make([]storage.MetricBucket, len(a.periods))
-	for i, period := range a.periods {
-		total := &a.totals[i]
-		bucket := total.bucket(a.calculation, period, combine)
-		if combine && bucket.Coverage == storage.Observed && total.reportingSeries < seriesCount {
-			bucket.Coverage = storage.Partial
-		}
-		buckets[i] = bucket
+	for i := range buckets {
+		buckets[i] = a.Bucket(i, combine, seriesCount)
 	}
 	return buckets
+}
+
+// Bucket renders one period using the number of series expected to report in that period.
+func (a *Aggregation) Bucket(index int, combine bool, seriesCount int) storage.MetricBucket {
+	total := &a.totals[index]
+	bucket := total.bucket(a.calculation, a.periods[index], combine)
+	if combine && bucket.Coverage == storage.Observed && total.reportingSeries < seriesCount {
+		bucket.Coverage = storage.Partial
+	}
+	return bucket
 }
 
 // markGap records time omitted between delta intervals or across a cumulative reset.

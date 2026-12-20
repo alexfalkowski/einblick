@@ -31,6 +31,18 @@ Feature: Open the Metrics page for a configured service
     And the goroutine chart should show zero and stale as distinct states
 
   @dashboard
+  Scenario Outline: Keep earlier error percentages when a new HTTP status appears
+    Given a worker first reports HTTP 500 in a later <temporality> histogram but has reported gRPC failures before the range
+    When I open its fixed-range Metrics page
+    Then HTTP should show complete readings before the first failure and include it afterwards
+    And missing readings from established HTTP and gRPC series should leave gaps in Error share
+
+    Examples:
+      | temporality |
+      | cumulative  |
+      | delta       |
+
+  @dashboard
   Scenario: Inspect deployments on Metrics charts
     Given the dashboard service reports runtime, request and custom metrics
     And these deployments occurred around the Metrics range:
