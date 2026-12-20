@@ -128,6 +128,8 @@ RSpec::Matchers.define :show_http_error_page do |code, heading, language, action
     document = Nokogiri::HTML5(response.body)
     expect(document.at_css('html')['lang']).to eq(language)
     expect(document.at_css('title').text).to eq("#{heading} · Einblick")
+    expect(document.css('head style').text).to include('.query-header', '.http-error-page')
+    expect(document.css('link[rel="stylesheet"][href^="/assets/"]')).to be_empty
     expect(document.at_css('main h1').text).to eq(heading)
     expect(document.at_css('main code').text).to eq(code.to_s)
     link = document.at_css('main a.btn-primary')

@@ -2,12 +2,8 @@
 {{define "skip"}}{{.Localizer.Text "site.skip_content"}}{{end}}
 
 {{define "site-assets"}}
-  <style>
-    {{template "assets/theme.css"}}
-    {{template "assets/query/layout.css"}}
-    {{template "errors/assets/status.css"}}
-    {{template "assets/responsive.css"}}
-  </style>
+  {{/* The rate limiter can also reject stylesheet requests. */}}
+  <style>{{inlineCSS "error.css"}}</style>
 {{end}}
 
 {{define "content"}}
