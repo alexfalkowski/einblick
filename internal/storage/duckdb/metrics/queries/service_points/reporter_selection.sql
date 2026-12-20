@@ -1,7 +1,11 @@
 selected_descriptors AS (
     -- A historical reporter matters only when it can supply a predecessor for a visible mount.
     SELECT d.*, CASE WHEN r.id IS NOT NULL THEN coalesce(r.content->'$.resource.attributes', '[]'::JSON) END AS attributes,
-           r.content->>'$.schemaUrl' AS schema_url
+           r.content->>'$.schemaUrl' AS schema_url,
+           -- Resolve coverage before a descriptor expands into request streams.
+           CASE WHEN d.series_group = 'service' THEN
+               map_extract_value(map($11::VARCHAR[], $12::BIGINT[]), d.service_instance_id)
+           END AS last_bucket
     FROM matching_descriptors d
     SEMI JOIN (
         SELECT descriptor_id FROM observed_streams WHERE visible
@@ -67,7 +71,7 @@ selected_descriptors AS (
         FROM pool_attributes
     )
 ), streams AS (
-    SELECT a.stream_identity, d.metric_name, d.metric_kind, d.aggregation_temporality,
+    SELECT a.stream_identity, d.metric_name, d.metric_kind, d.aggregation_temporality, d.last_bucket,
            d.uses_lookback AND p.pool_key IS DISTINCT FROM 0 AS uses_lookback,
            d.series_group, coalesce(i.instance_key, p.pool_key, 0) AS instance_key, f.mount_key, f.source_key,
            coalesce(f.measurement, h.measurement, p.measurement) AS measurement

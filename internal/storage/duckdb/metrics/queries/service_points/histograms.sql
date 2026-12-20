@@ -6,7 +6,7 @@ observations AS (
         AND p.event_timestamp_ns <> b.last_ns AND p.event_timestamp_ns <> b.first_sample_ns
     GROUP BY stream_identity, event_timestamp_ns
 ), readings AS (
-    SELECT o.*, s.metric_name, s.metric_kind, s.aggregation_temporality, s.instance_key, s.series_group,
+    SELECT o.*, s.metric_name, s.metric_kind, s.aggregation_temporality, s.instance_key, s.series_group, s.last_bucket,
            s.mount_key, s.source_key, CASE WHEN o.prior_sample THEN 'prior_' || s.measurement ELSE s.measurement END AS measurement,
            json_transform(m.content, '{"flags":"UINTEGER","asInt":"BIGINT","asDouble":"DOUBLE",
                                        "count":"UBIGINT","explicitBounds":["DOUBLE"],"bucketCounts":["UBIGINT"]}') AS point
@@ -16,12 +16,12 @@ observations AS (
 ), histogram_streams AS (
     -- A reset anywhere in the selected readings rules out endpoint subtraction for the stream.
     SELECT stream_identity, min(event_timestamp_ns) AS first_event_ns, arg_min(point_id, event_timestamp_ns) AS first_point_id,
-           min(start_timestamp_ns) = max(start_timestamp_ns) AS fixed_start
+           any_value(last_bucket) AS last_bucket, min(start_timestamp_ns) = max(start_timestamp_ns) AS fixed_start
     FROM readings WHERE metric_kind = 'histogram'
     GROUP BY stream_identity
 ), histogram_attributes AS (
     -- Classify outcomes from the first observation, including a retained predecessor.
-    SELECT h.stream_identity, h.first_event_ns,
+    SELECT h.stream_identity, h.first_event_ns, h.last_bucket,
            json_transform(m.content, '{"attributes":[{"key":"VARCHAR","value":{
                "intValue":"BIGINT","stringValue":"VARCHAR","boolValue":"BOOLEAN"}}]}').attributes AS attributes
     FROM histogram_streams h JOIN metric_points m ON m.id = h.first_point_id

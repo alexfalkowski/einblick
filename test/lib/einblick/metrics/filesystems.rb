@@ -4,6 +4,12 @@ module Einblick
   module Metrics
     # Publishes filesystem collections at the OTLP request boundaries seen by Metrics.
     module World
+      def publish_system_overview
+        publish_runtime_overview
+        filesystems = metric_query_fixture('metric_filesystems')
+        expect(send_metric_export(filesystems).partial_success).to be_nil
+      end
+
       def publish_filesystem_collections(layout)
         publish_metric_query_fixture('metric_space_consumption', separate_instruments: layout == 'separate instruments') do |request|
           export_first_free_point(request) if layout == 'first free point separately'

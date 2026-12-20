@@ -1,5 +1,6 @@
 -- $1 through $5 are the retention cutoff, inclusive range bounds, bucket offset and bucket width in nanoseconds.
 -- $6 through $10 are the service, instance, transports, resource selector and cumulative temporality.
+-- $11 and $12 pair the picker's instance IDs with their last buckets. $13 is the window's last bucket.
 WITH RECURSIVE profile(metric_name, metric_unit, metric_kind, scope_name, is_monotonic, uses_lookback, series_group, pool_measurement) AS (
     VALUES
         ('http.server.request.duration', 's', 'histogram', 'go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp', false, true, 'service', NULL),

@@ -13,24 +13,7 @@ import (
 	"github.com/alexfalkowski/go-service/v3/encoding/json"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
-	semconv "go.opentelemetry.io/otel/semconv/v1.24.0"
-	"go.opentelemetry.io/otel/semconv/v1.45.0/dbconv"
-	"go.opentelemetry.io/otel/semconv/v1.45.0/httpconv"
-	"go.opentelemetry.io/otel/semconv/v1.45.0/rpcconv"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
-)
-
-const (
-	// redisotel still emits the v1.24.0 connection metric names.
-	redisConnectionsUseTimeName = semconv.DBClientConnectionsUseTimeName
-)
-
-var (
-	httpServerRequestDurationName = httpconv.ServerRequestDuration{}.Name()
-	httpClientRequestDurationName = httpconv.ClientRequestDuration{}.Name()
-	rpcServerCallDurationName     = rpcconv.ServerCallDuration{}.Name()
-	rpcClientCallDurationName     = rpcconv.ClientCallDuration{}.Name()
-	dbClientOperationDurationName = dbconv.ClientOperationDuration{}.Name()
 )
 
 // NewReader creates a service metrics reader with the repository's database and query budget.
@@ -80,13 +63,14 @@ func (r *Reader) Query(ctx context.Context, filters storage.ServiceQuery) (*stor
 		}
 		defer tx.Rollback()
 
-		instanceIDs, err := r.statements.InstanceIDs(ctx, tx, start, filters.EndTime, filters.Service, attrs)
+		instances := r.statements.MustLookup("queries/service_instances.sql")
+		instanceIDs, lastBuckets, err := window.readInstances(ctx, tx, instances, filters.Service, attrs)
 		if err != nil {
 			return err
 		}
 
 		args := append(window.Arguments(), filters.Service, filters.Instance, strings.Join(",", filters.Transports...),
-			attrs, metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE)
+			attrs, metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE, instanceIDs, lastBuckets, len(window.Periods())-1)
 		rows, err := tx.QueryContext(ctx, r.servicePoints, args...)
 		if err != nil {
 			return err
@@ -144,6 +128,35 @@ type queryWindow struct {
 	*series.Window
 }
 
+func (w *queryWindow) readInstances(ctx context.Context, tx *sql.Tx, statement, service string, attrs *string) ([]string, []int64, error) {
+	// The effective start already accounts for retention. Include every instance in the picker.
+	args := w.Arguments()[1:]
+	args = append(args, service, attrs)
+	rows, err := tx.QueryContext(ctx, statement, args...)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+
+	var (
+		ids         []string
+		lastBuckets []int64
+	)
+	for rows.Next() {
+		var (
+			id   string
+			last int64
+		)
+		if err := rows.Scan(&id, &last); err != nil {
+			return nil, nil, err
+		}
+
+		ids = append(ids, id)
+		lastBuckets = append(lastBuckets, last)
+	}
+	return ids, lastBuckets, rows.Err()
+}
+
 func (w *queryWindow) readServiceMetrics(rows *sql.Rows, s *storage.ServiceMetrics) error {
 	point, err := nextServicePoint(rows)
 	if err != nil {
@@ -152,7 +165,7 @@ func (w *queryWindow) readServiceMetrics(rows *sql.Rows, s *storage.ServiceMetri
 
 	periods := w.Periods()
 	var filesystems filesystemMounts
-	instruments := serviceInstruments{metrics: s}
+	runtime := runtimeInstruments{metrics: s}
 	sqlPools, redisPools := pool.NewOverview(periods), pool.NewOverview(periods)
 	for point != nil {
 		switch point.group {
@@ -165,8 +178,10 @@ func (w *queryWindow) readServiceMetrics(rows *sql.Rows, s *storage.ServiceMetri
 			point, err = w.readPool(rows, point, sqlPools)
 		case "redis_pool":
 			point, err = w.readPool(rows, point, redisPools)
+		case "service":
+			point, err = w.readRequests(rows, point, s)
 		default:
-			point, err = instruments.read(rows, point, w)
+			point, err = runtime.read(rows, point, w)
 		}
 		if err != nil {
 			return err
@@ -176,43 +191,6 @@ func (w *queryWindow) readServiceMetrics(rows *sql.Rows, s *storage.ServiceMetri
 	s.Filesystems = filesystems.series(periods)
 	s.SQL.Pool, s.Redis.Pool = sqlPools.Metrics(), redisPools.Metrics()
 	return nil
-}
-
-type serviceInstruments struct {
-	metrics *storage.ServiceMetrics
-	// missingGC records omitted intervals even when every observed distribution so far was empty.
-	missingGC []bool
-}
-
-func (r *serviceInstruments) read(rows *sql.Rows, first *servicePoint, w *queryWindow) (*servicePoint, error) {
-	group := newInstrumentGroup(first, w)
-	next, err := group.read(rows, first)
-	if err != nil {
-		return nil, err
-	}
-	if first.group == "service" {
-		addGroup(r.metrics, first.name, &group)
-	} else {
-		r.addRuntime(first.name, &group)
-	}
-	return next, nil
-}
-
-func addGroup(s *storage.ServiceMetrics, name string, group *instrumentGroup) {
-	switch name {
-	case httpServerRequestDurationName:
-		s.HTTP = group.requestBuckets()
-	case rpcServerCallDurationName:
-		s.GRPC = group.requestBuckets()
-	case httpClientRequestDurationName:
-		s.HTTPClient = group.requestBuckets()
-	case rpcClientCallDurationName:
-		s.GRPCClient = group.requestBuckets()
-	case dbClientOperationDurationName:
-		s.SQL.Operations = group.requestBuckets()
-	case redisConnectionsUseTimeName:
-		s.Redis.Operations = group.requestBuckets()
-	}
 }
 
 func resourceSelector(attrs map[string]string) (*string, error) {

@@ -45,9 +45,15 @@ can still show known failures. Hover over or focus an affected bucket to see
 **Partial coverage**.
 
 When a new series appears, such as the first HTTP 500 response for a route,
-earlier Error share readings stay visible. If a series has already reported
-and then misses a bucket, the chart leaves a gap in that bucket. A retained
-reading before the selected range counts as an earlier report.
+earlier Error share readings stay visible. A retained reading before the
+selected range counts as an earlier report. If an established series misses
+a bucket while its instance is still reporting, Error share leaves a gap.
+
+After a rollout, an old instance stops contributing to request and operation
+coverage after its last metric of any kind in the selected range. If it
+reports again within the range, the intervening gaps count as missing.
+Without a `service.instance.id`, established series remain expected through
+the end of the range.
 
 Pool charts appear inside the **SQL** and **Redis** panels below their
 operation charts when the selection contains pool readings. Open connections
