@@ -1,5 +1,5 @@
 WITH matching_spans AS (
-    SELECT span.trace_id, span.id, span.span_id, span.start_timestamp_ns
+    SELECT span.trace_id, span.id, span.span_id, span.start_timestamp_ns, span.operation_name
     FROM spans span
     WHERE span.start_timestamp_ns BETWEEN $1::UBIGINT AND $2::UBIGINT
       AND ($7::VARCHAR = '' OR ($7::VARCHAR = 'root' AND span.parent_span_id IS NULL))

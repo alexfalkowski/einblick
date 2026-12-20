@@ -2,11 +2,12 @@ export function displayedService(select, service) {
   return Array.from(select.options).some((option) => option.value === service) ? service : "";
 }
 
-export function setupInstancePicker(form, currentResults, timeFilters, htmx) {
-  const input = form.elements.instance;
-  const field = input.closest(".instance-field");
-  const clear = field.querySelector(".clear-instance");
-  const popup = field.querySelector(".instance-suggestions");
+export function setupFilterPicker(input, currentResults, timeFilters, htmx) {
+  const { form, name } = input;
+  const selector = `[data-${name}-options]`;
+  const field = input.closest(".picker-field");
+  const clear = field.querySelector(".clear-picker");
+  const popup = field.querySelector(".picker-suggestions");
   const options = field.querySelector("[role=listbox]");
 
   input.setAttribute("role", "combobox");
@@ -18,7 +19,9 @@ export function setupInstancePicker(form, currentResults, timeFilters, htmx) {
   function matchesAppliedSelection(applied) {
     const service = form.elements.service;
     return service.value === displayedService(service, applied.dataset.service) &&
-      form.elements.protocol.value === applied.dataset.protocol && !timeFilters.isEditingCustom();
+      form.elements.protocol.value === applied.dataset.protocol &&
+      (name !== "operation" || form.elements.instance.value === applied.dataset.instance) &&
+      !timeFilters.isEditingCustom();
   }
 
   function close() {
@@ -31,12 +34,12 @@ export function setupInstancePicker(form, currentResults, timeFilters, htmx) {
   function show() {
     close();
     const applied = currentResults();
-    const source = applied.querySelector("[data-instance-options]");
+    const source = applied.querySelector(selector);
     if (!source || !matchesAppliedSelection(applied)) {
       return;
     }
 
-    const text = input.value === applied.dataset.instance ? "" : input.value.toLowerCase();
+    const text = input.value === applied.dataset[name] ? "" : input.value.toLowerCase();
     const matches = Array.from(source.querySelectorAll("a"))
       .filter((option) => option.textContent.toLowerCase().includes(text));
     renderSuggestions(matches);
@@ -50,7 +53,7 @@ export function setupInstancePicker(form, currentResults, timeFilters, htmx) {
     const suggestions = document.createDocumentFragment();
     for (const [index, option] of matches.entries()) {
       const link = option.cloneNode(true);
-      link.id = `instance-option-${index}`;
+      link.id = `${name}-option-${index}`;
       link.setAttribute("role", "option");
       link.setAttribute("aria-selected", "false");
       link.tabIndex = -1;
@@ -68,8 +71,8 @@ export function setupInstancePicker(form, currentResults, timeFilters, htmx) {
   function apply(url) {
     close();
     const results = currentResults();
-    const source = results.querySelector("[data-instance-options]");
-    const targetUrl = url ?? source?.dataset.clearInstanceUrl;
+    const source = results.querySelector(selector);
+    const targetUrl = url ?? source?.dataset.clearUrl;
     if (!targetUrl) {
       return;
     }

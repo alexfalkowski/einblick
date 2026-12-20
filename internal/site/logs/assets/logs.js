@@ -1,5 +1,5 @@
 import { setupActivity } from "../../activity/assets/activity.js";
-import { setupInstancePicker } from "../../assets/query/instances.js";
+import { setupFilterPicker } from "../../assets/query/picker.js";
 import {
   applyQueryResults,
   bindQueryHistory,
@@ -29,7 +29,7 @@ export function setupLogs(htmx) {
   setupMessageFilter(form);
 
   let results = document.querySelector("#results");
-  const instancePicker = setupInstancePicker(form, () => results, timeFilters, htmx);
+  const instancePicker = setupFilterPicker(form.elements.instance, () => results, timeFilters, htmx);
   const rememberTimeout = bindTimeoutSearch(form, refreshInterval);
   let details = setupLogDetails(results);
   const activityPanel = document.querySelector("#activity-panel");

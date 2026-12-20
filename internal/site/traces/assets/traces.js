@@ -1,5 +1,5 @@
 import { setupActivity } from "../../activity/assets/activity.js";
-import { setupInstancePicker } from "../../assets/query/instances.js";
+import { setupFilterPicker } from "../../assets/query/picker.js";
 import {
   applyQueryResults,
   bindQueryHistory,
@@ -22,7 +22,8 @@ export function setupTraces(htmx) {
 
   let results = document.querySelector("#results");
   const timeFilters = setupTimeFilters(form);
-  const instancePicker = setupInstancePicker(form, () => results, timeFilters, htmx);
+  const instancePicker = setupFilterPicker(form.elements.instance, () => results, timeFilters, htmx);
+  const operationPicker = setupFilterPicker(form.elements.operation, () => results, timeFilters, htmx);
   const progress = document.querySelector("#query-progress");
   const feedback = setupQueryFeedback(form);
   const { retry } = feedback;
@@ -53,7 +54,7 @@ export function setupTraces(htmx) {
   function refreshPaused() {
     const focused = document.activeElement;
     return !results.dataset.activityUrl || drawer.open || results.contains(focused) ||
-      panel.contains(focused) || timeFilters.isEditingCustom() || instancePicker.isOpen();
+      panel.contains(focused) || timeFilters.isEditingCustom() || instancePicker.isOpen() || operationPicker.isOpen();
   }
 
   setupTraceDetails(results);
@@ -94,8 +95,8 @@ export function setupTraces(htmx) {
     const { sourceElement } = ctx;
     const automatic = sourceElement === refresh;
     const paging = sourceElement?.matches("#results a.next");
-    const instanceSelection = sourceElement?.matches("[data-instance-options]");
-    if (sourceElement !== form && sourceElement !== retry && !automatic && !paging && !instanceSelection) {
+    const filterSelection = sourceElement?.matches("[data-instance-options], [data-operation-options]");
+    if (sourceElement !== form && sourceElement !== retry && !automatic && !paging && !filterSelection) {
       return;
     }
 
@@ -105,7 +106,7 @@ export function setupTraces(htmx) {
       context: ctx,
       automatic,
       refreshVersion,
-      instanceSelection: retried?.instanceSelection ?? instanceSelection,
+      filterSelection: retried?.filterSelection ?? filterSelection,
       paging: retried?.paging ?? paging,
       pickerVersion: retried?.pickerVersion ?? timeFilters.version(),
     };
@@ -160,13 +161,14 @@ export function setupTraces(htmx) {
     if (ctx !== active?.context) {
       return;
     }
-    const { pickerVersion, paging, instanceSelection, scroll } = active;
+    const { pickerVersion, paging, filterSelection, scroll } = active;
     rememberTimeout();
     autoRefresh.succeeded();
     feedback.clear();
     const pickerChanged = pickerVersion !== timeFilters.version();
-    const preservePicker = timeFilters.isCustomOpen() && (paging || instanceSelection || pickerChanged);
+    const preservePicker = timeFilters.isCustomOpen() && (paging || filterSelection || pickerChanged);
     instancePicker.close();
+    operationPicker.close();
     results = document.querySelector("#results");
     applyQueryResults(results, timeFilters, preservePicker);
     displayActivity();

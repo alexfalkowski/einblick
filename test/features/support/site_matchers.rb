@@ -178,7 +178,7 @@ RSpec::Matchers.define :show_browser_timeout do |path, layout|
       empty = BROWSER_TIMEOUT_EMPTY_LABELS[signal]
       expect(results.at_css('.empty-state h2')&.text).to eq(empty)
       expect(results).to show_empty_metrics_charts(URI(path)) if signal == 'metrics'
-      expect(results.css('figure, a:not([data-clear-instance]), button')).to be_empty if empty
+      expect(results.css('figure, a:not([data-clear-instance]):not([data-clear-operation]), button')).to be_empty if empty
     else
       expect(document.at_css('main, form')).to be_nil
       expect(results.css('figure')).to be_empty
@@ -198,13 +198,14 @@ RSpec::Matchers.define :show_timeout_controls do |signal, uri|
     form = document.at_css("form[action='/#{signal}'][method=get]")
     expect(form.at_css('button[data-search-submit]')).not_to be_nil
     selection = URI.decode_www_form(uri.query.to_s).to_h
-    expect(document.css('[data-instance-options] a')).to be_empty
-    if selection.key?('instance') && !selection.key?('trace_id')
-      clear = URI(document.at_css('a[data-clear-instance]')['href'])
+    expect(document.css('[data-instance-options] a, [data-operation-options] a')).to be_empty
+    selection.slice('instance', 'operation').each_key do |name|
+      next if selection.key?('trace_id')
+
+      clear = URI(document.at_css("a[data-clear-#{name}]")['href'])
       expect(clear.path).to eq(uri.path)
-      filters = URI.decode_www_form(clear.query).to_h
-      expect(filters).not_to have_key('instance')
-      expect(filters).to include(selection.slice('service', 'protocol', 'text', 'operation'))
+      fields = %w[service protocol text operation instance min_duration]
+      expect(URI.decode_www_form(clear.query).to_h.slice(*fields)).to eq(selection.slice(*fields).except(name))
     end
     selection.slice('text', 'operation', 'trace_id', 'instance', 'min_duration', 'environment').each do |filter, value|
       expect(form.at_css("input[name='#{filter}']")['value']).to eq(value)

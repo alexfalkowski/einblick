@@ -62,7 +62,7 @@ func (f Selection) ReloadURL() string {
 	} else {
 		values.Set("window", f.RecentWindow)
 	}
-	return "/metrics?" + values.Encode()
+	return strings.Concat("/metrics?", values.Encode())
 }
 
 // BucketURL links to a fixed interval within the current selection.
@@ -70,7 +70,7 @@ func (f Selection) BucketURL(start, end time.Time) string {
 	values := f.Values()
 	selection := timerange.Selection{StartTime: start, EndTime: end}
 	selection.SetExactBounds(values)
-	return "/metrics?" + values.Encode()
+	return strings.Concat("/metrics?", values.Encode())
 }
 
 // Values returns the service, instance and protocol for a Metrics link.

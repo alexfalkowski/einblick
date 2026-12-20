@@ -3,9 +3,9 @@ package model
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/services"
-	"github.com/alexfalkowski/einblick/v2/internal/site/instances"
 	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/internal/filter"
 	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/internal/panel"
+	"github.com/alexfalkowski/einblick/v2/internal/site/picker"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/go-service/v3/slices"
 	"github.com/alexfalkowski/go-service/v3/strings"
@@ -49,7 +49,7 @@ type Dashboard struct {
 	// QueryURL reloads the applied dashboard selection.
 	QueryURL string
 	// Instances offers reporting IDs for the applied service and interval.
-	Instances instances.Picker
+	Instances picker.Links
 	// Services lists IDs with a configured dashboard.
 	Services []string
 
@@ -84,7 +84,7 @@ func (d *Dashboard) SetMetrics(readings *storage.ServiceMetrics) {
 	}
 	d.Navigation = d.Filters.Navigation(d.Filters.Service, d.Filters.Protocol, instance)
 	d.QueryURL = d.Filters.ReloadURL()
-	d.Instances = instances.New(ids, "/metrics", d.Filters.Values(), d.Filters.Selection)
+	d.Instances = picker.New("instance", ids, "/metrics", d.Filters.Values(), d.Filters.Selection)
 }
 
 // PartialRange reports whether local retention clipped the selected service's dashboard.

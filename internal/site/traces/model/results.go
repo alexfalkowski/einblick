@@ -30,13 +30,17 @@ type SearchResults struct {
 
 	retentionStart time.Time
 	instanceIDs    []string
+	operations     []string
 }
 
 // SetSearch attaches the rows and activity for the page's background search.
 func (p *TracePage) SetSearch(search filter.Search, summaries *storage.TraceSummaries, buckets *query.Activity) {
 	p.Results.Search = &SearchResults{
-		Traces: row.BuildSummaries(summaries.Rows, search), NextURL: search.NextURL(summaries.NextPageToken),
+		Traces:         row.BuildSummaries(summaries.Rows, search),
+		NextURL:        search.NextURL(summaries.NextPageToken),
 		Activity:       activity.New(buckets, search.BucketURL),
-		retentionStart: summaries.RetentionStart, instanceIDs: summaries.InstanceIDs,
+		retentionStart: summaries.RetentionStart,
+		instanceIDs:    summaries.InstanceIDs,
+		operations:     summaries.Operations,
 	}
 }

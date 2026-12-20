@@ -93,6 +93,17 @@ Feature: Investigate a distributed trace in the browser
     When I switch views with a rolling range selected
     Then both views should keep the rolling range and its exact applied bounds
 
+  @site_catalog_search
+  Scenario: Switch operations from a later page of filtered traces
+    Given a worker reports repeated operations alongside other services, instances and protocols
+    When I select "POST /orders" in the Operation picker on the next page and then clear it
+    Then the picker should offer only these root operations throughout the search
+      | POST /orders         |
+      | POST /orders/preview |
+      | GET /orders          |
+      | GET /health          |
+    And selecting and clearing the operation should keep the other filters and return to the first page
+
   Scenario: Compare root trace results with activity
     Given two acknowledged traces have multiple spans matching the operation
     And a third matching root starts in the next activity bucket

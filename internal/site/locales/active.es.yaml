@@ -394,6 +394,8 @@ traces.skip: Ir a las trazas
 traces.open: Abrir Trazas
 traces.operation: Operación
 traces.operation_placeholder: Buscar por operación exacta
+traces.operation_suggestions: Operaciones raíz observadas
+traces.clear_operation: Quitar filtro de operación
 traces.min_duration: Duración mín.
 traces.min_duration_placeholder: Introduce una duración, p. ej., 250ms
 traces.status: Estado del segmento

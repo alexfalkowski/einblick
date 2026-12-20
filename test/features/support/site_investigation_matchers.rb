@@ -63,7 +63,7 @@ RSpec::Matchers.define :suggest_instances do |ids|
   end
 end
 
-RSpec::Matchers.define :show_cleared_instance_selection do |filters|
+RSpec::Matchers.define :show_exact_search_filters do |filters|
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
     results = Nokogiri::HTML5(response.body).at_css('#results')

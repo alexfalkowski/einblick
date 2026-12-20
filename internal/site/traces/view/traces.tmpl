@@ -37,10 +37,21 @@
   {{$search := .Model.Results.Search}}
   <section id="results" lang="{{.Localizer.Tag}}" aria-label="{{.Localizer.Text "traces.results"}}"
            data-service="{{.Model.Filters.Service}}" data-instance="{{.Model.Filters.Instance}}" data-protocol="{{.Model.Filters.Protocol}}"
-           data-query-url="{{.Model.QueryURL}}" data-lookup-url="{{.Model.LookupURL}}"
+           data-operation="{{.Model.Filters.Operation}}" data-query-url="{{.Model.QueryURL}}" data-lookup-url="{{.Model.LookupURL}}"
            {{if .Model.ActivityURL}}data-activity-url="{{.Model.ActivityURL}}"{{end}}
            {{template "query-result-attributes" .Model}}>
-    {{if not .Model.Filters.TraceID}}{{template "instance-options" .}}{{end}}
+    {{if not .Model.Filters.TraceID}}
+      {{template "instance-options" .}}
+      {{$operations := .Model.Operations}}
+      {{if and .Model.Filters.Operation $operations.ClearURL}}
+        <a data-clear-operation href="{{$operations.ClearURL}}">{{.Localizer.Text "traces.clear_operation"}}</a>
+      {{end}}
+      <details data-operation-options data-clear-url="{{$operations.ClearURL}}" hx-sync="#main:replace"
+               {{if not $operations.Options}}hidden{{end}}>
+        <summary>{{.Localizer.Text "traces.operation_suggestions"}}</summary>
+        <ul>{{range $operations.Options}}<li><a href="{{.URL}}">{{.Value}}</a></li>{{end}}</ul>
+      </details>
+    {{end}}
     {{if and .Fragment $search $search.Activity}}
       <template data-trace-activity>
         {{template "activity-chart" (dict "Activity" $search.Activity "Localizer" .Localizer "BucketLabel" "traces.activity_bucket")}}
@@ -265,11 +276,9 @@
   {{end}}
   <div class="signal-filters">
       {{template "investigation-controls" (dict "Localizer" .Localizer "Protocol" .Model.Filters.Protocol "Instance" .Model.Filters.Instance)}}
-      <div class="signal-filter">
-        <label for="operation">{{.Localizer.Text "traces.operation"}}</label>
-        <input id="operation" class="input input-sm" name="operation"
-               placeholder="{{.Localizer.Text "traces.operation_placeholder"}}" value="{{.Model.Filters.Operation}}">
-      </div>
+      {{template "filter-picker" (dict "Name" "operation" "Value" .Model.Filters.Operation "Label" (.Localizer.Text "traces.operation")
+          "Placeholder" (.Localizer.Text "traces.operation_placeholder") "Clear" (.Localizer.Text "traces.clear_operation")
+          "Caption" (.Localizer.Text "traces.operation_suggestions"))}}
       <div class="signal-filter">
         <label for="trace-status">{{.Localizer.Text "traces.status"}}</label>
         <select id="trace-status" class="select select-sm" name="status">
