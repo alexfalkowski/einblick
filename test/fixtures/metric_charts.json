@@ -232,7 +232,7 @@
                     ],
                     "attributes": [
                       {
-                        "key": "rpc.response.status_code",
+                        "key": "rpc.status_code",
                         "value": {
                           "stringValue": "OK"
                         }
@@ -256,7 +256,7 @@
                     ],
                     "attributes": [
                       {
-                        "key": "rpc.response.status_code",
+                        "key": "rpc.status_code",
                         "value": {
                           "stringValue": "OK"
                         }

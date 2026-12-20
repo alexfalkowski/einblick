@@ -122,11 +122,11 @@ Feature: Open the Metrics page for a configured service
     Given a worker reports filesystem capacity and usage
     When I open Metrics with a result limit of 1
     Then Filesystem should identify the mounts and show these bucket readings
-      | chart                  | /data          | /work           |
-      | Utilization            | 75 %           | 20 %            |
-      | Available space        | 5 GiB          | 8 GiB           |
-      | Space consumption rate | 61,440 MiB/min | -61,440 MiB/min |
-      | Total capacity         | 22 GiB         | 12 GiB          |
+      | chart       | /data          | /work           |
+      | Utilization | 75 %           | 20 %            |
+      | Available   | 5 GiB          | 8 GiB           |
+      | Consumption | 61,440 MiB/min | -61,440 MiB/min |
+      | Capacity    | 22 GiB         | 12 GiB          |
     And the used-only sample for "/data" at second 4 should leave utilization unavailable
 
   Scenario: Follow a persistent volume across a rollout
@@ -152,9 +152,9 @@ Feature: Open the Metrics page for a configured service
     Given two workers report delta and cumulative host counters and cumulative GC pauses
     When I open Metrics from second 0 to second 6 of the reported readings
     Then the Host charts should show these bucket readings
-      | second | Process CPU | Host CPU          | Available memory | Network throughput                         |
-      | 0      | 2.5 cores   | Value unavailable | 4 GiB            | Value unavailable                          |
-      | 1      | 2.5 cores   | 75 %              | 4 GiB            | Receive 180 MiB/min · Transmit 120 MiB/min |
+      | second | Process CPU | Host CPU          | Available RAM | Network                                    |
+      | 0      | 2.5 cores   | Value unavailable | 4 GiB         | Value unavailable                          |
+      | 1      | 2.5 cores   | 75 %              | 4 GiB         | Receive 180 MiB/min · Transmit 120 MiB/min |
     And the GC pause chart should show these bucket readings
       | second | p95                       |
       | 1      | 9.75 ms                   |
@@ -164,20 +164,20 @@ Feature: Open the Metrics page for a configured service
       | 5      | 4.8 ms                    |
     When I open its Metrics page for instance "worker-b"
     Then the Host charts should show these bucket readings
-      | second | Process CPU | Host CPU          | Available memory | Network throughput                        |
-      | 1      | 2.5 cores   | 75 %              | 4 GiB            | Receive 180 MiB/min · Transmit 60 MiB/min |
-      | 2      | No samples  | Value unavailable | No samples       | Value unavailable                         |
-      | 3      | No samples  | 50 %              | No samples       | Receive 120 MiB/min · Transmit 60 MiB/min |
+      | second | Process CPU | Host CPU          | Available RAM | Network                                   |
+      | 1      | 2.5 cores   | 75 %              | 4 GiB         | Receive 180 MiB/min · Transmit 60 MiB/min |
+      | 2      | No samples  | Value unavailable | No samples    | Value unavailable                         |
+      | 3      | No samples  | 50 %              | No samples    | Receive 120 MiB/min · Transmit 60 MiB/min |
     And the GC pause chart should show these bucket readings
       | second | p95        |
       | 1      | 4.8 ms     |
       | 2      | No samples |
     When I open its Metrics page for instance "worker-a"
     Then the Host charts should show these bucket readings
-      | second | Process CPU | Host CPU          | Available memory | Network throughput                        |
-      | 1      | 1.5 cores   | 50 %              | 8 GiB            | Receive 60 MiB/min · Transmit 120 MiB/min |
-      | 4      | No samples  | Value unavailable | No samples       | Value unavailable                         |
-      | 5      | No samples  | 25 %              | No samples       | Receive 180 MiB/min · Transmit 60 MiB/min |
+      | second | Process CPU | Host CPU          | Available RAM | Network                                   |
+      | 1      | 1.5 cores   | 50 %              | 8 GiB         | Receive 60 MiB/min · Transmit 120 MiB/min |
+      | 4      | No samples  | Value unavailable | No samples    | Value unavailable                         |
+      | 5      | No samples  | 25 %              | No samples    | Receive 180 MiB/min · Transmit 60 MiB/min |
 
   @worker_dashboard
   Scenario: Compare a worker to the overview in one bucket
@@ -396,6 +396,7 @@ Feature: Open the Metrics page for a configured service
     Given a busy and an idle instance report request durations using different histogram boundaries
     When I open its fixed-range Metrics page
     Then HTTP and gRPC should show 120 observed calls per minute and latency within the first 5 ms bucket
+    And gRPC should show unavailable error share and failed calls when no status was reported
 
   @dashboard
   Scenario: Display observed zero traffic for an idle instance

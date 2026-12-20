@@ -32,6 +32,9 @@ restore all three. Bucket readings still include all three percentiles.
 | Outbound · HTTP and gRPC | HTTP includes 4xx, 5xx and recorded transport failures. gRPC includes non-OK statuses. |
 | Outbound · SQL and Redis | SQL counts instrumented driver operations. Redis counts each command or pipeline once and treats a missing key as a successful call. |
 
+For inbound and outbound gRPC calls, Einblick reads `rpc.status_code` and
+falls back to `rpc.response.status_code` for older telemetry.
+
 Each Outbound panel appears when matching telemetry is present in the selected
 range. Completion rates and Duration include calls with an unknown outcome.
 Error share requires traffic and complete outcome coverage. The last chart
