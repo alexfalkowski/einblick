@@ -189,7 +189,13 @@
 {{define "metric-chart"}}
   {{$chart := .Chart}}
   {{$unit := .Localizer.Text $chart.Unit}}
-  {{$label := .Localizer.Text $chart.Label}}
+  {{$heading := $chart.Label}}
+  {{if eq .Panel "metrics.grpc" "metrics.grpc_client"}}
+    {{$calls := dict "metrics.traffic" "metrics.call_rate" "metrics.non_success" "metrics.failed_calls"
+        "metrics.outbound_traffic" "metrics.outbound_call_rate" "metrics.outbound_errors" "metrics.outbound_failed_calls"}}
+    {{$heading = or (index $calls $chart.Label) $heading}}
+  {{end}}
+  {{$label := .Localizer.Text $heading}}
   {{$suffix := printf " %s" $unit}}
   {{$display := $chart.Display .Localizer.Tag (.Localizer.Text "metrics.quintillions")}}
   {{if eq $chart.Unit "metrics.goroutine_unit"}}
@@ -204,10 +210,17 @@
           {{if eq $chart.Unit "metrics.percent"}} data-percentage{{end}}{{if $chart.Maximum}} data-y-max="{{$chart.Maximum}}"{{end}}>
     <figcaption>
       <h4 class="metrics-chart-title">
-        <span class="metrics-chart-heading site-icon-label" tabindex="0" aria-description="{{.Localizer.Text (or $chart.Hint (printf "%s_hint" $chart.Label))}}">
+        <span class="metrics-chart-heading site-icon-label" tabindex="0" aria-description="{{.Localizer.Text (or $chart.Hint (printf "%s_hint" $heading))}}">
           {{template "site-icon" .Icon}}<span>{{$label}} <small class="metrics-unit">{{$unit}}</small></span>
         </span>
       </h4>
+      {{if and (eq $chart.Label "metrics.latency") $chart.Buckets}}
+        <div class="metrics-percentiles" role="group" aria-label="{{.Localizer.Text "metrics.percentiles"}}" hx-morph-skip>
+          {{range $i, $series := $chart.Series}}
+            <button type="button" aria-pressed="true" style="--reading-color: var(--series-{{add1 $i}})">{{$.Localizer.Text $series}}</button>
+          {{end}}
+        </div>
+      {{end}}
     </figcaption>
     <div>
       {{with $chart.Deployments}}

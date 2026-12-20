@@ -228,6 +228,35 @@ function renderMetricsPlot(element, language, instanceColors, uPlot) {
   surface.classList.add("plot-ready");
   surface.classList.toggle("plot-time-axis", useTime);
 
+  const percentiles = card.querySelector(".metrics-percentiles");
+  function applyPercentiles() {
+    for (const [index, button] of percentiles.querySelectorAll("button").entries()) {
+      const show = button.getAttribute("aria-pressed") === "true";
+      if (chart.series[index + 1].show !== show) {
+        chart.setSeries(index + 1, { show });
+      }
+    }
+  }
+
+  function togglePercentile({ target }) {
+    const button = target.closest("button");
+    if (!button) {
+      return;
+    }
+    button.setAttribute("aria-pressed", button.getAttribute("aria-pressed") !== "true");
+    if (!percentiles.querySelector('[aria-pressed="true"]')) {
+      for (const percentile of percentiles.children) {
+        percentile.setAttribute("aria-pressed", "true");
+      }
+    }
+    chart.batch(applyPercentiles);
+  }
+
+  if (percentiles) {
+    chart.batch(applyPercentiles);
+    percentiles.addEventListener("click", togglePercentile);
+  }
+
   chart.over.addEventListener("pointerdown", () => {
     selectedRange = false;
   });
@@ -264,6 +293,7 @@ function renderMetricsPlot(element, language, instanceColors, uPlot) {
       chart.setSeries(index, { focus: true });
     },
     destroy() {
+      percentiles?.removeEventListener("click", togglePercentile);
       resize.disconnect();
       chart.destroy();
       surface.classList.remove("plot-ready", "plot-time-axis");

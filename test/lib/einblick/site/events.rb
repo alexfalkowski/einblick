@@ -22,11 +22,11 @@ module Einblick
         @deployment_pages = deployment_pages(search)
       end
 
-      def acknowledge_deployment_near_cutoff
+      def acknowledge_deployment_near_cutoff(service)
         @deployment_anchor = deployment_time(Time.now.utc - (7 * 86_400))
         @deployment_bounds = deployment_bounds(-300, 600)
         @deployment_suffix = SecureRandom.hex(6)
-        @deployment = timeline_deployment('seconds' => '300', 'action' => 'upgraded', 'service' => 'web',
+        @deployment = timeline_deployment('seconds' => '300', 'action' => 'upgraded', 'service' => service,
                                           'environment' => 'production', 'version' => '2.0.0',
                                           'producer' => 'primary', 'id' => 'near-cutoff')
         receipt_start = Time.now.utc
@@ -80,10 +80,8 @@ module Einblick
       end
 
       def follow_deployment_links(details)
-        %w[Logs Traces].to_h do |view|
-          link = details.css('a[href]').find { |action| action.text.strip == "Open #{view}" }
-          raise "Missing Open #{view} link in deployment details" unless link
-
+        details.css('.detail-actions a[href]').to_h do |link|
+          view = link.text.strip.delete_prefix('Open ')
           [view, [link['href'], site_client.open(link['href'], 'en')]]
         end
       end

@@ -67,7 +67,7 @@ events.id: Event ID
 events.deployed: Deployed
 events.upgraded: Upgraded
 events.rolled_back: Rolled back
-events.service_wide: Logs and traces include the entire service in this time range.
+events.service_wide: These links keep the service and time range but omit the environment filter. Dashboard resource filters still apply.
 events.empty: No deployment events match this search.
 events.invalid: Check the time range, filters or page link.
 events.expired_range: This time range is outside local event retention.
@@ -76,6 +76,7 @@ events.request_failed: The deployment history search failed.
 events.cancelled: The deployment history search was cancelled.
 
 # Metrics dashboard
+metrics.open: Open Metrics
 metrics.heading: "Metrics"
 metrics.deployment_time_format: 02 Jan 2006 · 15:04:05.999999999 UTC
 metrics.deployment: "Deployment"
@@ -110,35 +111,53 @@ metrics.cancelled: "Metrics query was cancelled"
 metrics.unavailable: "Couldn’t load metrics"
 
 # Request charts
-metrics.traffic: "Rate"
+metrics.traffic: "Request rate"
 metrics.traffic_hint: >-
   Shows completed requests per minute across the selected instances.
-  Compare spikes and drops with Duration and Errors to see how the service responds to changes in demand.
-metrics.outbound_traffic: "Rate"
+  Compare spikes and drops with Duration and Error share to see how the service responds to changes in demand.
+metrics.call_rate: "Call rate"
+metrics.call_rate_hint: >-
+  Shows completed gRPC calls per minute across the selected instances.
+  Check whether Duration or Error share rises as traffic increases.
+metrics.outbound_traffic: "Request rate"
 metrics.outbound_traffic_hint: >-
-  Shows completed outbound requests or calls per minute across the selected instances.
-  Compare increases with Inbound and Duration to see how many calls the service makes for the work it receives.
+  Shows completed outbound HTTP requests per minute.
+  Compare with inbound traffic to spot a rise in downstream requests per incoming request.
+metrics.outbound_call_rate: "Call rate"
+metrics.outbound_call_rate_hint: >-
+  Shows completed outbound gRPC calls per minute.
+  Compare with inbound traffic to spot a rise in downstream calls per incoming request.
 metrics.latency: "Duration"
 metrics.latency_hint: >-
   p50 is the median duration. p95 and p99 estimate the time within which 95% and 99% of calls finish.
   p95 is the main reading. Compare it with p50 and p99, and inspect slow traces when the tail rises.
+metrics.percentiles: "Visible percentiles"
 metrics.p50: "p50"
 metrics.p95: "p95"
 metrics.p99: "p99"
-metrics.non_success: "Failure volume"
+metrics.non_success: "Failed requests"
 metrics.non_success_hint: >-
-  Counts HTTP 4xx and 5xx responses or gRPC calls with a non-OK status.
-  Compare a spike with Rate, then inspect the matching requests in Logs or Traces.
+  Shows HTTP 4xx and 5xx responses per minute separately.
+  Compare spikes with Request rate, then inspect the matching requests in Logs or Traces.
+metrics.failed_calls: "Failed calls"
+metrics.failed_calls_hint: >-
+  Shows gRPC calls with a non-OK status per minute.
+  Compare spikes with Call rate, then inspect the matching calls in Logs or Traces.
 metrics.http_4xx: "HTTP 4xx"
 metrics.http_5xx: "HTTP 5xx"
 metrics.grpc_non_ok: "gRPC non-OK"
-metrics.outbound_errors: "Failure volume"
+metrics.outbound_errors: "Failed requests"
 metrics.outbound_errors_hint: >-
-  Shows HTTP 4xx, 5xx and transport failures, or gRPC calls with a non-OK status, per minute.
-  Compare with Rate, then open Traces for the interval to find the failing downstream calls.
-metrics.error_share: "Errors"
+  Shows outbound HTTP 4xx responses, 5xx responses and transport failures per minute.
+  Compare with Request rate, then open Traces to find the failing downstream requests.
+metrics.outbound_failed_calls: "Failed calls"
+metrics.outbound_failed_calls_hint: >-
+  Shows outbound gRPC calls with a non-OK status per minute.
+  Compare with Call rate, then open Traces to find the failing downstream calls.
+metrics.error_share: "Error share"
 metrics.error_share_hint: >-
-  Shows failures as a percentage of completed calls. Compare with Failure volume to see the number per minute. A bucket needs traffic and complete outcome coverage to show a percentage.
+  Shows the percentage of completed calls that failed. Compare it with failures per minute to judge the impact.
+  A percentage requires traffic and a known outcome for every call.
 
 # Database charts
 metrics.pool_total: "Total"
@@ -158,18 +177,18 @@ metrics.pool_timeouts_hint: >-
   Counts Redis pool acquisition timeouts per minute. Rising timeouts mean some callers ran out of time waiting for a connection.
 metrics.waits_per_minute: "waits/min"
 metrics.timeouts_per_minute: "timeouts/min"
-metrics.operations: "Rate"
+metrics.operations: "Operation rate"
 metrics.operations_hint: >-
   Shows the rate of instrumented SQL driver operations or Redis commands and pipelines.
-  Compare an increase with Duration and Errors to see how the client handles the extra work.
-metrics.operation_errors: "Failure volume"
+  Compare an increase with Duration and Error share to see how the client handles the extra work.
+metrics.operation_errors: "Failed operations"
 metrics.operation_errors_hint: >-
   Shows failed client operations per minute. Redis cache misses count as normal operations.
-  Compare Failure volume with Rate to see whether a larger share of calls is failing.
+  Check Error share to see whether a larger fraction of operations is failing.
 metrics.open_connections: "Open connections"
 metrics.open_connections_hint: >-
   Shows idle and in-use connections across the selected pools.
-  Compare with Rate to see whether pools stay large after demand falls.
+  Compare with Operation rate to see whether pools stay large after demand falls.
 
 # Go runtime charts
 metrics.runtime_overview_hint: "Each interval shows the highest memory, goroutine count and reported GC pause p95 across instances. Allocation rates are summed."
@@ -192,7 +211,7 @@ metrics.goroutines_overview_hint: >-
 metrics.allocations: "Heap allocation rate"
 metrics.allocations_hint: >-
   Shows how many heap objects Go allocates per minute on each instance.
-  Sustained increases can mean more garbage collection work. Compare with request Rate.
+  Sustained increases can mean more garbage collection work. Compare with Request rate.
 metrics.allocations_overview_hint: >-
   Adds the allocation rates calculated separately for each instance. Look for sustained increases in allocations per minute.
   Rates are calculated per instance so a pod replacement does not create a spike from a counter reset.
@@ -239,7 +258,7 @@ metrics.host_memory_available_hint: >-
   Shows the lowest available host memory reported in each bucket. Look for a sustained drop that coincides with slower requests.
 metrics.network_throughput: "Network throughput"
 metrics.network_throughput_hint: >-
-  Shows the highest reported receive and transmit rates separately. Compare sudden changes with request Rate.
+  Shows the highest reported receive and transmit rates separately. Compare sudden changes with Request rate.
   On Linux, the rates reflect network interfaces visible to the reporting instance.
 metrics.network_receive: "Receive"
 metrics.network_transmit: "Transmit"

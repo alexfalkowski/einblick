@@ -113,8 +113,9 @@ RSpec::Matchers.define :show_deployment_details do |deployment, receipt_range|
     expect(receipt_range).to cover(received), 'Receipt time should fall within the acknowledged HTTP delivery'
 
     actions = timing.at_css('dl + .detail-actions')
-    expect(actions.css('a[href]').map(&:text)).to eq(['Open Logs', 'Open Traces'])
-    expect(actions.text).to include('Logs and traces include the entire service in this time range.')
+    expect(actions.css('a[href]').map(&:text)).to all(start_with('Open '))
+    expect(actions.text).to include('These links keep the service and time range but omit the environment filter.',
+                                    'Dashboard resource filters still apply.')
   end
 end
 

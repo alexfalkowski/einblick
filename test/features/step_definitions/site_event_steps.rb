@@ -4,8 +4,8 @@ Given('these acknowledged deployments') do |deployments|
   acknowledge_deployment_timeline(deployments.hashes)
 end
 
-Given('an acknowledged deployment near the local retention cutoff') do
-  acknowledge_deployment_near_cutoff
+Given('an acknowledged deployment of {string} near the local retention cutoff') do |service|
+  acknowledge_deployment_near_cutoff(service)
 end
 
 When('I open Events from Logs for {string} and search {string} one deployment at a time') do |service, environment|
@@ -63,7 +63,8 @@ Then('the deployment details should show its source, identity and exact timestam
   expect(@deployment_details).to show_deployment_details(@deployment, @deployment_receipt_range)
 end
 
-Then("both destinations should show partial coverage for the event's service and exact search bounds") do
+Then("{string} should show partial coverage for the event's service and exact search bounds") do |views|
+  expect(@deployment_links.keys).to eq(views.split(', '))
   selection = @deployment_bounds.merge('service' => @deployment.fetch('subject'))
   @deployment_links.each do |view, (href, response)|
     expect(URI(href).path).to eq("/#{view.downcase}")

@@ -10,11 +10,21 @@ Leave **Instance ID** blank to include all instances, or enter an exact
 System panels keep the selected service, instance and time range.
 [Service catalog](configuration.md#-service-catalog)
 
-Each Inbound and Outbound request group shows four charts in the same order.
-**Rate** shows completed calls per minute. **Errors** shows the percentage of
-completed calls that failed. **Duration** highlights p95 in milliseconds
-alongside p50 and p99. **Failure volume** shows the number of failures per minute.
-Read both error charts to judge the share of traffic and how many calls it affected.
+Read the Inbound and Outbound charts from left to right.
+
+| Panel | Completed per minute | Percentage that failed | Time in ms | Failed per minute |
+| --- | --- | --- | --- | --- |
+| HTTP | Request rate | Error share | Duration | Failed requests |
+| gRPC | Call rate | Error share | Duration | Failed calls |
+| SQL and Redis | Operation rate | Error share | Duration | Failed operations |
+
+Compare **Error share** with failures per minute to judge impact. For example,
+if traffic doubles and the percentage stays the same, twice as many calls fail.
+
+**Duration** highlights p95 alongside p50 and p99. If a high p99 makes the
+other lines hard to read, click **p99** or focus it and press Space or Enter.
+The chart rescales to the visible lines. Toggle the last visible line to
+restore all three. Bucket readings still include all three percentiles.
 
 | Group | What counts as a failure |
 | --- | --- |
@@ -23,8 +33,8 @@ Read both error charts to judge the share of traffic and how many calls it affec
 | Outbound · SQL and Redis | SQL counts instrumented driver operations. Redis counts each command or pipeline once and treats a missing key as a successful call. |
 
 Each Outbound panel appears when matching telemetry is present in the selected
-range. Rate and Duration include calls with an unknown outcome. A failure
-percentage requires positive traffic and complete outcome coverage. Failure volume
+range. Completion rates and Duration include calls with an unknown outcome.
+Error share requires traffic and complete outcome coverage. The last chart
 can still show known failures. Hover over or focus an affected bucket to see
 **Partial coverage**.
 
@@ -152,9 +162,9 @@ UTC-aligned buckets.
 Einblick merges compatible duration histograms before estimating
 percentiles. Rates use elapsed time within each stream. The first duration
 bucket starts at zero, and an idle instance contributes no latency
-observations. SQL overflow contributes to Rate and Duration, with partial or
-unavailable failure coverage. Runtime and Redis connection levels use cumulative
-sums.
+observations. SQL overflow contributes to Operation rate and Duration, with
+partial or unavailable failure coverage. Runtime and Redis connection levels
+use cumulative sums.
 
 ## 🔗 Investigate a request across signals
 
@@ -302,10 +312,14 @@ environment. In-page pagination keeps the current chart and count.
 
 Open an artifact in the results to see its deployment details, including the
 exact occurrence and receipt timestamps, environment, event source and ID.
-**Open Logs** and **Open Traces** carry the event's service and the applied
-time range. Those links search the whole service across environments. The
-destination reports partial or expired history when its retention cutoff
-limits the interval.
+Choose **Open Logs**, **Open Traces** or **Open Metrics** to investigate
+the event's service over the exact search interval. **Open Metrics** appears
+only for services with a configured dashboard. The links omit the Events
+environment filter. Logs and Traces search across environments. Metrics still
+applies the [service catalog's resource filters](configuration.md#-service-catalog).
+For example, a production-only dashboard shows production readings even when
+you open it from a staging deployment. The destination reports partial or
+expired history when its retention cutoff limits the interval.
 
 Events uses the local retention window and distinguishes an empty search from
 an unavailable query. [Confirmed deployment intake](ingestion.md#-confirmed-deployments)

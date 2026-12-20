@@ -67,7 +67,7 @@ events.id: Ereignis-ID
 events.deployed: Bereitgestellt
 events.upgraded: Aktualisiert
 events.rolled_back: Zurückgesetzt
-events.service_wide: Protokolle und Traces umfassen den gesamten Dienst in diesem Zeitraum.
+events.service_wide: Die Links übernehmen Dienst und Zeitraum ohne den Umgebungsfilter. Die Ressourcenfilter des Dashboards gelten weiterhin.
 events.empty: Keine Bereitstellungsereignisse für diese Suche.
 events.invalid: Prüfen Sie den Zeitraum, die Filter oder den Seitenlink.
 events.expired_range: Dieser Zeitraum liegt außerhalb der lokalen Aufbewahrungsfrist für Ereignisse.
@@ -76,6 +76,7 @@ events.request_failed: Die Suche im Bereitstellungsverlauf ist fehlgeschlagen.
 events.cancelled: Die Suche im Bereitstellungsverlauf wurde abgebrochen.
 
 # Metrics dashboard
+metrics.open: Metriken öffnen
 metrics.heading: "Metriken"
 metrics.deployment_time_format: 02.01.2006 · 15:04:05,999999999 UTC
 metrics.deployment: "Bereitstellung"
@@ -110,35 +111,53 @@ metrics.cancelled: "Die Metrikabfrage wurde abgebrochen"
 metrics.unavailable: "Metriken konnten nicht geladen werden"
 
 # Request charts
-metrics.traffic: "Rate"
+metrics.traffic: "Anfragerate"
 metrics.traffic_hint: >-
   Zeigt abgeschlossene Anfragen pro Minute über die ausgewählten Instanzen hinweg.
   Vergleichen Sie Spitzen und Einbrüche mit Dauer und Fehleranteil, um die Reaktion auf Laständerungen zu beurteilen.
-metrics.outbound_traffic: "Rate"
+metrics.call_rate: "Aufrufrate"
+metrics.call_rate_hint: >-
+  Zeigt abgeschlossene gRPC-Aufrufe pro Minute über die ausgewählten Instanzen hinweg.
+  Prüfen Sie, ob Dauer oder Fehleranteil bei höherer Last steigen.
+metrics.outbound_traffic: "Anfragerate"
 metrics.outbound_traffic_hint: >-
-  Zeigt abgeschlossene ausgehende Anfragen oder Aufrufe pro Minute über die ausgewählten Instanzen hinweg.
-  Vergleichen Sie Anstiege mit eingehenden Anfragen und der Dauer, um die Zahl ausgehender Aufrufe je Arbeitslast einzuordnen.
+  Zeigt abgeschlossene ausgehende HTTP-Anfragen pro Minute.
+  Prüfen Sie, ob der Dienst pro eingehender Anfrage mehr Anfragen an andere Dienste sendet.
+metrics.outbound_call_rate: "Aufrufrate"
+metrics.outbound_call_rate_hint: >-
+  Zeigt abgeschlossene ausgehende gRPC-Aufrufe pro Minute.
+  Prüfen Sie, ob der Dienst pro eingehender Anfrage mehr Aufrufe an andere Dienste sendet.
 metrics.latency: "Dauer"
 metrics.latency_hint: >-
   p50 ist der Median der Dauer. p95 und p99 schätzen, innerhalb welcher Zeit 95 % und 99 % der Aufrufe enden.
   p95 ist der Hauptwert. Vergleichen Sie ihn mit p50 und p99 und prüfen Sie bei steigenden Werten langsame Traces.
+metrics.percentiles: "Sichtbare Perzentile"
 metrics.p50: "p50"
 metrics.p95: "p95"
 metrics.p99: "p99"
-metrics.non_success: "Fehlervolumen"
+metrics.non_success: "Fehlgeschlagene Anfragen"
 metrics.non_success_hint: >-
-  Zählt HTTP-Antworten mit 4xx oder 5xx beziehungsweise gRPC-Aufrufe mit einem anderen Status als OK.
+  Zeigt HTTP-Antworten mit 4xx und 5xx getrennt pro Minute.
   Vergleichen Sie Spitzen mit der Anfragerate und prüfen Sie die zugehörigen Anfragen in Logs oder Traces.
+metrics.failed_calls: "Fehlgeschlagene Aufrufe"
+metrics.failed_calls_hint: >-
+  Zeigt gRPC-Aufrufe mit einem anderen Status als OK pro Minute.
+  Vergleichen Sie Spitzen mit der Aufrufrate und prüfen Sie die zugehörigen Aufrufe in Logs oder Traces.
 metrics.http_4xx: "HTTP 4xx"
 metrics.http_5xx: "HTTP 5xx"
 metrics.grpc_non_ok: "gRPC ohne OK"
-metrics.outbound_errors: "Fehlervolumen"
+metrics.outbound_errors: "Fehlgeschlagene Anfragen"
 metrics.outbound_errors_hint: >-
-  Zeigt HTTP-Antworten mit 4xx oder 5xx und Transportfehler beziehungsweise gRPC-Aufrufe mit einem anderen Status als OK pro Minute.
-  Vergleichen Sie die Fehlerrate mit der Anfragerate und prüfen Sie im selben Zeitintervall die fehlgeschlagenen Aufrufe in Traces.
+  Zeigt HTTP-Antworten mit 4xx oder 5xx und Transportfehler pro Minute bei ausgehenden Anfragen.
+  Vergleichen Sie Spitzen mit der Anfragerate und prüfen Sie die fehlgeschlagenen Anfragen in Traces.
+metrics.outbound_failed_calls: "Fehlgeschlagene Aufrufe"
+metrics.outbound_failed_calls_hint: >-
+  Zeigt ausgehende gRPC-Aufrufe mit einem anderen Status als OK pro Minute.
+  Vergleichen Sie Spitzen mit der Aufrufrate und prüfen Sie die fehlgeschlagenen Aufrufe in Traces.
 metrics.error_share: "Fehleranteil"
 metrics.error_share_hint: >-
-  Zeigt den Anteil fehlgeschlagener Aufrufe. Das Fehlervolumen zeigt die Zahl pro Minute. Ein Zeitabschnitt braucht Aufrufe und vollständige Statusdaten, damit ein Anteil angezeigt wird.
+  Zeigt den Anteil fehlgeschlagener Aufrufe. Vergleichen Sie ihn mit der Anzahl der Fehler pro Minute.
+  Ein Zeitabschnitt braucht Aufrufe und vollständige Statusdaten, damit ein Anteil angezeigt wird.
 
 # Database charts
 metrics.pool_total: "Gesamt"
@@ -158,14 +177,14 @@ metrics.pool_timeouts_hint: >-
   Zählt Zeitüberschreitungen bei Redis-Verbindungsanforderungen pro Minute. Ein Anstieg zeigt, dass Aufrufer zu lange auf eine Verbindung warteten.
 metrics.waits_per_minute: "Wartevorgänge/min"
 metrics.timeouts_per_minute: "Zeitüberschreitungen/min"
-metrics.operations: "Rate"
+metrics.operations: "Operationsrate"
 metrics.operations_hint: >-
   Zeigt die Rate der erfassten SQL-Treiberoperationen oder Redis-Befehle und -Pipelines.
   Vergleichen Sie Anstiege mit Dauer und Fehleranteil, um zu sehen, wie der Client zusätzliche Last verarbeitet.
-metrics.operation_errors: "Fehlervolumen"
+metrics.operation_errors: "Fehlgeschlagene Operationen"
 metrics.operation_errors_hint: >-
   Zeigt fehlgeschlagene Clientoperationen pro Minute. Fehlende Schlüssel in Redis zählen als normale Operationen.
-  Vergleichen Sie Fehler- und Operationsrate, um zu erkennen, ob ein größerer Anteil der Aufrufe fehlschlägt.
+  Prüfen Sie, ob auch der Fehleranteil steigt.
 metrics.open_connections: "Offene Verbindungen"
 metrics.open_connections_hint: >-
   Zeigt freie und belegte Verbindungen über die ausgewählten Pools hinweg.

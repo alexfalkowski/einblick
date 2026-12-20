@@ -26,11 +26,16 @@ Feature: Browse deployment history in the browser
     And deployment activity should count 5 matches across pages
     And the selected deployment activity bucket should keep the service and environment
 
-  Scenario: Investigate a deployment across the local retention cutoff
-    Given an acknowledged deployment near the local retention cutoff
+  Scenario Outline: Investigate a deployment across the local retention cutoff
+    Given an acknowledged deployment of "<service>" near the local retention cutoff
     When I inspect that deployment from a search across the cutoff and follow its investigation links
     Then the deployment details should show its source, identity and exact timestamps
-    And both destinations should show partial coverage for the event's service and exact search bounds
+    And "<views>" should show partial coverage for the event's service and exact search bounds
+
+    Examples:
+      | service | views                 |
+      | web     | Logs, Traces, Metrics |
+      | web-api | Logs, Traces          |
 
   Scenario: Identify a saved range outside event retention
     When I open an Events range entirely outside local retention
