@@ -1,2 +1,2 @@
-// Package route registers the MVC fallback for missing browser addresses.
+// Package route registers MVC views for HTTP errors.
 package route

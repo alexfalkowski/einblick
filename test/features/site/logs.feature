@@ -26,6 +26,16 @@ Feature: Investigate recent logs in the browser
     When a client requests a mistyped page address as protobuf JSON
     Then the mistyped page should return the standard 404 error
 
+  Scenario: Open a POST-only address in a browser
+    When I open the log query API address in a German browser
+    Then I should see a German method error with a link to Logs and POST allowed
+
+  Scenario: Recover from too many requests without losing the search
+    When I reach the HTTP request limit while searching Logs
+    Then the rate-limited page should show when to retry the same search
+    And an in-page search should return a localized rate limit alert
+    And a client requesting protobuf JSON should receive the standard rate limit error
+
   Scenario: Open recent logs without a sign-in flow
     When I open the Logs page and load its assets
     Then I should see the recent log controls without a sign-in flow

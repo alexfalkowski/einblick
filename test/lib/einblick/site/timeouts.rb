@@ -2,8 +2,18 @@
 
 module Einblick
   module Site
-    # Exercises query deadlines and submits the rendered forms after service recovery.
+    # Exercises HTTP rate limits, query deadlines and recovery after a failed search.
     module World
+      def reach_http_request_limit
+        with_one_http_request_per_minute do
+          url = '/logs?service=web'
+          expect(site_client.open(url, 'en').code).to eq(200)
+          @limited_page = site_client.open(url, 'en')
+          @limited_search = site_client.submit('/logs', { 'service' => 'web' }, 'es')
+          @limited_client = site_client.open(url, 'en', headers: { accept: 'application/pbjson' })
+        end
+      end
+
       def request_views_with_expired_http_deadline(views, retention_hours)
         with_expired_http_deadline(retention_hours) { request_timed_out_views(views, retention_hours * 3600) }
       end
@@ -57,6 +67,13 @@ module Einblick
 
       def request_standalone_activity
         %w[log trace].to_h { |signal| [signal, site_client.open("/#{signal}s/activity", 'es')] }
+      end
+
+      def with_one_http_request_per_minute(&)
+        config = YAML.safe_load_file(Startup.config_path)
+        limiter = config.fetch('transport').fetch('http').fetch('limiter')
+        limiter.merge!('kind' => 'ip', 'tokens' => 1, 'interval' => '1m')
+        with_config_file(config) { |path| with_server_config(path, &) }
       end
 
       def with_expired_http_deadline(retention_hours = nil, &)

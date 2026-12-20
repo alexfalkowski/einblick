@@ -1,2 +1,2 @@
-// Package controller selects the MVC response for a missing browser address.
+// Package controller selects the MVC response for browser HTTP errors.
 package controller
