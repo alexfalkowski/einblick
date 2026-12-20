@@ -16,7 +16,8 @@ Load uPlot on Metrics from jsDelivr using the same pinned asset and
 integrity pattern as htmx. Keep full-page queries and bucket navigation available
 when the CDN is unavailable. After the shared search controls, group HTTP and
 gRPC server panels under Inbound. Group HTTP client, gRPC client, SQL and Redis
-under Outbound. Give Inbound, Outbound and System peer section headings. Put
+under Outbound. Give Inbound, Outbound and System peer section headings.
+Let operators collapse each section independently to focus on the others. Put
 Go runtime, Filesystem and Host in System, after the request sections.
 Show each outbound panel when the selected range contains its metrics,
 including for services without server transports.

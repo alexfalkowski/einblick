@@ -12,8 +12,16 @@
 
 .metrics-section-title {
   display: flex;
-  align-items: center;
-  margin: 0 0 .625rem;
+  width: fit-content;
+  list-style: none;
+}
+
+.metrics-section-title::-webkit-details-marker { display: none; }
+.metrics-section[open] > summary { margin-bottom: .625rem; }
+.metrics-section[open] .icon-chevron-right { transform: rotate(90deg); }
+
+.metrics-section-title h2 {
+  margin: 0;
   font-size: 1.125rem;
   font-weight: 650;
   letter-spacing: -.02em;
@@ -24,7 +32,6 @@
   color: var(--muted);
 }
 
-.metrics-section-title .site-icon-label,
 .metrics-panel-heading, .metrics-chart-heading {
   cursor: help;
 }
