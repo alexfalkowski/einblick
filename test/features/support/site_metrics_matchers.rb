@@ -6,6 +6,12 @@ module MetricsView
     'de' => %w[Metriken],
     'es' => %w[Métricas]
   }.freeze
+  REQUEST_CHARTS = {
+    'req/min' => ['Request rate (req/min)', 'Error share (%)', 'Duration (ms)', 'Failed requests (req/min)'],
+    'calls/min' => ['Call rate (calls/min)', 'Error share (%)', 'Duration (ms)', 'Failed calls (calls/min)'],
+    'ops/min' => ['Operation rate (ops/min)', 'Error share (%)', 'Duration (ms)', 'Failed operations (ops/min)']
+  }.freeze
+  REQUEST_RATES = { 'en' => 'Request rate', 'de' => 'Anfragerate', 'es' => 'Tasa de solicitudes' }.freeze
   TRAFFIC_HINTS = {
     'en' => 'completed requests per minute',
     'de' => 'abgeschlossene Anfragen pro Minute',
@@ -98,8 +104,16 @@ RSpec::Matchers.define :explain_metrics_charts do
       hint = heading&.[]('aria-description')
       expect(hint).to match(/\S+\s+\S+/), "Expected guidance for #{chart['aria-label']}"
       expect(hint).not_to eq(heading.text.split.join(' '))
-      expect(chart.at_css('figcaption').text.strip).to eq(heading.text.strip)
+      expect(chart.at_css('figcaption h4').text.strip).to eq(heading.text.strip)
+      expect(heading.text.strip).to eq(chart['aria-label'].sub(/ \(([^()]*)\)$/, ' \1'))
       expect(chart.css('figcaption h4 [title]')).to be_empty
+      controls = chart.css('figcaption button[type=button][aria-pressed=true]')
+      if chart['data-chart'] == 'metrics.latency' && chart.at_css('.metrics-bucket')
+        expect(controls.map(&:text)).to eq(%w[p50 p95 p99])
+        expect(chart.at_css('figcaption [role=group]')['aria-label']).not_to be_empty
+      else
+        expect(controls).to be_empty
+      end
       chart.css('.metrics-bucket').each do |bucket|
         expect(bucket['title']).to eq(bucket['aria-label'])
       end
@@ -125,9 +139,10 @@ RSpec::Matchers.define :show_metrics_protocols do |*protocols|
     expect(panels.map { |panel| panel.at_css('h3').text }).to eq(protocols)
     panels.each do |panel|
       expect(panel.ancestors('[aria-labelledby="metrics.inbound-heading"]')).not_to be_empty
+      expect(panel.css('figure')).to explain_metrics_charts
       labels = panel.css('figure').map { |chart| chart['aria-label'] }
       unit = panel['data-protocol'] == 'http' ? 'req/min' : 'calls/min'
-      expect(labels).to eq(["Rate (#{unit})", 'Errors (%)', 'Duration (ms)', "Failure volume (#{unit})"])
+      expect(labels).to eq(MetricsView::REQUEST_CHARTS.fetch(unit))
     end
     expect(results.at_css('[aria-labelledby="metrics.system-heading"] > h2').text).to eq('System')
     expect(results.at_css('.metrics-runtime h3').text).to eq('Go runtime')
@@ -433,10 +448,10 @@ RSpec::Matchers.define :show_client_metric_readings do |expected|
       [chart['aria-label'], values]
     end
     expected_charts = [
-      ['Rate (ops/min)', ["#{expected.fetch('ops/min')} ops/min"]],
-      ['Errors (%)', [expected.fetch('error share')]],
+      ['Operation rate (ops/min)', ["#{expected.fetch('ops/min')} ops/min"]],
+      ['Error share (%)', [expected.fetch('error share')]],
       ['Duration (ms)', %w[p50 p95 p99].map { |p| "#{p} #{expected.fetch("#{p} ms")} ms" }],
-      ['Failure volume (ops/min)', ["#{expected.fetch('failures/min')} ops/min"]]
+      ['Failed operations (ops/min)', ["#{expected.fetch('failures/min')} ops/min"]]
     ]
     expect(charts).to eq(expected_charts)
     true
@@ -487,7 +502,7 @@ RSpec::Matchers.define :show_sql_pool_without_operations do |connections|
     figures = sql.xpath('./div/figure')
     expect(figures.length).to eq(8)
     charts = figures.first(4)
-    expect(charts.map { |chart| chart['aria-label'] }).to eq(['Rate (ops/min)', 'Errors (%)', 'Duration (ms)', 'Failure volume (ops/min)'])
+    expect(charts.map { |chart| chart['aria-label'] }).to eq(MetricsView::REQUEST_CHARTS.fetch('ops/min'))
     expect(charts).to explain_metrics_charts
     charts.each do |chart|
       expect(chart.text).not_to include('No samples')
@@ -515,7 +530,7 @@ RSpec::Matchers.define :show_outbound_request_metrics do |readings|
       unit = row.fetch('unit')
       charts = panel.css('figure')
       expect(charts.map { |chart| chart['aria-label'] })
-        .to eq(["Rate (#{unit})", 'Errors (%)', 'Duration (ms)', "Failure volume (#{unit})"])
+        .to eq(MetricsView::REQUEST_CHARTS.fetch(unit))
       expect(charts).to explain_metrics_charts
       charts.zip(['traffic', 'error share', 'duration', 'failure volume']).each do |chart, measure|
         buckets = chart.css('.metrics-bucket').map { |bucket| bucket['aria-label'].split(' · ').drop(1) }
@@ -647,8 +662,8 @@ RSpec::Matchers.define :show_localized_metrics do |layout, language|
     expect(results['aria-label']).to eq(MetricsView::LABELS.fetch(language).first)
     expect(results.css('figure')).to explain_metrics_charts
     traffic = results.at_css('[data-chart="metrics.traffic"] .metrics-chart-heading')
+    expect(traffic.text.strip).to start_with(MetricsView::REQUEST_RATES.fetch(language))
     expect(traffic['aria-description']).to include(MetricsView::TRAFFIC_HINTS.fetch(language))
-    true
   end
 end
 

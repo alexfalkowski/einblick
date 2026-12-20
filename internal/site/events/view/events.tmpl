@@ -144,6 +144,9 @@
         <p>{{.Localizer.Text "events.service_wide"}}</p>
         <a class="btn btn-outline btn-sm" href="{{.Row.LogsURL}}">{{.Localizer.Text "logs.open"}}</a>
         <a class="btn btn-outline btn-sm" href="{{.Row.TracesURL}}">{{.Localizer.Text "traces.open"}}</a>
+        {{with .Row.MetricsURL}}
+          <a class="btn btn-outline btn-sm" href="{{.}}">{{$.Localizer.Text "metrics.open"}}</a>
+        {{end}}
       </div>
     </details>
   </div>

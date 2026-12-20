@@ -16,9 +16,13 @@ instances and changes worth investigating?**
 
 The [Metrics dashboard](queries.md#-view-service-metrics-in-the-browser)
 already puts inbound requests ahead of dependencies and system resources.
-Each request panel shows Rate, Errors, Duration and Failure volume in the
-same order. An operator can compare the fraction of calls failing with the
-number of failures per minute and see how latency changes across percentiles.
+Each HTTP panel shows Request rate, Error share, Duration and Failed requests.
+The other panels follow the same order for calls and operations. Operators can
+compare the fraction failing with failures per minute and toggle individual
+percentiles when a long tail makes typical duration hard to read.
+
+The [Events drawer](queries.md#-browse-deployment-history-in-the-browser)
+opens Metrics for a configured service over the exact search interval.
 
 Keep the shared time axis, deployment markers, explanatory tooltips and
 distinct states for zero, missing, stale and partial readings. Preserve the
@@ -31,7 +35,7 @@ Start with instance attribution. It would answer a question raised by an
 existing chart and reuse the instance picker. Operation breakdowns could
 uncover problems hidden by service totals, but depend on the dimensions
 applications export. Deployment comparisons need a fair way to choose the
-two intervals. The direct link from Events could stand on its own.
+two intervals.
 
 These are initial estimates of value and effort. Incident reviews can help
 decide which ideas deserve a feature proposal.
@@ -41,11 +45,9 @@ decide which ideas deserve a feature proposal.
 | 1 | Identify the instance behind a reading | Very high | Medium |
 | 2 | Break requests down by operation | Very high | High |
 | 3 | Compare service behavior around a deployment | Very high | Medium to high |
-| 4 | Open Metrics from a deployment | High | Low |
-| 5 | Show telemetry freshness | High | Medium |
-| 6 | Let operators isolate latency percentiles | Medium | Low to medium |
-| 7 | Show known resource limits | Medium | Medium |
-| 8 | Summarize inbound traffic and failures | Medium | Medium |
+| 4 | Show telemetry freshness | High | Medium |
+| 5 | Show known resource limits | Medium | Medium |
+| 6 | Summarize inbound traffic and failures | Medium | Medium |
 
 ### 1. Which instance reported the spike?
 
@@ -91,7 +93,7 @@ the readings. An illustrative comparison might look like this.
 
 | HTTP measure | Before | After |
 | --- | ---: | ---: |
-| Rate | 1,240 req/min | 1,265 req/min |
+| Request rate | 1,240 req/min | 1,265 req/min |
 | 5xx share | 0.12% | 2.41% |
 | Duration p95 | 84 ms | 231 ms |
 
@@ -101,17 +103,7 @@ Deployment markers apply to the whole service. Check whether telemetry can
 isolate the event’s environment before attributing the readings to it.
 Timing alone cannot establish that a deployment caused a change.
 
-### 4. Can I open the right dashboard from Events?
-
-The [deployment drawer](queries.md#-browse-deployment-history-in-the-browser)
-links to Logs and Traces. Add **Open Metrics** beside them using the event’s
-service and the exact search interval. This would save a service selection
-when browsing deployments across all services.
-
-Make the service-wide scope clear and decide what to offer when the event’s
-service has no configured dashboard.
-
-### 5. How recent is the telemetry?
+### 4. How recent is the telemetry?
 
 Show when the last metric sample, log record or span arrived for the selected
 service. A quiet application, sampled traces and delayed delivery can all
@@ -121,14 +113,7 @@ Decide whether operators need event time, receipt time or both. For a
 historical search, distinguish the latest observation in the selected
 interval from the latest arrival now.
 
-### 6. Is a long tail hiding a change in typical latency?
-
-With p50 at 12 ms, p95 at 85 ms and p99 at 4,800 ms, the first two lines can
-look almost flat. Let operators temporarily hide p99 or isolate p95 with a
-pointer or keyboard. Keep all three visible by default, indicate hidden
-series and make it easy to restore the original scale.
-
-### 7. How close is the resource to its limit?
+### 5. How close is the resource to its limit?
 
 Explore showing a reported SQL connection limit or filesystem capacity
 alongside usage for the same pool or device. Check that the readings share
@@ -139,10 +124,10 @@ Consider CPU quotas and container memory limits only where applications
 report them. New warning thresholds or service objectives would need a
 separate owner decision.
 
-### 8. What should an operator see first?
+### 6. What should an operator see first?
 
 Try compact summary cards above Inbound with request rate, server error
-percentage, p95 duration and failure volume. Keep HTTP 4xx and 5xx separate.
+percentage, p95 duration and failed requests per minute. Keep HTTP 4xx and 5xx separate.
 Label the time interval and preserve the existing rules for partial coverage
 and zero traffic.
 

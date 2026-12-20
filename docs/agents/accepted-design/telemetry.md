@@ -21,10 +21,12 @@ Go runtime, Filesystem and Host in System, after the request sections.
 Show each outbound panel when the selected range contains its metrics,
 including for services without server transports.
 Honor the service, instance and time selection for all charts. Apply the Protocol
-control to Inbound. Order the request groups as Rate, Errors, Duration and Failure
-volume. Use the existing bucketed rates and histograms for all four charts. Errors
-shows a percentage only with positive traffic and complete outcome coverage.
-Failure volume shows recorded failures per minute and identifies partial coverage.
+control to Inbound. Use the same [chart order](../../queries.md#-view-service-metrics-in-the-browser)
+in each group. Name the first and last charts for the requests, calls or
+operations they measure so operators can distinguish failures per minute from
+**Error share**. Use the existing bucketed rates and histograms. Show a
+percentage only with positive traffic and complete outcome coverage. Show
+recorded failures per minute even with partial coverage and mark it as partial.
 Separate HTTP 4xx and 5xx for inbound HTTP, include recorded transport failures
 for outbound HTTP, and use non-OK statuses for gRPC. Include command and pipeline
 observations in Redis, with missing keys treated as successful. Add a visible pool row beneath the operation charts inside each reporting SQL or Redis panel.
@@ -94,12 +96,17 @@ and values beyond the whole-count display range with signed numeric bounds.
 Put the unit beside each chart title and after numeric readings.
 Use the shared tooltip on section, panel and chart headings to explain the
 scope, measures and patterns worth investigating. Highlight p95 in Duration.
-Align the tops of plots
-in each row and keep their height consistent across refreshes. Show four request
-charts per row at wide widths, wrapping into pairs or a single column as space
-narrows. Place the filesystem mount legend below its plots. The HTML fallback carries the same bucket controls. Show numeric readings and coverage in
-the popup when hovering over or focusing a bucket. Leave empty buckets as gaps,
-including the newest bucket in a rolling range. On hover or keyboard focus,
+Show p50, p95 and p99 by default. Let operators hide individual lines on each
+interactive Duration chart so a long tail does not obscure typical duration.
+Rescale the vertical axis to the visible lines and restore all three when the
+last line is toggled off. Keep all readings available in the bucket popup.
+Align the tops of plots in each row and keep their height consistent across
+refreshes. Show four request charts per row at wide widths, wrapping into pairs
+or a single column as space narrows. Place the filesystem mount legend below
+its plots. The HTML fallback carries the same bucket controls. Show numeric
+readings and coverage in the popup when hovering over or focusing a bucket.
+Leave empty buckets as gaps, including the newest bucket in a rolling range.
+On hover or keyboard focus,
 show **No samples** once with the bucket's exact interval. When the entire
 selection has no dashboard readings after a successful query, show **No metrics
 for this service and time range.** once beneath the filters and omit the chart grid.
@@ -301,3 +308,9 @@ source, ID, versioned type, occurrence time, receipt time and complete CDEvents
 JSON in one DuckDB table. The source and ID identify a retained event. Use the
 existing telemetry retention window and verified snapshot coverage.
 [Deployment intake](../../ingestion.md#-confirmed-deployments)
+
+The [Events drawer](../../queries.md#-browse-deployment-history-in-the-browser)
+opens Logs, Traces and Metrics for the event's service and exact search bounds.
+Omit the Events environment filter from all three links. Metrics keeps the
+catalog's resource filters. Omit Open Metrics for services outside the catalog
+because they have no dashboard.

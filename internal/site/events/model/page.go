@@ -7,6 +7,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/fields"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/go-service/v3/slices"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
@@ -50,6 +51,9 @@ func (p *Page) SetEvents(found *storage.Events, buckets *query.Activity) {
 	for i, event := range found.Events {
 		links := selection.Navigation(event.ServiceName, strings.Empty, strings.Empty)
 		p.Rows[i] = Deployment{Metadata: event, LogsURL: links.Logs, TracesURL: links.Traces}
+		if slices.Contains(p.Services, event.ServiceName) {
+			p.Rows[i].MetricsURL = links.Metrics
+		}
 	}
 	p.NextURL = p.Filters.Search.NextURL(found.NextPageToken)
 	p.RetentionStart = found.RetentionStart
@@ -91,4 +95,6 @@ type Deployment struct {
 	LogsURL string
 	// TracesURL opens service-wide traces for the exact search interval.
 	TracesURL string
+	// MetricsURL opens the same interval for services with a configured dashboard.
+	MetricsURL string
 }
