@@ -2,13 +2,18 @@
 <html lang="{{.Localizer.Tag}}" data-theme="einblick">
   <head>
     <meta charset="utf-8">
-    {{/* Set the reload URL before styles and deferred scripts can delay it. */}}
+    {{/* Set the reload URL and initial loading state before the first paint. */}}
     <script>
       {
         const url = {{block "query-reload-url" .}}null{{end}};
         if (url && url !== location.pathname + location.search) {
           history.replaceState(history.state, "", url + location.hash);
         }
+        // Restore HTML fallbacks even if a deferred script fails to load.
+        document.documentElement.classList.add("query-initializing");
+        document.addEventListener("DOMContentLoaded", () => {
+          document.documentElement.classList.remove("query-initializing");
+        }, { once: true });
       }
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1">

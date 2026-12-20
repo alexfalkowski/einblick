@@ -20,6 +20,12 @@ When('I query the job rate and duration percentiles over three minutes') do
   query_job_durations
 end
 
+When('I query an hour of job rates ending {int} seconds past the minute') do |offset|
+  finish = 180 + offset
+  bounds = { 'start_time' => metric_time(finish - 3600), 'end_time' => metric_time(finish) }
+  @job_rates = query_metric(observed_metric('job.duration'), 'RATE', bounds).time_series.first.buckets
+end
+
 When('I discover instruments across pages and query queue depth') do
   discover_metrics_by_page
   query_queue_depth
@@ -111,6 +117,11 @@ Then('the job rates should distinguish the partial minute, the observed minute a
     have_attributes(measurement: nil, coverage: :COVERAGE_NO_DATA)
   ]
   expect(@job_rates.to_a).to match(expected)
+end
+
+Then('the job series should have {int} buckets with {int} seconds at each end') do |count, edge|
+  widths = @job_rates.map { |bucket| bucket.end_time.seconds - bucket.start_time.seconds }
+  expect(widths).to eq([edge] + Array.new(count - 2, 60) + [edge])
 end
 
 Then('the duration percentiles should reflect only the recorded jobs') do

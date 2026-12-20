@@ -57,10 +57,17 @@ Feature: Open the Metrics page for a configured service
     Then the partial Metrics charts should show only the retained deployment
 
   @worker_dashboard
-  Scenario: Inspect an empty bucket in a rolling range
+  Scenario Outline: Inspect readings and gaps across the worker's charts
     Given a worker reported allocations a few minutes ago
-    When I view the worker's last 15 minutes of Metrics
-    Then the charts should leave gaps unlabeled and identify empty buckets on inspection
+    When I view the worker's Metrics with the "<preset>" preset
+    Then every chart should cover <minutes> minutes in <seconds>-second buckets clipped to the selected range
+    And the charts should leave gaps unlabeled and identify empty buckets on inspection
+
+    Examples:
+      | preset | minutes | seconds |
+      | 15m    | 15      | 60      |
+      | 1h     | 60      | 60      |
+      | 3h     | 180     | 300     |
 
   @dashboard
   Scenario: View a range without any dashboard readings

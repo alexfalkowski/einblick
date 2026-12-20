@@ -45,8 +45,6 @@ for changes to released schemas.
 
 Use the [working MVC site](internal/site) as the visual reference and iterate
 there with real data. Keep view-specific behavior with its view.
-Keep ideas for future changes in
-[Dashboard improvements](docs/improvements.md).
 
 Use the [shared tooltip](internal/site/assets/tooltip/tooltip.js)
 for pointer hover and keyboard focus. Tooltip text must add context beyond the

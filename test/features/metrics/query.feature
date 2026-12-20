@@ -28,6 +28,16 @@ Feature: Discover and query committed metric series
       | delta       |
       | cumulative  |
 
+  Scenario Outline: Read one hour of job rates by UTC minute
+    Given the reported delta job durations have a gap within the first minute
+    When I query an hour of job rates ending <offset> seconds past the minute
+    Then the job series should have <count> buckets with <edge> seconds at each end
+
+    Examples:
+      | offset | count | edge |
+      | 0      | 60    | 60   |
+      | 30     | 61    | 30   |
+
   Scenario: A cumulative rate uses only predecessors inside local retention
     Given cumulative counter samples on both sides of the retention cutoff
     When I query the rate across the cutoff and again after the first retained sample

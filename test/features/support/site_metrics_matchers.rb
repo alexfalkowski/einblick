@@ -613,6 +613,35 @@ RSpec::Matchers.define :show_empty_metrics_selection do
   end
 end
 
+RSpec::Matchers.define :show_metric_intervals do |minutes, seconds|
+  match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(200)
+    results = Nokogiri::HTML5(response.body).at_css('#results')
+    start = Time.iso8601(results['data-start-time'])
+    finish = Time.iso8601(results['data-end-time'])
+    expect(finish - start).to eq(minutes * 60)
+
+    boundaries = [start]
+    next_boundary = Time.at((start.to_i.div(seconds) + 1) * seconds)
+    while next_boundary < finish
+      boundaries << next_boundary
+      next_boundary += seconds
+    end
+    boundaries << finish
+    expected = boundaries.each_cons(2).to_a
+
+    plots = results.css('.metrics-plot')
+    expect(plots).not_to be_empty
+    plots.each do |plot|
+      intervals = plot.css('a.metrics-bucket').map do |link|
+        [Time.iso8601(link['data-start']), Time.iso8601(link['data-end'])]
+      end
+      expect(intervals).to eq(expected)
+    end
+    true
+  end
+end
+
 RSpec::Matchers.define :show_bounded_metrics_charts do
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)

@@ -162,8 +162,7 @@ filter readings by instance. Open **Events** to browse deployment history.
 
 Drag a chart to search a narrower interval, or click a bucket for its exact
 bounds. Use the arrow keys and Enter to select a bucket with the keyboard.
-A server chart selection also applies its protocol. Charts use up to 60
-UTC-aligned buckets.
+A server chart selection also applies its protocol.
 
 Einblick merges compatible duration histograms before estimating
 percentiles. Rates use elapsed time within each stream. The first duration
@@ -262,11 +261,13 @@ are available and p50 is positive.
 Both operations return a `next_page_token` when more results remain. Keep
 the same request filters and calculations on later pages. You can change
 `page_size`. Zero selects the configured maximum, and larger sizes are capped.
-Each series has up to 60 chronological UTC-aligned buckets. Queries assign an
-interval to the bucket containing its collection time and can use a retained
-predecessor before the requested start. Percentile interpolation uses finite
-buckets and omits estimates in open-ended buckets. Incompatible histogram
-layouts make the combined distribution unavailable.
+Each series contains chronological UTC-aligned buckets. Allow up to 61
+buckets for ranges of one hour or less and up to 60 for longer ranges.
+Use each bucket's `start_time` and `end_time` to read its exact bounds.
+Queries assign an interval to the bucket containing its collection time and
+can use a retained predecessor before the requested start. Percentile
+interpolation uses finite buckets and omits estimates in open-ended buckets.
+Incompatible histogram layouts make the combined distribution unavailable.
 
 `COVERAGE_OBSERVED` includes recorded zero values. `COVERAGE_NO_DATA` identifies
 gaps, and `COVERAGE_STALE` identifies explicit OTLP no-recorded-value markers.
@@ -340,11 +341,18 @@ Logs, Traces and Events show **Partial range** beside the page title. A wholly
 expired range shows an expiration message.
 [Query limits](configuration.md#-local-telemetry-queries)
 
+Metrics, Logs, Traces and Events group the default hour by UTC minute.
+An hour starting at 10:30:15 UTC has 61 buckets, including 45 seconds at
+the start and 15 seconds at the end. Longer ranges use up to 60 buckets.
+
 Custom dates and display times use the browser’s time zone, with exact
 timestamps and offsets in tooltips and details. The picker rejects skipped
 local times and uses the earlier occurrence of a repeated time. Reapplying
 unchanged saved fields preserves their original instants. Without JavaScript
 the page uses UTC.
+
+A thin bar below the page title appears while the view loads, searches or
+refreshes. You can keep reading the current results while an update runs.
 
 **Auto-refresh** defaults to **Off**. Choose **5s**, **10s**, or **15s** to
 update the applied search in place. Your choice carries over when you switch

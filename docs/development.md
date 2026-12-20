@@ -271,9 +271,8 @@ DuckDB needs CGO and a compatible C/C++ runtime in the container.
 
 The [requirements](requirements.md) define product behavior and acceptance.
 Use the [working MVC site](../internal/site) with real telemetry as the visual
-reference for browser changes. Collect ideas in
-[Dashboard improvements](improvements.md) and record owner-approved decisions
-in [accepted design](agents/accepted-design.md).
+reference for browser changes. Record owner-approved decisions in
+[accepted design](agents/accepted-design.md).
 
 The [embedded storage engine proposal](storage-engine.md) compares DuckDB
 with experimental Go designs and describes how to evaluate storage libraries

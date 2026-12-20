@@ -3,7 +3,7 @@ package query
 import "github.com/alexfalkowski/go-service/v3/time"
 
 const (
-	// maxActivityBuckets bounds the number of time buckets in a query result.
+	// maxActivityBuckets bounds results for ranges longer than an hour.
 	maxActivityBuckets = 60
 	day                = 24 * time.Hour
 )
@@ -71,6 +71,11 @@ func activityBuckets(startTime, endTime, origin time.Time, width time.Duration) 
 func activityWidth(span time.Duration) time.Duration {
 	// Leave room for a clipped first bucket when the search starts between UTC boundaries.
 	minimum := (span-1)/(maxActivityBuckets-1) + 1
+	// Keep minute detail through one hour, allowing both partial edge minutes.
+	if span <= time.Hour {
+		minimum = min(minimum, time.Minute)
+	}
+
 	for _, width := range []time.Duration{time.Second, time.Minute, 5 * time.Minute, 15 * time.Minute, time.Hour, 6 * time.Hour, day} {
 		if width >= minimum {
 			return width

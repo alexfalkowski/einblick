@@ -175,6 +175,10 @@ UTC offset changes.
 Searches from the chart use exact bounds.
 Show **No matches** and a wider-range hint in the Logs empty state.
 
+Share one loading bar below the heading across all four views. Show it while
+the page initializes and during in-page queries. Keep manual search
+announcements available to screen readers and leave the bar still when
+reduced motion is enabled.
 Keep the chart, match count and search status areas in the layout while their
 contents update. Keep Search and Auto-refresh available, give the latest
 submitted search priority and skip timed refreshes while a search is active.

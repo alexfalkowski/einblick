@@ -245,6 +245,8 @@ RSpec::Matchers.define :show_complete_search do |view|
     expect(response.code).to eq(200)
     document = Nokogiri::HTML5(response.body)
     expect(document.at_css("form[action='/#{view}'] button[value='15m'][aria-pressed='true']")).not_to be_nil
+    expect(document.css('.workspace-header .query-loading-bar[aria-hidden=true]').length).to eq(1)
+    expect(document.at_css('#query-progress[role=status]').text).to be_empty
     results = document.at_css('#results')
     expect(results.css('table, figure, .empty-state')).not_to be_empty
     expect(results['data-initial-query-url']).to be_nil

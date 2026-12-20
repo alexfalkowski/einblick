@@ -442,20 +442,30 @@ export function setupMetricsCharts(workspace, uPlot) {
     }
     const span = parseTimestamp(results.dataset.endTime) - parseTimestamp(results.dataset.startTime);
     const previewTime = span >= 86400000 ? shortTime : clock;
+    // Charts share their axis. Gaps need a more precise preview than whole-minute readings.
+    const intervals = new Map();
     for (const link of results.querySelectorAll(".metrics-bucket")) {
       const { start, end } = link.dataset;
       const readings = link.getAttribute("aria-label").split(" · ").slice(1);
-      const interval = `${exactLocalTime(timeFormat, zone, start)} – ${exactLocalTime(timeFormat, zone, end)}`;
       const wholeMinutes = start.endsWith(":00Z") && end.endsWith(":00Z");
-      if (link.dataset.coverage === "metrics.no_samples" || !wholeMinutes) {
-        link.dataset.previewTime = span >= 86400000 ? interval : metricClockInterval(start, end, secondsClock, zone, interval);
-      } else {
-        const first = parseTimestamp(start);
-        const last = parseTimestamp(end);
-        link.dataset.previewTime = first.getTimezoneOffset() === last.getTimezoneOffset()
-          ? `${previewTime.formatRange(first, last)} · ${zone.label}`
-          : interval;
+      const precise = link.dataset.coverage === "metrics.no_samples" || !wholeMinutes;
+      const key = `${start}/${end}/${precise}`;
+      if (!intervals.has(key)) {
+        const interval = `${exactLocalTime(timeFormat, zone, start)} – ${exactLocalTime(timeFormat, zone, end)}`;
+        let preview;
+        if (precise) {
+          preview = span >= 86400000 ? interval : metricClockInterval(start, end, secondsClock, zone, interval);
+        } else {
+          const first = parseTimestamp(start);
+          const last = parseTimestamp(end);
+          preview = first.getTimezoneOffset() === last.getTimezoneOffset()
+            ? `${previewTime.formatRange(first, last)} · ${zone.label}`
+            : interval;
+        }
+        intervals.set(key, { interval, preview });
       }
+      const { interval, preview } = intervals.get(key);
+      link.dataset.previewTime = preview;
       link.setAttribute("aria-label", [interval, ...readings].join(" · "));
       link.removeAttribute("title");
     }
