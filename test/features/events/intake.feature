@@ -1,5 +1,10 @@
 @storage @events @duckdb
-Feature: Record confirmed deployment events
+Feature: Record signed structured events
+
+  Scenario: Retain CloudEvents and CDEvents without deployment fields
+    When a producer sends a job result, standard and custom build events and an event without data
+    Then the stored events preserve their JSON and timestamps without a deployment
+    And the service rejects changed retries and invalid structured events
 
   Scenario Outline: Acknowledge confirmed events and deduplicate producer retries
     When two producers deliver a "<action>" event with the same ID and one retries

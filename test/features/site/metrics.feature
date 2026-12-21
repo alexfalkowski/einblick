@@ -79,6 +79,7 @@ Feature: Open the Metrics page for a configured service
       | 2.000000001 | deployed   | unrelated | production  | 3.0.0   |
       | 2.050000000 | upgraded   | selected  | production  | 1.0.2   |
       | 5           | upgraded   | selected  | production  | 4.0.0   |
+    And a job event names the selected service during that range
     When I open and narrow Metrics for worker instance "worker-a" with a result limit of 1
     Then the HTML charts should expose the deployments and keep their bucket actions
     And the refreshed charts should show only the overlapping deployments

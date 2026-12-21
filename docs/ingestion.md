@@ -28,6 +28,11 @@ filesystem causes such as permission denied or a full disk. For traced exports,
 the DuckDB span carries the driver message.
 [Read committed telemetry](queries.md) · [Backup and restore](operations.md)
 
+Within each signal, exports can share identical resource and instrumentation
+scope headers. Metric points can also share descriptors. Each reference
+preserves its original context, including schema URLs. Expiring an older
+record keeps any headers still used by retained records.
+
 ## 📝 Log support and delivery
 
 The supported log contract is the decoded OTLP log schema pinned in [go.mod](../go.mod).
@@ -38,11 +43,13 @@ resource/scope/body messages remain optional. Empty containers containing no
 records do not create stored logs. Wire fields unknown to the pinned protobuf
 are outside this support boundary.
 
-The database stores typed Protobuf JSON, whose type tags and decimal-string
-64-bit integers preserve the original values. Nanoseconds also have exact
-`UBIGINT` columns. For event time, prefer a nonzero `Timestamp`, then a nonzero
-`ObservedTimestamp`, then server receipt time. Both original timestamps remain
-unchanged, and receipt time is stored separately. [OTel log data model](https://opentelemetry.io/docs/specs/otel/logs/data-model/)
+DuckDB stores log times, severity number, trace and span IDs, and string
+bodies in native columns. Binary Protobuf preserves typed attributes,
+non-string bodies and other record fields. Resource and scope headers use
+Protobuf JSON. Nanoseconds use exact `UBIGINT` columns. For event time, prefer
+a nonzero `Timestamp`, then a nonzero `ObservedTimestamp`, then server receipt
+time. Both original timestamps remain unchanged, and receipt time is stored
+separately. [OTel log data model](https://opentelemetry.io/docs/specs/otel/logs/data-model/)
 
 Late and future timestamps are accepted without cutoffs, including the full
 OTLP unsigned range. Committed events outside local retention remain eligible
@@ -58,7 +65,9 @@ Einblick stores completed spans independently, including spans whose parents
 have yet to arrive. Root spans use an empty parent ID. A nonempty parent ID
 must be eight bytes. The pinned OTLP schema preserves trace and span IDs, status,
 events, links, typed attributes, and resource and instrumentation scope context.
-The payload is stored as queryable Protobuf JSON. Unknown wire fields are
+DuckDB stores IDs, timestamps, operation name, kind and status code in
+native columns. Binary Protobuf preserves the remaining span fields.
+Resource and scope headers use Protobuf JSON. Unknown wire fields remain
 outside the supported schema. Start and end timestamps retain exact unsigned
 nanoseconds, with server receipt time stored separately. The local retention
 window uses span start time. Valid past and future spans can commit.
@@ -73,11 +82,14 @@ Use `component=traces` diagnostics for stored, replayed and rejected counts.
 ## 📊 Metric support and delivery
 
 Einblick stores numeric gauges and sums and explicit histograms. Sums and
-histograms support cumulative and delta temporality. Typed Protobuf JSON
-preserves integer and floating-point values, flags, attributes, histogram
-bounds and bucket counts, optional histogram sum, minimum and maximum, and
-exemplars with their correlation IDs. The stored resource, scope and metric
-headers preserve the pinned OTLP context. OTLP allows a histogram to omit both
+histograms support cumulative and delta temporality. DuckDB stores integer and
+floating-point readings, flags and histogram counts in native columns. Queries
+read typed attributes and recorded histogram buckets from compressed JSON.
+A separate binary Protobuf payload preserves optional sums, minima, maxima,
+exemplars with their correlation IDs and original gauge start times for replay.
+The resource, scope and metric headers preserve the pinned OTLP context.
+
+OTLP allows a histogram to omit both
 bucket counts and bounds. For a recorded histogram with zero observations,
 the sum must be zero or absent. Einblick rejects points in exponential histograms
 and summaries. Point-free containers do not create rows.
@@ -114,15 +126,39 @@ diagnostics to see stored, replayed and rejected point counts.
 OTLP clients do not retry partial success responses. Failed writes preserve
 existing records. [OTLP retry guidance](https://opentelemetry.io/docs/specs/otlp/)
 
+## 📬 Signed events
+
+Send structured CloudEvents 1.0 to internal `POST /events` with
+`Content-Type: application/cloudevents+json` and a
+[Standard Webhooks signature](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md).
+Use JSON for optional `data`. Omit `datacontenttype` or set it to
+`application/json`. Binary mode and `data_base64` are unsupported.
+
+This job event uses the time Einblick first receives it for search and
+retention because the producer omitted `time`.
+
+```json
+{
+  "specversion": "1.0",
+  "source": "https://ci.example/jobs",
+  "id": "run-42",
+  "type": "example.job.completed",
+  "subject": "build/42",
+  "region": "eu",
+  "data": {"status": "success"}
+}
+```
+
+Types starting with `dev.cdevents.` or `dev.cdeventsx.` require a CDEvent
+supported by the [pinned CDEvents SDK](../go.mod). Set
+`data.context.specversion` to its `v05.SpecVersion`, currently `0.5.1`.
+The envelope and CDEvent must agree on ID, source, type, subject ID and
+occurrence time. A timestamp is required for these events.
+
 ## 🚀 Confirmed deployments
 
-Infraops sends `POST /events` after it confirms a rollout. The receiver
-accepts structured CloudEvents 1.0 with `Content-Type: application/cloudevents+json`
-and a [Standard Webhooks signature](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md).
-The CloudEvents envelope and the CDEvents data must agree on the ID, source,
-type, subject ID and occurrence time. Set `data.context.specversion` to
-`v05.SpecVersion` from Einblick's [pinned CDEvents SDK](../go.mod), currently
-`0.5.1`, and use one of these types.
+Infraops sends one of these CDEvents after confirming a rollout. Only these
+types supply the deployment details and badges on Metrics charts.
 
 | Confirmed action | `type` |
 | --- | --- |
@@ -134,11 +170,13 @@ Use the exact OpenTelemetry `service.name` for `data.subject.id`. Include
 `data.subject.content.environment.id` and `data.subject.content.artifactId`.
 [CDEvents deployment events](https://github.com/cdevents/spec/blob/v0.5.1/continuous-deployment.md)
 
-A successful response confirms a local commit or an identical retained event
+### Delivery and retries
+
+For all event types, success confirms a local commit or an identical retained event
 with the same source and ID. Retrying a retained event preserves the original
-receipt time, including after restore. Changed content for that identity
-returns HTTP 409. Einblick returns HTTP 400 when it rejects an invalid or
-unsupported deployment after decoding the CloudEvents envelope. The CloudEvents
+receipt time, including after restore. Changing the envelope, extensions or data
+for that identity returns HTTP 409. Einblick returns HTTP 400 when it rejects
+an invalid or unsupported event after decoding the envelope. The CloudEvents
 SDK can return HTTP 500 if it cannot decode the envelope, for example when
 the outer `time` is malformed. A database failure returns HTTP 503.
 
@@ -147,8 +185,9 @@ accept `specVersion` in place of `specversion`. Einblick keeps the original
 JSON, so correcting the spelling on a retry can cause HTTP 409. A null entry
 in `data.context.links` can cause HTTP 500. Correct the entry before retrying.
 
-Einblick stores the complete CDEvents data as JSON. Occurrence time controls
-the same retention window used for logs, metrics and traces. With backups
+Einblick stores extensions and event data as separate JSON values.
+Occurrence time controls the same retention window used for logs, metrics
+and traces. With backups
 enabled, an expired row stays on disk until a verified snapshot covers it.
 [Configure webhook signing](configuration.md#-deployment-event-intake)
 

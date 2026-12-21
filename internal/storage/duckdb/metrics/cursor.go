@@ -5,7 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/encoding/json"
 	"github.com/alexfalkowski/go-service/v3/slices"
 	"github.com/alexfalkowski/go-service/v3/strings"

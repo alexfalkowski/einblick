@@ -52,6 +52,21 @@ When('the service restarts and reopens the metric storage') do
   reopen_metric_storage
 end
 
+When('after restart the client sends later readings with repeated and revised headers') do
+  restart_server('graceful')
+  export_metric_header_variants
+  inspect_metric_storage
+end
+
+Then('the readings should share two resources, three scopes and four descriptors') do
+  expect(@metric_header_counts).to eq([2, 3, 4])
+end
+
+When('the client replays the points with a different gauge start and histogram exemplar') do
+  replay_changed_start_and_exemplar
+  inspect_metric_storage
+end
+
 When('the client replays a gauge and sends changed copies of the sum and histogram') do
   replay_changed_points
   inspect_metric_storage
@@ -112,7 +127,7 @@ Then('only the changed metric point should be rejected') do
 end
 
 Then('the replayed groups should have no stored resource rows of their own') do
-  expect(@stored_metric_resources).to eq(@request.resource_metrics.size)
+  expect(@metric_header_counts.first).to eq(@request.resource_metrics.size)
 end
 
 Then('only the first committed readings should remain and replay successfully') do
@@ -159,6 +174,15 @@ end
 Then('both exports should be acknowledged') do
   expect(@original_response.partial_success).to be_nil
   expect(@response.partial_success).to be_nil
+end
+
+When('the client exports current readings with the same headers and a snapshot is verified') do
+  publish_shared_metric_headers
+end
+
+Then('only one copy of the metric headers should remain') do
+  expect(@headers_before_expiration).to eq([1, 3, 4])
+  expect(@metric_header_counts).to eq(@headers_before_expiration)
 end
 
 When('another expired metric export is acknowledged during snapshot upload and verification resumes') do

@@ -44,20 +44,25 @@ time_range.invalid_local_time: 'Esta hora no existe en tu zona horaria.'
 time_range.partial_range: Intervalo parcial
 time_range.partial_range_detail: Los datos más antiguos quedan fuera de la retención local.
 
-# Deployment history
+# Event history
 events.title: Eventos · Einblick
 events.heading: Eventos
 events.skip: Ir a los eventos
 events.open: Abrir eventos
-events.results: Historial de despliegues
-events.activity: Actividad de despliegues
-events.activity_detail: Cuenta los despliegues que coinciden según la hora del evento. Busca grupos de cambios alrededor de un incidente.
-events.activity_bucket_label: Despliegues
-events.activity_bucket: '{{.Start}} – {{.End}} · Despliegues: {{.Count}}'
-events.details: Detalles del despliegue
+events.results: Historial de eventos
+events.activity: Actividad de eventos
+events.activity_detail: Cuenta los eventos coincidentes por hora del evento o de la primera recepción si falta la hora. Busca concentraciones de eventos alrededor de un incidente.
+events.activity_bucket_label: Eventos
+events.activity_bucket: '{{.Start}} – {{.End}} · Eventos: {{.Count}}'
 events.occurred: Hora del evento
 events.received: Recibido
-events.action: Acción
+events.details: Detalles del evento
+events.type: Tipo
+events.subject: Asunto
+events.subject_artifact: Asunto o artefacto
+events.schema: Esquema de datos
+events.content_type: Tipo de contenido
+events.receipt_time: El productor omitió la hora del evento. Se usa la hora de la primera recepción.
 events.environment: Entorno
 events.environment_placeholder: Buscar por ID de entorno exacto
 events.environment_source: Origen del entorno
@@ -68,14 +73,15 @@ events.deployed: Desplegado
 events.upgraded: Actualizado
 events.rolled_back: Revertido
 events.service_wide: Estos enlaces conservan el servicio y el intervalo sin aplicar el filtro de entorno.
-events.empty: Ningún evento de despliegue coincide con esta búsqueda.
+events.empty: Ningún evento coincide con esta búsqueda.
 events.invalid: Revisa el intervalo, los filtros o el enlace de página.
 events.expired_range: Este intervalo queda fuera del período de retención local de eventos.
-events.unavailable: Los eventos de despliegue no están disponibles temporalmente.
-events.request_failed: La búsqueda en el historial de despliegues ha fallado.
-events.cancelled: Se canceló la búsqueda en el historial de despliegues.
+events.unavailable: Los eventos no están disponibles temporalmente.
+events.request_failed: La búsqueda de eventos ha fallado.
+events.cancelled: Se canceló la búsqueda de eventos.
 
 # Metrics dashboard
+metrics.deployment_details: Detalles del despliegue
 metrics.open: Abrir Métricas
 metrics.heading: "Métricas"
 metrics.deployment_time_format: 02/01/2006 · 15:04:05,999999999 UTC

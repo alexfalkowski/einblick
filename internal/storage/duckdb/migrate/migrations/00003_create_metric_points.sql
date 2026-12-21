@@ -30,6 +30,12 @@ CREATE TABLE metric_points (
     start_timestamp_ns UBIGINT NOT NULL,
     event_timestamp_ns UBIGINT NOT NULL,
     received_timestamp_ns UBIGINT NOT NULL,
-    content JSON NOT NULL,
+    flags UINTEGER NOT NULL,
+    int_value BIGINT,
+    double_value DOUBLE,
+    sample_count UBIGINT NOT NULL,
+    distribution JSON USING COMPRESSION zstd,
+    attributes JSON NOT NULL,
+    content BLOB NOT NULL,
     PRIMARY KEY (stream_identity, start_timestamp_ns, event_timestamp_ns)
 );

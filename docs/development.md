@@ -66,7 +66,7 @@ delay so backup scenarios can exercise consecutive passes in one service run.
 Put new scenarios in at most one of `@storage`, `@backup`, `@queries`, and
 `@site`. Within storage, queries, or site, use at most one more specific tag
 for the focused local targets. Use `@metrics` or `@traces` for the corresponding
-signal, `@events` for HTTP deployment event storage and `@migration` for
+signal, `@events` for signed HTTP event storage and `@migration` for
 storage schema tests. Events browser scenarios also use `@events` and can be
 run with `make features feature=features/site/events.feature`. Scenarios
 without a more specific tag run with logs in those three areas.
@@ -100,7 +100,7 @@ locally to run `make js-lint` or `make js-fix-lint`. The
 
 Replace `duckdb.Module` and its import in [`cmd.Module`](../internal/cmd/module.go)
 with the backend's module and rebuild. The module supplies the shared config
-and the log, metric, trace and deployment event repositories. Configure `hooks`
+and the log, metric, trace and event repositories. Configure `hooks`
 in the test profile so the service can start. The module calls
 `health.Register` with its database check. Register any storage hooks that must
 run before the listeners start in the backend's own `signal.Register` callback.
@@ -198,8 +198,9 @@ make proto-lint
 make proto-breaking
 ```
 
-`make proto-breaking` checks compatibility against `master`. CircleCI runs it
-with the other protobuf checks.
+`make proto-breaking` checks compatibility against `master`. The v3 cutover
+changes `go_package` from `/v2` to `/v3`. Re-enable the
+[CircleCI check](../.circleci/config.yml) once `master` includes that change.
 Buf downloads the dependencies pinned in [api/buf.lock](../api/buf.lock) and
 uses the remote plugins in [api/buf.gen.yaml](../api/buf.gen.yaml). Update the
 OTLP schema dependency together with the Go and Ruby OTLP messages. Generated

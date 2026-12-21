@@ -16,6 +16,13 @@ Feature: Restore and expire committed metrics
     And the metric export should succeed without partial success
     And the complete supported metric points should be stored once
 
+  Scenario: Expiration keeps shared headers for a later collection
+    Given acknowledged metric points outside retention
+    When the client exports current readings with the same headers and a snapshot is verified
+    Then both exports should be acknowledged
+    And the complete supported metric points should be stored once
+    And only one copy of the metric headers should remain
+
   Scenario: An expired metric export acknowledged during upload survives verification
     Given acknowledged metric points outside retention
     When another expired metric export is acknowledged during snapshot upload and verification resumes

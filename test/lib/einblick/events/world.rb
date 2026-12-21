@@ -9,7 +9,7 @@ module Einblick
       end
     end
 
-    # Delivers CDEvents to the service through the HTTP receiver.
+    # Delivers structured CloudEvents to the service through the HTTP receiver.
     module World
       SIGNING_SECRET = Base64.strict_decode64(File.read('fixtures/events-webhook-secret.txt').strip)
 
@@ -33,7 +33,7 @@ module Einblick
         }
       end
 
-      def deliver_deployment_event(event, signed: true)
+      def deliver_event(event, signed: true)
         body = JSON.generate(event)
         headers = { content_type: 'application/cloudevents+json' }
         headers.merge!(event_signature(body)) if signed
@@ -44,7 +44,7 @@ module Einblick
         @deployment_event = deployment_event(action: action, time: (Time.now - 30).utc.iso8601(9))
         deliveries = deployment_deliveries(action)
         @delivery_started = Time.now
-        @delivery_codes = deliveries.map { |event| deliver_deployment_event(event).code }
+        @delivery_codes = deliveries.map { |event| deliver_event(event).code }
         @delivery_finished = Time.now
         read_deployment_rows
       end
@@ -52,14 +52,14 @@ module Einblick
       def reject_deployment_deliveries
         @deployment_event = deployment_event
         rejected = rejected_deployments
-        @rejected_codes = rejected.to_h { |reason, event| [reason, deliver_deployment_event(event, signed: reason != :unsigned).code] }
-        @valid_delivery_code = deliver_deployment_event(@deployment_event).code
-        @conflicting_delivery_code = deliver_deployment_event(conflicting_deployment_event).code
+        @rejected_codes = rejected.to_h { |reason, event| [reason, deliver_event(event, signed: reason != :unsigned).code] }
+        @valid_delivery_code = deliver_event(@deployment_event).code
+        @conflicting_delivery_code = deliver_event(conflicting_deployment_event).code
         read_deployment_rows(@deployment_event, *rejected.values)
       end
 
-      def acknowledge_deployment(event)
-        expect(deliver_deployment_event(event).code).to be_between(200, 299)
+      def acknowledge_event(event)
+        expect(deliver_event(event).code).to be_between(200, 299)
       end
 
       private

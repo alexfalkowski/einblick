@@ -1,10 +1,10 @@
 package panel
 
 import (
-	events "github.com/alexfalkowski/einblick/v2/internal/events/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/services"
-	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/internal/filter"
+	events "github.com/alexfalkowski/einblick/v3/internal/events/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/services"
+	"github.com/alexfalkowski/einblick/v3/internal/site/metrics/internal/filter"
 	"github.com/alexfalkowski/go-service/v3/slices"
 )
 

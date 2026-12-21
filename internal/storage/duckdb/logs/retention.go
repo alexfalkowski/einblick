@@ -1,7 +1,7 @@
 package logs
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/strings"
@@ -36,6 +36,8 @@ func (r *repository) Expire(ctx context.Context, path string) (int64, error) {
 }
 
 func (r *repository) expire(ctx context.Context, conn *sql.Conn, query, cutoff string) (int64, error) {
+	r.headers.Lock()
+	defer r.headers.Unlock()
 	tx, err := conn.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err

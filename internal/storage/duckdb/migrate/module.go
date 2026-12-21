@@ -1,7 +1,7 @@
 package migrate
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/sql"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-signal/v2"
 )

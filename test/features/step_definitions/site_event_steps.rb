@@ -44,13 +44,13 @@ Then('Events should show only these deployments once, newest first') do |deploym
 end
 
 Then('the modified link should be rejected') do
-  expect(@changed_deployment_page).to show_rejected_deployment_continuation
+  expect(@changed_event_page).to show_rejected_event_continuation
 end
 
 Then('deployment activity should count {int} matches across pages') do |total|
-  expect(@deployment_pages).to all(show_deployment_activity(total))
-  expect(@deployment_fragment).to show_deployment_activity(total)
-  expect(@deployment_continuation).to show_deployment_continuation
+  expect(@deployment_pages).to all(show_event_activity(total))
+  expect(@deployment_fragment).to show_event_activity(total)
+  expect(@deployment_continuation).to show_event_continuation
 end
 
 Then('the selected deployment activity bucket should keep the service and environment') do
@@ -84,6 +84,30 @@ end
 Then('Events should distinguish a successful empty search from storage unavailability') do
   fragment = have_attributes(headers: include(einblick_view: 'events-results'))
   expect([@empty_deployment_search, @unavailable_deployment_search]).to all(fragment)
-  expect(@empty_deployment_search).to show_deployment_search_outcome(200, 'No deployment events match this search.')
-  expect(@unavailable_deployment_search).to show_deployment_search_outcome(503, 'Deployment events are temporarily unavailable.')
+  expect(@empty_deployment_search).to show_deployment_search_outcome(200, 'No events match this search.')
+  expect(@unavailable_deployment_search).to show_deployment_search_outcome(503, 'Events are temporarily unavailable.')
+end
+
+Given('job events with overlapping sources, types, subjects and IDs') do
+  publish_job_events
+end
+
+When('I search Events by source, type and subject and narrow by ID') do
+  browse_job_events
+end
+
+Then('only the matching jobs appear with the original filters and receipt time') do
+  expect(@job_search).to show_event_activity(2)
+  expect(@job_continuation).to show_event_continuation
+  expect(@job_page.at_css('.detail-id').text).to eq(@other_job.fetch('id'))
+  expect(Nokogiri::HTML5.fragment(@job_continuation.body).at_css('.detail-id').text).to eq(@job.fetch('id'))
+  expect(@job_lookup.code).to eq(200)
+  results = Nokogiri::HTML5.fragment(@job_lookup.body).at_css('#results')
+  expect(results.css('.detail-id').map(&:text)).to eq([@job.fetch('id')])
+  expect(results.at_css('a.next')).to be_nil
+  expect(results.at_css('.event-investigation')).to be_nil
+  expect(results.at_css('.event-inspector').text).to include(@job.fetch('dataschema'), 'The producer omitted the event time.')
+  %w[data-query-url data-activity-url].each do |attribute|
+    expect(URI.decode_www_form(URI(results[attribute]).query).to_h).to include(@job_filters.merge(@job.slice('id')))
+  end
 end

@@ -1,7 +1,7 @@
 package pool
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/metrics/storage"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 

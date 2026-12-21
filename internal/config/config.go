@@ -1,9 +1,9 @@
 package config
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/health"
-	"github.com/alexfalkowski/einblick/v2/internal/services"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/health"
+	"github.com/alexfalkowski/einblick/v3/internal/services"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/config"
 )
 

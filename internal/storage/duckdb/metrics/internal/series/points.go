@@ -4,11 +4,10 @@ import (
 	"math"
 	"math/big"
 
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/otlp"
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/go-service/v3/bytes"
+	"github.com/alexfalkowski/einblick/v3/internal/metrics/otlp"
+	"github.com/alexfalkowski/einblick/v3/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/metrics/internal/record"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
-	"github.com/alexfalkowski/go-service/v3/encoding/proto"
 	"github.com/alexfalkowski/go-service/v3/time"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
@@ -20,28 +19,18 @@ func nextStoredPoint(rows *sql.Rows, kind string) (*Point, error) {
 	}
 
 	var (
-		point   Point
-		content []byte
+		point      Point
+		values     record.Values
+		attributes []byte
 	)
 	err := rows.Scan(&point.SeriesKey, &point.StartNS, &point.EndNS, &point.Temporality,
-		&content, &point.Bucket, &point.Ambiguous, &point.resource, &point.scope)
+		&values.Flags, &values.Integer, &values.Double, &values.Count, &values.Distribution,
+		&attributes, &point.Bucket, &point.Ambiguous, &point.resource, &point.scope)
 	if err != nil {
 		return nil, err
 	}
-	return &point, point.decode(content, kind)
-}
-
-func (p *Point) decode(content []byte, kind string) error {
-	var target proto.Message
-	if kind == otlp.Histogram {
-		p.Histogram = &metrics.HistogramDataPoint{}
-		target = p.Histogram
-	} else {
-		p.Number = &metrics.NumberDataPoint{}
-		target = p.Number
-	}
-
-	return proto.NewJSON().Decode(bytes.NewReader(content), target)
+	point.Number, point.Histogram, err = values.Reading(kind, attributes)
+	return &point, err
 }
 
 // Point contains one stored observation and its position in the query window.

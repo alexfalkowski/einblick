@@ -1,8 +1,8 @@
 package metrics
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/strings"

@@ -1,10 +1,10 @@
 package logs
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
-	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
+	"github.com/alexfalkowski/einblick/v3/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/sql"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/time"
 	v1 "go.opentelemetry.io/proto/otlp/collector/logs/v1"

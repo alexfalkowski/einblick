@@ -1,11 +1,11 @@
 package backup
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/events"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/logs"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/traces"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/events"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/logs"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/metrics"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/traces"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/time"
 	"github.com/alexfalkowski/go-signal/v2"
@@ -22,7 +22,7 @@ type RetentionParams struct {
 	Traces traces.Repository
 	// Metrics expires individual points by event time.
 	Metrics metrics.Repository
-	// Events expires deployments by rollout time, regardless of receipt time.
+	// Events expires events by occurrence time or first receipt when omitted.
 	Events events.Repository
 	// Queries defines the retention window used to compute the cutoff for traces, metrics and events.
 	Queries *query.Config

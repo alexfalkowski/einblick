@@ -3,14 +3,18 @@ package search
 import (
 	"strconv"
 
-	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
-	duck "github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/logs/storage"
+	duck "github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/sql"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
+	"github.com/alexfalkowski/go-service/v3/bytes"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/encoding/json"
+	"github.com/alexfalkowski/go-service/v3/encoding/proto"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
+	common "go.opentelemetry.io/proto/otlp/common/v1"
+	logs "go.opentelemetry.io/proto/otlp/logs/v1"
 )
 
 // List executes a fixed, bounded query. It propagates cancellation through queue
@@ -84,19 +88,11 @@ func (r *Reader) records(ctx context.Context, db duck.Reader, filters storage.Qu
 func scanRecords(rows *sql.Rows, size int, position *query.Cursor) (*storage.LogRecords, error) {
 	records := &storage.LogRecords{Logs: make([]*storage.Log, 0, size)}
 	for rows.Next() {
-		var (
-			log                     storage.Log
-			event, received         uint64
-			resource, scope, record string
-		)
-		if err := rows.Scan(&log.ID, &event, &received, &resource, &scope, &record); err != nil {
+		log, err := scanLog(rows)
+		if err != nil {
 			return nil, err
 		}
-
-		log.EventTime, log.ReceiveTime = query.Timestamp(event), query.Timestamp(received)
-		log.Resource, log.Scope, log.Record = json.RawMessage(resource), json.RawMessage(scope), json.RawMessage(record)
-
-		records.Logs = append(records.Logs, &log)
+		records.Logs = append(records.Logs, log)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -115,4 +111,32 @@ func scanRecords(rows *sql.Rows, size int, position *query.Cursor) (*storage.Log
 
 	records.NextPageToken = token
 	return records, nil
+}
+
+func scanLog(rows *sql.Rows) (*storage.Log, error) {
+	var (
+		log                                  storage.Log
+		event, received, timestamp, observed uint64
+		resource, scope                      string
+		severity                             logs.SeverityNumber
+		traceID, spanID, content             []byte
+		message                              *string
+	)
+	if err := rows.Scan(&log.ID, &event, &received, &resource, &scope, &timestamp, &observed,
+		&severity, &traceID, &spanID, &message, &content); err != nil {
+		return nil, err
+	}
+
+	record := &logs.LogRecord{}
+	if err := proto.NewBinary().Decode(bytes.NewReader(content), record); err != nil {
+		return nil, err
+	}
+	record.TimeUnixNano, record.ObservedTimeUnixNano = timestamp, observed
+	record.SeverityNumber, record.TraceId, record.SpanId = severity, traceID, spanID
+	if message != nil {
+		record.Body = &common.AnyValue{Value: &common.AnyValue_StringValue{StringValue: *message}}
+	}
+	log.EventTime, log.ReceiveTime = query.Timestamp(event), query.Timestamp(received)
+	log.Resource, log.Scope, log.Record = json.RawMessage(resource), json.RawMessage(scope), record
+	return &log, nil
 }

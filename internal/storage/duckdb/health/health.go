@@ -1,8 +1,8 @@
 package health
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/health"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
+	"github.com/alexfalkowski/einblick/v3/internal/health"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/sql"
 	"github.com/alexfalkowski/go-health/v2/checker"
 	"github.com/alexfalkowski/go-health/v2/server"
 	"github.com/alexfalkowski/go-service/v3/context"

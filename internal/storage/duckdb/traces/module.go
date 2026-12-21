@@ -1,7 +1,7 @@
 package traces
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/traces/storage"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 

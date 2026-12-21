@@ -1,12 +1,12 @@
 package controller
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/services"
-	"github.com/alexfalkowski/einblick/v2/internal/site/logs/internal/filter"
-	"github.com/alexfalkowski/einblick/v2/internal/site/logs/model"
-	"github.com/alexfalkowski/einblick/v2/internal/site/response"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/services"
+	"github.com/alexfalkowski/einblick/v3/internal/site/logs/internal/filter"
+	"github.com/alexfalkowski/einblick/v3/internal/site/logs/model"
+	"github.com/alexfalkowski/einblick/v3/internal/site/response"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/http/meta"

@@ -1,8 +1,8 @@
 package search
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/sql"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 )
 
 // NewReader uses the log repository's statements and shared query admission.

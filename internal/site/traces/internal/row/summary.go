@@ -3,8 +3,8 @@ package row
 import (
 	"path"
 
-	"github.com/alexfalkowski/einblick/v2/internal/site/traces/internal/filter"
-	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/site/traces/internal/filter"
+	"github.com/alexfalkowski/einblick/v3/internal/traces/storage"
 	"github.com/alexfalkowski/go-service/v3/strings"
 )
 

@@ -1,12 +1,12 @@
 package service
 
 import (
-	events "github.com/alexfalkowski/einblick/v2/internal/events/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/pool"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
-	duck "github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	events "github.com/alexfalkowski/einblick/v3/internal/events/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/metrics/internal/pool"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/metrics/internal/series"
+	duck "github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/sql"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/strings"
@@ -128,6 +128,7 @@ func (r *Reader) deployments(ctx context.Context, tx *sql.Tx, service string, st
 }
 
 type queryWindow struct {
+	// Window aligns service readings to chart buckets after applying the retention cutoff.
 	*series.Window
 }
 

@@ -1,7 +1,7 @@
 package filter
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
+	"github.com/alexfalkowski/einblick/v3/internal/site/timerange"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
@@ -43,6 +43,7 @@ type Controls struct {
 	// SeverityOptions lists the available levels in ascending severity order.
 	SeverityOptions []SeverityOption
 
+	// Controls provide the applied time range and available presets for the Logs form.
 	timerange.Controls
 
 	// PageSize is the requested number of results. Zero uses the configured size.

@@ -1,6 +1,6 @@
 package request
 
-import "github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
+import "github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/metrics/internal/series"
 
 // Stream accepts either chronological points or precomputed histogram buckets
 // for one outcome. Call Finish after the last reading.

@@ -17,6 +17,26 @@ module Einblick
           Nonnative.start
         end
 
+        def inspect_payload_compression
+          with_log_database do |connection|
+            @log_payloads = stored_string_log_payloads(connection)
+            @span_payloads = stored_span_payloads(connection)
+            @metric_payloads = stored_metric_payloads(connection)
+            fields = %w[logs.message logs.content metric_points.distribution spans.content events.content events.extensions]
+            @payload_compression = fields.to_h do |field|
+              [field, column_compression(connection, field)]
+            end
+          end
+        end
+
+        def column_compression(connection, field)
+          table, column = field.split('.')
+          connection.query(<<~SQL, table, column).to_a.flatten
+            SELECT DISTINCT compression FROM pragma_storage_info(?)
+            WHERE column_name = ? AND segment_type <> 'VALIDITY' AND persistent
+          SQL
+        end
+
         # A disposable view creates native scan work without a large on-disk fixture.
         # The continuation excludes its extra rows, so recovery is exercised in the
         # same process, with the same query limits and configured timeout.

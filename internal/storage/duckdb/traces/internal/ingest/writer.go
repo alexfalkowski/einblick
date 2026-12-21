@@ -1,12 +1,9 @@
 package ingest
 
 import (
-	duck "github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
-	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
-	"github.com/alexfalkowski/go-service/v3/bytes"
+	duck "github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/sql"
+	"github.com/alexfalkowski/einblick/v3/internal/traces/storage"
 	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/database/sql"
-	"github.com/alexfalkowski/go-service/v3/encoding/proto"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/telemetry/tracer"
 	"github.com/alexfalkowski/go-service/v3/time"
@@ -62,26 +59,6 @@ func (w *Writer) Add(ctx context.Context, req *v1.ExportTraceServiceRequest) (st
 		return storage.SpanCounts{}, errors.Prefix("traces: commit", err)
 	}
 	return batch.counts, nil
-}
-
-func (w *Writer) insertHeader(ctx context.Context, tx *sql.Tx, path string, message proto.Message, args ...any) (int64, error) {
-	content, err := encodeJSON(message)
-	if err != nil {
-		return 0, err
-	}
-
-	insert := w.statements.MustLookup(path)
-	args = append(args, content)
-
-	var id int64
-	err = tx.QueryRowContext(ctx, insert, args...).Scan(&id)
-	return id, err
-}
-
-func encodeJSON(message proto.Message) (string, error) {
-	var content bytes.Buffer
-	err := proto.NewJSON().Encode(&content, message)
-	return content.String(), err
 }
 
 func areSpanIDsValid(span *trace.Span) bool {

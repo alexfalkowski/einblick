@@ -7,7 +7,8 @@ WITH parameters AS (
            ?::BOOLEAN AS combine_series, ?::VARCHAR AS after_key
 ), candidates AS (
     SELECT lower(hex(m.stream_identity)) AS series_key, m.start_timestamp_ns, m.event_timestamp_ns,
-           d.aggregation_temporality, m.content,
+           d.aggregation_temporality, m.flags, m.int_value, m.double_value,
+           m.sample_count, m.distribution, m.attributes,
            CASE WHEN p.combine_series THEN '' ELSE r.content::VARCHAR END AS resource,
            CASE WHEN p.combine_series THEN '' ELSE s.content::VARCHAR END AS scope,
            CASE WHEN m.event_timestamp_ns < p.start_time THEN -1 ELSE
@@ -46,8 +47,8 @@ WITH parameters AS (
     QUALIFY row_number() OVER (PARTITION BY series_key, event_timestamp_ns ORDER BY start_timestamp_ns) = 1
 )
 SELECT series_key, start_timestamp_ns, event_timestamp_ns, aggregation_temporality,
-       json_merge_patch(content, CASE WHEN series_row = 1 AND resource <> ''
-           THEN '{"exemplars":null}' ELSE '{"exemplars":null,"attributes":null}' END)::VARCHAR,
+       flags, int_value, double_value, sample_count, distribution::VARCHAR,
+       CASE WHEN series_row = 1 AND resource <> '' THEN attributes::VARCHAR ELSE '' END,
        bucket::BIGINT, ambiguous, CASE WHEN series_row = 1 THEN resource ELSE '' END,
        CASE WHEN series_row = 1 THEN scope ELSE '' END
 FROM ordered

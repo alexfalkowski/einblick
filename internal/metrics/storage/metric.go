@@ -1,7 +1,7 @@
 package storage
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/otlp"
+	"github.com/alexfalkowski/einblick/v3/internal/metrics/otlp"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )

@@ -62,3 +62,35 @@ end
 Then('only the recent deployment remains on disk') do
   expect(@deployment_rows.map { |row| JSON.parse(row.last) }).to eq([@retained_deployment.fetch('data')])
 end
+
+Given('an acknowledged CloudEvent with extensions') do
+  acknowledge_event(cloud_event)
+end
+
+When('a producer sends a job result, standard and custom build events and an event without data') do
+  deliver_cloud_events
+end
+
+Then('the stored events preserve their JSON and timestamps without a deployment') do
+  expect(@cloud_rows.size).to eq(4)
+  @cloud_rows.each { |row| expect(row[11, 3]).to eq([nil, nil, nil]) }
+  rows = @cloud_rows.to_h { |row| [row.first, row] }
+  job = rows.fetch(@cloud.fetch('id'))
+  expect(job[1, 6]).to eq([@cloud.fetch('type'), @cloud.fetch('subject'), '1.0', nil, @cloud.fetch('dataschema'), 'application/json'])
+  expect(JSON.parse(job[7])).to eq('region' => 'eu')
+  expect(job[8]).to be(true)
+  expect(job[9]).to eq(job[10]).and be <= (@first_delivery.to_r * 1_000_000_000).to_i
+  expect(JSON.parse(job.last)).to eq(@cloud.fetch('data'))
+  [@build, @custom].each do |event|
+    build = rows.fetch(event.fetch('id'))
+    expect(build.values_at(1, 2, 4, 8)).to eq([event.fetch('type'), event.fetch('subject'), '0.5.1', false])
+    expect(JSON.parse(build[7])).to eq({})
+    expect(JSON.parse(build.last)).to eq(event.fetch('data'))
+  end
+  expect(rows.fetch(@empty.fetch('id')).last).to be_nil
+end
+
+Then('the service rejects changed retries and invalid structured events') do
+  expect(@cloud_conflicts).to all(eq(409))
+  expect(@invalid_events).to all(eq(400))
+end

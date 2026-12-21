@@ -1,13 +1,13 @@
 package model
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
-	"github.com/alexfalkowski/einblick/v2/internal/site/logs/internal/filter"
-	"github.com/alexfalkowski/einblick/v2/internal/site/logs/internal/row"
-	"github.com/alexfalkowski/einblick/v2/internal/site/picker"
-	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/site/activity"
+	"github.com/alexfalkowski/einblick/v3/internal/site/logs/internal/filter"
+	"github.com/alexfalkowski/einblick/v3/internal/site/logs/internal/row"
+	"github.com/alexfalkowski/einblick/v3/internal/site/picker"
+	"github.com/alexfalkowski/einblick/v3/internal/site/timerange"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/time"
 )

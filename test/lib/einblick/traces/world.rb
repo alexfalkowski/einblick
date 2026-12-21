@@ -4,15 +4,6 @@ module Einblick
   module Traces
     # Uses the standard trace exporter and inspects the persisted span and context together.
     module World
-      SPANS_SQL = <<~SQL
-        SELECT resource.content::VARCHAR, scope.content::VARCHAR, span.content::VARCHAR,
-               span.start_timestamp_ns, span.end_timestamp_ns, span.received_timestamp_ns
-        FROM spans span
-        JOIN trace_scopes scope ON scope.id = span.scope_id
-        JOIN trace_resources resource ON resource.id = scope.resource_id
-        WHERE span.trace_id = from_hex(?)
-      SQL
-
       def acknowledge_roots_with_different_statuses
         @operation = SecureRandom.uuid
         unset = representative_export('traces', marker: @operation)
@@ -65,10 +56,6 @@ module Einblick
         Nonnative.stop
         Nonnative.start
         inspect_trace_storage
-      end
-
-      def stored_spans(connection, request = @request)
-        connection.query(SPANS_SQL, trace_spans(request).first.trace_id.unpack1('H*')).to_a
       end
 
       private

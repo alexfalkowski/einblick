@@ -4,8 +4,8 @@ import (
 	"encoding/hex"
 	"unicode/utf8"
 
-	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/site/logs/internal/filter"
+	"github.com/alexfalkowski/einblick/v3/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/site/logs/internal/filter"
 	"github.com/alexfalkowski/go-service/v3/bytes"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/encoding/proto"
@@ -90,15 +90,12 @@ func Build(ctx context.Context, records []*storage.Log, search filter.Search) ([
 
 func newLog(stored *storage.Log, search string) (Log, error) {
 	var (
-		entry  logs.LogRecord
 		source logs.ResourceLogs
 		scope  logs.ScopeLogs
 	)
 	decoder := proto.NewJSON()
 
-	if err := decoder.Decode(bytes.NewReader(stored.Record), &entry); err != nil {
-		return Log{}, err
-	}
+	entry := stored.Record
 
 	if err := decoder.Decode(bytes.NewReader(stored.Resource), &source); err != nil {
 		return Log{}, err
@@ -126,7 +123,7 @@ func newLog(stored *storage.Log, search string) (Log, error) {
 		MessageLabel:     messageLabel,
 		Match:            messageMatch(message, search),
 		TraceID:          hex.EncodeToString(entry.GetTraceId()),
-		Details:          logDetails(stored, &entry, &source, &scope),
+		Details:          logDetails(stored, entry, &source, &scope),
 	}, nil
 }
 

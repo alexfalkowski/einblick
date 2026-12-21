@@ -40,8 +40,8 @@ RSpec::Matchers.define :have_stored_metric_points do |request, started, inspecte
     @actual = rows.zip(@expected).map do |row, expected|
       next row unless expected
 
-      messages = row.take(4).zip(expected.take(4)).map { |json, message| message.class.decode_json(json) }
-      messages + row[4, 2]
+      messages = row.take(3).zip(expected.take(3)).map { |json, message| message.class.decode_json(json) }
+      messages + row[3, 3]
     end
     @actual == @expected && rows.all? { |row| (started..inspected).cover?(row.last) }
   end

@@ -141,7 +141,7 @@ Einblick while it uses the data volume.
 
 ## 📏 Combined workload sizing
 
-A local Linux ARM64 Docker run with uncompressed snapshots used the release binary from `make build`,
+A local Linux ARM64 Docker run before v3 used uncompressed snapshots and the release binary from `make build`,
 500 mCPU, a 512 MiB container limit, one Go processor, and DuckDB at 256 MiB
 with one thread. The query deadline was five seconds and the S3 client
 timeout was 30 seconds. The bucket was disposable Floci with signatures
@@ -179,6 +179,31 @@ restore, including the negative text search in 0.33 s. For compressed backups,
 size staging for the full DuckDB copy and its compressed output together.
 Size the restore volume for the unpacked database.
 [Backup configuration](configuration.md#-daily-duckdb-backups)
+
+## ⬆️ Upgrade to v3
+
+**v3 starts with empty history.** Preserve the v2 volumes and backup prefix
+if you need to recover pre-cutover data. Deleting them can permanently erase
+logs, spans, metric points and events.
+
+Stop v2 before starting v3. Use a fresh `/data` volume. With backups enabled,
+use an empty `/staging` volume and a new, empty R2 prefix as well.
+The migration numbers are unchanged, so starting v3 against an existing v2
+file will skip the new log and span schema. There is no in-place upgrade.
+Startup restore rejects v2 snapshots because their JSON columns do not match
+the v3 schema. Keeping a v2 backup in R2 lets you recover it with v2.
+
+Check readiness and confirm new exports appear in searches. With backups
+enabled, verify the first backup in the new prefix.
+To roll back, stop v3 and run v2 with its original volumes and prefix.
+If the v2 database is unavailable, use v2 to [restore the latest completed
+snapshot](#-restore-a-missing-duckdb-file) from the original prefix on a
+fresh volume. That snapshot only covers data captured by that backup.
+Records ingested by v3 stay on the v3 volumes and in the v3 backup history.
+
+Go clients using the v3 bindings import
+`github.com/alexfalkowski/einblick/v3/api/einblick/v1`. The `einblick.v1`
+protobuf package and RPC methods are unchanged.
 
 ## ⬆️ Upgrade to v2
 

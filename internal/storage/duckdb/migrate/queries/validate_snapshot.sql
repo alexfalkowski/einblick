@@ -13,7 +13,12 @@ WITH schema_version(version) AS (VALUES (?::BIGINT)), log_schema(table_name, col
     ('logs', 'observed_timestamp_ns', 'UBIGINT'),
     ('logs', 'received_timestamp_ns', 'UBIGINT'),
     ('logs', 'event_timestamp_ns', 'UBIGINT'),
-    ('logs', 'content', 'JSON')
+    ('logs', 'severity_number', 'INTEGER'),
+    ('logs', 'trace_id', 'BLOB'),
+    ('logs', 'span_id', 'BLOB'),
+    ('logs', 'systems', 'VARCHAR[]'),
+    ('logs', 'message', 'VARCHAR'),
+    ('logs', 'content', 'BLOB')
 ), trace_schema(table_name, column_name, data_type) AS (VALUES
     ('trace_resources', 'id', 'BIGINT'),
     ('trace_resources', 'service_name', 'VARCHAR'),
@@ -30,13 +35,13 @@ WITH schema_version(version) AS (VALUES (?::BIGINT)), log_schema(table_name, col
     ('spans', 'parent_span_id', 'BLOB'),
     ('spans', 'scope_id', 'BIGINT'),
     ('spans', 'operation_name', 'VARCHAR'),
-    ('spans', 'span_kind', 'VARCHAR'),
-    ('spans', 'status_code', 'VARCHAR'),
+    ('spans', 'span_kind', 'INTEGER'),
+    ('spans', 'status_code', 'INTEGER'),
     ('spans', 'start_timestamp_ns', 'UBIGINT'),
     ('spans', 'end_timestamp_ns', 'UBIGINT'),
     ('spans', 'duration_ns', 'UBIGINT'),
     ('spans', 'received_timestamp_ns', 'UBIGINT'),
-    ('spans', 'content', 'JSON')
+    ('spans', 'content', 'BLOB')
 ), metric_schema(table_name, column_name, data_type) AS (VALUES
     ('metric_resources', 'id', 'BIGINT'),
     ('metric_resources', 'service_name', 'VARCHAR'),
@@ -61,11 +66,24 @@ WITH schema_version(version) AS (VALUES (?::BIGINT)), log_schema(table_name, col
     ('metric_points', 'start_timestamp_ns', 'UBIGINT'),
     ('metric_points', 'event_timestamp_ns', 'UBIGINT'),
     ('metric_points', 'received_timestamp_ns', 'UBIGINT'),
-    ('metric_points', 'content', 'JSON')
+    ('metric_points', 'flags', 'UINTEGER'),
+    ('metric_points', 'int_value', 'BIGINT'),
+    ('metric_points', 'double_value', 'DOUBLE'),
+    ('metric_points', 'sample_count', 'UBIGINT'),
+    ('metric_points', 'distribution', 'JSON'),
+    ('metric_points', 'attributes', 'JSON'),
+    ('metric_points', 'content', 'BLOB')
 ), event_schema(table_name, column_name, data_type) AS (VALUES
     ('events', 'source', 'VARCHAR'),
     ('events', 'id', 'VARCHAR'),
     ('events', 'event_type', 'VARCHAR'),
+    ('events', 'subject', 'VARCHAR'),
+    ('events', 'spec_version', 'VARCHAR'),
+    ('events', 'cdevents_version', 'VARCHAR'),
+    ('events', 'data_schema', 'VARCHAR'),
+    ('events', 'data_content_type', 'VARCHAR'),
+    ('events', 'extensions', 'JSON'),
+    ('events', 'uses_received_time', 'BOOLEAN'),
     ('events', 'event_timestamp_ns', 'UBIGINT'),
     ('events', 'received_timestamp_ns', 'UBIGINT'),
     ('events', 'service_name', 'VARCHAR'),

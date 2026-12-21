@@ -1,9 +1,9 @@
 package model
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/site/picker"
-	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
-	"github.com/alexfalkowski/einblick/v2/internal/site/traces/internal/filter"
+	"github.com/alexfalkowski/einblick/v3/internal/site/picker"
+	"github.com/alexfalkowski/einblick/v3/internal/site/timerange"
+	"github.com/alexfalkowski/einblick/v3/internal/site/traces/internal/filter"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 )

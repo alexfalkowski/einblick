@@ -4,9 +4,9 @@ import (
 	"cmp"
 	"strconv"
 
-	"github.com/alexfalkowski/einblick/v2/internal/site/fields"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
-	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/site/fields"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/traces/storage"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 	common "go.opentelemetry.io/proto/otlp/common/v1"

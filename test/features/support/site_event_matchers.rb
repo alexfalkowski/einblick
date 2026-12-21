@@ -17,7 +17,7 @@ RSpec::Matchers.define :show_deployment_timeline do |deployments, anchor, servic
     expect(responses).to all(have_attributes(code: 200))
     pages = responses.map { |response| Nokogiri::HTML5(response.body) }
     expect(pages.first.css('#results thead th').take(5).map { |heading| heading.text.strip }).to eq(
-      %w[Occurred Action Service Environment Artifact]
+      ['Occurred', 'Type', 'Service', 'Environment', 'Subject or artifact']
     )
     expect(pages.last.at_css('#results a.next[href]')).to be_nil, 'The last matching deployment should exhaust the search'
     expect(pages.map { |page| page.css('#results .event-row').length }).to eq(Array.new(deployments.length, 1))
@@ -36,16 +36,16 @@ RSpec::Matchers.define :show_deployment_timeline do |deployments, anchor, servic
   end
 end
 
-RSpec::Matchers.define :show_rejected_deployment_continuation do
+RSpec::Matchers.define :show_rejected_event_continuation do
   match(notify_expectation_failures: true) do |response|
-    expect(response.code).to eq(400), 'Changing environments requires starting a new search'
+    expect(response.code).to eq(400), 'Changing filters requires starting a new search'
     results = Nokogiri::HTML5(response.body).at_css('#results')
     expect(results.at_css('[role=alert]')).not_to be_nil
     expect(results.css('.event-row')).to be_empty
   end
 end
 
-RSpec::Matchers.define :show_deployment_activity do |total|
+RSpec::Matchers.define :show_event_activity do |total|
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
     document = Nokogiri::HTML5(response.body)
@@ -56,7 +56,7 @@ RSpec::Matchers.define :show_deployment_activity do |total|
   end
 end
 
-RSpec::Matchers.define :show_deployment_continuation do
+RSpec::Matchers.define :show_event_continuation do
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
     results = Nokogiri::HTML5.fragment(response.body).at_css('#results')
@@ -71,7 +71,7 @@ RSpec::Matchers.define :show_selected_deployment_activity do |bucket, filters|
     expect(url.path).to eq('/events')
     bounds = { 'start_time' => bucket['data-start'], 'end_time' => bucket['data-end'] }
     expect(URI.decode_www_form(url.query).to_h).to eq(filters.merge(bounds))
-    expect(response).to show_deployment_activity(bucket['data-count'].to_i)
+    expect(response).to show_event_activity(bucket['data-count'].to_i)
   end
 end
 

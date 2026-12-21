@@ -1,13 +1,14 @@
 package panel
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/events/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/site/fields"
+	"github.com/alexfalkowski/einblick/v3/internal/events/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/site/fields"
 )
 
 // Deployment pairs deployment details with their position on a chart.
 type Deployment struct {
-	fields.Deployment
+	// Event supplies the action label and deployment details shown on the chart.
+	fields.Event
 	// Position is the percentage of the time axis elapsed at occurrence.
 	Position float64
 	// BucketPosition places the event within the HTML chart's equal-width buckets.

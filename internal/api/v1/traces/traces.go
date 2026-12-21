@@ -1,6 +1,6 @@
 package traces
 
-import "github.com/alexfalkowski/einblick/v2/internal/traces/storage"
+import "github.com/alexfalkowski/einblick/v3/internal/traces/storage"
 
 // NewService adapts the repository shared by both transports and the site.
 func NewService(repo storage.Repository) *Service {

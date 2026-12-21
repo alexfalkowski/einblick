@@ -97,6 +97,10 @@ Then('the query should return {int} copies of the complete export after a gracef
   expect(@query_logs).to have_queried_logs([@request], @expected_query_records, @query_receipt_windows)
 end
 
+Then('both copies should reference one stored log resource and scope') do
+  expect(stored_log_header_counts).to eq([1, 1])
+end
+
 Then('stored log timestamps should follow the log time policy') do
   expect(@stored_logs).not_to be_empty
   expect(@stored_logs).to all(have_log_times(@export_started_ns, @storage_inspected_ns))

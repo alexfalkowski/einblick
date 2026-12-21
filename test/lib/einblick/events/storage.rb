@@ -7,7 +7,7 @@ module Einblick
       def deliver_without_event_storage
         @deployment_event = deployment_event
         with_unavailable_event_storage do
-          @failed_delivery_code = deliver_deployment_event(@deployment_event).code
+          @failed_delivery_code = deliver_event(@deployment_event).code
         end
         read_deployment_rows
       end
@@ -26,8 +26,8 @@ module Einblick
         @retained_deployment = deployment_event
         # Keep both rows until the restart restores the seven-day retention window.
         offset = with_extended_event_retention do
-          acknowledge_deployment(older)
-          acknowledge_deployment(@retained_deployment)
+          acknowledge_event(older)
+          acknowledge_event(@retained_deployment)
           File.size('reports/server.log')
         end
         wait_for_backup_log(offset, 'expired events removed')

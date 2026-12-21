@@ -1,11 +1,11 @@
 package storage
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-// Query selects deployment events matching all supplied filters.
+// Query selects events matching all supplied filters.
 type Query struct {
 	// StartTime is the inclusive start of the occurrence interval.
 	StartTime time.Time
@@ -15,6 +15,14 @@ type Query struct {
 	Service string
 	// Environment exactly matches the recorded environment ID when supplied.
 	Environment string
+	// Source matches the exact CloudEvents source when supplied.
+	Source string
+	// Type matches the full event type when supplied.
+	Type string
+	// Subject matches the exact CloudEvents subject when supplied.
+	Subject string
+	// ID matches the producer-assigned identifier across all sources unless Source is set.
+	ID string
 	// PageToken continues a previous query with identical filters and page size.
 	PageToken string
 	// PageSize uses the configured maximum when zero.
@@ -37,12 +45,12 @@ func (q *Query) Prepare(cfg *query.Config) error {
 	return nil
 }
 
-// Events holds deployment events ordered by occurrence, source and ID, newest first.
+// Events holds events ordered by occurrence, source and ID, newest first.
 type Events struct {
 	// RetentionStart is the inclusive local cutoff used for this read.
 	RetentionStart time.Time
 	// NextPageToken continues this query and is empty at exhaustion.
 	NextPageToken string
-	// Events contains the metadata of matching deployments.
+	// Events contains the metadata of matching events.
 	Events []Metadata
 }

@@ -83,7 +83,7 @@ RSpec::Matchers.define :have_stored_log_export do |request|
     @actual = rows.map do |resource, scope, record, *_timestamps|
       [Opentelemetry::Proto::Logs::V1::ResourceLogs.decode_json(resource),
        Opentelemetry::Proto::Logs::V1::ScopeLogs.decode_json(scope),
-       Opentelemetry::Proto::Logs::V1::LogRecord.decode_json(record)]
+       record]
     end
     @actual == @expected
   end
@@ -96,7 +96,7 @@ end
 RSpec::Matchers.define :have_log_times do |start_ns, end_ns|
   match do |row|
     timestamp, observed, received, selected = row.drop(3)
-    record = Opentelemetry::Proto::Logs::V1::LogRecord.decode_json(row[2])
+    record = row[2]
     timestamp == record.time_unix_nano && observed == record.observed_time_unix_nano &&
       received.between?(start_ns, end_ns) && selected == (timestamp.nonzero? || observed.nonzero? || received)
   end
@@ -108,14 +108,26 @@ end
 
 RSpec::Matchers.define :have_log_storage_growth do |request, before|
   match do |after|
-    scopes = request.resource_logs.flat_map(&:scope_logs).select { |scope| scope.log_records.any? }
+    logs = Opentelemetry::Proto::Logs::V1
+    resources = before.fetch('log_resources').to_h.transform_values { |content| logs::ResourceLogs.decode_json(content) }
+    scopes = before.fetch('log_scopes').map { |_, parent, content| [resources.fetch(parent), logs::ScopeLogs.decode_json(content)] }
+    incoming = log_contexts(request)
     @expected = {
-      'logs' => scopes.sum { |scope| scope.log_records.size },
-      'log_scopes' => scopes.size,
-      'log_resources' => request.resource_logs.count { |resource| resource.scope_logs.any? { |scope| scope.log_records.any? } }
+      'logs' => request.resource_logs.flat_map(&:scope_logs).sum { |scope| scope.log_records.size },
+      'log_scopes' => (incoming.uniq - scopes).size,
+      'log_resources' => (incoming.map(&:first).uniq - resources.values).size
     }
     @actual = before.to_h { |table, rows| [table, after.fetch(table).size - rows.size] }
     @actual == @expected
+  end
+
+  def log_contexts(request)
+    request.resource_logs.flat_map do |resource|
+      parent = resource.class.new(resource: resource.resource, schema_url: resource.schema_url)
+      resource.scope_logs.filter_map do |scope|
+        [parent, scope.class.new(scope: scope.scope, schema_url: scope.schema_url)] if scope.log_records.any?
+      end
+    end
   end
 
   failure_message do

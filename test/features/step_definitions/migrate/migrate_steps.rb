@@ -9,6 +9,43 @@ When('the server reopens an up-to-date schema') do
   reopen_current_schema
 end
 
+When('the operator inspects the persisted telemetry payloads') do
+  inspect_payload_compression
+end
+
+Then('logs, histogram distributions, spans and events should use Zstandard compression') do
+  expect(@payload_compression).to eq(
+    'logs.message' => ['ZSTD'], 'logs.content' => ['ZSTD'], 'spans.content' => ['ZSTD'],
+    'metric_points.distribution' => ['ZSTD'], 'events.content' => ['ZSTD'], 'events.extensions' => ['ZSTD']
+  )
+end
+
+Then('the binary log payloads should omit fields stored in separate columns') do
+  expect(@log_payloads).not_to be_empty
+  omitted = have_attributes(
+    time_unix_nano: 0, observed_time_unix_nano: 0, severity_number: :SEVERITY_NUMBER_UNSPECIFIED, trace_id: '', span_id: '', body: nil
+  )
+  expect(@log_payloads).to all(omitted)
+end
+
+Then('the binary metric payloads should omit fields stored in separate columns') do
+  numbers, histograms = @metric_payloads.partition { |point| point.is_a?(Opentelemetry::Proto::Metrics::V1::NumberDataPoint) }
+  expect(numbers).not_to be_empty
+  expect(histograms).not_to be_empty
+  expect(@metric_payloads).to all(have_attributes(time_unix_nano: 0, flags: 0, attributes: be_empty))
+  expect(numbers).to all(have_attributes(value: nil))
+  expect(histograms).to all(have_attributes(start_time_unix_nano: 0, count: 0, explicit_bounds: be_empty, bucket_counts: be_empty))
+end
+
+Then('the binary span payloads should omit fields stored in separate columns') do
+  expect(@span_payloads).not_to be_empty
+  omitted = have_attributes(
+    trace_id: '', span_id: '', parent_span_id: '', name: '', kind: :SPAN_KIND_UNSPECIFIED, start_time_unix_nano: 0, end_time_unix_nano: 0
+  )
+  expect(@span_payloads).to all(omitted)
+  expect(@span_payloads.filter_map(&:status)).to all(have_attributes(code: :STATUS_CODE_UNSET))
+end
+
 When('the server upgrades the previous telemetry schema') do
   upgrade_telemetry_schema
 end

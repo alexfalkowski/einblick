@@ -332,16 +332,26 @@ applied interval, choose **×** or **Clear search**.
 - **Recover a view.** If an in-page search fails, the last results remain
   visible. Select **Search** after a timeout or **Try again** for other errors.
 
+## 📬 Search events in the browser
+
+Open **Events** at `/events` to see signed events, newest first. Combine
+exact **Event source**, **Type**, **Subject** and **Event ID** filters
+with the time range. For example, use `example.job.completed` as the type
+and `build/42` as the subject to find the [sample job](ingestion.md#-signed-events).
+These filters read stored attributes without searching the JSON payload.
+**Next page** keeps the filters and exact bounds.
+
+**Event activity** counts all matching events by occurrence time. Select a
+bar or a range to narrow the search while keeping the filters. In-page
+pagination keeps the current chart and count. Open a row to see the source,
+ID, type, versions and exact timestamps. If the producer omitted the time,
+the drawer explains that the first receipt supplied the occurrence time.
+
 ## 🚀 Browse deployment history in the browser
 
-Open **Events** at `/events` to see confirmed deployments, upgrades and
-rollbacks, newest by occurrence time. Choose a **Service** and **Time range**.
-Enter an exact **Environment** ID to narrow the search, or leave it blank
-to see all environments. **Next page** keeps the filters and exact bounds.
-
-**Deployment activity** counts all matching deployments by occurrence time.
-Select a bar or a range to narrow the search while keeping the service and
-environment. In-page pagination keeps the current chart and count.
+Choose a **Service** or enter an exact **Environment** ID in **Events**
+to focus on confirmed deployments, upgrades and rollbacks. Other events
+leave these fields empty, even if their subject matches a service name.
 
 Open an artifact in the results to see its deployment details, including the
 exact occurrence and receipt timestamps, environment, event source and ID.

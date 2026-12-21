@@ -1,7 +1,7 @@
 package backup
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
+	"github.com/alexfalkowski/einblick/v3/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/telemetry/tracer"
 	"github.com/alexfalkowski/go-service/v3/time"
@@ -39,6 +39,7 @@ func (r *telemetryRestorer) Run(ctx context.Context) (RestoreOutcome, error) {
 }
 
 type telemetryPublisher struct {
+	// Publisher runs the traced publication and handles Close directly.
 	Publisher
 	tracer Tracer
 	logger *logger.Logger

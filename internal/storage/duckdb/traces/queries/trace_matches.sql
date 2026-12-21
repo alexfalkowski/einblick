@@ -14,5 +14,5 @@ WITH matching_spans AS (
       ))
       AND ($4::VARCHAR = '' OR span.operation_name = $4::VARCHAR)
       AND span.duration_ns >= $5::UBIGINT
-      AND ($6::VARCHAR = '' OR span.status_code = $6::VARCHAR)
+      AND ($6::INTEGER IS NULL OR span.status_code = $6::INTEGER)
 )

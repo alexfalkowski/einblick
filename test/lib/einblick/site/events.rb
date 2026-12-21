@@ -9,7 +9,7 @@ module Einblick
         @deployment_bounds = deployment_bounds(-60, 10)
         @deployment_suffix = SecureRandom.hex(6)
         @deployment_count = deployments.length
-        deployments.each { |deployment| acknowledge_deployment(timeline_deployment(deployment)) }
+        deployments.each { |deployment| acknowledge_event(timeline_deployment(deployment)) }
       end
 
       def browse_deployment_timeline(service, environment)
@@ -30,7 +30,7 @@ module Einblick
                                           'environment' => 'production', 'version' => '2.0.0',
                                           'producer' => 'primary', 'id' => 'near-cutoff')
         receipt_start = Time.now.utc
-        acknowledge_deployment(@deployment)
+        acknowledge_event(@deployment)
         @deployment_receipt_range = receipt_start..Time.now.utc
       end
 
@@ -57,7 +57,7 @@ module Einblick
         url = URI(next_page['href'])
         filters = URI.decode_www_form(url.query).to_h.merge('environment' => timeline_environment('production-preview'))
         url.query = URI.encode_www_form(filters)
-        @changed_deployment_page = site_client.open(url.to_s, 'en')
+        @changed_event_page = site_client.open(url.to_s, 'en')
       end
 
       def compare_deployment_search_availability

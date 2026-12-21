@@ -1,16 +1,16 @@
 package cmd
 
 import (
-	v1 "github.com/alexfalkowski/einblick/v2/internal/api/v1"
-	"github.com/alexfalkowski/einblick/v2/internal/config"
-	"github.com/alexfalkowski/einblick/v2/internal/events"
-	"github.com/alexfalkowski/einblick/v2/internal/logs"
-	"github.com/alexfalkowski/einblick/v2/internal/metrics"
-	"github.com/alexfalkowski/einblick/v2/internal/site"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb"
-	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
-	"github.com/alexfalkowski/einblick/v2/internal/traces"
-	"github.com/alexfalkowski/einblick/v2/internal/transport/grpc"
+	v1 "github.com/alexfalkowski/einblick/v3/internal/api/v1"
+	"github.com/alexfalkowski/einblick/v3/internal/config"
+	"github.com/alexfalkowski/einblick/v3/internal/events"
+	"github.com/alexfalkowski/einblick/v3/internal/logs"
+	"github.com/alexfalkowski/einblick/v3/internal/metrics"
+	"github.com/alexfalkowski/einblick/v3/internal/site"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb"
+	"github.com/alexfalkowski/einblick/v3/internal/telemetry/logger"
+	"github.com/alexfalkowski/einblick/v3/internal/traces"
+	"github.com/alexfalkowski/einblick/v3/internal/transport/grpc"
 	"github.com/alexfalkowski/go-service/v3/module"
 	"github.com/alexfalkowski/go-signal/v2"
 )

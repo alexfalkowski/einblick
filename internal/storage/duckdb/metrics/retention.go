@@ -1,7 +1,7 @@
 package metrics
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/strings"
@@ -35,6 +35,9 @@ func (r *repository) Expire(ctx context.Context, path string, cutoff time.Time) 
 }
 
 func (r *repository) expire(ctx context.Context, conn *sql.Conn, query, cutoff string) (int64, error) {
+	// Take the snapshot for orphan removal only after all referencing writes finish.
+	r.headers.Lock()
+	defer r.headers.Unlock()
 	tx, err := conn.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err

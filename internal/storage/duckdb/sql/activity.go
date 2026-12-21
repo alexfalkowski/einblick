@@ -1,7 +1,7 @@
 package sql
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 )
 

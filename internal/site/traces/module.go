@@ -1,8 +1,8 @@
 package traces
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/site/traces/controller"
-	"github.com/alexfalkowski/einblick/v2/internal/site/traces/route"
+	"github.com/alexfalkowski/einblick/v3/internal/site/traces/controller"
+	"github.com/alexfalkowski/einblick/v3/internal/site/traces/route"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 

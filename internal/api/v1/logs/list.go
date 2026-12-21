@@ -1,9 +1,9 @@
 package logs
 
 import (
-	v1 "github.com/alexfalkowski/einblick/v2/api/einblick/v1"
-	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	v1 "github.com/alexfalkowski/einblick/v3/api/einblick/v1"
+	"github.com/alexfalkowski/einblick/v3/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/bytes"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/encoding/proto"
@@ -53,7 +53,7 @@ func (s *Service) ListLogs(ctx context.Context, req *v1.ListLogsRequest) (*v1.Li
 func storedLog(row *storage.Log) (*v1.Log, error) {
 	log := &v1.Log{
 		Id: row.ID, EventTime: timestamppb.New(row.EventTime), ReceiveTime: timestamppb.New(row.ReceiveTime),
-		Resource: &logs.ResourceLogs{}, Scope: &logs.ScopeLogs{}, Record: &logs.LogRecord{},
+		Resource: &logs.ResourceLogs{}, Scope: &logs.ScopeLogs{}, Record: row.Record,
 	}
 	encoder := proto.NewJSON()
 
@@ -62,10 +62,6 @@ func storedLog(row *storage.Log) (*v1.Log, error) {
 	}
 
 	if err := encoder.Decode(bytes.NewReader(row.Scope), log.GetScope()); err != nil {
-		return nil, err
-	}
-
-	if err := encoder.Decode(bytes.NewReader(row.Record), log.GetRecord()); err != nil {
 		return nil, err
 	}
 

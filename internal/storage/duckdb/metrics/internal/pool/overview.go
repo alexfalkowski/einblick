@@ -1,8 +1,8 @@
 package pool
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 )
 
 // NewOverview prepares a collector for the query's aligned bucket periods.

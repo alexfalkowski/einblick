@@ -220,7 +220,9 @@ end
 
 RSpec::Matchers.define :show_mount_reading do |chart, mount, start, reading|
   match(notify_expectation_failures: true) do |response|
+    expect(response.code).to eq(200)
     panel = Nokogiri::HTML5(response.body).at_css('.metrics-filesystem')
+    expect(panel).not_to be_nil, "Expected a Filesystem panel for #{mount}"
     index = panel.css('.metrics-series-label').map(&:text).index(mount)
     expect(index).not_to be_nil
     bucket = MetricsView.bucket_at(panel, chart, start)

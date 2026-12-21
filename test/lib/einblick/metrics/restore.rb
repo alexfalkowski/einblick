@@ -38,6 +38,14 @@ module Einblick
         end
       end
 
+      def publish_shared_metric_headers
+        prepare_metric_fixture(@request)
+        @response = send_metric_export(@request)
+        with_log_database { |connection| @headers_before_expiration = metric_header_counts(connection) }
+        with_floci { run_snapshot }
+        inspect_metric_storage
+      end
+
       def verify_backup_with_late_metrics
         captured = @export_marker
         with_floci do

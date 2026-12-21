@@ -3,8 +3,9 @@ package search
 import (
 	"encoding/hex"
 
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
-	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/traces/internal/record"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/traces/storage"
 	"github.com/alexfalkowski/go-service/v3/bytes"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
@@ -62,13 +63,14 @@ func (r *Reader) get(ctx context.Context, id []byte, cutoff time.Time) (*storage
 	for rows.Next() {
 		var (
 			resourceID, scopeID int64
-			content             []byte
+			stored              record.Span
+			span                storage.Span
 		)
-		span := storage.Span{Record: &trace.Span{}}
-		if err := rows.Scan(&resourceID, &scopeID, &content, &span.ParentState); err != nil {
+		if err := rows.Scan(append(stored.Columns(), &resourceID, &scopeID, &span.ParentState)...); err != nil {
 			return nil, err
 		}
-		if err := proto.NewJSON().Decode(bytes.NewReader(content), span.Record); err != nil {
+		span.Record, err = stored.Decode()
+		if err != nil {
 			return nil, err
 		}
 		span.Resource, span.Scope = resources[resourceID], scopes[scopeID]

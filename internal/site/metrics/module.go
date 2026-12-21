@@ -1,8 +1,8 @@
 package metrics
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/controller"
-	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/route"
+	"github.com/alexfalkowski/einblick/v3/internal/site/metrics/controller"
+	"github.com/alexfalkowski/einblick/v3/internal/site/metrics/route"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 

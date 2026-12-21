@@ -16,13 +16,15 @@ module Einblick
       end
       return if services.empty?
 
-      file = catalog_config(services)
+      file = catalog_config(services, cases)
       Nonnative.configuration.process_by_name('server').command = -> { Startup.server_command(file.path) }
     end
 
-    def self.catalog_config(services)
+    def self.catalog_config(services, cases)
       config = YAML.safe_load_file(Startup.config_path)
       config.fetch('services').concat(services)
+      # Avoid periodic metric writes during dashboard queries. Mixed runs still need OTLP self-export.
+      config.fetch('telemetry')['metrics'] = { 'kind' => 'prometheus' } if cases.all? { |scenario| scenario.match_tags?('@site') }
       file = Tempfile.new(['site-catalog-', '.yaml'])
       file.write(YAML.dump(config))
       file.close

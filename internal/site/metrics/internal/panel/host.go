@@ -1,8 +1,8 @@
 package panel
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/internal/filter"
+	"github.com/alexfalkowski/einblick/v3/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/site/metrics/internal/filter"
 )
 
 func hostPanel(filters filter.Selection, host *storage.HostMetrics) Panel {

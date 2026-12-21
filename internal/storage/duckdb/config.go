@@ -1,9 +1,9 @@
 package duckdb
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/config"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/backup"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
+	"github.com/alexfalkowski/einblick/v3/internal/config"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/backup"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/sql"
 )
 
 // Config combines the shared service settings with DuckDB's storage settings.

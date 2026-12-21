@@ -3,11 +3,11 @@ package logs
 import (
 	"embed"
 
-	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/logs/internal/search"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
-	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
+	"github.com/alexfalkowski/einblick/v3/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/logs/internal/search"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/sql"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-signal/v2"
 	"github.com/alexfalkowski/go-sync"
@@ -65,6 +65,9 @@ type repository struct {
 	pool       *sync.BufferPool
 	statements sql.Statements
 	reader     *search.Reader
+
+	// Prevent expiration from deleting headers being reused by an export.
+	headers sync.RWMutex
 }
 
 func (r *repository) List(ctx context.Context, filters storage.Query) (*storage.LogRecords, error) {

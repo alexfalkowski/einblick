@@ -1,8 +1,8 @@
 package traces
 
 import (
-	v1 "github.com/alexfalkowski/einblick/v2/api/einblick/v1"
-	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
+	v1 "github.com/alexfalkowski/einblick/v3/api/einblick/v1"
+	"github.com/alexfalkowski/einblick/v3/internal/traces/storage"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/meta"
 	trace "go.opentelemetry.io/proto/otlp/trace/v1"

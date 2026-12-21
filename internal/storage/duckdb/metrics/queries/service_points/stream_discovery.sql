@@ -13,7 +13,7 @@ matching_descriptors AS (
       AND (p.is_monotonic IS NULL OR p.is_monotonic = d.is_monotonic)
       AND (p.metric_kind <> 'sum' OR d.aggregation_temporality = $9::INTEGER OR (p.uses_lookback AND d.is_monotonic))
 ), in_range AS MATERIALIZED (
-    -- Carry the sequence-generated point ID for payload lookups after row selection.
+    -- Carry the sequence-generated point ID for reading and attribute lookups after row selection.
     SELECT m.id AS point_id, m.stream_identity, m.descriptor_id, m.start_timestamp_ns, m.event_timestamp_ns,
            ((m.event_timestamp_ns::HUGEINT - $2::HUGEINT + $4::HUGEINT) // $5::HUGEINT)::BIGINT AS bucket
     FROM metric_points m
@@ -28,7 +28,7 @@ matching_descriptors AS (
     WHERE d.series_group = 'filesystem' AND m.event_timestamp_ns >= $1::UBIGINT AND m.event_timestamp_ns < $2::UBIGINT
     GROUP BY m.stream_identity
 ), observed_streams AS (
-    -- Descriptor row IDs change on every export. One sample identifies the
+    -- A stream can have multiple descriptor versions. One sample identifies the
     -- resource, instrument and attributes shared by the entire logical stream.
     SELECT stream_identity, first(descriptor_id) AS descriptor_id, first(point_id) AS point_id, bool_or(in_range) AS visible
     FROM (
@@ -39,8 +39,8 @@ matching_descriptors AS (
     GROUP BY stream_identity
 ), system_stream_attributes AS (
     SELECT a.stream_identity, a.descriptor_id, a.visible, d.metric_name, d.series_group,
-           json_transform(m.content, '{"attributes":[{"key":"VARCHAR","value":{
-               "stringValue":"VARCHAR","boolValue":"BOOLEAN"}}]}').attributes AS attributes
+           json_transform(m.attributes, '{"values":[{"key":"VARCHAR","value":{
+               "stringValue":"VARCHAR","boolValue":"BOOLEAN"}}]}').values AS attributes
     FROM observed_streams a
     JOIN matching_descriptors d ON d.id = a.descriptor_id AND d.series_group IN ('filesystem', 'host')
     JOIN metric_points m ON m.id = a.point_id

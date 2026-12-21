@@ -1,9 +1,10 @@
 package service
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/otlp"
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
+	"github.com/alexfalkowski/einblick/v3/internal/metrics/otlp"
+	"github.com/alexfalkowski/einblick/v3/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/metrics/internal/record"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/metrics/internal/series"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/duckdb/duckdb-go/v2"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
@@ -15,18 +16,15 @@ func nextServicePoint(rows *sql.Rows) (*servicePoint, error) {
 	}
 
 	var (
-		point       servicePoint
-		kind        string
-		flags       uint32
-		intValue    sql.NullInt64
-		doubleValue sql.NullFloat64
-		count       uint64
-		bounds      duckdb.Composite[[]float64]
-		counts      duckdb.Composite[[]uint64]
+		point   servicePoint
+		kind    string
+		values  record.Values
+		bounds  duckdb.Composite[[]float64]
+		buckets duckdb.Composite[[]uint64]
 	)
 	err := rows.Scan(&point.SeriesKey, &point.StartNS, &point.EndNS, &point.Temporality,
 		&point.Bucket, &point.Ambiguous, &point.name, &kind, &point.instanceKey,
-		&flags, &intValue, &doubleValue, &count, &bounds, &counts,
+		&values.Flags, &values.Integer, &values.Double, &values.Count, &bounds, &buckets,
 		&point.outcome.httpCode, &point.outcome.rpcCode, &point.outcome.redisStatus, &point.outcome.errorType, &point.outcome.overflow,
 		&point.mountKey, &point.mountSourceKey, &point.mountpoint, &point.measurement, &point.group,
 		&point.elapsedSeconds, &point.missingBaseline, &point.firstExpectedBucket, &point.lastExpectedBucket,
@@ -36,15 +34,12 @@ func nextServicePoint(rows *sql.Rows) (*servicePoint, error) {
 	}
 
 	if kind == otlp.Histogram {
-		point.Histogram = &metrics.HistogramDataPoint{Flags: flags, Count: count, ExplicitBounds: bounds.Get(), BucketCounts: counts.Get()}
-		return &point, nil
-	}
-
-	point.Number = &metrics.NumberDataPoint{Flags: flags}
-	if intValue.Valid {
-		point.Number.Value = &metrics.NumberDataPoint_AsInt{AsInt: intValue.Int64}
-	} else if doubleValue.Valid {
-		point.Number.Value = &metrics.NumberDataPoint_AsDouble{AsDouble: doubleValue.Float64}
+		point.Histogram = &metrics.HistogramDataPoint{
+			Flags: values.Flags, Count: values.Count,
+			ExplicitBounds: bounds.Get(), BucketCounts: buckets.Get(),
+		}
+	} else {
+		point.Number = values.Number()
 	}
 	return &point, nil
 }
@@ -60,6 +55,7 @@ type servicePoint struct {
 	group string
 	// outcome holds the status attributes on the first row of a histogram stream.
 	outcome serviceOutcome
+	// Point carries the reading and its bucket in the service query window.
 	series.Point
 	// instanceKey groups observations from the same instance or pool within a panel.
 	instanceKey int64

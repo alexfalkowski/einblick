@@ -28,6 +28,10 @@ Given('the dashboard service reports metrics across the retention cutoff') do
   publish_metrics_near_retention
 end
 
+Given('a job event names the selected service during that range') do
+  acknowledge_metric_job
+end
+
 Given('these deployments occurred around the Metrics range:') do |deployments|
   publish_metric_deployments(deployments.hashes)
 end

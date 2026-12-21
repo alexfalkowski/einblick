@@ -1,2 +1,2 @@
-// Package controller binds deployment history requests to the Events view.
+// Package controller binds event history requests to the Events view.
 package controller

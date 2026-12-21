@@ -1,14 +1,14 @@
 package site
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/site/errors"
-	"github.com/alexfalkowski/einblick/v2/internal/site/events"
-	"github.com/alexfalkowski/einblick/v2/internal/site/logs"
-	"github.com/alexfalkowski/einblick/v2/internal/site/metrics"
-	"github.com/alexfalkowski/einblick/v2/internal/site/root"
-	"github.com/alexfalkowski/einblick/v2/internal/site/static"
-	"github.com/alexfalkowski/einblick/v2/internal/site/traces"
-	"github.com/alexfalkowski/einblick/v2/internal/site/version"
+	"github.com/alexfalkowski/einblick/v3/internal/site/errors"
+	"github.com/alexfalkowski/einblick/v3/internal/site/events"
+	"github.com/alexfalkowski/einblick/v3/internal/site/logs"
+	"github.com/alexfalkowski/einblick/v3/internal/site/metrics"
+	"github.com/alexfalkowski/einblick/v3/internal/site/root"
+	"github.com/alexfalkowski/einblick/v3/internal/site/static"
+	"github.com/alexfalkowski/einblick/v3/internal/site/traces"
+	"github.com/alexfalkowski/einblick/v3/internal/site/version"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 

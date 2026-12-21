@@ -2065,7 +2065,7 @@ const file_einblick_v1_service_proto_rawDesc = "" +
 	"ListTraces\x12\x1e.einblick.v1.ListTracesRequest\x1a\x1f.einblick.v1.ListTracesResponse\"\x00\x12I\n" +
 	"\bGetTrace\x12\x1c.einblick.v1.GetTraceRequest\x1a\x1d.einblick.v1.GetTraceResponse\"\x00\x12R\n" +
 	"\vListMetrics\x12\x1f.einblick.v1.ListMetricsRequest\x1a .einblick.v1.ListMetricsResponse\"\x00\x12U\n" +
-	"\fQueryMetrics\x12 .einblick.v1.QueryMetricsRequest\x1a!.einblick.v1.QueryMetricsResponse\"\x00BEZ4github.com/alexfalkowski/einblick/v2/api/einblick/v1\xea\x02\fEinblick::V1b\x06proto3"
+	"\fQueryMetrics\x12 .einblick.v1.QueryMetricsRequest\x1a!.einblick.v1.QueryMetricsResponse\"\x00BEZ4github.com/alexfalkowski/einblick/v3/api/einblick/v1\xea\x02\fEinblick::V1b\x06proto3"
 
 var (
 	file_einblick_v1_service_proto_rawDescOnce sync.Once

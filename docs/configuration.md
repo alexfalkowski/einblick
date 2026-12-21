@@ -34,7 +34,16 @@ without the HTTP token.
 
 ## 🦆 Local database
 
-Set the database path, memory limit and thread count.
+Set the database path, memory limit and thread count. For an existing v2
+installation, follow the [v3 cutover instructions](operations.md#-upgrade-to-v3)
+before starting the service.
+
+In a fresh v3 database, DuckDB uses Zstandard for log messages, binary log
+and span payloads, recorded histogram distributions, and JSON event data
+and extensions. DuckDB chooses
+compression for the remaining columns, including metric point attributes
+and binary metric payloads. The `backup.compressor` setting controls the separate
+compression of the closed snapshot for R2.
 
 ```yaml
 duckdb:
@@ -75,7 +84,7 @@ granted by the volume mount. Verify that it can publish after pod replacement.
 ```yaml
 backup:
   workspace: /staging
-  prefix: snapshots/v1
+  prefix: snapshots/v3
   compressor: zstd
   restore_timeout: 2m
   r2:
@@ -119,9 +128,9 @@ retention. [Configure the Infraops lifecycle rule](https://github.com/alexfalkow
 
 ## 🚀 Deployment event intake
 
-Einblick requires go-service `hooks` for signed deployment intake. Startup fails
+Einblick requires go-service `hooks` for signed event intake. Startup fails
 if `hooks` is omitted. Exclude `POST /events` from public browser ingress and
-allow Infraops to reach it over the internal HTTP service.
+allow trusted producers such as Infraops to reach it over the internal HTTP service.
 
 ```yaml
 hooks:
@@ -131,11 +140,11 @@ hooks:
 ```
 
 Use the same Standard Webhooks secret on both sides. During rotation, the
-receiver accepts signatures from every configured secret. Deployment events
+receiver accepts signatures from every configured secret. All events
 use `queries.retention`, just like logs, metrics and traces. The development and
 test profiles share a public signing fixture. Use an installation-specific
 secret when configuring a service instance.
-[Deployment event format and responses](ingestion.md#-confirmed-deployments)
+[Event format and responses](ingestion.md#-signed-events)
 
 ## 🩺 Health checks
 
@@ -245,14 +254,14 @@ queries:
   Ingestion writes use no query slots, but they share CPU and memory with
   searches. Check ingestion latency and memory use before raising the limit.
 - `max_results` is both the default and the maximum page size for log, trace,
-  metric and deployment event queries. Logs, Traces and Events reject larger
+  metric and event queries. Logs, Traces and Events reject larger
   values. Metric discovery and series queries cap them. Trace ID lookups return
   all retained spans for the ID in one response.
 - `max_range` bounds explicit intervals. `timeout` covers queue waits and
   database work. Set positive durations and align the query budget with the transport
   deadlines. The development HTTP timeout can end a request before the query deadline.
 - `retention` sets the rolling event-time search and expiration window for logs,
-  metrics, traces and deployment events. It defaults to seven days (`168h`).
+  metrics, traces and events. It defaults to seven days (`168h`).
   Use a shorter positive duration for retention tests. A longer window exposes
   older rows that are still on disk. R2 object-age expiration is configured separately.
 

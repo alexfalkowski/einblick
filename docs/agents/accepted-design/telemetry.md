@@ -200,6 +200,22 @@ Einblick reports rejected input in the OTLP response. Senders use their
 exporter diagnostics to monitor rejections and correct subsequent exports.
 [OTLP responses](../../ingestion.md#-responses)
 
+## Shared telemetry headers
+
+Reuse resource and instrumentation scope headers within each signal. Compare
+the full stored Protobuf JSON after removing insignificant whitespace. Keep
+attribute order, types and schema URLs intact. Match a scope only under its
+resource and a metric descriptor only under its scope. Keep different
+descriptions and metadata even when readings belong to the same stream.
+
+Each signal repository allows simultaneous exports. Two first writers can
+create equivalent headers before either commits. Subsequent writes reuse a
+matching row. Expiration takes exclusive access for that signal before its
+deletion transaction starts, so it sees committed references and cannot
+delete a header between lookup and commit. Delete unreferenced rows from
+child to parent in the same transaction. Reads and the other signals remain
+independent of this lock.
+
 ## Trace ingestion
 
 Use span start as event time and keep exact start, end and receipt nanoseconds.
@@ -209,8 +225,15 @@ links and resource and scope context. A span can arrive before its parent.
 
 Trace tables expose the service and instance, scope name, span and parent IDs,
 operation, kind and status in columns for filtering and assembly. Duration is
-derived from the stored start and end nanoseconds. Protobuf JSON retains the
-complete span, resource and scope for display and other attribute filters.
+derived from the stored start and end nanoseconds. Store kind and status code
+as signed Protobuf enum numbers. Keep the remaining fields in binary
+Protobuf, including the status message and its presence. This preserves the
+difference between an absent status and an explicit empty status. Resource
+and scope headers use Protobuf JSON.
+
+Resolve the retained resource and scope IDs in the batch identity lookup.
+Read one retained span body at a time. Trace lookup and replay reconstruct
+the same OTLP span from the columns and binary payload.
 
 Identify a span by trace ID and span ID. An identical replay succeeds while
 the span is retained, including after restore. Changed content for the same
@@ -220,19 +243,32 @@ accepted again.
 
 ## Metric ingestion
 
+Use native DuckDB columns for timestamps, flags, integer and floating-point
+readings and histogram counts. A null in both value columns preserves an
+absent number. Store typed point attributes as Protobuf JSON and recorded
+histogram bounds and bucket counts together as JSON. Series and dashboard
+queries can read these columns without loading the binary Protobuf payload.
+
+Keep the remaining fields in that payload for replay, including exemplars,
+optional histogram statistics and any buckets on stale markers. A gauge uses
+zero for the start in its primary key. Keep its original start in the payload
+so a changed start still conflicts with the retained reading.
+
 Look up distinct point identities and insert new points in sets within one
-DuckDB transaction per export. Keep the existing schema and batch resource,
-scope and descriptor headers in one insert per table for groups with new
-points. Allocate header IDs from the existing sequence and use them to link
-each child to its parent. Use request order to choose the first valid point
-for an absent identity. Compare later copies with that point or the already
-retained original. The bulk lookup returns only the positions of retained
-identities. Read one retained body at a time and compare all request copies
-for that identity before reading the next body. This costs
-one additional query per retained identity and bounds the stored content held
-by the driver and replay comparison. If a concurrent transaction wins the
-primary-key race, return the shared retryable write failure. The next export
-classifies its points against the committed data.
+DuckDB transaction per export. Collect the distinct headers of new points
+and resolve all three levels in a single lookup. Link children to their
+parents by batch position during lookup. Allocate IDs from the existing
+sequence for new rows and insert only missing headers in one batch per
+table. Use request order to choose the first valid point for an absent
+identity.
+Compare later copies with that point or the already retained original. The
+bulk lookup returns only the positions of retained identities. Reuse one
+prepared statement per export to read one retained point at a time. Compare
+all copies for that identity before reading the next point. This costs one
+query per retained identity and bounds the content held by the driver and
+replay comparison. If a concurrent transaction wins the primary-key race,
+return the shared retryable write failure. The next export classifies its
+points against the committed data.
 
 ## Pre-release query API
 
@@ -312,11 +348,11 @@ Since v3.55.0, go-service requires a webhook verifier to mount the route.
 Einblick propagates the registration error at startup when webhook signing is
 missing.
 Use the [CDEvents Go SDK](https://github.com/cdevents/sdk-go) to decode and
-validate deployment events. Use the pinned SDK's `v05.SpecVersion` as the
-accepted CDEvents spec version.
+validate events in the `dev.cdevents.` and `dev.cdeventsx.` namespaces.
+Use the pinned SDK's `v05.SpecVersion` as the accepted CDEvents spec version.
 
 Keep CDEvents decoding and schema validation in the SDK. Einblick checks the
-supported deployment types, envelope agreement and timestamp range. A second
+envelope agreement and timestamp range before projecting deployment fields. A second
 schema check in Einblick would duplicate the SDK's work and could diverge as
 the specification evolves.
 
@@ -331,20 +367,28 @@ We also accept two availability risks in the
 go-service v3.54.0. After signature verification, a malformed CloudEvents
 envelope can cause an unrecovered panic that terminates Einblick. A cancelled
 or timed-out delivery can leave an HTTP handler blocked indefinitely and
-stall later deliveries. Both failures occur before Einblick's deployment
+stall later deliveries. Both failures occur before Einblick's event
 callback runs. Leave the fixes upstream and keep using the shared receiver
 without local workarounds. Revisit both risks when upgrading go-service or
 the CloudEvents SDK.
 
+Store structured JSON CloudEvents 1.0 in one DuckDB table. Keep source, ID,
+type, subject, versions, data schema, content type and timestamps in columns
+so the Events view can filter and count rows without reading JSON. Preserve
+extensions and optional JSON data separately. For plain CloudEvents without
+a timestamp, mark the first receipt as the occurrence time and preserve it
+on retry. Source and ID identify a retained event. Compare producer attributes,
+extensions and data on replay. Use the existing telemetry retention window
+and verified snapshot coverage.
+
 Infraops owns rollout confirmation and supplies the exact OpenTelemetry service
-name as the CDEvents subject ID. Every event type Einblick accepts supplies
-service, environment and artifact context. Store those fields alongside the
-source, ID, versioned type, occurrence time, receipt time and complete CDEvents
-JSON in one DuckDB table. The source and ID identify a retained event. Use the
-existing telemetry retention window and verified snapshot coverage.
+name as the CDEvents subject ID for service deployments, upgrades and rollbacks.
+Only these events populate service, environment and artifact columns. This
+keeps unrelated events out of service-specific Metrics badges.
 [Deployment intake](../../ingestion.md#-confirmed-deployments)
 
 The [Events drawer](../../queries.md#-browse-deployment-history-in-the-browser)
-opens Logs, Traces and Metrics for the event's service and exact search bounds.
+offers Logs, Traces and Metrics links only for deployments, using the event's
+service and exact search bounds.
 Omit the Events environment filter from all three links. Omit Open Metrics
 for services outside the catalog because they have no dashboard.

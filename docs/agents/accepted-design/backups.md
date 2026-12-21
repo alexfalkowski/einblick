@@ -76,6 +76,32 @@ and the storage schema has stabilized.
 Current-schema restore and integrity checks still apply.
 [Upgrade instructions](../../operations.md#-upgrade-to-v2)
 
+## v3 storage cutover
+
+Ship the DuckDB schema change as v3 with the `/v3` Go module path and the
+`einblick.v1` protobuf namespace. The owner accepts starting with empty
+history. Revise the [bootstrap migrations](../../development.md#-schema-migrations)
+directly for v3 and skip an in-place upgrade from v2.
+
+Store log timestamps, severity, trace and span IDs, and string bodies in
+native DuckDB columns. A null message leaves the body in the binary Protobuf
+payload, so an empty string stays distinct from a missing or typed body.
+Keep the original attributes in the payload and project string values of
+the `system` attribute for protocol searches. Reconstruct records for the
+selected page. Keep resource and scope headers in Protobuf JSON.
+
+Use DuckDB's native Zstandard compression for log messages, binary log and
+[span payloads](telemetry.md#trace-ingestion), the JSON distributions of
+[recorded histograms](telemetry.md#metric-ingestion), and JSON event data
+and extensions. Let DuckDB choose the
+encoding for repeated point attributes and sparse binary metric payloads.
+Keep the R2 codec independent of the column encodings.
+
+Start v3 with a fresh database. With backups enabled, use an empty workspace
+and a new, empty R2 prefix to exclude v2 snapshots from restore and retries.
+Only telemetry and events received after cutover appear in v3.
+[Upgrade instructions](../../operations.md#-upgrade-to-v3)
+
 ## Backup staging volume
 
 Keep the existing quota-limited `/staging` volume for snapshot publication

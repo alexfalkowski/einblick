@@ -23,6 +23,26 @@
 {{define "query-fields"}}
   <div class="signal-filters">
     <div class="signal-filter">
+      <label for="event-source">{{.Localizer.Text "events.source"}}</label>
+      <input id="event-source" class="input input-sm" type="search" name="source" spellcheck="false"
+             value="{{.Model.Filters.Search.Source}}">
+    </div>
+    <div class="signal-filter">
+      <label for="event-type">{{.Localizer.Text "events.type"}}</label>
+      <input id="event-type" class="input input-sm" type="search" name="type" spellcheck="false"
+             value="{{.Model.Filters.Search.Type}}">
+    </div>
+    <div class="signal-filter">
+      <label for="event-subject">{{.Localizer.Text "events.subject"}}</label>
+      <input id="event-subject" class="input input-sm" type="search" name="subject" spellcheck="false"
+             value="{{.Model.Filters.Search.Subject}}">
+    </div>
+    <div class="signal-filter">
+      <label for="event-id">{{.Localizer.Text "events.id"}}</label>
+      <input id="event-id" class="input input-sm" type="search" name="id" spellcheck="false"
+             value="{{.Model.Filters.Search.ID}}">
+    </div>
+    <div class="signal-filter">
       <label for="environment" class="site-icon-label">{{template "site-icon" "globe"}}{{.Localizer.Text "events.environment"}}</label>
       <input id="environment" class="input input-sm" type="search" name="environment" spellcheck="false"
              placeholder="{{.Localizer.Text "events.environment_placeholder"}}" value="{{.Model.Filters.Search.Environment}}">
@@ -52,10 +72,10 @@
           <thead>
             <tr>
               <th scope="col" aria-sort="descending">{{.Localizer.Text "events.occurred"}}</th>
-              <th scope="col">{{.Localizer.Text "events.action"}}</th>
+              <th scope="col">{{.Localizer.Text "events.type"}}</th>
               <th scope="col">{{.Localizer.Text "logs.service"}}</th>
               <th scope="col">{{.Localizer.Text "events.environment"}}</th>
-              <th scope="col" data-details-column>{{.Localizer.Text "events.artifact"}}</th>
+              <th scope="col" data-details-column>{{.Localizer.Text "events.subject_artifact"}}</th>
             </tr>
           </thead>
           <tbody>
@@ -63,11 +83,11 @@
               <tr class="event-row" data-action="{{.ActionLabel}}">
                 <td><time datetime="{{.EventTime.Format $exact}}" data-display-time>{{.EventTime.Format $format}} UTC</time></td>
                 <td>{{template "event-action" (dict "Row" $row "Localizer" $.Localizer)}}</td>
-                <td class="service">{{.ServiceName}}</td>
-                <td><span class="result-environment">{{.EnvironmentID}}</span></td>
+                <td class="service">{{or .ServiceName "—"}}</td>
+                <td>{{with .EnvironmentID}}<span class="result-environment">{{.}}</span>{{else}}—{{end}}</td>
                 <td>
                   <details class="event-disclosure">
-                    <summary aria-controls="event-details-{{$index}}"><code>{{.ArtifactID}}</code></summary>
+                    <summary aria-controls="event-details-{{$index}}"><code>{{or .ArtifactID .Subject .ID}}</code></summary>
                   </details>
                 </td>
               </tr>
@@ -102,12 +122,13 @@
   <div class="detail-summary">
     <p class="detail-context">
       {{template "event-action" .}}
-      <strong>{{.Row.ServiceName}}</strong>
-      <span class="result-environment">{{.Row.EnvironmentID}}</span>
+      {{with .Row.ServiceName}}<strong>{{.}}</strong>{{end}}
+      {{with .Row.EnvironmentID}}<span class="result-environment">{{.}}</span>{{end}}
     </p>
     <div class="detail-content">
-      <p class="detail-body"><code>{{.Row.ArtifactID}}</code></p>
+      <p class="detail-body"><code>{{or .Row.ArtifactID .Row.Subject .Row.ID}}</code></p>
     </div>
+    {{if .Row.UsesReceivedTime}}<p>{{.Localizer.Text "events.receipt_time"}}</p>{{end}}
     <dl class="detail-summary-fields detail-timestamps">
       <div>
         <dt>{{.Localizer.Text "events.occurred"}}</dt>
@@ -126,6 +147,12 @@
       <summary><span class="site-icon-label">{{template "site-icon" "server"}}{{.Localizer.Text "logs.source"}}</span></summary>
       <dl class="detail-fields">
         <dt>{{.Localizer.Text "events.source"}}</dt><dd><code>{{.Row.Source}}</code></dd>
+        <dt>{{.Localizer.Text "events.type"}}</dt><dd><code>{{.Row.Type}}</code></dd>
+        {{with .Row.Subject}}<dt>{{$.Localizer.Text "events.subject"}}</dt><dd><code>{{.}}</code></dd>{{end}}
+        <dt>CloudEvents</dt><dd>{{.Row.SpecVersion}}</dd>
+        {{with .Row.CDVersion}}<dt>CDEvents</dt><dd>{{.}}</dd>{{end}}
+        {{with .Row.DataSchema}}<dt>{{$.Localizer.Text "events.schema"}}</dt><dd><code>{{.}}</code></dd>{{end}}
+        {{with .Row.DataContentType}}<dt>{{$.Localizer.Text "events.content_type"}}</dt><dd><code>{{.}}</code></dd>{{end}}
         {{with .Row.EnvironmentSource}}
           <dt>{{$.Localizer.Text "events.environment_source"}}</dt><dd><code>{{.}}</code></dd>
         {{end}}
@@ -140,6 +167,7 @@
         <dd><time datetime="{{.Row.ReceivedTime.Format .Exact}}">{{.Row.ReceivedTime.Format .Exact}}</time></dd>
         <dt>{{.Localizer.Text "events.id"}}</dt><dd><code class="detail-id">{{.Row.ID}}</code></dd>
       </dl>
+      {{if .Row.LogsURL}}
       <div class="detail-actions event-investigation">
         <p>{{.Localizer.Text "events.service_wide"}}</p>
         <a class="btn btn-outline btn-sm" href="{{.Row.LogsURL}}">{{.Localizer.Text "logs.open"}}</a>
@@ -148,6 +176,7 @@
           <a class="btn btn-outline btn-sm" href="{{.}}">{{$.Localizer.Text "metrics.open"}}</a>
         {{end}}
       </div>
+      {{end}}
     </details>
   </div>
 {{end}}

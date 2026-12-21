@@ -1,9 +1,11 @@
 package logs
 
 import (
-	"strconv"
+	"encoding/base64"
+	"encoding/hex"
 
-	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/internal/protojson"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/encoding/proto"
@@ -11,6 +13,7 @@ import (
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 	collector "go.opentelemetry.io/proto/otlp/collector/logs/v1"
+	common "go.opentelemetry.io/proto/otlp/common/v1"
 	logs "go.opentelemetry.io/proto/otlp/logs/v1"
 )
 
@@ -36,7 +39,8 @@ func (r *repository) Add(ctx context.Context, req *collector.ExportLogsServiceRe
 }
 
 func (r *repository) writeExport(ctx context.Context, req *collector.ExportLogsServiceRequest, received int64) error {
-	insertResource := r.statements.MustLookup("queries/insert_resource.sql")
+	r.headers.RLock()
+	defer r.headers.RUnlock()
 
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -50,7 +54,11 @@ func (r *repository) writeExport(ctx context.Context, req *collector.ExportLogsS
 		}
 
 		header := &logs.ResourceLogs{Resource: resource.GetResource(), SchemaUrl: resource.GetSchemaUrl()}
-		resourceID, err := r.insertHeader(ctx, tx, insertResource, header)
+		content, err := protojson.Header(header)
+		if err != nil {
+			return errors.Join(storage.ErrInvalidLog, err)
+		}
+		resourceID, err := r.statements.ResourceID(ctx, tx, content)
 		if err != nil {
 			return err
 		}
@@ -74,59 +82,79 @@ func (r *repository) writeScope(ctx context.Context, tx *sql.Tx, scope *logs.Sco
 		return nil
 	}
 
-	insertScope := r.statements.MustLookup("queries/insert_scope.sql")
-
 	header := &logs.ScopeLogs{Scope: scope.GetScope(), SchemaUrl: scope.GetSchemaUrl()}
-	scopeID, err := r.insertHeader(ctx, tx, insertScope, header, resourceID)
+	content, err := protojson.Header(header)
+	if err != nil {
+		return errors.Join(storage.ErrInvalidLog, err)
+	}
+	scopeID, err := r.statements.ScopeID(ctx, tx, resourceID, content)
 	if err != nil {
 		return err
 	}
 
-	timestamps := make([]string, len(records))
-	observed := make([]string, len(records))
+	timestamps := make([]uint64, len(records))
+	observed := make([]uint64, len(records))
+	severities := make([]int32, len(records))
+	traceIDs := make([]string, len(records))
+	spanIDs := make([]string, len(records))
+	systems := make([][]string, len(records))
+	messages := make([]any, len(records))
 	contents := make([]string, len(records))
 	for i, record := range records {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-
-		// Decimal binding avoids database/sql's signed conversion of uint64
-		// through instrumented statements. DuckDB stores exact UBIGINTs.
-		timestamps[i] = strconv.FormatUint(record.GetTimeUnixNano(), 10)
-		observed[i] = strconv.FormatUint(record.GetObservedTimeUnixNano(), 10)
-		content, err := r.encode(record)
+		timestamps[i], observed[i] = record.GetTimeUnixNano(), record.GetObservedTimeUnixNano()
+		severities[i] = int32(record.GetSeverityNumber())
+		traceIDs[i] = hex.EncodeToString(record.GetTraceId())
+		spanIDs[i] = hex.EncodeToString(record.GetSpanId())
+		systems[i] = logSystems(record.GetAttributes())
+		messages[i], contents[i], err = r.logPayload(record)
 		if err != nil {
 			return err
 		}
-		contents[i] = content
 	}
 
 	insertLogs := r.statements.MustLookup("queries/insert_logs.sql")
-	_, err = tx.ExecContext(ctx, insertLogs, timestamps, observed, contents, scopeID, received)
+	_, err = tx.ExecContext(ctx, insertLogs, timestamps, observed, severities, traceIDs, spanIDs,
+		systems, messages, contents, scopeID, received)
 	return err
 }
 
-func (r *repository) insertHeader(ctx context.Context, tx *sql.Tx, query string, header proto.Message, args ...any) (int64, error) {
-	content, err := r.encode(header)
-	if err != nil {
-		return 0, err
+// The driver cannot bind BLOBs inside lists. Only the SQL parameters use
+// text encodings for binary data. A nil message leaves the body in Protobuf.
+func (r *repository) logPayload(record *logs.LogRecord) (any, string, error) {
+	if record == nil {
+		return nil, strings.Empty, storage.ErrInvalidLog
+	}
+	var message any
+	rest := proto.CloneOf(record)
+	rest.TimeUnixNano, rest.ObservedTimeUnixNano = 0, 0
+	rest.SeverityNumber, rest.TraceId, rest.SpanId = 0, nil, nil
+	if body, ok := rest.GetBody().GetValue().(*common.AnyValue_StringValue); ok {
+		message = body.StringValue
+		rest.Body = nil
 	}
 
-	args = append(args, content)
-
-	var id int64
-	err = tx.QueryRowContext(ctx, query, args...).Scan(&id)
-	return id, err
-}
-
-func (r *repository) encode(message proto.Message) (string, error) {
 	content := r.pool.Get()
 	defer r.pool.Put(content)
-
-	if err := proto.NewJSON().Encode(content, message); err != nil {
-		return strings.Empty, errors.Join(storage.ErrInvalidLog, err)
+	if err := proto.NewBinary().Encode(content, rest); err != nil {
+		return nil, strings.Empty, errors.Join(storage.ErrInvalidLog, err)
 	}
-	return content.String(), nil
+	return message, base64.StdEncoding.EncodeToString(content.Bytes()), nil
+}
+
+// Preserve the "any matching attribute" rule when a key appears more than once.
+func logSystems(attributes []*common.KeyValue) []string {
+	systems := []string{}
+	for _, attribute := range attributes {
+		if attribute.GetKey() == "system" {
+			if value, ok := attribute.GetValue().GetValue().(*common.AnyValue_StringValue); ok {
+				systems = append(systems, value.StringValue)
+			}
+		}
+	}
+	return systems
 }
 
 func recordCount(resource *logs.ResourceLogs) int {

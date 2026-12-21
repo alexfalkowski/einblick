@@ -10,6 +10,12 @@ WHERE live.event_timestamp_ns < ?::UBIGINT
       WHERE captured.id = live.id
         AND captured.received_timestamp_ns = live.received_timestamp_ns
         AND captured.event_timestamp_ns = live.event_timestamp_ns
+        AND captured.timestamp_ns = live.timestamp_ns
+        AND captured.observed_timestamp_ns = live.observed_timestamp_ns
+        AND captured.severity_number = live.severity_number
+        AND captured.trace_id = live.trace_id
+        AND captured.span_id = live.span_id
+        AND captured.message IS NOT DISTINCT FROM live.message
         AND captured.content = live.content
         AND captured_scope.content = live_scope.content
         AND captured_resource.content = live_resource.content);

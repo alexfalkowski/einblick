@@ -2,9 +2,10 @@ package ingest
 
 import (
 	"encoding/hex"
-	"strconv"
 
-	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/internal/protojson"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/traces/internal/record"
+	"github.com/alexfalkowski/einblick/v3/internal/traces/storage"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/encoding/proto"
@@ -12,7 +13,7 @@ import (
 	trace "go.opentelemetry.io/proto/otlp/trace/v1"
 )
 
-// headerRow holds resource or scope metadata. Its row ID is zero until inserted.
+// headerRow holds resource or scope metadata. Its row ID is zero until resolved.
 type headerRow struct {
 	// message contains the incoming resource or scope and its schema URL.
 	message proto.Message
@@ -37,8 +38,8 @@ type spanGroup struct {
 	identity string
 	// spans contains valid occurrences of this identity in request order.
 	spans []exportSpan
-	// retained reports whether the transaction found this identity in storage.
-	retained bool
+	// Retained header IDs are zero for new spans.
+	resourceID, scopeID int64
 }
 
 type exportTx struct {
@@ -100,26 +101,29 @@ func (w *Writer) findRetained(ctx context.Context, tx *sql.Tx, groups []spanGrou
 
 	for rows.Next() {
 		var ordinal int
-		if err := rows.Scan(&ordinal); err != nil {
+		var resourceID, scopeID int64
+		if err := rows.Scan(&ordinal, &resourceID, &scopeID); err != nil {
 			return err
 		}
 
-		groups[ordinal-1].retained = true
+		groups[ordinal-1].resourceID, groups[ordinal-1].scopeID = resourceID, scopeID
 	}
 	return rows.Err()
 }
 
 func (w *Writer) storeSpans(ctx context.Context, batch *exportTx, groups []spanGroup) error {
 	var (
-		identities, starts, ends, contents []string
-		scopes                             []int64
+		identities, parents, operations, contents []string
+		scopes                                    []int64
+		starts, ends                              []uint64
+		kinds, statuses                           []int32
 	)
 	for _, group := range groups {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 
-		if group.retained {
+		if group.scopeID != 0 {
 			if err := w.compareRetained(ctx, batch, group); err != nil {
 				return err
 			}
@@ -139,9 +143,12 @@ func (w *Writer) storeSpans(ctx context.Context, batch *exportTx, groups []spanG
 
 		identities = append(identities, group.identity)
 		scopes = append(scopes, first.scope.rowID)
-		// Decimal strings preserve the full unsigned OTLP range through database/sql.
-		starts = append(starts, strconv.FormatUint(first.span.GetStartTimeUnixNano(), 10))
-		ends = append(ends, strconv.FormatUint(first.span.GetEndTimeUnixNano(), 10))
+		starts = append(starts, first.span.GetStartTimeUnixNano())
+		ends = append(ends, first.span.GetEndTimeUnixNano())
+		parents = append(parents, hex.EncodeToString(first.span.GetParentSpanId()))
+		operations = append(operations, first.span.GetName())
+		kinds = append(kinds, int32(first.span.GetKind()))
+		statuses = append(statuses, int32(first.span.GetStatus().GetCode()))
 		contents = append(contents, content)
 	}
 	if len(contents) == 0 {
@@ -149,7 +156,8 @@ func (w *Writer) storeSpans(ctx context.Context, batch *exportTx, groups []spanG
 	}
 
 	insert := w.statements.MustLookup("queries/insert_spans.sql")
-	_, err := batch.tx.ExecContext(ctx, insert, identities, scopes, starts, ends, contents, batch.receivedNS)
+	_, err := batch.tx.ExecContext(ctx, insert, identities, scopes, starts, ends,
+		parents, operations, kinds, statuses, contents, batch.receivedNS)
 	if err != nil {
 		return err
 	}
@@ -160,19 +168,27 @@ func (w *Writer) storeSpans(ctx context.Context, batch *exportTx, groups []spanG
 
 func (w *Writer) prepareSpanContent(ctx context.Context, batch *exportTx, group spanGroup) (string, error) {
 	first := group.spans[0]
-	content, err := encodeJSON(first.span)
+	content, err := record.Encode(first.span)
 	if err != nil || len(group.spans) == 1 {
 		return content, err
 	}
 
-	original := replaySpan{resource: first.resource, scope: first.scope, content: content}
+	normalized, err := protojson.StoredFields(first.span)
+	if err != nil {
+		return content, err
+	}
+	original := replaySpan{resource: first.resource, scope: first.scope, decoded: normalized}
 	err = w.compareCopies(ctx, batch, &original, group.spans[1:])
 	return content, err
 }
 
 func (w *Writer) storeHeaders(ctx context.Context, tx *sql.Tx, first exportSpan) error {
 	if first.resource.rowID == 0 {
-		id, err := w.insertHeader(ctx, tx, "queries/insert_resource.sql", first.resource.message)
+		content, err := protojson.Header(first.resource.message)
+		if err != nil {
+			return err
+		}
+		id, err := w.statements.ResourceID(ctx, tx, content)
 		if err != nil {
 			return err
 		}
@@ -180,7 +196,11 @@ func (w *Writer) storeHeaders(ctx context.Context, tx *sql.Tx, first exportSpan)
 		first.resource.rowID = id
 	}
 	if first.scope.rowID == 0 {
-		id, err := w.insertHeader(ctx, tx, "queries/insert_scope.sql", first.scope.message, first.resource.rowID)
+		content, err := protojson.Header(first.scope.message)
+		if err != nil {
+			return err
+		}
+		id, err := w.statements.ScopeID(ctx, tx, first.resource.rowID, content)
 		if err != nil {
 			return err
 		}

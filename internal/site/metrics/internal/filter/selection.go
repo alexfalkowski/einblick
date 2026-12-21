@@ -1,9 +1,9 @@
 package filter
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/services"
-	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
+	"github.com/alexfalkowski/einblick/v3/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/services"
+	"github.com/alexfalkowski/einblick/v3/internal/site/timerange"
 	"github.com/alexfalkowski/go-service/v3/net/url"
 	"github.com/alexfalkowski/go-service/v3/slices"
 	"github.com/alexfalkowski/go-service/v3/strings"
@@ -18,6 +18,7 @@ type Selection struct {
 	Protocol string
 	// Instance filters by exact service.instance.id when supplied.
 	Instance string
+	// Controls provide the chart bounds and the time window used on reload.
 	timerange.Controls
 }
 

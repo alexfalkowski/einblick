@@ -5,14 +5,20 @@ observations AS (
     ANTI JOIN compact_counter_buckets b ON p.stream_identity = b.stream_identity AND p.bucket = b.bucket
         AND p.event_timestamp_ns <> b.last_ns AND p.event_timestamp_ns <> b.first_sample_ns
     GROUP BY stream_identity, event_timestamp_ns
-), readings AS (
+), observed_values AS (
     SELECT o.*, s.metric_name, s.metric_kind, s.aggregation_temporality, s.instance_key, s.series_group, s.last_bucket,
            s.mount_key, s.source_key, CASE WHEN o.prior_sample THEN 'prior_' || s.measurement ELSE s.measurement END AS measurement,
-           json_transform(m.content, '{"flags":"UINTEGER","asInt":"BIGINT","asDouble":"DOUBLE",
-                                       "count":"UBIGINT","explicitBounds":["DOUBLE"],"bucketCounts":["UBIGINT"]}') AS point
+           m.flags, m.int_value, m.double_value, m.sample_count,
+           json_transform(m.distribution, '{"bounds":["DOUBLE"],"counts":["UBIGINT"]}') AS distribution
     FROM observations o
     JOIN streams s USING (stream_identity)
     JOIN metric_points m ON m.id = o.point_id
+), readings AS (
+    SELECT * EXCLUDE (flags, int_value, double_value, sample_count, distribution),
+           struct_pack(flags := flags, asInt := int_value, asDouble := double_value,
+                       count := sample_count, explicitBounds := distribution.bounds,
+                       bucketCounts := distribution.counts) AS point
+    FROM observed_values
 ), histogram_streams AS (
     -- A reset anywhere in the selected readings rules out endpoint subtraction for the stream.
     SELECT stream_identity, min(event_timestamp_ns) AS first_event_ns, arg_min(point_id, event_timestamp_ns) AS first_point_id,
@@ -22,8 +28,8 @@ observations AS (
 ), histogram_attributes AS (
     -- Classify outcomes from the first observation, including a retained predecessor.
     SELECT h.stream_identity, h.first_event_ns, h.last_bucket,
-           json_transform(m.content, '{"attributes":[{"key":"VARCHAR","value":{
-               "intValue":"BIGINT","stringValue":"VARCHAR","boolValue":"BOOLEAN"}}]}').attributes AS attributes
+           json_transform(m.attributes, '{"values":[{"key":"VARCHAR","value":{
+               "intValue":"BIGINT","stringValue":"VARCHAR","boolValue":"BOOLEAN"}}]}').values AS attributes
     FROM histogram_streams h JOIN metric_points m ON m.id = h.first_point_id
 ), cumulative_readings AS (
     SELECT stream_identity, bucket, start_timestamp_ns, event_timestamp_ns, ambiguous, point,

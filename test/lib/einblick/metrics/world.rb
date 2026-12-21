@@ -4,17 +4,6 @@ module Einblick
   module Metrics
     # Exports OTLP metrics and reads the committed points on the local or replacement volume.
     module World
-      POINTS_SQL = <<~SQL
-        SELECT r.content::VARCHAR, s.content::VARCHAR, d.content::VARCHAR,
-               m.content::VARCHAR, start_timestamp_ns, event_timestamp_ns, received_timestamp_ns
-        FROM metric_points m
-        JOIN metric_descriptors d ON d.id = m.descriptor_id
-        JOIN metric_scopes s ON s.id = d.scope_id
-        JOIN metric_resources r ON r.id = s.resource_id
-        WHERE json_contains(r.content, to_json(?::VARCHAR))
-        ORDER BY m.id
-      SQL
-
       def prepare_metric_export
         prepare_representative_export('metrics')
       end
@@ -29,6 +18,14 @@ module Einblick
         @original_metric_acknowledged_ns = Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond)
       end
 
+      def replay_changed_start_and_exemplar
+        replay = Google::Protobuf.deep_copy(@request)
+        gauge, _, _, histogram = metric_points(replay)
+        gauge.start_time_unix_nano += 1
+        histogram.exemplars.first.time_unix_nano -= 1
+        @response = send_metric_export(replay)
+      end
+
       def replay_changed_points
         replay = Google::Protobuf.deep_copy(@request)
         reorder_metric_attributes(replay)
@@ -41,7 +38,7 @@ module Einblick
         with_unwritable_log_directory { @failed_metric_response = export_telemetry('metrics', @payload) }
         with_log_database do |connection|
           @points_after_failure = stored_metric_points(connection)
-          @resources_after_failure = metric_resource_count(connection)
+          @resources_after_failure = metric_header_counts(connection).first
         end
         @response = export_telemetry('metrics', @payload)
         inspect_metric_storage
@@ -51,7 +48,7 @@ module Einblick
         @metric_inspected_ns = @original_metric_acknowledged_ns || Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond)
         with_log_database do |connection|
           @stored_points = stored_metric_points(connection)
-          @stored_metric_resources = metric_resource_count(connection)
+          @metric_header_counts = metric_header_counts(connection)
         end
       end
 
@@ -62,12 +59,6 @@ module Einblick
       end
 
       private
-
-      def metric_resource_count(connection)
-        connection.query(<<~SQL, @export_marker).to_a.first.first
-          SELECT count(*) FROM metric_resources WHERE json_contains(content, to_json(?::VARCHAR))
-        SQL
-      end
 
       def shift_metric_points(request, collection_time)
         points = metric_points(request)
@@ -91,10 +82,6 @@ module Einblick
         sum.as_int += 1
         histogram.bucket_counts[0] += 1
         histogram.bucket_counts[1] -= 1
-      end
-
-      def stored_metric_points(connection, marker = @export_marker)
-        connection.query(POINTS_SQL, marker).to_a
       end
 
       def send_metric_export(request)

@@ -35,6 +35,8 @@ func (r *repository) Expire(ctx context.Context, path string, cutoff time.Time) 
 }
 
 func (r *repository) expire(ctx context.Context, conn *sql.Conn, deleteSpans string, cutoff int64) (int64, error) {
+	r.headers.Lock()
+	defer r.headers.Unlock()
 	tx, err := conn.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err

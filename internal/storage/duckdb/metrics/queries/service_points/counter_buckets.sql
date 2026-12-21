@@ -25,15 +25,15 @@ selected_points AS (
     WHERE s.metric_kind = 'sum'
       AND s.uses_lookback AND s.aggregation_temporality = $9::INTEGER
 ), counter_values AS (
-    -- Read counter payloads directly so the range of selected points need not be buffered for this pass.
+    -- Read counter columns directly so the range of selected points need not be buffered for this pass.
     SELECT s.counter_key, m.start_timestamp_ns, m.event_timestamp_ns,
            ((m.event_timestamp_ns::HUGEINT - $2::HUGEINT + $4::HUGEINT) // $5::HUGEINT)::BIGINT AS bucket,
-           json_transform(m.content, '{"flags":"UINTEGER","asInt":"BIGINT","asDouble":"DOUBLE"}') AS point
+           struct_pack(flags := m.flags, asInt := m.int_value, asDouble := m.double_value) AS point
     FROM metric_points m JOIN counter_streams s USING (stream_identity)
     WHERE m.event_timestamp_ns BETWEEN $2::UBIGINT AND $3::UBIGINT
     UNION ALL
     SELECT s.counter_key, m.start_timestamp_ns, m.event_timestamp_ns, -1,
-           json_transform(m.content, '{"flags":"UINTEGER","asInt":"BIGINT","asDouble":"DOUBLE"}') AS point
+           struct_pack(flags := m.flags, asInt := m.int_value, asDouble := m.double_value) AS point
     FROM metric_points m JOIN predecessors USING (stream_identity, event_timestamp_ns)
     JOIN counter_streams s USING (stream_identity)
 ), ordered_counters AS (

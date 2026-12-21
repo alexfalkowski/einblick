@@ -4,33 +4,35 @@ import (
 	"encoding/hex"
 	"strconv"
 
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/internal/protojson"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/internal/protojson"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/metrics/internal/record"
 	"github.com/alexfalkowski/go-service/v3/context"
+	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/encoding/proto"
 	"github.com/alexfalkowski/go-service/v3/errors"
-	"github.com/alexfalkowski/go-service/v3/strings"
+	"github.com/alexfalkowski/go-service/v3/slices"
 )
 
 type pointIdentity struct {
 	// stream is hex-encoded because the DuckDB driver supports string lists as parameters.
 	stream string
 
-	// start preserves the unsigned OTLP timestamp as a decimal string.
-	start string
+	// start preserves the unsigned OTLP timestamp.
+	start uint64
 
-	// end preserves the unsigned OTLP collection timestamp as a decimal string.
-	end string
+	// end preserves the unsigned OTLP collection timestamp.
+	end uint64
 }
 
 type pointGroup struct {
 	// metric supplies the first valid reading's headers if the identity is new.
 	metric *metricHeader
 
-	// identity matches the three columns of the metric points primary key.
-	identity pointIdentity
-
 	// points contains all valid readings for this identity in request order.
 	points []metricPoint
+
+	// identity matches the three columns of the metric points primary key.
+	identity pointIdentity
 }
 
 // pointKeys binds the identity columns as parallel lists, in the same order.
@@ -38,11 +40,11 @@ type pointKeys struct {
 	// streams holds hex-encoded stream identities.
 	streams []string
 
-	// starts holds decimal interval start timestamps.
-	starts []string
+	// starts holds unsigned interval start timestamps.
+	starts []uint64
 
-	// ends holds decimal collection timestamps.
-	ends []string
+	// ends holds unsigned collection timestamps.
+	ends []uint64
 }
 
 func (k *pointKeys) append(identity pointIdentity) {
@@ -63,8 +65,8 @@ func (b *exportTx) collectPoint(metric *metricHeader, startNS uint64, point metr
 
 	identity := pointIdentity{
 		stream: hex.EncodeToString(stream),
-		start:  strconv.FormatUint(startNS, 10),
-		end:    strconv.FormatUint(point.GetTimeUnixNano(), 10),
+		start:  startNS,
+		end:    point.GetTimeUnixNano(),
 	}
 	index, exists := b.indices[identity]
 	if !exists {
@@ -90,7 +92,16 @@ func (b *exportTx) store(ctx context.Context) error {
 		return err
 	}
 
-	if err := b.storeNewPoints(ctx, retained); err != nil {
+	var lookup *sql.Stmt
+	if slices.Contains(retained, true) {
+		lookup, err = tx.PrepareContext(ctx, b.writer.statements.MustLookup("queries/point_content.sql"))
+		if err != nil {
+			return err
+		}
+		defer lookup.Close()
+	}
+
+	if err := b.storeNewPoints(ctx, retained, lookup); err != nil {
 		return err
 	}
 
@@ -107,8 +118,8 @@ func (b *exportTx) store(ctx context.Context) error {
 func (b *exportTx) findRetained(ctx context.Context) ([]bool, error) {
 	keys := pointKeys{
 		streams: make([]string, len(b.groups)),
-		starts:  make([]string, len(b.groups)),
-		ends:    make([]string, len(b.groups)),
+		starts:  make([]uint64, len(b.groups)),
+		ends:    make([]uint64, len(b.groups)),
 	}
 	for i, group := range b.groups {
 		keys.streams[i] = group.identity.stream
@@ -135,11 +146,11 @@ func (b *exportTx) findRetained(ctx context.Context) ([]bool, error) {
 	return retained, rows.Err()
 }
 
-func (b *exportTx) storeNewPoints(ctx context.Context, retained []bool) error {
+func (b *exportTx) storeNewPoints(ctx context.Context, retained []bool, lookup *sql.Stmt) error {
 	var (
-		keys     pointKeys
-		headers  []*metricHeader
-		contents []string
+		keys    pointKeys
+		headers []*metricHeader
+		values  pointValues
 	)
 	for i, group := range b.groups {
 		if err := ctx.Err(); err != nil {
@@ -147,25 +158,23 @@ func (b *exportTx) storeNewPoints(ctx context.Context, retained []bool) error {
 		}
 
 		if retained[i] {
-			if err := b.compareRetained(ctx, group); err != nil {
+			if err := b.compareRetained(ctx, group, lookup); err != nil {
 				return err
 			}
 			continue
 		}
 
-		content, err := encodeJSON(group.points[0])
-		if err != nil {
+		first := group.points[0]
+		if err := b.compareNewCopies(ctx, group.points); err != nil {
 			return err
 		}
-
-		if err := b.compareCopies(ctx, content, group.points[1:]); err != nil {
+		if err := values.add(group.metric.kind, first); err != nil {
 			return err
 		}
 		keys.append(group.identity)
 		headers = append(headers, group.metric)
-		contents = append(contents, content)
 	}
-	if len(contents) == 0 {
+	if len(headers) == 0 {
 		return nil
 	}
 	descriptors, err := b.storeHeaders(ctx, headers)
@@ -174,35 +183,48 @@ func (b *exportTx) storeNewPoints(ctx context.Context, retained []bool) error {
 	}
 
 	insert := b.writer.statements.MustLookup("queries/insert_points.sql")
-	_, err = b.tx.ExecContext(ctx, insert, keys.streams, keys.starts, keys.ends, descriptors, contents, b.receivedNS)
+	_, err = b.tx.ExecContext(ctx, insert, keys.streams, keys.starts, keys.ends, descriptors,
+		values.flags, values.integers, values.doubles, values.counts, values.distributions,
+		values.attributes, values.contents, b.receivedNS)
 	if err != nil {
 		return err
 	}
 
-	b.counts.Stored += len(contents)
+	b.counts.Stored += len(headers)
 	return nil
 }
 
-// Reading by primary key bounds each driver result to one retained body.
-func (b *exportTx) compareRetained(ctx context.Context, group pointGroup) error {
-	find := b.writer.statements.MustLookup("queries/point_content.sql")
-	key := group.identity
-	var content string
-	if err := b.tx.QueryRowContext(ctx, find, key.stream, key.start, key.end).Scan(&content); err != nil {
-		return err
-	}
-	return b.compareCopies(ctx, content, group.points)
-}
-
-func (b *exportTx) compareCopies(ctx context.Context, content string, copies []metricPoint) error {
-	if len(copies) == 0 {
+func (b *exportTx) compareNewCopies(ctx context.Context, points []metricPoint) error {
+	if len(points) == 1 {
 		return nil
 	}
-
-	retained := copies[0].ProtoReflect().New().Interface()
-	if err := proto.NewJSON().Decode(strings.NewReader(content), retained); err != nil {
+	original, err := protojson.StoredFields(points[0])
+	if err != nil {
 		return err
 	}
+	return b.compareCopies(ctx, original, points[1:])
+}
+
+// Reading by primary key bounds each driver result to one retained body.
+func (b *exportTx) compareRetained(ctx context.Context, group pointGroup, lookup *sql.Stmt) error {
+	key := group.identity
+	var (
+		values              record.Values
+		attributes, content []byte
+	)
+	row := lookup.QueryRowContext(ctx, key.stream, strconv.FormatUint(key.start, 10), strconv.FormatUint(key.end, 10))
+	err := row.Scan(&values.Flags, &values.Integer, &values.Double, &values.Count, &values.Distribution, &attributes, &content)
+	if err != nil {
+		return err
+	}
+	retained, err := values.Restore(group.metric.kind, key.start, key.end, attributes, content)
+	if err != nil {
+		return err
+	}
+	return b.compareCopies(ctx, retained, group.points)
+}
+
+func (b *exportTx) compareCopies(ctx context.Context, retained proto.Message, copies []metricPoint) error {
 	for _, point := range copies {
 		if err := ctx.Err(); err != nil {
 			return err

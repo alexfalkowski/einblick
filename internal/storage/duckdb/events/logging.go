@@ -1,10 +1,10 @@
 package events
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/events/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
-	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
+	"github.com/alexfalkowski/einblick/v3/internal/events/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/sql"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/time"
@@ -19,7 +19,7 @@ type loggingRepository struct {
 func (r *loggingRepository) Add(ctx context.Context, event storage.Event) error {
 	err := r.Repository.Add(ctx, event)
 	if err != nil && !errors.Is(err, storage.ErrIdentityConflict) {
-		r.logger.Log(ctx, logger.NewMessage("deployment event write failed", sql.SafeError(err)),
+		r.logger.Log(ctx, logger.NewMessage("event write failed", sql.SafeError(err)),
 			logger.String("component", "events"))
 	}
 	return err
@@ -41,12 +41,12 @@ func (r *loggingRepository) ListWithActivity(ctx context.Context, filters storag
 
 func (r *loggingRepository) logQuery(ctx context.Context, events *storage.Events, err error, started time.Time) {
 	if err != nil {
-		r.logger.Log(ctx, logger.NewMessage("deployment event query failed", sql.SafeError(err)),
+		r.logger.Log(ctx, logger.NewMessage("event query failed", sql.SafeError(err)),
 			logger.String("component", "events"), logger.String("duration", time.Since(started).String()))
 		return
 	}
 
-	r.logger.Log(ctx, logger.NewText("deployment event query completed"),
+	r.logger.Log(ctx, logger.NewText("event query completed"),
 		logger.String("component", "events"), logger.Int("records", len(events.Events)),
 		logger.String("duration", time.Since(started).String()))
 }

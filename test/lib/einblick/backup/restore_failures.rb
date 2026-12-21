@@ -5,12 +5,14 @@ module Einblick
     SNAPSHOT_SCHEMA_CHANGES = {
       'the snapshot uses a newer schema' => 'UPDATE goose_db_version SET version = 5 WHERE version = 4',
       'the snapshot omits a prior migration' => 'DELETE FROM goose_db_version WHERE version = 1',
-      'the snapshot is missing a log column' => 'ALTER TABLE logs DROP COLUMN content',
+      'the snapshot is missing a log column' => 'ALTER TABLE logs DROP COLUMN message',
+      'log payloads use the old JSON type' => "ALTER TABLE logs ALTER COLUMN content TYPE JSON USING '{}'::JSON",
       'a log resource ID has no default' => 'ALTER TABLE log_resources ALTER COLUMN id DROP DEFAULT',
       'a log scope ID has no default' => 'ALTER TABLE log_scopes ALTER COLUMN id DROP DEFAULT',
       'a log record ID has no default' => 'ALTER TABLE logs ALTER COLUMN id DROP DEFAULT',
       'the snapshot lacks a trace column' => 'ALTER TABLE trace_scopes DROP COLUMN scope_name',
-      'the snapshot lacks a metric column' => 'ALTER TABLE metric_points DROP COLUMN content',
+      'metric payloads use the old JSON type' => "ALTER TABLE metric_points ALTER COLUMN content TYPE JSON USING '{}'::JSON",
+      'the snapshot lacks a metric column' => 'ALTER TABLE metric_points DROP COLUMN distribution',
       'the snapshot lacks an event column' => 'ALTER TABLE events DROP COLUMN content',
       'the migration history is a view' => <<~SQL,
         ALTER TABLE goose_db_version RENAME TO old_history;

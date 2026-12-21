@@ -1,2 +1,2 @@
-// Package events serves the deployment history in the browser.
+// Package events serves the event history in the browser.
 package events

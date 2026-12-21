@@ -3,15 +3,17 @@ package traces
 import (
 	"embed"
 
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/traces/internal/ingest"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/traces/internal/search"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
-	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
-	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/sql"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/traces/internal/ingest"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/traces/internal/search"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/telemetry/logger"
+	"github.com/alexfalkowski/einblick/v3/internal/traces/storage"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/time"
 	"github.com/alexfalkowski/go-signal/v2"
+	"github.com/alexfalkowski/go-sync"
+	collector "go.opentelemetry.io/proto/otlp/collector/trace/v1"
 )
 
 //go:embed queries
@@ -52,7 +54,7 @@ func NewRepository(params RepositoryParams) (Repository, error) {
 	repo := &repository{
 		db:         params.DB,
 		statements: statements,
-		Writer:     ingest.NewWriter(params.DB, statements),
+		writer:     ingest.NewWriter(params.DB, statements),
 		reader:     search.NewReader(params.DB, statements, params.Config, params.Admission),
 	}
 	return &loggingRepository{Repository: repo, logger: params.Logger}, nil
@@ -63,8 +65,16 @@ type repository struct {
 	statements sql.Statements
 	reader     *search.Reader
 
-	// Writer commits incoming exports in a single transaction.
-	*ingest.Writer
+	writer *ingest.Writer
+
+	// Prevent expiration from deleting headers being reused by an export.
+	headers sync.RWMutex
+}
+
+func (r *repository) Add(ctx context.Context, req *collector.ExportTraceServiceRequest) (storage.SpanCounts, error) {
+	r.headers.RLock()
+	defer r.headers.RUnlock()
+	return r.writer.Add(ctx, req)
 }
 
 func (r *repository) List(ctx context.Context, filters storage.Search) (*storage.TraceSummaries, error) {

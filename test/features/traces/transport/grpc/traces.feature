@@ -45,6 +45,18 @@ Feature: Durable trace ingestion
     And the complete trace should be stored once
 
   @duckdb
+  Scenario: Replays distinguish an explicitly empty status from an absent status
+    Given a trace with an empty parent status and no child status
+    When the client exports traces using "none" compression
+    Then the trace export should succeed without partial success
+    When the client replays both spans unchanged
+    Then the trace export should succeed without partial success
+    When the client swaps the two statuses and sends the changed spans alone and with the originals
+    Then only the two copies with changed status presence should be rejected
+    When the operator checks the stored trace
+    Then the complete trace should be stored once
+
+  @duckdb
   Scenario: An export of invalid spans is rejected
     Given a trace export with invalid spans
     When the client exports traces using "none" compression
@@ -98,10 +110,18 @@ Feature: Durable trace ingestion
   @duckdb
   Scenario: The first valid copy of a new span wins within an export
     Given a representative local trace export
-    When one export contains an invalid copy, the valid span, an identical copy, and copies with changed span, resource or scope data
+    When one export contains invalid, valid and identical spans plus copies with changed times, events, resources or scopes
     And the operator checks the stored trace
     Then only the invalid and conflicting copies should be rejected
     And the complete trace should be stored once
+
+  @duckdb
+  Scenario: Share trace headers across exports of different spans
+    Given new spans that share their resource and scope
+    When the client exports each span separately
+    And the operator checks the stored trace
+    Then the complete trace should be stored once
+    And the four spans should reference two resources and two scopes
 
   @duckdb
   Scenario: Compare shared headers across new spans in one export

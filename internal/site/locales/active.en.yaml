@@ -44,20 +44,25 @@ time_range.invalid_local_time: 'This time does not exist in your time zone.'
 time_range.partial_range: Partial range
 time_range.partial_range_detail: Older data is outside local retention.
 
-# Deployment history
+# Event history
 events.title: Events · Einblick
 events.heading: Events
 events.skip: Skip to events
 events.open: Open Events
-events.results: Deployment history
-events.activity: Deployment activity
-events.activity_detail: Counts matching deployments by occurrence time. Look for clusters of changes around an incident.
-events.activity_bucket_label: Deployments
-events.activity_bucket: '{{.Start}} – {{.End}} · Deployments: {{.Count}}'
-events.details: Deployment details
+events.results: Event history
+events.activity: Event activity
+events.activity_detail: Counts matching events by occurrence time or first receipt when time is absent. Look for clusters around an incident.
+events.activity_bucket_label: Events
+events.activity_bucket: '{{.Start}} – {{.End}} · Events: {{.Count}}'
 events.occurred: Occurred
 events.received: Received
-events.action: Action
+events.details: Event details
+events.type: Type
+events.subject: Subject
+events.subject_artifact: Subject or artifact
+events.schema: Data schema
+events.content_type: Content type
+events.receipt_time: The producer omitted the event time. The first receipt sets the occurrence time.
 events.environment: Environment
 events.environment_placeholder: Search by exact environment ID
 events.environment_source: Environment source
@@ -68,14 +73,15 @@ events.deployed: Deployed
 events.upgraded: Upgraded
 events.rolled_back: Rolled back
 events.service_wide: These links keep the service and time range but omit the environment filter.
-events.empty: No deployment events match this search.
+events.empty: No events match this search.
 events.invalid: Check the time range, filters or page link.
 events.expired_range: This time range is outside local event retention.
-events.unavailable: Deployment events are temporarily unavailable.
-events.request_failed: The deployment history search failed.
-events.cancelled: The deployment history search was cancelled.
+events.unavailable: Events are temporarily unavailable.
+events.request_failed: The event search failed.
+events.cancelled: The event search was cancelled.
 
 # Metrics dashboard
+metrics.deployment_details: Deployment details
 metrics.open: Open Metrics
 metrics.heading: "Metrics"
 metrics.deployment_time_format: 02 Jan 2006 · 15:04:05.999999999 UTC

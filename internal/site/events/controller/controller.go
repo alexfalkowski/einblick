@@ -1,13 +1,13 @@
 package controller
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/events/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/services"
-	"github.com/alexfalkowski/einblick/v2/internal/site/errors"
-	"github.com/alexfalkowski/einblick/v2/internal/site/events/internal/filter"
-	"github.com/alexfalkowski/einblick/v2/internal/site/events/model"
-	"github.com/alexfalkowski/einblick/v2/internal/site/response"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/events/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/services"
+	"github.com/alexfalkowski/einblick/v3/internal/site/errors"
+	"github.com/alexfalkowski/einblick/v3/internal/site/events/internal/filter"
+	"github.com/alexfalkowski/einblick/v3/internal/site/events/model"
+	"github.com/alexfalkowski/einblick/v3/internal/site/response"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/net/http/meta"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
@@ -15,12 +15,12 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-// NewEvents builds the controller for deployment history.
+// NewEvents builds the controller for event history.
 func NewEvents(repo storage.Repository, cfg *query.Config, configured services.Config) *Events {
 	return &Events{repo: repo, config: cfg, services: configured.IDs()}
 }
 
-// Events serves the deployment history page and query results.
+// Events serves the event history page and query results.
 type Events struct {
 	repo     storage.Repository
 	config   *query.Config

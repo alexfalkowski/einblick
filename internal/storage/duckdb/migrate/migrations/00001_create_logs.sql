@@ -16,5 +16,10 @@ CREATE TABLE logs (
     observed_timestamp_ns UBIGINT NOT NULL,
     received_timestamp_ns UBIGINT NOT NULL,
     event_timestamp_ns UBIGINT NOT NULL,
-    content JSON NOT NULL
+    severity_number INTEGER NOT NULL,
+    trace_id BLOB NOT NULL,
+    span_id BLOB NOT NULL,
+    systems VARCHAR[] NOT NULL,
+    message VARCHAR USING COMPRESSION zstd,
+    content BLOB USING COMPRESSION zstd NOT NULL
 );

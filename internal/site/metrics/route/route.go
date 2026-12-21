@@ -1,9 +1,9 @@
 package route
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/site/errors"
-	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/controller"
-	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/model"
+	"github.com/alexfalkowski/einblick/v3/internal/site/errors"
+	"github.com/alexfalkowski/einblick/v3/internal/site/metrics/controller"
+	"github.com/alexfalkowski/einblick/v3/internal/site/metrics/model"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
 )
 

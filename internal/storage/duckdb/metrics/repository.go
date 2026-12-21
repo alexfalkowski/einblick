@@ -3,15 +3,16 @@ package metrics
 import (
 	"embed"
 
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/ingest"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/service"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
-	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
+	"github.com/alexfalkowski/einblick/v3/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/metrics/internal/ingest"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/metrics/internal/service"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/sql"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/time"
 	"github.com/alexfalkowski/go-signal/v2"
+	"github.com/alexfalkowski/go-sync"
 	collector "go.opentelemetry.io/proto/otlp/collector/metrics/v1"
 )
 
@@ -69,9 +70,14 @@ type repository struct {
 	statements sql.Statements
 	writer     *ingest.Writer
 	service    *service.Reader
+
+	// Exports may share a retained header. Keep it live until their transactions commit.
+	headers sync.RWMutex
 }
 
 func (r *repository) Add(ctx context.Context, req *collector.ExportMetricsServiceRequest) (storage.PointCounts, error) {
+	r.headers.RLock()
+	defer r.headers.RUnlock()
 	return r.writer.Add(ctx, req)
 }
 

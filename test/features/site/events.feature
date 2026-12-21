@@ -1,5 +1,11 @@
 @site @events
-Feature: Browse deployment history in the browser
+Feature: Browse events in the browser
+
+  Scenario: Find a job by structured attributes across pages
+    Given job events with overlapping sources, types, subjects and IDs
+    When I search Events by source, type and subject and narrow by ID
+    Then only the matching jobs appear with the original filters and receipt time
+    And the modified link should be rejected
 
   Scenario: Page through deployments for one service and environment
     Given these acknowledged deployments
@@ -47,9 +53,9 @@ Feature: Browse deployment history in the browser
 
     Examples:
       | preferences     | heading    | activity                 | environment | language |
-      | de-AT, en;q=0.5 | Ereignisse | Bereitstellungsaktivität | Umgebung    | de       |
-      | es-MX, en;q=0.5 | Eventos    | Actividad de despliegues | Entorno     | es       |
-      | fr-CA, it;q=0.8 | Events     | Deployment activity      | Environment | en       |
+      | de-AT, en;q=0.5 | Ereignisse | Ereignisaktivität        | Umgebung    | de       |
+      | es-MX, en;q=0.5 | Eventos    | Actividad de eventos     | Entorno     | es       |
+      | fr-CA, it;q=0.8 | Events     | Event activity           | Environment | en       |
 
   @duckdb
   Scenario: Distinguish a failed deployment search from an empty search

@@ -19,7 +19,7 @@ module Einblick
 
       def inspect_log_storage
         with_log_database do |connection|
-          @stored_logs = connection.query(CLIENT_LOGS_SQL, @export_started_ns).to_a
+          @stored_logs = client_logs(connection, @export_started_ns)
           @storage_snapshot_after = client_storage_data(connection)
           @storage_inspected_ns = Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond)
         end

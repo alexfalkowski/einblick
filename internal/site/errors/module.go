@@ -1,7 +1,7 @@
 package errors
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/site/errors/route"
+	"github.com/alexfalkowski/einblick/v3/internal/site/errors/route"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 

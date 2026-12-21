@@ -1,8 +1,8 @@
 package request
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
+	"github.com/alexfalkowski/einblick/v3/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/metrics/internal/series"
 )
 
 // Outcome classifies all observations from one request or operation stream.

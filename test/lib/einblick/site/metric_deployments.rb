@@ -9,6 +9,10 @@ module Einblick
         @metric_range['start_time'] = metric_time(-600)
       end
 
+      def acknowledge_metric_job
+        acknowledge_event(cloud_event.merge('subject' => @metric_service, 'time' => metric_time(2)))
+      end
+
       def publish_metric_deployments(deployments)
         timeline = deployments.map do |deployment|
           service = deployment.fetch('service') == 'selected' ? @metric_service : "#{@metric_service}-unrelated"

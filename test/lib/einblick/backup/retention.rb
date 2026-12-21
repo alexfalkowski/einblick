@@ -107,7 +107,7 @@ module Einblick
       def checkpointed_live_times
         with_log_database do |connection|
           connection.query('CHECKPOINT')
-          connection.query(Logs::World::CLIENT_LOGS_SQL, 0).to_a.map(&:last)
+          client_logs(connection).map(&:last)
         end
       end
     end

@@ -1,8 +1,8 @@
 package grpc
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/transport/grpc"
+	"github.com/alexfalkowski/einblick/v3/internal/traces/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/transport/grpc"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/net/grpc/codes"
 	"github.com/alexfalkowski/go-service/v3/net/grpc/status"

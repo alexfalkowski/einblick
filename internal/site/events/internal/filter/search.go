@@ -3,9 +3,9 @@ package filter
 import (
 	"strconv"
 
-	"github.com/alexfalkowski/einblick/v2/internal/events/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/events/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/site/timerange"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/url"
 	"github.com/alexfalkowski/go-service/v3/strings"
@@ -22,6 +22,18 @@ type Search struct {
 
 	// Environment matches the environment ID exactly. An empty value includes all environments.
 	Environment string
+
+	// Source restricts the search to one exact CloudEvents source.
+	Source string
+
+	// Type matches the full event type, including any version suffix.
+	Type string
+
+	// Subject matches the producer's exact subject identifier.
+	Subject string
+
+	// ID matches the event identifier across all sources unless a source is selected.
+	ID string
 
 	// token continues the current search after the previous page.
 	token string
@@ -44,6 +56,7 @@ func Parse(form url.Values, now time.Time, maxRange time.Duration) (Search, erro
 	search := Search{
 		Selection: selection, KeepExactBounds: exact,
 		ServiceName: form.Get("service"), Environment: form.Get("environment"), token: token,
+		Source: form.Get("source"), Type: form.Get("type"), Subject: form.Get("subject"), ID: form.Get("id"),
 	}
 	if value := form.Get("page_size"); !strings.IsEmpty(value) {
 		size, err := strconv.Atoi(value)
@@ -63,6 +76,7 @@ func Parse(form url.Values, now time.Time, maxRange time.Duration) (Search, erro
 func (s Search) Query() storage.Query {
 	return storage.Query{
 		StartTime: s.StartTime, EndTime: s.EndTime, Service: s.ServiceName,
+		Source: s.Source, Type: s.Type, Subject: s.Subject, ID: s.ID,
 		Environment: s.Environment, PageSize: s.PageSize, PageToken: s.token,
 	}
 }
@@ -78,7 +92,7 @@ func (s Search) ReloadURL(maxRange time.Duration) string {
 	return strings.Concat("/events?", values.Encode())
 }
 
-// BucketURL searches an exact interval with the applied deployment filters.
+// BucketURL searches an exact interval with the applied event filters.
 func (s Search) BucketURL(start, end time.Time) string {
 	values := s.values()
 	selection := timerange.Selection{StartTime: start, EndTime: end}
@@ -104,6 +118,11 @@ func (s Search) values() url.Values {
 	}
 	if !strings.IsEmpty(s.Environment) {
 		values.Set("environment", s.Environment)
+	}
+	for key, value := range map[string]string{"source": s.Source, "type": s.Type, "subject": s.Subject, "id": s.ID} {
+		if !strings.IsEmpty(value) {
+			values.Set(key, value)
+		}
 	}
 	if s.PageSize != 0 {
 		values.Set("page_size", strconv.Itoa(s.PageSize))

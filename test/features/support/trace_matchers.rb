@@ -9,10 +9,8 @@ RSpec::Matchers.define :have_stored_trace_export do |request, receipt_window|
         scope.spans.map { |span| [resource_header, scope_header, span] }
       end
     end
-    @actual = rows.map do |row|
-      resource, scope, content, *times = row
-      span = Opentelemetry::Proto::Trace::V1::Span.decode_json(content)
-      next unless times.first(2) == [span.start_time_unix_nano, span.end_time_unix_nano] && receipt_window.cover?(times.last)
+    @actual = rows.map do |resource, scope, span, received|
+      next unless receipt_window.cover?(received)
 
       [Opentelemetry::Proto::Trace::V1::ResourceSpans.decode_json(resource),
        Opentelemetry::Proto::Trace::V1::ScopeSpans.decode_json(scope), span]

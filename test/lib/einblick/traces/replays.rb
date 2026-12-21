@@ -11,6 +11,27 @@ module Einblick
         @response = export_trace_resources(changed, parent)
       end
 
+      def prepare_trace_statuses
+        request = representative_export('traces')
+        parent, child = trace_spans(request)
+        parent.status = Opentelemetry::Proto::Trace::V1::Status.new
+        child.status = nil
+        prepare_export('traces', request)
+      end
+
+      def replay_unchanged_trace
+        @trace_acknowledged_ns = Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond)
+        @response = export_trace_resources(*@request.resource_spans)
+      end
+
+      def replay_trace_statuses
+        changed = Google::Protobuf.deep_copy(@request)
+        parent, child = trace_spans(changed)
+        parent.status, child.status = child.status, parent.status
+        @changed_status_response = export_trace_resources(*changed.resource_spans)
+        @response = export_trace_resources(*@request.resource_spans, *changed.resource_spans)
+      end
+
       def export_trace_with_malformed_parent_id(length)
         parent, child = @request.resource_spans.to_a
         malformed = Google::Protobuf.deep_copy(parent)
@@ -53,7 +74,7 @@ module Einblick
         original = @request.resource_spans.first
         invalid = trace_copy_with_end(original) { |span| span.start_time_unix_nano - 1 }
         changed = trace_copy_with_end(original) { |span| span.end_time_unix_nano + 1 }
-        @response = export_trace_resources(invalid, *@request.resource_spans, original, changed, *trace_header_conflicts(original))
+        @response = export_trace_resources(invalid, *@request.resource_spans, original, changed, *trace_conflicts(original))
       end
 
       private
@@ -74,12 +95,14 @@ module Einblick
         matching
       end
 
-      def trace_header_conflicts(original)
+      def trace_conflicts(original)
+        changed_event = Google::Protobuf.deep_copy(original)
+        changed_event.scope_spans.first.spans.first.events.first.name = 'changed event'
         changed_resource = Google::Protobuf.deep_copy(original)
         changed_resource.schema_url = 'urn:test:changed-resource'
         changed_scope = Google::Protobuf.deep_copy(original)
         changed_scope.scope_spans.first.schema_url = 'urn:test:changed-scope'
-        [changed_resource, changed_scope]
+        [changed_event, changed_resource, changed_scope]
       end
 
       def trace_copy_with_end(resource)

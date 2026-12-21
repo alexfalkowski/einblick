@@ -158,7 +158,7 @@ end
 BROWSER_TIMEOUT_EMPTY_LABELS = {
   'logs' => 'Sin coincidencias',
   'traces' => 'No hay trazas que coincidan',
-  'events' => 'Ningún evento de despliegue coincide con esta búsqueda.'
+  'events' => 'Ningún evento coincide con esta búsqueda.'
 }.freeze
 
 RSpec::Matchers.define :show_browser_timeout do |path, layout|

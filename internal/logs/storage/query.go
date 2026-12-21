@@ -3,7 +3,7 @@ package storage
 import (
 	"encoding/hex"
 
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/encoding/json"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
@@ -94,12 +94,15 @@ type LogRecords struct {
 	// NextPageToken is empty at exhaustion. It is opaque, query-bound and stateless.
 	NextPageToken string
 
-	// Logs contains records with their original typed protobuf JSON context.
+	// Logs contains records with their original OTLP context.
 	Logs []*Log
 }
 
 // Log retains a stored record and its shared headers without flattening typed values.
 type Log struct {
+	// Record is the complete OTLP record reconstructed from storage.
+	Record *logs.LogRecord
+
 	// EventTime is the selected Timestamp, ObservedTimestamp or receipt time.
 	EventTime time.Time
 
@@ -111,9 +114,6 @@ type Log struct {
 
 	// Scope is the complete protobuf JSON ScopeLogs header without records.
 	Scope json.RawMessage
-
-	// Record is the original complete protobuf JSON LogRecord.
-	Record json.RawMessage
 
 	// ID is the record's local identity within its database.
 	ID int64

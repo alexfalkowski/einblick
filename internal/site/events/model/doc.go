@@ -1,2 +1,2 @@
-// Package model prepares deployment history for the Events view.
+// Package model prepares event history for the Events view.
 package model

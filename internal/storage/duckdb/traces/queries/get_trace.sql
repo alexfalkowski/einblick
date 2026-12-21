@@ -1,7 +1,9 @@
 WITH bounds AS (
     SELECT ?::BLOB AS trace_id, ?::UBIGINT AS retention_start_ns
 )
-SELECT scope.resource_id, scope.id, span.content::VARCHAR,
+SELECT span.trace_id, span.span_id, span.parent_span_id,
+       span.operation_name, span.span_kind, span.status_code,
+       span.start_timestamp_ns::VARCHAR, span.end_timestamp_ns::VARCHAR, span.content, scope.resource_id, scope.id,
        CASE
            WHEN span.parent_span_id IS NULL THEN 'root'
            WHEN parent.span_identity IS NULL THEN 'missing'

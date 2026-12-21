@@ -1,15 +1,16 @@
 ![Gopher](assets/gopher.png)
 [![CircleCI](https://circleci.com/gh/alexfalkowski/einblick.svg?style=svg)](https://circleci.com/gh/alexfalkowski/einblick)
 [![codecov](https://codecov.io/gh/alexfalkowski/einblick/graph/badge.svg)](https://codecov.io/gh/alexfalkowski/einblick)
-[![Go Reference](https://pkg.go.dev/badge/github.com/alexfalkowski/einblick/v2.svg)](https://pkg.go.dev/github.com/alexfalkowski/einblick/v2)
+[![Go Reference](https://pkg.go.dev/badge/github.com/alexfalkowski/einblick/v3.svg)](https://pkg.go.dev/github.com/alexfalkowski/einblick/v3)
 [![Stability: Active](https://masterminds.github.io/stability/active.svg)](https://masterminds.github.io/stability/active.html)
 
 # 🔭 Einblick
 
 Einblick collects OpenTelemetry logs, metrics and traces from go-service
-applications and confirmed deployment events from Infraops. It commits accepted
-telemetry to local DuckDB before responding to exporters. Use the browser to
-investigate retained telemetry and deployments, or query telemetry through the API.
+applications and signed CloudEvents, including confirmed deployments from
+Infraops. It commits accepted records to local DuckDB before acknowledging
+them. Investigate telemetry and events in the browser or query telemetry
+through the API.
 Optional daily backups to Cloudflare R2 can restore a missing database.
 
 ## 🚀 Quickstart
@@ -51,7 +52,7 @@ hour across all services.
 | [Metrics](http://localhost:11000/metrics) | Read built-in request, Go runtime, filesystem and host charts. Select a chart interval and carry it into Logs or Traces. |
 | [Logs](http://localhost:11000/logs) | Filter messages and inspect structured fields, timings and linked trace IDs. |
 | [Traces](http://localhost:11000/traces) | Search sampled traces, inspect spans in a waterfall and find related logs. |
-| [Events](http://localhost:11000/events) | Browse deployments by service and environment and open Logs, Traces or a configured Metrics dashboard for the same interval. |
+| [Events](http://localhost:11000/events) | Find events by source, type, subject or ID. Filter deployments by service and environment and open related telemetry. |
 
 The example configuration collects Einblick’s own logs, metrics and traces. Choose
 **einblick** in the service picker to see them. The local search window defaults
@@ -61,6 +62,6 @@ to seven days. [Browser and API queries](docs/queries.md)
 
 - Configure OTLP clients and understand delivery and retries. [Ingestion](docs/ingestion.md)
 - Set up storage, backups, the service catalog and self-telemetry. [Configuration](docs/configuration.md)
-- Check health, recover data and upgrade an existing installation. [Operations](docs/operations.md) · [v2 cutover and data loss](docs/operations.md#-upgrade-to-v2)
+- Check health, recover data and upgrade an existing installation. [Operations](docs/operations.md) · [v3 cutover and data loss](docs/operations.md#-upgrade-to-v3)
 - Build the service and run feature tests. [Development](docs/development.md)
 - Check product scope and acceptance scenarios. [Requirements](docs/requirements.md)

@@ -1,6 +1,6 @@
 package events
 
-import "github.com/alexfalkowski/einblick/v2/internal/events/transport/http"
+import "github.com/alexfalkowski/einblick/v3/internal/events/transport/http"
 
-// Module registers deployment event intake with the selected storage backend.
+// Module registers event intake with the selected storage backend.
 var Module = http.Module

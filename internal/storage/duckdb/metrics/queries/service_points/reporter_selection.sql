@@ -46,7 +46,7 @@ reporter_activity AS (
 ), pool_attributes AS (
     SELECT a.stream_identity, d.reporter, d.pool_measurement,
            CASE WHEN d.series_group = 'sql_pool' THEN 'status' ELSE 'state' END AS state_key,
-           json_transform(m.content, '{"attributes":[{"key":"VARCHAR","value":"JSON"}]}').attributes AS attributes
+           json_transform(m.attributes, '{"values":[{"key":"VARCHAR","value":"JSON"}]}').values AS attributes
     FROM observed_streams a
     JOIN descriptors d ON d.id = a.descriptor_id AND d.pool_measurement IS NOT NULL
     JOIN metric_points m ON m.id = a.point_id

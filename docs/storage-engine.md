@@ -19,8 +19,8 @@ and timed out once during ingestion and snapshot work. After restore it took
 0.33 seconds. The run used 500 mCPU, a 512 MiB container and synthetic data.
 The measurements leave the cost of parsing, scanning and competing work open.
 
-The [log filter](../internal/storage/duckdb/logs/queries/filter_logs.sql)
-extracts severity, trace ID and string body from JSON. The
+The v3 [log filter](../internal/storage/duckdb/logs/queries/filter_logs.sql)
+reads severity, trace ID and string body from native columns. The
 [browser query](../internal/storage/duckdb/logs/internal/search/activity.go)
 reads a page and counts activity in separate queries within one transaction.
 An absent substring exercises the full search because the reader cannot stop
@@ -218,7 +218,7 @@ an older one. Never infer coverage from the file creation time.
 | Services, scopes and repeated values | Segment dictionaries with compact identifiers. |
 | Trace and span IDs | Fixed-width binary values with presence information for optional fields. |
 | Messages and sparse attributes | Compressed byte pages with offsets. Keep the string body separate for literal search. |
-| Full records | Compare binary OTLP protobuf with the current typed JSON. Preserve resource and scope context, links, events and exemplars. Keep original deployment JSON. |
+| Full records | Compare complete OTLP Protobuf records with the [v3 DuckDB layout](requirements.md#architecture-and-decisions). Preserve resource and scope context, links, events and exemplars. Keep original deployment JSON. |
 | Metric values | Try lossless integer and floating-point encodings. Preserve flags, start times, histogram bounds and bucket counts. |
 
 ### Queries
@@ -333,9 +333,9 @@ needs a decision about the development workflow on other platforms.
    of 500 mCPU and 512 MiB per container.
    Separate idle reads from reads during ingestion and backup. Record cache
    state, data distribution, batch sizes and compression settings.
-2. **Change the DuckDB layout.** Project log search fields at ingestion while
-   retaining the full record. Measure the effect separately from sharing
-   filter work between the page and activity queries.
+2. **Compare DuckDB layouts.** Measure the effect of projecting log search
+   fields at ingestion in v3 separately from sharing filter work between the
+   page and activity queries.
 3. **Compare log reads.** Query the same projected fields in Pebble alone,
    Parquet and custom pages. Compare absent, common and rare substrings,
    short text, trace ID and service searches. On sealed blocks, compare a

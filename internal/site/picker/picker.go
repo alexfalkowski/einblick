@@ -4,7 +4,7 @@ package picker
 import (
 	"maps"
 
-	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
+	"github.com/alexfalkowski/einblick/v3/internal/site/timerange"
 	"github.com/alexfalkowski/go-service/v3/net/url"
 	"github.com/alexfalkowski/go-service/v3/strings"
 )

@@ -1,9 +1,9 @@
 package events
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/events/storage"
-	duck "github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/events/storage"
+	duck "github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/sql"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/slices"
@@ -11,7 +11,7 @@ import (
 	"github.com/alexfalkowski/go-service/v3/time"
 )
 
-// List reads matching deployments with the shared query deadline and retention cutoff.
+// List reads matching events with the shared query deadline and retention cutoff.
 func (r *repository) List(ctx context.Context, filters storage.Query) (*storage.Events, error) {
 	events, _, err := r.read(ctx, filters, false)
 	return events, err
@@ -65,7 +65,7 @@ func (r *repository) read(ctx context.Context, filters storage.Query, includeAct
 	return events, activity, nil
 }
 
-type deploymentIdentity struct {
+type eventIdentity struct {
 	// Source scopes the ID to the producing system.
 	Source string `json:"source"`
 	// EventID is the producer-assigned event identifier.
@@ -76,7 +76,7 @@ func (r *repository) events(ctx context.Context, db duck.Reader, filters storage
 	token := filters.PageToken
 	filters.PageToken = strings.Empty
 
-	position, err := query.NewKeysetCursor[deploymentIdentity](filters, token, filters.EndTime)
+	position, err := query.NewKeysetCursor[eventIdentity](filters, token, filters.EndTime)
 	if err != nil {
 		return nil, err
 	}
@@ -85,7 +85,7 @@ func (r *repository) events(ctx context.Context, db duck.Reader, filters storage
 		return nil, query.ErrInvalidQuery
 	}
 
-	statement, args := r.deploymentStatement("queries/list_events.sql", filters, start,
+	statement, args := r.eventStatement("queries/list_events.sql", filters, start,
 		position.TimestampNS, position.ID.Source, position.ID.EventID, filters.PageSize+1)
 	rows, err := db.QueryContext(ctx, statement, args...)
 	if err != nil {
@@ -93,27 +93,29 @@ func (r *repository) events(ctx context.Context, db duck.Reader, filters storage
 	}
 	defer rows.Close()
 
-	deployments, err := readDeployments(rows)
+	matches, err := readEvents(rows)
 	if err != nil {
 		return nil, err
 	}
 
-	events := &storage.Events{Events: deployments, RetentionStart: cutoff}
-	if len(deployments) > filters.PageSize {
-		events.Events = deployments[:filters.PageSize]
+	events := &storage.Events{RetentionStart: cutoff}
+	if len(matches) > filters.PageSize {
+		events.Events = matches[:filters.PageSize]
 		last := events.Events[len(events.Events)-1]
 
-		events.NextPageToken, err = position.Token(last.EventTime, deploymentIdentity{Source: last.Source, EventID: last.ID})
+		events.NextPageToken, err = position.Token(last.EventTime, eventIdentity{Source: last.Source, EventID: last.ID})
 		if err != nil {
 			return nil, err
 		}
+	} else {
+		events.Events = matches
 	}
 	return events, nil
 }
 
 func (r *repository) activity(ctx context.Context, db duck.Reader, filters storage.Query, start time.Time) (*query.Activity, error) {
 	activity := query.NewActivity(start, filters.EndTime)
-	statement, args := r.deploymentStatement("queries/event_activity.sql", filters, start, duck.ActivityArguments(activity)...)
+	statement, args := r.eventStatement("queries/event_activity.sql", filters, start, duck.ActivityArguments(activity)...)
 	rows, err := db.QueryContext(ctx, statement, args...)
 	if err != nil {
 		return nil, err
@@ -126,32 +128,34 @@ func (r *repository) activity(ctx context.Context, db duck.Reader, filters stora
 	return activity, nil
 }
 
-func (r *repository) deploymentStatement(path string, filters storage.Query, start time.Time, extra ...any) (string, []any) {
+func (r *repository) eventStatement(path string, filters storage.Query, start time.Time, extra ...any) (string, []any) {
 	end := filters.EndTime.Add(-time.Nanosecond.Duration())
 	args := []any{
 		query.UnixNanoseconds(start).String(), query.UnixNanoseconds(end).String(),
 		filters.Service, filters.Service, filters.Environment, filters.Environment,
+		filters.Source, filters.Source, filters.Type, filters.Type, filters.Subject, filters.Subject, filters.ID, filters.ID,
 	}
 	statement := strings.Concat(r.statements.MustLookup("queries/filtered_events.sql"), "\n", r.statements.MustLookup(path))
 	return statement, slices.Concat(args, extra)
 }
 
-func readDeployments(rows *sql.Rows) ([]storage.Metadata, error) {
-	var deployments []storage.Metadata
+func readEvents(rows *sql.Rows) ([]storage.Metadata, error) {
+	var matches []storage.Metadata
 	for rows.Next() {
 		var (
-			deployment         storage.Metadata
+			event              storage.Metadata
 			occurred, received uint64
 		)
-		if err := rows.Scan(&occurred, &received, &deployment.EnvironmentSource,
-			&deployment.Source, &deployment.ID, &deployment.Type, &deployment.ServiceName,
-			&deployment.EnvironmentID, &deployment.ArtifactID,
+		if err := rows.Scan(&occurred, &received, &event.EnvironmentSource,
+			&event.Source, &event.ID, &event.Type, &event.ServiceName,
+			&event.EnvironmentID, &event.ArtifactID, &event.Subject, &event.SpecVersion,
+			&event.CDVersion, &event.DataSchema, &event.DataContentType, &event.UsesReceivedTime,
 		); err != nil {
 			return nil, err
 		}
 
-		deployment.EventTime, deployment.ReceivedTime = query.Timestamp(occurred), query.Timestamp(received)
-		deployments = append(deployments, deployment)
+		event.EventTime, event.ReceivedTime = query.Timestamp(occurred), query.Timestamp(received)
+		matches = append(matches, event)
 	}
-	return deployments, rows.Err()
+	return matches, rows.Err()
 }

@@ -16,7 +16,7 @@ Given('acknowledged logs outside the configured local retention window') do
   prepare_expired_backup_logs
 end
 
-Given('the service has acknowledged expired logs and deployment events on both sides of the retention cutoff') do
+Given('the service has acknowledged expired logs, a data-free job event and deployment events on both sides of the retention cutoff') do
   prepare_backup_deployment_events
 end
 

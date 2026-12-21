@@ -9,17 +9,6 @@ module Einblick
           '{"key":"service.name","value":{"stringValue":"einblick"}}')
       SQL
 
-      CLIENT_LOGS_SQL = <<~SQL.freeze
-        SELECT r.content::VARCHAR, s.content::VARCHAR, l.content::VARCHAR,
-               l.timestamp_ns, l.observed_timestamp_ns, l.received_timestamp_ns, l.event_timestamp_ns
-        FROM logs l
-        JOIN log_scopes s ON s.id = l.scope_id
-        JOIN log_resources r ON r.id = s.resource_id
-        WHERE l.received_timestamp_ns >= ?
-          AND r.id NOT IN (#{EINBLICK_RESOURCE_IDS_SQL})
-        ORDER BY l.id
-      SQL
-
       def prepare_queryable_log_export
         @export_marker = SecureRandom.uuid
         request = representative_export('logs', marker: @export_marker)

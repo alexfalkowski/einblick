@@ -1,8 +1,8 @@
 package panel
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/internal/filter"
+	"github.com/alexfalkowski/einblick/v3/internal/metrics/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/site/metrics/internal/filter"
 )
 
 func databasePanel(filters filter.Selection, client storage.ClientMetrics, label string, milliseconds float64) *Panel {

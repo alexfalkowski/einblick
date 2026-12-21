@@ -1,11 +1,11 @@
 package controller
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
-	siteerrors "github.com/alexfalkowski/einblick/v2/internal/site/errors"
-	"github.com/alexfalkowski/einblick/v2/internal/site/response"
-	"github.com/alexfalkowski/einblick/v2/internal/site/traces/internal/filter"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/site/activity"
+	siteerrors "github.com/alexfalkowski/einblick/v3/internal/site/errors"
+	"github.com/alexfalkowski/einblick/v3/internal/site/response"
+	"github.com/alexfalkowski/einblick/v3/internal/site/traces/internal/filter"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/errors"
 	"github.com/alexfalkowski/go-service/v3/net/http/meta"

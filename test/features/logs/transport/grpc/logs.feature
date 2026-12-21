@@ -96,11 +96,13 @@ Feature: Durable local logs
     And stored log timestamps should follow the log time policy
     And only resource and scope context for stored records should be allocated
 
+  @duckdb
   Scenario: Retain duplicate exports as additional records
     Given a representative log export for a unique service
     When the client exports the same logs twice
     Then both log exports should succeed without partial success
     And the query should return 2 copies of the complete export after a graceful restart
+    And both copies should reference one stored log resource and scope
 
   @duckdb
   Scenario: Unwritable storage rejects the complete export without changing stored records

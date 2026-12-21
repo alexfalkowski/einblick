@@ -1,7 +1,7 @@
 package filter
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
+	"github.com/alexfalkowski/einblick/v3/internal/site/timerange"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 )
@@ -24,6 +24,7 @@ type Controls struct {
 	TraceID string
 	// MinDurationInput keeps the submitted Go duration expression.
 	MinDurationInput string
+	// Controls provide the applied time range and available presets for the Traces form.
 	timerange.Controls
 	// PageSize is the requested result count. Zero uses the configured size.
 	PageSize int

@@ -1,7 +1,7 @@
 package ingest
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/otlp"
+	"github.com/alexfalkowski/einblick/v3/internal/metrics/otlp"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
 
@@ -13,8 +13,8 @@ type resourceHeader struct {
 	// attributes are normalized for series identification.
 	attributes []map[string]any
 
-	// id identifies the resource row for the new points in this export.
-	id int64
+	// ordinal identifies this header in its export batch.
+	ordinal int
 }
 
 // scopeHeader holds the instrumentation scope columns shared by its metrics.
@@ -27,8 +27,8 @@ type scopeHeader struct {
 	// attributes are normalized for series identification.
 	attributes []map[string]any
 
-	// id identifies the scope row for the new points in this export.
-	id int64
+	// ordinal identifies this header in its export batch.
+	ordinal int
 }
 
 // metricHeader contains the descriptor columns shared by all points in one OTLP Metric.
@@ -43,8 +43,8 @@ type metricHeader struct {
 	// identity caches the shared part of the series key across points.
 	identity []byte
 
-	// id identifies the descriptor row for the new points in this export.
-	id int64
+	// ordinal identifies this header in its export batch.
+	ordinal int
 
 	// temporality is reported for sums and histograms.
 	temporality metrics.AggregationTemporality

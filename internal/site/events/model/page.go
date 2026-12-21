@@ -1,12 +1,12 @@
 package model
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/events/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
-	"github.com/alexfalkowski/einblick/v2/internal/site/events/internal/filter"
-	"github.com/alexfalkowski/einblick/v2/internal/site/fields"
-	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/events/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/site/activity"
+	"github.com/alexfalkowski/einblick/v3/internal/site/events/internal/filter"
+	"github.com/alexfalkowski/einblick/v3/internal/site/fields"
+	"github.com/alexfalkowski/einblick/v3/internal/site/timerange"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/slices"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
@@ -20,7 +20,7 @@ func NewPage(search filter.Search, services []string, cutoff time.Time, maxRange
 	}
 }
 
-// Page contains the applied controls and the matching deployment history.
+// Page contains the applied controls and the matching event history.
 type Page struct {
 	// RetentionStart is the query cutoff or the configured cutoff on timeout.
 	RetentionStart time.Time
@@ -30,8 +30,8 @@ type Page struct {
 	Activity *activity.Activity
 	// ActivityURL supplies the exact search filters for selecting a chart range.
 	ActivityURL string
-	// Rows lists matching deployments by occurrence time, newest first.
-	Rows []Deployment
+	// Rows lists matching events by occurrence time, newest first.
+	Rows []Event
 	// Services lists the service names in catalog order for the filter.
 	Services []string
 	// NextURL continues the same search with exact bounds. It is empty on the last page.
@@ -47,10 +47,14 @@ type Page struct {
 func (p *Page) SetEvents(found *storage.Events, buckets *query.Activity) {
 	// The drawer links preserve the displayed bounds and only the event's service.
 	selection := timerange.Selection{StartTime: p.Filters.StartTime, EndTime: p.Filters.EndTime}
-	p.Rows = make([]Deployment, len(found.Events))
+	p.Rows = make([]Event, len(found.Events))
 	for i, event := range found.Events {
+		p.Rows[i].Metadata = event
+		if strings.IsEmpty(event.ServiceName) {
+			continue
+		}
 		links := selection.Navigation(event.ServiceName, strings.Empty, strings.Empty)
-		p.Rows[i] = Deployment{Metadata: event, LogsURL: links.Logs, TracesURL: links.Traces}
+		p.Rows[i].LogsURL, p.Rows[i].TracesURL = links.Logs, links.Traces
 		if slices.Contains(p.Services, event.ServiceName) {
 			p.Rows[i].MetricsURL = links.Metrics
 		}
@@ -80,21 +84,22 @@ func (p *Page) prepareNavigation() {
 	p.ActivityURL = p.Filters.Search.BucketURL(p.Filters.StartTime, p.Filters.EndTime)
 }
 
-// Controls exposes the shared time picker values and the deployment filters.
+// Controls exposes the shared time picker values and the event filters.
 type Controls struct {
+	// Controls provide the applied time range and available presets for the Events form.
 	timerange.Controls
-	// Search holds the deployment-specific filters and pagination settings.
+	// Search holds the event-specific filters and pagination settings.
 	Search filter.Search
 }
 
-// Deployment pairs stored metadata with the row's investigation links.
-type Deployment struct {
-	// Metadata supplies the deployment details shown in the row and drawer.
-	fields.Deployment
+// Event pairs stored metadata with the row's investigation links.
+type Event struct {
 	// LogsURL opens service-wide logs for the exact search interval.
 	LogsURL string
 	// TracesURL opens service-wide traces for the exact search interval.
 	TracesURL string
 	// MetricsURL opens the same interval for services with a configured dashboard.
 	MetricsURL string
+	// Event supplies the event details shown in the row and drawer.
+	fields.Event
 }

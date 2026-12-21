@@ -31,7 +31,7 @@ features-storage-metrics:
 features-storage-traces:
 	@$(MAKE) features tags="@storage and @traces"
 
-# Run deployment event intake and local retention features.
+# Run signed event intake and local retention features.
 features-storage-events:
 	@$(MAKE) features tags="@storage and @events"
 

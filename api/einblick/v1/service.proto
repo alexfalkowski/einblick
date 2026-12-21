@@ -10,7 +10,7 @@ import "opentelemetry/proto/metrics/v1/metrics.proto";
 import "opentelemetry/proto/resource/v1/resource.proto";
 import "opentelemetry/proto/trace/v1/trace.proto";
 
-option go_package = "github.com/alexfalkowski/einblick/v2/api/einblick/v1";
+option go_package = "github.com/alexfalkowski/einblick/v3/api/einblick/v1";
 option ruby_package = "Einblick::V1";
 
 // ListLogsRequest selects a bounded page of committed logs.

@@ -1,5 +1,9 @@
 # frozen_string_literal: true
 
+Given('a trace with an empty parent status and no child status') do
+  prepare_trace_statuses
+end
+
 Given('a trace export with invalid spans') do
   prepare_invalid_trace
 end
@@ -27,6 +31,14 @@ end
 
 When('the child is exported twice before a batch containing its changed copy and the parent') do
   export_trace_replays
+end
+
+When('the client replays both spans unchanged') do
+  replay_unchanged_trace
+end
+
+When('the client swaps the two statuses and sends the changed spans alone and with the originals') do
+  replay_trace_statuses
 end
 
 When('the client exports traces while the database cannot commit') do
@@ -61,11 +73,19 @@ When('the client replays them with a mixture of original and changed headers') d
   replay_mixed_trace_headers
 end
 
+When('the client exports each span separately') do
+  export_spans_separately
+end
+
+Then('the four spans should reference two resources and two scopes') do
+  expect(stored_trace_header_counts).to eq([4, 2, 2])
+end
+
 When('the client sends them and their copies with mixed headers in one export') do
   export_mixed_trace_headers
 end
 
-When('one export contains an invalid copy, the valid span, an identical copy, and copies with changed span, resource or scope data') do
+When('one export contains invalid, valid and identical spans plus copies with changed times, events, resources or scopes') do
   export_new_span_copies
 end
 
@@ -117,6 +137,16 @@ Then('the covered trace should have expired from the original volume') do
   expect(@live_spans_after_backup).to be_empty
 end
 
+Then('only the two copies with changed status presence should be rejected') do
+  conflict = 'traces: Span content differs from the retained span with the same trace and span IDs.'
+  expect(@changed_status_response).to be_a(GRPC::InvalidArgument)
+  expect(@changed_status_response.details).to eq(conflict)
+  expect(@response).to be_a(Einblick::OTLP.response_type('traces'))
+  expect(@response.partial_success).to have_attributes(
+    rejected_spans: 2, error_message: conflict
+  )
+end
+
 Then('only the spans with changed headers should be rejected') do
   expect(@response).to be_a(Einblick::OTLP.response_type('traces'))
   expect(@response.partial_success).to have_attributes(
@@ -127,7 +157,7 @@ end
 Then('only the invalid and conflicting copies should be rejected') do
   expect(@response).to be_a(Einblick::OTLP.response_type('traces'))
   expect(@response.partial_success).to have_attributes(
-    rejected_spans: 4,
+    rejected_spans: 5,
     error_message: a_string_including('End must be at or after start.', 'Span content differs from the retained span')
   )
 end

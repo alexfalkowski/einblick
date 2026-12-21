@@ -1,4 +1,5 @@
-SELECT scope.resource_id, span.scope_id, span.content::VARCHAR
+SELECT span.trace_id, span.span_id, span.parent_span_id,
+       span.operation_name, span.span_kind, span.status_code,
+       span.start_timestamp_ns::VARCHAR, span.end_timestamp_ns::VARCHAR, span.content
 FROM spans AS span
-JOIN trace_scopes AS scope ON scope.id = span.scope_id
 WHERE span.span_identity = unhex(?);

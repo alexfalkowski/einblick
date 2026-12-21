@@ -107,7 +107,7 @@ filesystem_points AS NOT MATERIALIZED (
                WHERE bytes >= 0 AND isfinite(bytes) AND (coalesce(point.flags, 0) & 1) = 0) END AS capacity
     FROM (
         SELECT s.mount_key, s.source_key, m.event_timestamp_ns,
-               json_transform(m.content, '{"flags":"UINTEGER","asInt":"BIGINT","asDouble":"DOUBLE"}') AS point,
+               struct_pack(flags := m.flags, asInt := m.int_value, asDouble := m.double_value) AS point,
                coalesce(point['asInt']::DOUBLE, point['asDouble']) AS bytes
         FROM selected_filesystem_streams s JOIN filesystem_usage_intervals u USING (mount_key, source_key)
         LEFT JOIN filesystem_capacity_predecessors p USING (mount_key, source_key)

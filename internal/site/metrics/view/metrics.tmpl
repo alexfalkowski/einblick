@@ -46,10 +46,10 @@
         {{$panels := .Model.Panels}}
         {{with $panels.Deployments}}
           <template data-deployment-list>
-            <div class="metrics-deployment-list" popover aria-label="{{$.Localizer.Text "events.details"}}" role="group"></div>
+            <div class="metrics-deployment-list" popover aria-label="{{$.Localizer.Text "metrics.deployment_details"}}" role="group"></div>
           </template>
           <details class="metrics-deployment-details" data-inspect="{{$.Localizer.Text "metrics.inspect_deployments"}}">
-            <summary>{{$.Localizer.Text "events.details"}}</summary>
+            <summary>{{$.Localizer.Text "metrics.deployment_details"}}</summary>
             <template>
               <span hidden>
                 <strong class="tooltip-heading">{{$.Localizer.Text "metrics.deployments"}}</strong>

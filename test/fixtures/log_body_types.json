@@ -6,6 +6,8 @@
     }, {
       "logRecords": [
         {"body": {}},
+        {"body": {"stringValue": ""}},
+        {"body": {"stringValue": "before\u0000after"}},
         {"body": {"stringValue": "<script>alert(\"log\")</script>"}},
         {"body": {"boolValue": true}},
         {"body": {"intValue": "9223372036854775807"}},

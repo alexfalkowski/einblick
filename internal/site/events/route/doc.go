@@ -1,2 +1,2 @@
-// Package route registers the deployment history routes.
+// Package route registers the event history routes.
 package route

@@ -44,20 +44,25 @@ time_range.invalid_local_time: 'Diese Uhrzeit gibt es in deiner Zeitzone nicht.'
 time_range.partial_range: Teilzeitraum
 time_range.partial_range_detail: Ältere Daten liegen außerhalb der lokalen Aufbewahrungsdauer.
 
-# Deployment history
+# Event history
 events.title: Ereignisse · Einblick
 events.heading: Ereignisse
 events.skip: Zu den Ereignissen springen
 events.open: Ereignisse öffnen
-events.results: Bereitstellungsverlauf
-events.activity: Bereitstellungsaktivität
-events.activity_detail: Zählt passende Bereitstellungen nach ihrem Zeitpunkt. Achten Sie auf gehäufte Änderungen rund um eine Störung.
-events.activity_bucket_label: Bereitstellungen
-events.activity_bucket: '{{.Start}} – {{.End}} · Bereitstellungen: {{.Count}}'
-events.details: Bereitstellungsdetails
+events.results: Ereignisverlauf
+events.activity: Ereignisaktivität
+events.activity_detail: Zählt passende Ereignisse nach ihrem Zeitpunkt oder dem ersten Empfang, wenn die Zeitangabe fehlt. Achten Sie auf Häufungen rund um eine Störung.
+events.activity_bucket_label: Ereignisse
+events.activity_bucket: '{{.Start}} – {{.End}} · Ereignisse: {{.Count}}'
 events.occurred: Zeitpunkt
 events.received: Empfangen
-events.action: Aktion
+events.details: Ereignisdetails
+events.type: Typ
+events.subject: Betreff
+events.subject_artifact: Betreff oder Artefakt
+events.schema: Datenschema
+events.content_type: Inhaltstyp
+events.receipt_time: Der Absender hat keinen Zeitpunkt angegeben. Es gilt die Zeit des ersten Empfangs.
 events.environment: Umgebung
 events.environment_placeholder: Nach exakter Umgebungs-ID suchen
 events.environment_source: Quelle der Umgebung
@@ -68,14 +73,15 @@ events.deployed: Bereitgestellt
 events.upgraded: Aktualisiert
 events.rolled_back: Zurückgesetzt
 events.service_wide: Die Links übernehmen Dienst und Zeitraum ohne den Umgebungsfilter.
-events.empty: Keine Bereitstellungsereignisse für diese Suche.
+events.empty: Keine Ereignisse für diese Suche.
 events.invalid: Prüfen Sie den Zeitraum, die Filter oder den Seitenlink.
 events.expired_range: Dieser Zeitraum liegt außerhalb der lokalen Aufbewahrungsfrist für Ereignisse.
-events.unavailable: Bereitstellungsereignisse sind vorübergehend nicht verfügbar.
-events.request_failed: Die Suche im Bereitstellungsverlauf ist fehlgeschlagen.
-events.cancelled: Die Suche im Bereitstellungsverlauf wurde abgebrochen.
+events.unavailable: Ereignisse sind vorübergehend nicht verfügbar.
+events.request_failed: Die Ereignissuche ist fehlgeschlagen.
+events.cancelled: Die Ereignissuche wurde abgebrochen.
 
 # Metrics dashboard
+metrics.deployment_details: Bereitstellungsdetails
 metrics.open: Metriken öffnen
 metrics.heading: "Metriken"
 metrics.deployment_time_format: 02.01.2006 · 15:04:05,999999999 UTC

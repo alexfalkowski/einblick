@@ -1,13 +1,12 @@
 package ingest
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/internal/protojson"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/internal/protojson"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/traces/internal/record"
 	"github.com/alexfalkowski/go-service/v3/bytes"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/encoding/proto"
-	"github.com/alexfalkowski/go-service/v3/strings"
-	trace "go.opentelemetry.io/proto/otlp/trace/v1"
 )
 
 // replaySpan holds the first valid or retained copy for one span identity.
@@ -15,18 +14,17 @@ type replaySpan struct {
 	resource *headerRow
 	scope    *headerRow
 	// decoded is shared by copies whose resource and scope both match.
-	decoded *trace.Span
-	// content is the original ProtoJSON, decoded on the first header match.
-	content string
+	decoded proto.Message
+	// stored is decoded only after both retained headers match.
+	stored record.Span
 }
 
 // Read one retained body per identity so a replay does not materialize all stored bodies.
 func (w *Writer) compareRetained(ctx context.Context, batch *exportTx, group spanGroup) error {
 	find := w.statements.MustLookup("queries/span_content.sql")
-	var resource, scope headerRow
-	original := replaySpan{resource: &resource, scope: &scope}
+	original := replaySpan{resource: &headerRow{rowID: group.resourceID}, scope: &headerRow{rowID: group.scopeID}}
 	row := batch.tx.QueryRowContext(ctx, find, group.identity)
-	if err := row.Scan(&resource.rowID, &scope.rowID, &original.content); err != nil {
+	if err := row.Scan(original.stored.Columns()...); err != nil {
 		return err
 	}
 
@@ -64,7 +62,7 @@ func (w *Writer) matchesSpan(ctx context.Context, tx *sql.Tx, incoming exportSpa
 	}
 
 	if original.decoded == nil {
-		original.decoded, err = decodeSpan(original.content)
+		original.decoded, err = original.stored.Decode()
 		if err != nil {
 			return false, err
 		}
@@ -134,12 +132,6 @@ func (h *headerRow) normalize() error {
 	var err error
 	h.normalized, err = protojson.StoredFields(h.message)
 	return err
-}
-
-func decodeSpan(content string) (*trace.Span, error) {
-	span := &trace.Span{}
-	err := proto.NewJSON().Decode(strings.NewReader(content), span)
-	return span, err
 }
 
 func matchesJSON(current proto.Message, content []byte) (bool, error) {

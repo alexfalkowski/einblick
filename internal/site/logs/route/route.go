@@ -1,11 +1,11 @@
 package route
 
 import (
-	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
-	"github.com/alexfalkowski/einblick/v2/internal/site/errors"
-	"github.com/alexfalkowski/einblick/v2/internal/site/logs/controller"
-	"github.com/alexfalkowski/einblick/v2/internal/site/logs/model"
-	"github.com/alexfalkowski/einblick/v2/internal/site/logs/view"
+	"github.com/alexfalkowski/einblick/v3/internal/site/activity"
+	"github.com/alexfalkowski/einblick/v3/internal/site/errors"
+	"github.com/alexfalkowski/einblick/v3/internal/site/logs/controller"
+	"github.com/alexfalkowski/einblick/v3/internal/site/logs/model"
+	"github.com/alexfalkowski/einblick/v3/internal/site/logs/view"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
 )
 

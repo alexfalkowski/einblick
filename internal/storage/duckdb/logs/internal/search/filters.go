@@ -1,14 +1,13 @@
 package search
 
 import (
-	"encoding/base64"
-	"encoding/hex"
 	"fmt"
 
-	"github.com/alexfalkowski/einblick/v2/internal/logs/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/logs/storage"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
+	logs "go.opentelemetry.io/proto/otlp/logs/v1"
 )
 
 func (r *Reader) logStatement(path string, filters storage.Query, args ...any) (string, []any) {
@@ -33,18 +32,11 @@ func (r *Reader) logStatement(path string, filters storage.Query, args ...any) (
 }
 
 func filterArgs(filters storage.Query) []any {
-	trace, _ := hex.DecodeString(filters.TraceID)
-
-	var severity string
-	if !strings.IsEmpty(filters.Severity) {
-		severity = strings.Concat("SEVERITY_NUMBER_", filters.Severity)
-	} else {
-		severity = strings.Empty
-	}
+	severity := logs.SeverityNumber_value[strings.Concat("SEVERITY_NUMBER_", filters.Severity)]
 
 	return []any{
 		query.UnixNanoseconds(filters.StartTime).String(), query.UnixNanoseconds(filters.EndTime.Add(-time.Nanosecond.Duration())).String(),
-		severity, severity, filters.Text, filters.Text,
-		filters.TraceID, base64.StdEncoding.EncodeToString(trace),
+		filters.Severity, severity, filters.Text, filters.Text,
+		filters.TraceID, filters.TraceID,
 	}
 }

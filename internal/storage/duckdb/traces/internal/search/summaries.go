@@ -3,9 +3,9 @@ package search
 import (
 	"strconv"
 
-	duck "github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
-	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
+	duck "github.com/alexfalkowski/einblick/v3/internal/storage/duckdb/sql"
+	"github.com/alexfalkowski/einblick/v3/internal/storage/query"
+	"github.com/alexfalkowski/einblick/v3/internal/traces/storage"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
 	"github.com/alexfalkowski/go-service/v3/slices"
@@ -107,9 +107,13 @@ func (r *Reader) traceStatement(path string, search storage.Search, cutoff time.
 	matches := r.statements.MustLookup("queries/trace_matches.sql")
 	statement := r.statements.MustLookup(path)
 	start := effectiveStart(search, cutoff)
+	var status any
+	if code, ok := trace.Status_StatusCode_value[search.Status]; ok {
+		status = code
+	}
 	filters := []any{
 		query.UnixNanoseconds(start).String(), query.UnixNanoseconds(search.EndTime.Add(-time.Nanosecond.Duration())).String(),
-		search.Service, search.Operation, strconv.FormatUint(search.MinDurationNS, 10), search.Status, string(search.SpanSelection),
+		search.Service, search.Operation, strconv.FormatUint(search.MinDurationNS, 10), status, string(search.SpanSelection),
 		search.Instance, search.Protocol,
 	}
 	return strings.Concat(matches, statement), slices.Concat(filters, extra)
@@ -129,12 +133,11 @@ func (q *summaryQuery) readSummaries(rows *sql.Rows, summaries *storage.TraceSum
 			row       storage.Summary
 			id, count int64
 			timestamp uint64
-			status    string
 			bucket    sql.Null[int]
 		)
 
 		if err := rows.Scan(
-			&id, &row.TraceID, &row.Service, &row.Operation, &row.Scope, &status,
+			&id, &row.TraceID, &row.Service, &row.Operation, &row.Scope, &row.Status,
 			&timestamp, &row.DurationNS, &bucket, &count,
 		); err != nil {
 			return err
@@ -153,17 +156,6 @@ func (q *summaryQuery) readSummaries(rows *sql.Rows, summaries *storage.TraceSum
 
 		lastID = id
 		row.StartTime = query.Timestamp(timestamp)
-		code, known := trace.Status_StatusCode_value[status]
-		if !known {
-			// Protobuf JSON represents an unrecognized enum value by its number.
-			value, err := strconv.ParseInt(status, 10, 32)
-			if err != nil {
-				return err
-			}
-
-			code = int32(value)
-		}
-		row.Status = trace.Status_StatusCode(code)
 		summaries.Rows = append(summaries.Rows, row)
 	}
 	return rows.Err()

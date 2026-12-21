@@ -3,6 +3,17 @@ Feature: Versioned local schema migrations
   Startup applies the binary's embedded migrations before serving clients.
   Restarts preserve records and failed migrations never advance the schema.
 
+  Scenario: A fresh database compresses telemetry payloads on disk
+    Given acknowledged logs in the current schema
+    And acknowledged metric points
+    And acknowledged spans that share their resource and scope
+    And an acknowledged CloudEvent with extensions
+    When the operator inspects the persisted telemetry payloads
+    Then logs, histogram distributions, spans and events should use Zstandard compression
+    And the binary log payloads should omit fields stored in separate columns
+    And the binary metric payloads should omit fields stored in separate columns
+    And the binary span payloads should omit fields stored in separate columns
+
   Scenario: Starting again leaves the applied migration and records unchanged
     Given acknowledged logs in the current schema
     When the server reopens an up-to-date schema

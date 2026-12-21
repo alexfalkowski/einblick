@@ -70,6 +70,13 @@ Feature: Durable metric ingestion
     And the complete supported metric points should be stored once
 
   @duckdb
+  Scenario: Reject a replay that changes only the gauge start and a histogram exemplar
+    Given acknowledged metric points
+    When the client replays the points with a different gauge start and histogram exemplar
+    Then only the two changed metric points should be rejected
+    And the complete supported metric points should be stored once
+
+  @duckdb
   Scenario: Replay a gauge and retain the original sum and histogram
     Given acknowledged metric points
     When the client replays a gauge and sends changed copies of the sum and histogram
@@ -90,6 +97,14 @@ Feature: Durable metric ingestion
     Given two clients with different readings for the same metric point
     When both clients export their readings concurrently and then retry
     Then only the first committed readings should remain and replay successfully
+
+  @duckdb
+  Scenario: Share identical metric headers across restarts and preserve changed metadata
+    Given an acknowledged gauge reading
+    When after restart the client sends later readings with repeated and revised headers
+    Then both exports should be acknowledged
+    And the complete supported metric points should be stored once
+    And the readings should share two resources, three scopes and four descriptors
 
   @duckdb
   Scenario: Keep an acknowledged gauge when new readings arrive with copies of it
