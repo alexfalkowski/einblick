@@ -26,13 +26,13 @@ module Einblick
         publish_linked_log(other, 'worker-b', 'grpc', 'other instance request')
       end
 
-      def select_grpc_bucket(instance, filters: {})
+      def select_grpc_bucket(instance = nil)
         start_time = Time.iso8601(metric_time(2)).iso8601
         @linked_selection = {
           'service' => @metric_service, 'protocol' => 'grpc', 'instance' => instance,
           'start_time' => start_time, 'end_time' => Time.iso8601(metric_time(3)).iso8601
-        }
-        page = open_service_metrics('fixed', filters: filters)
+        }.compact
+        page = open_service_metrics('fixed', filters: @linked_selection.slice('instance'))
         selector = %([data-protocol="grpc"] [data-chart="metrics.traffic"] .metrics-bucket[data-start="#{start_time}"])
         @response = site_client.open_metric_bucket(page, 'en', selector)
       end

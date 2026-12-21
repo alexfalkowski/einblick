@@ -21,11 +21,11 @@ When('I select {string} in the {word} instance picker and then clear it') do |wo
 end
 
 When('I open the gRPC bucket for instance {string}') do |instance|
-  select_grpc_bucket(instance, filters: { 'instance' => instance })
+  select_grpc_bucket(instance)
 end
 
-When('I open a gRPC bucket on a dashboard scoped to {string}') do |instance|
-  select_grpc_bucket(instance)
+When('I open a gRPC bucket without selecting an instance') do
+  select_grpc_bucket
 end
 
 When('I follow the bucket to Logs') do
@@ -87,6 +87,10 @@ Then('the selected Traces result should come from {string}') do |worker|
   expect(@selected_search).to show_investigation_roots("#{worker} grpc root")
 end
 
+Then('the bucket should link to Logs and Traces for all instances') do
+  expect(@response).to link_bucket_signals(@linked_selection)
+end
+
 Then('the dashboard instance field should be empty') do
   field = Nokogiri::HTML5(@response.body).at_css('input[name="instance"]#instance')
   expect(field).not_to be_nil
@@ -95,7 +99,7 @@ end
 
 Then('the bucket should link to Logs and Traces for the selected service, instance, protocol and interval') do
   expect(@response).to show_investigation_metrics('gRPC server')
-  expect(@response).to show_investigation_selection(@linked_selection.except('instance'))
+  expect(@response).to show_investigation_selection(@linked_selection)
   expect(@response).to link_bucket_signals(@linked_selection)
 end
 

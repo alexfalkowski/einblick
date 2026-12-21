@@ -23,7 +23,7 @@ selected_points AS (
     SELECT stream_identity, row_number() OVER () AS counter_key
     FROM streams s
     WHERE s.metric_kind = 'sum'
-      AND s.uses_lookback AND s.aggregation_temporality = $10::INTEGER
+      AND s.uses_lookback AND s.aggregation_temporality = $9::INTEGER
 ), counter_values AS (
     -- Read counter payloads directly so the range of selected points need not be buffered for this pass.
     SELECT s.counter_key, m.start_timestamp_ns, m.event_timestamp_ns,

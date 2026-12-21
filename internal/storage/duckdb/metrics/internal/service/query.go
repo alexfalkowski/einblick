@@ -7,10 +7,8 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
 	duck "github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
-	"github.com/alexfalkowski/go-service/v3/bytes"
 	"github.com/alexfalkowski/go-service/v3/context"
 	"github.com/alexfalkowski/go-service/v3/database/sql"
-	"github.com/alexfalkowski/go-service/v3/encoding/json"
 	"github.com/alexfalkowski/go-service/v3/strings"
 	"github.com/alexfalkowski/go-service/v3/time"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
@@ -19,9 +17,16 @@ import (
 // NewReader creates a service metrics reader with the repository's database and query budget.
 func NewReader(db *duck.DB, statements duck.Statements, config *query.Config, admission *query.Admission) *Reader {
 	const dir = "queries/service_points/"
+	resources := statements.MustLookup("queries/service_resources.sql")
+	serviceInstances := strings.Concat(
+		statements.MustLookup("queries/service_resource_activity.sql"),
+		resources,
+		statements.MustLookup("queries/service_instances.sql"),
+	)
 	servicePoints := strings.Concat(
 		statements.MustLookup(dir+"profile.sql"),
 		statements.MustLookup(dir+"stream_discovery.sql"),
+		resources,
 		statements.MustLookup(dir+"reporter_selection.sql"),
 		statements.MustLookup(dir+"filesystem_readings.sql"),
 		statements.MustLookup(dir+"counter_buckets.sql"),
@@ -29,16 +34,20 @@ func NewReader(db *duck.DB, statements duck.Statements, config *query.Config, ad
 		statements.MustLookup(dir+"histograms.sql"),
 		statements.MustLookup(dir+"result.sql"),
 	)
-	return &Reader{db: db, statements: statements, config: config, admission: admission, servicePoints: servicePoints}
+	return &Reader{
+		db: db, statements: statements, config: config, admission: admission,
+		serviceInstances: serviceInstances, servicePoints: servicePoints,
+	}
 }
 
 // Reader reads the standard service profile and its reporting instance IDs.
 type Reader struct {
-	db            *duck.DB
-	statements    duck.Statements
-	config        *query.Config
-	admission     *query.Admission
-	servicePoints string
+	db               *duck.DB
+	statements       duck.Statements
+	config           *query.Config
+	admission        *query.Admission
+	serviceInstances string
+	servicePoints    string
 }
 
 // Query reads one service's measurements, instance IDs and deployments in the same transaction.
@@ -47,13 +56,8 @@ func (r *Reader) Query(ctx context.Context, filters storage.ServiceQuery) (*stor
 		return nil, err
 	}
 
-	attrs, err := resourceSelector(filters.ResourceAttributes)
-	if err != nil {
-		return nil, err
-	}
-
 	var result *storage.ServiceMetrics
-	err = r.admission.Run(ctx, filters.EndTime, func(ctx context.Context, cutoff time.Time) error {
+	err := r.admission.Run(ctx, filters.EndTime, func(ctx context.Context, cutoff time.Time) error {
 		window := queryWindow{Window: series.NewWindow(filters.StartTime, filters.EndTime, cutoff)}
 		start := window.Periods()[0].StartTime
 
@@ -63,14 +67,13 @@ func (r *Reader) Query(ctx context.Context, filters storage.ServiceQuery) (*stor
 		}
 		defer tx.Rollback()
 
-		instances := r.statements.MustLookup("queries/service_instances.sql")
-		instanceIDs, lastBuckets, err := window.readInstances(ctx, tx, instances, filters.Service, attrs)
+		instanceIDs, reporters, err := window.readInstances(ctx, tx, r.serviceInstances, filters.Service)
 		if err != nil {
 			return err
 		}
 
 		args := append(window.Arguments(), filters.Service, filters.Instance, strings.Join(",", filters.Transports...),
-			attrs, metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE, instanceIDs, lastBuckets, len(window.Periods())-1)
+			metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE, reporters, len(window.Periods())-1)
 		rows, err := tx.QueryContext(ctx, r.servicePoints, args...)
 		if err != nil {
 			return err
@@ -98,7 +101,7 @@ func (r *Reader) Query(ctx context.Context, filters storage.ServiceQuery) (*stor
 	return result, nil
 }
 
-// Deployments apply to the service even when the chart readings are filtered by worker or resource.
+// Deployments apply to the service even when the chart readings are filtered by instance.
 func (r *Reader) deployments(ctx context.Context, tx *sql.Tx, service string, start, end time.Time) ([]events.Metadata, error) {
 	last := end.Add(-time.Nanosecond.Duration())
 	rows, err := tx.QueryContext(ctx, r.statements.MustLookup("queries/service_deployments.sql"),
@@ -128,10 +131,10 @@ type queryWindow struct {
 	*series.Window
 }
 
-func (w *queryWindow) readInstances(ctx context.Context, tx *sql.Tx, statement, service string, attrs *string) ([]string, []int64, error) {
+func (w *queryWindow) readInstances(ctx context.Context, tx *sql.Tx, statement, service string) ([]string, []map[string]any, error) {
 	// The effective start already accounts for retention. Include every instance in the picker.
 	args := w.Arguments()[1:]
-	args = append(args, service, attrs)
+	args = append(args, service)
 	rows, err := tx.QueryContext(ctx, statement, args...)
 	if err != nil {
 		return nil, nil, err
@@ -139,22 +142,31 @@ func (w *queryWindow) readInstances(ctx context.Context, tx *sql.Tx, statement, 
 	defer rows.Close()
 
 	var (
-		ids         []string
-		lastBuckets []int64
+		ids       []string
+		reporters []map[string]any
 	)
+	seen := make(map[string]bool)
 	for rows.Next() {
 		var (
-			id   string
-			last int64
+			id, namespace string
+			last          int64
 		)
-		if err := rows.Scan(&id, &last); err != nil {
+		if err := rows.Scan(&id, &namespace, &last); err != nil {
 			return nil, nil, err
 		}
 
-		ids = append(ids, id)
-		lastBuckets = append(lastBuckets, last)
+		// The picker lists each ID once, ordered by its newest report across namespaces.
+		if !seen[id] {
+			ids = append(ids, id)
+			seen[id] = true
+		}
+		reporters = append(reporters, map[string]any{
+			"service_instance_id": id,
+			"service_namespace":   namespace,
+			"last_bucket":         last,
+		})
 	}
-	return ids, lastBuckets, rows.Err()
+	return ids, reporters, rows.Err()
 }
 
 func (w *queryWindow) readServiceMetrics(rows *sql.Rows, s *storage.ServiceMetrics) error {
@@ -191,18 +203,4 @@ func (w *queryWindow) readServiceMetrics(rows *sql.Rows, s *storage.ServiceMetri
 	s.Filesystems = filesystems.series(periods)
 	s.SQL.Pool, s.Redis.Pool = sqlPools.Metrics(), redisPools.Metrics()
 	return nil
-}
-
-func resourceSelector(attrs map[string]string) (*string, error) {
-	if len(attrs) == 0 {
-		return nil, nil
-	}
-
-	data, err := json.Marshal(attrs)
-	if err != nil {
-		return nil, err
-	}
-
-	resource := bytes.String(data)
-	return &resource, nil
 }

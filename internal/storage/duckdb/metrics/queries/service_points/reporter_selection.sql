@@ -1,18 +1,13 @@
-selected_descriptors AS (
-    -- A historical reporter matters only when it can supply a predecessor for a visible mount.
-    SELECT d.*, CASE WHEN r.id IS NOT NULL THEN coalesce(r.content->'$.resource.attributes', '[]'::JSON) END AS attributes,
-           r.content->>'$.schemaUrl' AS schema_url,
-           -- Resolve coverage before a descriptor expands into request streams.
-           CASE WHEN d.series_group = 'service' THEN
-               map_extract_value(map($11::VARCHAR[], $12::BIGINT[]), d.service_instance_id)
-           END AS last_bucket
-    FROM matching_descriptors d
-    SEMI JOIN (
-        SELECT descriptor_id FROM observed_streams WHERE visible
-        UNION ALL
-        SELECT descriptor_id FROM filesystem_streams JOIN filesystem_mounts USING (mountpoint) WHERE NOT visible
-    ) s ON s.descriptor_id = d.id
-    LEFT JOIN metric_resources r ON r.id = d.resource_id AND d.service_instance_id = '' AND d.series_group <> 'service'
+reporter_activity AS (
+    SELECT unnest($10::STRUCT(service_instance_id VARCHAR, service_namespace VARCHAR, last_bucket BIGINT)[], recursive := true)
+), selected_descriptors AS (
+    SELECT d.*, r.service_instance_id, r.service_namespace, a.last_bucket,
+           CASE WHEN r.anonymous_resource IS NOT NULL AND d.series_group <> 'service'
+                THEN coalesce(r.anonymous_resource->'$.resource.attributes', '[]'::JSON) END AS attributes,
+           r.anonymous_resource->>'$.schemaUrl' AS schema_url
+    FROM observed_descriptors d JOIN service_resources r USING (resource_id)
+    LEFT JOIN reporter_activity a ON d.series_group = 'service' AND r.service_instance_id = a.service_instance_id
+        AND r.service_namespace = a.service_namespace
 ), attribute_documents AS (
     SELECT min(id) AS document_id, attributes
     FROM selected_descriptors WHERE attributes IS NOT NULL GROUP BY attributes
@@ -38,7 +33,8 @@ selected_descriptors AS (
     FROM attribute_paths p JOIN attribute_nodes n USING (document_id, id)
     GROUP BY document_id
 ), descriptors AS (
-    SELECT d.*, struct_pack(id := d.service_instance_id, resource := k.resource_key, schema_url := d.schema_url) AS reporter
+    SELECT d.*, struct_pack(id := d.service_instance_id, service_namespace := d.service_namespace,
+                            resource := k.resource_key, schema_url := d.schema_url) AS reporter
     FROM selected_descriptors d LEFT JOIN attribute_documents a USING (attributes) LEFT JOIN resource_keys k USING (document_id)
 ), system_instances AS (
     SELECT reporter, row_number() OVER (ORDER BY reporter) AS instance_key

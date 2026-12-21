@@ -39,6 +39,14 @@ Feature: Open the Metrics page for a configured service
     And the goroutine chart should show zero and stale as distinct states
 
   @dashboard
+  Scenario: Retire a worker when its replacement reuses the instance ID in another namespace
+    Given replacement workers reuse the original instance IDs in a new service namespace
+    When I open its fixed-range Metrics page
+    Then Error share should show these readings before and after the replacement
+      | panel       | before                       | after                        |
+      | HTTP server | HTTP 4xx 0 % · HTTP 5xx 50 % | HTTP 4xx 50 % · HTTP 5xx 0 % |
+
+  @dashboard
   Scenario: Keep gaps after workers without instance IDs stop reporting
     Given the service replaces workers that reported without instance IDs
     When I open its fixed-range Metrics page
@@ -104,11 +112,11 @@ Feature: Open the Metrics page for a configured service
     When I view its Metrics before the first reading
     Then I should see one empty result beneath the Metrics filters
 
-  @worker_a_dashboard
-  Scenario: Narrow the dashboard to worker-a through the catalog resource selector
+  @dashboard
+  Scenario: Narrow request rates to a selected instance
     Given the dashboard service reports runtime, request and custom metrics
-    When I open its fixed-range Metrics page
-    Then Metrics should show the rates for only the selected resource
+    When I open its Metrics page for instance "worker-a"
+    Then Metrics should show the rates for only the selected instance
 
   @dashboard
   Scenario: Distinguish allocation readings from buckets without a usable rate
@@ -148,6 +156,15 @@ Feature: Open the Metrics page for a configured service
       | Consumption | 61,440 MiB/min | -61,440 MiB/min |
       | Capacity    | 22 GiB         | 12 GiB          |
     And the used-only sample for "/data" at second 4 should leave utilization unavailable
+
+  @dashboard
+  Scenario: Distinguish runtime reporters that share an instance ID across namespaces
+    Given two service namespaces report 6 and 12 goroutines under the same instance ID
+    When I open its fixed-range Metrics page
+    Then the runtime charts should show 12 goroutines and 300 allocations per minute
+    When I open its Metrics page for instance "worker-a"
+    Then the runtime charts should show 12 goroutines and 300 allocations per minute
+    And the instance suggestions should include the full ID "worker-a"
 
   @dashboard
   Scenario: Distinguish runtime reporters without an instance ID
@@ -488,11 +505,11 @@ Feature: Open the Metrics page for a configured service
     When I clear the protocol on the original log search
     Then all protocols should include the instance's unclassified log
 
-  @worker_a_dashboard
-  Scenario: Use the catalog instance when a chart bucket has no explicit instance
+  @dashboard
+  Scenario: Keep a service-wide chart bucket open to all instances
     Given the dashboard service reports runtime, request and custom metrics
-    When I open a gRPC bucket on a dashboard scoped to "worker-a"
-    Then the bucket should link to Logs and Traces for the selected service, instance, protocol and interval
+    When I open a gRPC bucket without selecting an instance
+    Then the bucket should link to Logs and Traces for all instances
     And the dashboard instance field should be empty
 
   @dashboard
@@ -533,13 +550,10 @@ Feature: Open the Metrics page for a configured service
     Then startup should fail with the catalog error '<diagnostic>'
 
     Examples:
-      | entries                                                                 | diagnostic               |
-      | [{"id":"a","transports":[]},{"id":"a","transports":[]}]                 | unique                   |
-      | ["a"]                                                                   | cannot unmarshal string  |
-      | [{"id":"a"}]                                                            | Transports               |
-      | [{"id":"a","transports":["http","http"]}]                               | unique                   |
-      | [{"id":"a","transports":["both"]}]                                      | oneof                    |
-      | [{"id":"a","transports":[],"resource_attributes":{"service.name":"b"}}] | conflicts with           |
-      | [{"id":"a","transports":[],"resource_attributes":{"":"production"}}]    | empty resource attribute |
-      | [null]                                                                  | required                 |
-      | [{"id":"a","transports":[],"resource_attributes":{"region":24}}]        | cannot unmarshal number  |
+      | entries                                                 | diagnostic              |
+      | [{"id":"a","transports":[]},{"id":"a","transports":[]}] | unique                  |
+      | ["a"]                                                   | cannot unmarshal string |
+      | [{"id":"a"}]                                            | Transports              |
+      | [{"id":"a","transports":["http","http"]}]               | unique                  |
+      | [{"id":"a","transports":["both"]}]                      | oneof                   |
+      | [null]                                                  | required                |

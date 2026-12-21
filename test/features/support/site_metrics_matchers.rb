@@ -563,12 +563,12 @@ RSpec::Matchers.define :show_idle_request_metrics do
   end
 end
 
-RSpec::Matchers.define :show_resource_request_metrics do
+RSpec::Matchers.define :show_instance_request_metrics do
   match(notify_expectation_failures: true) do |response|
     expect(response.code).to eq(200)
     expect(MetricsView.bucket_labels(response, 'http', 'traffic')).to include(a_string_including('120 req/min'))
     expect(MetricsView.bucket_labels(response, 'http', 'non_success')).to include(a_string_including('HTTP 5xx 0'))
-    expect(MetricsView.instance_ids(Nokogiri::HTML5(response.body))).to eq(['worker-a'])
+    expect(response).to suggest_reporting_instances('fixed')
     true
   end
 end

@@ -2,15 +2,6 @@
 
 module Einblick
   module Metrics
-    # Calls the versioned metric operations over protobuf JSON.
-    class HTTP < Nonnative::HTTPClient
-      def request_metrics(method, filters)
-        post("einblick.v1.Service/#{method}", JSON.generate(filters),
-             headers: { accept: 'application/pbjson', content_type: 'application/pbjson' },
-             read_timeout: 10, open_timeout: 10)
-      end
-    end
-
     # Publishes a service-specific fixture and reads its instruments through the public API.
     module World
       def publish_metric_query_fixture(name = 'metric_charts', seconds_ago: 10,
@@ -77,8 +68,11 @@ module Einblick
       end
 
       def identify_host(resource)
-        id = resource.resource.attributes.find { |attr| attr.key == 'service.instance.id' }
-        id.key = 'host.name'
+        instance_id_attribute(resource).key = 'host.name'
+      end
+
+      def instance_id_attribute(resource)
+        resource.resource.attributes.find { |attr| attr.key == 'service.instance.id' }
       end
 
       def metric_query_fixture(name = 'metric_charts', first_sample = @metric_base)
@@ -98,8 +92,8 @@ module Einblick
       end
 
       def metric_http_request(method, filters)
-        @metric_client ||= HTTP.new('http://localhost:11000')
-        @metric_client.request_metrics(method, filters)
+        @metric_client ||= QueryClient.new('http://localhost:11000')
+        @metric_client.query(method, filters)
       end
 
       def metric_http(method, type, filters)

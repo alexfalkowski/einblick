@@ -1,6 +1,6 @@
 matching_descriptors AS (
     SELECT d.id, p.metric_name, p.metric_kind, d.aggregation_temporality, p.uses_lookback, p.series_group, p.pool_measurement,
-           r.service_instance_id, r.id AS resource_id
+           r.id AS resource_id
     FROM metric_descriptors d
     JOIN metric_scopes s ON s.id = d.scope_id
     JOIN metric_resources r ON r.id = s.resource_id
@@ -9,15 +9,9 @@ matching_descriptors AS (
       AND ($7::VARCHAR = '' OR r.service_instance_id = $7::VARCHAR)
       AND (p.metric_name <> 'http.server.request.duration' OR list_contains(string_split($8::VARCHAR, ','), 'http'))
       AND (p.metric_name <> 'rpc.server.call.duration' OR list_contains(string_split($8::VARCHAR, ','), 'grpc'))
-      AND NOT EXISTS (
-          SELECT 1 FROM json_each($9::JSON) AS required
-          WHERE NOT EXISTS (
-              SELECT 1 FROM json_each(r.content, '$.resource.attributes') AS actual
-              WHERE (actual.value->>'$.key') = required.key
-                AND (actual.value->'$.value.stringValue') = required.value))
       -- Pinned pool instruments also export cumulative wait counters as non-monotonic sums.
       AND (p.is_monotonic IS NULL OR p.is_monotonic = d.is_monotonic)
-      AND (p.metric_kind <> 'sum' OR d.aggregation_temporality = $10::INTEGER OR (p.uses_lookback AND d.is_monotonic))
+      AND (p.metric_kind <> 'sum' OR d.aggregation_temporality = $9::INTEGER OR (p.uses_lookback AND d.is_monotonic))
 ), in_range AS MATERIALIZED (
     -- Carry the sequence-generated point ID for payload lookups after row selection.
     SELECT m.id AS point_id, m.stream_identity, m.descriptor_id, m.start_timestamp_ns, m.event_timestamp_ns,
@@ -85,4 +79,14 @@ matching_descriptors AS (
 ), filesystem_mounts AS (
     SELECT mountpoint, row_number() OVER (ORDER BY mountpoint) AS mount_key
     FROM (SELECT DISTINCT mountpoint FROM filesystem_streams WHERE visible)
+), observed_descriptors AS (
+    -- A historical reporter matters only when it can supply a predecessor for a visible mount.
+    SELECT d.* FROM matching_descriptors d
+    SEMI JOIN (
+        SELECT descriptor_id FROM observed_streams WHERE visible
+        UNION ALL
+        SELECT descriptor_id FROM filesystem_streams JOIN filesystem_mounts USING (mountpoint) WHERE NOT visible
+    ) s ON s.descriptor_id = d.id
+), selected_resources AS (
+    SELECT DISTINCT resource_id FROM observed_descriptors
 ),

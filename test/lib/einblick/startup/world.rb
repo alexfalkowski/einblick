@@ -76,6 +76,24 @@ module Einblick
         attempt_server_start(".config/#{config}")
       end
 
+      def query_with_revoked_token
+        config = YAML.safe_load_file(Startup.config_path)
+        config.dig('transport', 'http', 'token', 'opaque', 'tokens').clear
+        with_config_file(config) do |path|
+          with_server_config(path) { request_query('ListMetrics', QUERY_AUTH) }
+        end
+      end
+
+      def request_query(method, headers)
+        @response = QueryClient.new('http://localhost:11000').query(method, {}, headers)
+      end
+
+      def start_without_query_token
+        config = YAML.safe_load_file(Startup.config_path)
+        config.fetch('transport').fetch('http').delete('token')
+        with_config_file(config) { |path| attempt_server_start(path) }
+      end
+
       def start_with_query_concurrency(limit)
         config = YAML.safe_load_file(Startup.config_path)
         queries = config.fetch('queries')

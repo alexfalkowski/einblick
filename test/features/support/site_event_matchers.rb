@@ -114,8 +114,7 @@ RSpec::Matchers.define :show_deployment_details do |deployment, receipt_range|
 
     actions = timing.at_css('dl + .detail-actions')
     expect(actions.css('a[href]').map(&:text)).to all(start_with('Open '))
-    expect(actions.text).to include('These links keep the service and time range but omit the environment filter.',
-                                    'Dashboard resource filters still apply.')
+    expect(actions.text).to include('These links keep the service and time range but omit the environment filter.')
   end
 end
 

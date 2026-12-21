@@ -76,13 +76,7 @@ func (d *Dashboard) SetMetrics(readings *storage.ServiceMetrics) {
 	}
 
 	// Encode the filter in links only once the query has left admission.
-	var instance string
-	if strings.IsEmpty(d.Filters.Instance) && d.service != nil {
-		instance = d.service.ResourceAttributes["service.instance.id"]
-	} else {
-		instance = d.Filters.Instance
-	}
-	d.Navigation = d.Filters.Navigation(d.Filters.Service, d.Filters.Protocol, instance)
+	d.Navigation = d.Filters.Navigation(d.Filters.Service, d.Filters.Protocol, d.Filters.Instance)
 	d.QueryURL = d.Filters.ReloadURL()
 	d.Instances = picker.New("instance", ids, "/metrics", d.Filters.Values(), d.Filters.Selection)
 }

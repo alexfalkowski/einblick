@@ -21,6 +21,18 @@ require 'opentelemetry/proto/collector/trace/v1/trace_service_pb'
 require 'einblick/v1/service_services_pb'
 
 module Einblick
+  # The development registry uses a deterministic, all-zero test secret.
+  QUERY_AUTH = Nonnative::Header.auth_bearer("einblick_test_#{'A' * 43}").freeze
+
+  # Calls the versioned query methods with protobuf JSON.
+  class QueryClient < Nonnative::HTTPClient
+    def query(method, filters, headers = QUERY_AUTH)
+      post("einblick.v1.Service/#{method}", JSON.generate(filters),
+           headers: headers.merge(accept: 'application/pbjson', content_type: 'application/pbjson'),
+           read_timeout: 10, open_timeout: 10)
+    end
+  end
+
   class << self
     def config
       @config ||= Nonnative::ConfigurationFile.load(Startup.config_path)

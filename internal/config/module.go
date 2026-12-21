@@ -9,6 +9,7 @@ import (
 // Module projects the shared settings supplied by the selected storage backend.
 var Module = signal.Module(
 	services.Module,
+	signal.Constructor(newQueryTokenValidation),
 	signal.Decorate(decorateConfig),
 	signal.Constructor(healthConfig),
 	signal.Constructor(queryConfig, query.NewAdmission),

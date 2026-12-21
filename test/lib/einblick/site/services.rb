@@ -5,11 +5,7 @@ module Einblick
     CATALOG_SERVICES = {
       '@site_catalog_search' => { 'transports' => [] },
       '@dashboard' => { 'transports' => %w[http grpc], 'display_name' => 'Dashboard fixture' },
-      '@worker_dashboard' => { 'transports' => [], 'display_name' => 'Dashboard fixture' },
-      '@worker_a_dashboard' => {
-        'transports' => %w[http grpc], 'display_name' => 'Dashboard fixture',
-        'resource_attributes' => { 'service.instance.id' => 'worker-a' }
-      }
+      '@worker_dashboard' => { 'transports' => [], 'display_name' => 'Dashboard fixture' }
     }.freeze
 
     # Give each selected catalog scenario its own service before Nonnative starts.

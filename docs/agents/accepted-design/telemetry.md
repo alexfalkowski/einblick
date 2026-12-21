@@ -63,8 +63,12 @@ ID regardless of pagination or other search filters. Support exact entry and
 server-rendered links. Selecting or clearing an ID preserves the applied
 interval and other filters and starts at the first page.
 
-Search Metrics by exact `service.instance.id` within a service. Show memory,
-goroutines, allocation rate and garbage collection pause p95 under Go runtime.
+Search Metrics by exact `service.instance.id` within a service. List a shared
+ID once and include every matching worker when selected. For chart calculations
+and request coverage, distinguish workers with the same ID by their optional
+`service.namespace`. Treat a missing namespace as empty.
+
+Show memory, goroutines, allocation rate and garbage collection pause p95 under Go runtime.
 Use heap allocation throughput as the fourth chart when the selection contains
 no pause histograms. The service overview takes the highest per-instance
 memory, goroutine count and GC pause p95 in each bucket. Sum allocation rates
@@ -92,8 +96,8 @@ including when one instance is selected.
 
 Read service-wide deployments, reporting instance IDs and measurements in
 one admission and transaction, with one deadline and retention cutoff.
-Include every deployment in the retained chart interval regardless of worker,
-resource filters or pagination. Render each deployment description once and
+Include every deployment in the retained chart interval regardless of the
+selected instance or pagination. Render each deployment description once and
 reference it from every chart. Keep one row of badges per plot. Group them
 by available space. Pair each action icon with its own count, including
 single events. Inspect each event separately, even when timestamps coincide.
@@ -232,6 +236,11 @@ classifies its points against the committed data.
 
 ## Pre-release query API
 
+Use go-service's opaque token verification for HTTP API queries. Keep gRPC
+internal for queries and OTLP ingestion. Browser routes remain accessible
+without a query token. Deployment events retain webhook verification.
+[API authentication](../../configuration.md#-query-api-authentication)
+
 Until the query API goes live, refine the protobuf contract directly. Update
 the Go and Ruby bindings and in-repository callers together. Superseded fields
 and their compatibility paths can be removed.
@@ -337,6 +346,5 @@ existing telemetry retention window and verified snapshot coverage.
 
 The [Events drawer](../../queries.md#-browse-deployment-history-in-the-browser)
 opens Logs, Traces and Metrics for the event's service and exact search bounds.
-Omit the Events environment filter from all three links. Metrics keeps the
-catalog's resource filters. Omit Open Metrics for services outside the catalog
-because they have no dashboard.
+Omit the Events environment filter from all three links. Omit Open Metrics
+for services outside the catalog because they have no dashboard.

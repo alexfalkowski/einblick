@@ -38,7 +38,7 @@ func New(selection timerange.Selection, keepExactBounds bool, maxRange time.Dura
 // Query builds the native profile selection from the chosen catalog entry.
 func (f Selection) Query(service *services.Service) storage.ServiceQuery {
 	return storage.ServiceQuery{
-		Service: service.ID, Instance: f.Instance, Transports: f.Transports(service), ResourceAttributes: service.ResourceAttributes,
+		Service: service.ID, Instance: f.Instance, Transports: f.Transports(service),
 		StartTime: f.StartTime, EndTime: f.EndTime,
 	}
 }
