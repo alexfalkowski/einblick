@@ -276,11 +276,11 @@
   {{end}}
   <div class="signal-filters">
       {{template "investigation-controls" (dict "Localizer" .Localizer "Protocol" .Model.Filters.Protocol "Instance" .Model.Filters.Instance)}}
-      {{template "filter-picker" (dict "Name" "operation" "Value" .Model.Filters.Operation "Label" (.Localizer.Text "traces.operation")
+      {{template "filter-picker" (dict "Name" "operation" "Icon" "route" "Value" .Model.Filters.Operation "Label" (.Localizer.Text "traces.operation")
           "Placeholder" (.Localizer.Text "traces.operation_placeholder") "Clear" (.Localizer.Text "traces.clear_operation")
           "Caption" (.Localizer.Text "traces.operation_suggestions"))}}
       <div class="signal-filter">
-        <label for="trace-status">{{.Localizer.Text "traces.status"}}</label>
+        <label for="trace-status" class="site-icon-label">{{template "site-icon" "circle-check"}}{{.Localizer.Text "traces.status"}}</label>
         <select id="trace-status" class="select select-sm" name="status">
           <option value="">{{.Localizer.Text "traces.all_statuses"}}</option>
           <option value="STATUS_CODE_UNSET"{{if eq .Model.Filters.Status "STATUS_CODE_UNSET"}} selected{{end}}>{{.Localizer.Text "traces.status_unset"}}</option>
@@ -289,12 +289,12 @@
         </select>
       </div>
       <div class="signal-filter">
-        <label for="trace-id">{{.Localizer.Text "logs.trace_id"}}</label>
+        <label for="trace-id" class="site-icon-label">{{template "signal-icon" "traces"}}{{.Localizer.Text "logs.trace_id"}}</label>
         <input id="trace-id" class="input input-sm" name="trace_id" spellcheck="false"
                placeholder="{{.Localizer.Text "site.trace_id_placeholder"}}" value="{{.Model.Filters.TraceID}}">
       </div>
       <div class="signal-filter">
-        <label for="min-duration">{{.Localizer.Text "traces.min_duration"}}</label>
+        <label for="min-duration" class="site-icon-label">{{template "site-icon" "timer"}}{{.Localizer.Text "traces.min_duration"}}</label>
         <input id="min-duration" class="input input-sm" name="min_duration"
                placeholder="{{.Localizer.Text "traces.min_duration_placeholder"}}" value="{{.Model.Filters.MinDurationInput}}">
       </div>

@@ -41,8 +41,21 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .custom-range-control, #current-range {
+  .time-presets > button:only-of-type, .custom-range-control, #current-range {
     grid-column: 1 / -1;
+  }
+  .custom-range-control {
+    margin: .1875rem 0 0;
+    padding-top: .1875rem;
+    border-top: var(--border) solid var(--color-base-300);
+  }
+  .custom-range-control::before {
+    display: none;
+  }
+  .time-presets > button {
+    min-width: 0;
+    padding-inline: .125rem;
+    gap: .1875rem;
   }
   .time-presets button {
     min-height: 2.25rem;

@@ -36,7 +36,12 @@
 }
 
 .time-presets button {
+  --site-icon-size: .9375rem;
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3125rem;
   flex: 1 1 0;
   min-width: max-content;
   min-height: 1.875rem;
@@ -47,6 +52,7 @@
   color: var(--muted);
   font: inherit;
   font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
   font-weight: 550;
   cursor: pointer;
 }
@@ -56,22 +62,34 @@
 }
 
 .time-presets button[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--color-primary) 30%, transparent);
-  background: var(--primary-tint);
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-base-100));
+  background: var(--color-base-100);
+  box-shadow: 0 1px 3px var(--overlay-shadow);
   color: var(--color-primary);
   font-weight: 650;
 }
 
+.time-presets button[aria-pressed="false"] .icon-check {
+  display: none;
+}
+
 .custom-range-control {
   display: flex;
-  flex: 1 1 0;
   align-items: center;
   gap: .5rem;
+  margin-inline-start: .375rem;
   min-inline-size: max-content;
 }
 
+.custom-range-control::before {
+  content: "";
+  flex: none;
+  inline-size: var(--border);
+  block-size: 1.125rem;
+  background: var(--control-border);
+}
+
 .custom-range-control:has(#picker-time-zone:not([hidden])) {
-  flex: 0 1 auto;
   min-inline-size: 0;
 }
 

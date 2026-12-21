@@ -186,13 +186,16 @@ Selecting an ID filters the Metrics page. Clearing it restores the overview.
 Explain the overview and exact-instance readings in the chart tooltips.
 
 The [working MVC site](../internal/site) with real telemetry is the visual
-reference for browser changes.
+reference for browser changes. Pair search labels with outline icons on
+all four views.
 
 #### Time controls
 
 Use the same time controls across the four views. Default to the last hour
 and offer `15m`, `1h`, `3h`, `6h`, `12h`, `24h`, `3d` and `7d` within the
 configured limit. Use **Recent** with the full limit when it is under 15 minutes.
+Mark the selected preset with a raised button and a checkmark. Separate
+**Custom** from the presets with a divider and give it a calendar icon.
 
 A URL with `window` reloads a fresh rolling search. Absolute
 `start_time` and `end_time` preserve a fixed interval, including chart

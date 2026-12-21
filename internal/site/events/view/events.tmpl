@@ -23,7 +23,7 @@
 {{define "query-fields"}}
   <div class="signal-filters">
     <div class="signal-filter">
-      <label for="environment">{{.Localizer.Text "events.environment"}}</label>
+      <label for="environment" class="site-icon-label">{{template "site-icon" "globe"}}{{.Localizer.Text "events.environment"}}</label>
       <input id="environment" class="input input-sm" type="search" name="environment" spellcheck="false"
              placeholder="{{.Localizer.Text "events.environment_placeholder"}}" value="{{.Model.Filters.Search.Environment}}">
       {{with .Model.Filters.Search.PageSize}}<input type="hidden" name="page_size" value="{{.}}">{{end}}
