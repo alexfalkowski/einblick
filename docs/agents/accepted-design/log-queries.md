@@ -40,9 +40,9 @@ browser supports it and the user allows motion. Keep the shared header steady
 while the page content crossfades. Reserve space for icons and Auto-refresh
 while the browser loads their assets and initializes the controls.
 
-Use Lucide outline icons in the navigation, headings and detail sections of
-all four views. Keep the text labels and reuse the browser favicon beside
-the Einblick wordmark. Load the pinned Lucide icon font stylesheet from
+Use Lucide outline icons in the navigation, headings, search labels and detail
+sections of all four views. Keep the text labels and reuse the browser favicon
+beside the Einblick wordmark. Load the pinned Lucide icon font stylesheet from
 jsDelivr with Subresource Integrity. Full pages and refreshed results use
 the same icon classes.
 
@@ -116,6 +116,9 @@ applied bounds. Apply the shared controls on every time-filtered view.
 Use compact labels for duration presets, including `3d` and `7d` for days.
 Offer `3h`, `6h` and `12h` between `1h` and `24h` for investigations that span
 part of a day.
+Raise the selected preset and show a checkmark beside its duration so the
+selection is clear without relying on color. Separate **Custom** from the
+presets with a divider and use a calendar icon for the date picker.
 [Time controls](../../requirements.md#time-controls) ·
 [Log queries](../../queries.md#-investigate-logs-in-the-browser)
 

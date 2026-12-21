@@ -65,16 +65,18 @@
   <input id="search-window" type="hidden" name="search_window" value="{{.Filters.RecentWindow}}">
   {{/* Enter submits the first submit control. Give it the same value as Search. */}}
   <input type="submit" name="window" value="{{.Filters.RecentWindow}}" data-search-submit hidden>
-  <span id="time-range-label">{{.Localizer.Text "logs.time_range"}}</span>
+  <span id="time-range-label" class="site-icon-label">{{template "site-icon" "clock"}}{{.Localizer.Text "logs.time_range"}}</span>
   <div class="time-presets" role="group" aria-labelledby="time-range-label">
     {{range .Filters.Windows}}
       <button name="window" value="{{.Value}}" type="submit" formnovalidate
-              aria-pressed="{{eq .Value $.Filters.SelectedWindow}}">{{if .LabelKey}}{{$.Localizer.Text .LabelKey}}{{else}}{{.Value}}{{end}}</button>
+              aria-pressed="{{eq .Value $.Filters.SelectedWindow}}">
+        {{- template "site-icon" "check"}}{{if .LabelKey}}{{$.Localizer.Text .LabelKey}}{{else}}{{.Value}}{{end -}}
+      </button>
     {{end}}
     <div class="custom-range-control">
       <button id="custom-range" type="button" aria-controls="custom-dates"
               aria-expanded="{{.Filters.KeepExactBounds}}"
-              aria-pressed="{{.Filters.KeepExactBounds}}">{{.Localizer.Text "time_range.custom"}}</button>
+              aria-pressed="{{.Filters.KeepExactBounds}}">{{template "site-icon" "calendar-range"}}{{.Localizer.Text "time_range.custom"}}</button>
       <span id="picker-time-zone" class="time-zone-pill"{{if not .Filters.KeepExactBounds}} hidden{{end}}
             data-invalid-time="{{.Localizer.Text "time_range.invalid_local_time"}}"
             data-expired-range="{{.Localizer.Text .ExpiredLabel}}">UTC</span>
@@ -105,7 +107,7 @@
 {{end}}
 
 {{define "service-control"}}
-  <label for="service">{{.Localizer.Text "logs.service"}}</label>
+  <label for="service" class="site-icon-label">{{template "site-icon" "server"}}{{.Localizer.Text "logs.service"}}</label>
   <select id="service" class="select select-sm" name="service">
     {{if not .RequireService}}<option value="">{{.Localizer.Text "logs.all_services"}}</option>{{end}}
     {{if and .Error .Service (not (has .Service .Services))}}

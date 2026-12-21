@@ -8,21 +8,21 @@
 
 {{define "investigation-controls"}}
   <div class="signal-filter">
-    <label for="protocol">{{.Localizer.Text "site.protocol"}}</label>
+    <label for="protocol" class="site-icon-label">{{template "site-icon" "arrow-left-right"}}{{.Localizer.Text "site.protocol"}}</label>
     <select id="protocol" class="select select-sm" name="protocol">
       <option value="">{{.Localizer.Text "site.all_protocols"}}</option>
       <option value="http"{{if eq .Protocol "http"}} selected{{end}}>HTTP</option>
       <option value="grpc"{{if eq .Protocol "grpc"}} selected{{end}}>gRPC</option>
     </select>
   </div>
-  {{template "filter-picker" (dict "Name" "instance" "Value" .Instance "Label" (.Localizer.Text "site.instance_id")
+  {{template "filter-picker" (dict "Name" "instance" "Icon" "box" "Value" .Instance "Label" (.Localizer.Text "site.instance_id")
       "Placeholder" (.Localizer.Text "site.instance_placeholder") "Clear" (.Localizer.Text "site.clear_instance")
       "Caption" (.Localizer.Text "site.instance_suggestions"))}}
 {{end}}
 
 {{define "filter-picker"}}
   <div class="signal-filter">
-    <label for="{{.Name}}">{{.Label}}</label>
+    <label for="{{.Name}}" class="site-icon-label">{{template "site-icon" .Icon}}{{.Label}}</label>
     <div class="picker-field">
       <input id="{{.Name}}" class="input input-sm" type="search" name="{{.Name}}" spellcheck="false"
              placeholder="{{.Placeholder}}" value="{{.Value}}">
@@ -175,7 +175,7 @@
 
 {{define "refresh-control"}}
         <div class="refresh-control" hidden>
-          <label for="refresh-interval">{{.Localizer.Text "logs.auto_refresh"}}</label>
+          <label for="refresh-interval" class="site-icon-label">{{template "site-icon" "refresh-cw"}}{{.Localizer.Text "logs.auto_refresh"}}</label>
           <select id="refresh-interval" class="select select-sm" hx-target="#results" hx-sync="#main:drop">
             <option value="off">{{.Localizer.Text "logs.refresh_off"}}</option>
             <option value="15s">15s</option>

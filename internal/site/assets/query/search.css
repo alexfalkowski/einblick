@@ -1,4 +1,5 @@
 label, #time-range-label {
+  --site-icon-size: .9375rem;
   color: var(--muted);
   font-size: var(--text-small);
   font-weight: 550;
