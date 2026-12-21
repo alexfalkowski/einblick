@@ -18,8 +18,6 @@ import (
 const (
 	workingDir    = ".working"
 	directoryMode = 0o700
-	// attemptNameLength matches the directory token length used by Go's crypto/rand.Text.
-	attemptNameLength = 26
 )
 
 // WorkspaceParams supplies the backup destination and dependencies for local staging.
@@ -158,7 +156,7 @@ func (w *Workspace) reclaimWorking(ctx context.Context) error {
 func (w *Workspace) newAttempt() (string, error) {
 	// DuckDB needs a filesystem path. An unpredictable child prevents a replacement
 	// workspace from already containing the destination parent.
-	name, err := w.random.GenerateText(attemptNameLength)
+	name, err := w.random.Text()
 	if err != nil {
 		return strings.Empty, err
 	}
