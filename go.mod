@@ -4,7 +4,7 @@ go 1.27.2
 
 require (
 	github.com/alexfalkowski/go-health/v2 v2.45.0
-	github.com/alexfalkowski/go-service/v3 v3.58.0
+	github.com/alexfalkowski/go-service/v3 v3.59.0
 	github.com/alexfalkowski/go-signal/v2 v2.2.0
 	github.com/alexfalkowski/go-sync v1.40.0
 	github.com/cdevents/sdk-go v0.5.1
@@ -56,7 +56,7 @@ require (
 	github.com/go-sprout/sprout v1.1.2 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/goccy/go-json v0.12.0 // indirect
-	github.com/golang-jwt/jwt/v4 v4.5.2 // indirect
+	github.com/golang-jwt/jwt/v5 v5.4.0 // indirect
 	github.com/google/flatbuffers v25.12.19+incompatible // indirect
 	github.com/google/pprof v0.0.0-20261213200306-ca7c90aa472b // indirect
 	github.com/google/uuid v1.6.0 // indirect
