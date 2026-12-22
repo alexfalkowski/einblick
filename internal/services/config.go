@@ -12,9 +12,6 @@ type Config []*Service
 
 // Service selects telemetry by its OpenTelemetry service.name.
 type Service struct {
-	// ResourceAttributes narrows Metrics to resources matching these exact values.
-	ResourceAttributes map[string]string `yaml:"resource_attributes" json:"resource_attributes" toml:"resource_attributes"`
-
 	// ID is the exact service.name used in queries and links.
 	ID string `yaml:"id" json:"id" toml:"id" validate:"required"`
 
@@ -48,15 +45,6 @@ func validateConfig(cfg Config) error {
 	for i, service := range cfg {
 		if strings.IsEmpty(strings.TrimSpace(service.ID)) {
 			return fmt.Errorf("services[%d]: id must contain a service.name", i)
-		}
-		for key := range service.ResourceAttributes {
-			if strings.IsEmpty(strings.TrimSpace(key)) {
-				return fmt.Errorf("service %q has an empty resource attribute name", service.ID)
-			}
-		}
-		name, ok := service.ResourceAttributes["service.name"]
-		if ok && name != service.ID {
-			return fmt.Errorf("service %q conflicts with resource_attributes service.name %q", service.ID, name)
 		}
 	}
 	return nil

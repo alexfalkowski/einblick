@@ -17,7 +17,9 @@ RSpec::Matchers.define :link_bucket_signals do |selection|
       expect(link).not_to be_nil, "Missing #{view} link on the selected bucket"
       url = URI(link['href'])
       expect(url.path).to eq("/#{view}")
-      expect(URI.decode_www_form(url.query).to_h).to include(selection)
+      params = URI.decode_www_form(url.query).to_h
+      expect(params).to include(selection)
+      expect(params['instance']).to eq(selection['instance'])
     end
     true
   end

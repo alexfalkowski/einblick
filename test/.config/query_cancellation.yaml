@@ -35,6 +35,13 @@ telemetry:
     export_timeout: 1s
 transport:
   http:
+    token:
+      kind: opaque
+      opaque:
+        tokens:
+          - id: test
+            subject: service:test
+            hash: "0fbf0df7d1844b328159ff67e4fa55b51be6d2b69b36495046c7bd0e8727342b"
     address: tcp://:11000
     limiter:
       kind: service-method

@@ -32,7 +32,7 @@ observations AS (
            lag(coalesce(point.explicitBounds, []::DOUBLE[])) OVER stream_readings AS previous_bounds,
            lag(point.bucketCounts) OVER stream_readings AS previous_counts
     FROM readings JOIN histogram_streams h USING (stream_identity)
-    WHERE h.fixed_start AND metric_kind = 'histogram' AND aggregation_temporality = $10::INTEGER
+    WHERE h.fixed_start AND metric_kind = 'histogram' AND aggregation_temporality = $9::INTEGER
     WINDOW stream_readings AS (PARTITION BY stream_identity ORDER BY event_timestamp_ns)
 ), histogram_endpoints AS (
     -- Differences telescope over a single cumulative sequence with nondecreasing counts and fixed bounds.
@@ -71,7 +71,7 @@ observations AS (
     -- Keep both endpoints so Go still sees the full interval and the boundaries of resets and gaps.
     -- Bit 0 is the OTLP no-recorded-value flag.
     SELECT readings.*,
-           CASE WHEN metric_kind = 'histogram' AND aggregation_temporality = $10::INTEGER
+           CASE WHEN metric_kind = 'histogram' AND aggregation_temporality = $9::INTEGER
                   AND bucket >= 0 AND NOT ambiguous AND coalesce(point.flags & 1, 0) = 0
                   AND start_timestamp_ns > 0 AND start_timestamp_ns < event_timestamp_ns
                 THEN struct_pack(start_ns := start_timestamp_ns, count := coalesce(point.count, 0),

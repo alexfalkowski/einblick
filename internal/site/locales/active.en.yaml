@@ -67,7 +67,7 @@ events.id: Event ID
 events.deployed: Deployed
 events.upgraded: Upgraded
 events.rolled_back: Rolled back
-events.service_wide: These links keep the service and time range but omit the environment filter. Dashboard resource filters still apply.
+events.service_wide: These links keep the service and time range but omit the environment filter.
 events.empty: No deployment events match this search.
 events.invalid: Check the time range, filters or page link.
 events.expired_range: This time range is outside local event retention.

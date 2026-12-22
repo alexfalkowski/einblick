@@ -16,6 +16,10 @@ Given('the service replaces its workers while serving requests and calling depen
   publish_worker_replacement
 end
 
+Given('replacement workers reuse the original instance IDs in a new service namespace') do
+  publish_worker_replacement(namespace: 'west')
+end
+
 Given('the service replaces workers that reported without instance IDs') do
   publish_anonymous_worker_replacement
 end
@@ -114,6 +118,10 @@ end
 
 Given('two hosts report runtime levels without instance IDs') do
   publish_anonymous_runtime
+end
+
+Given('two service namespaces report 6 and 12 goroutines under the same instance ID') do
+  publish_namespaced_runtime
 end
 
 Given('a worker reports an allocation at the last OTLP timestamp') do
@@ -273,6 +281,11 @@ Then('the goroutine overview should show the busiest host and offer no instance 
   expect(@response).to suggest_instances([])
 end
 
+Then('the runtime charts should show {int} goroutines and {int} allocations per minute') do |count, rate|
+  expect(@response).to show_runtime_reading('goroutines', metric_time(2), "#{count} goroutines")
+  expect(@response).to show_runtime_reading('allocations', metric_time(2), "#{rate} alloc/min")
+end
+
 Then('the dashboard should offer runtime context without a server panel') do
   expect(@response).to show_metrics_protocols
 end
@@ -343,8 +356,8 @@ Then('I should see one empty result beneath the Metrics filters') do
   expect(@response).to show_empty_metrics_selection
 end
 
-Then('Metrics should show the rates for only the selected resource') do
-  expect(@response).to show_resource_request_metrics
+Then('Metrics should show the rates for only the selected instance') do
+  expect(@response).to show_instance_request_metrics
 end
 
 Then('the allocation chart should show readings and gaps when inspecting a bucket') do

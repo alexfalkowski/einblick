@@ -8,8 +8,6 @@ type ServiceQuery struct {
 	StartTime time.Time
 	// EndTime is the exclusive collection-time bound.
 	EndTime time.Time
-	// ResourceAttributes narrows the selection by exact string attributes.
-	ResourceAttributes map[string]string
 	// Service is the exact resource service.name.
 	Service string
 	// Instance is the exact resource service.instance.id. Empty includes all instances.

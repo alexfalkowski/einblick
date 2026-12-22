@@ -67,7 +67,7 @@ events.id: ID del evento
 events.deployed: Desplegado
 events.upgraded: Actualizado
 events.rolled_back: Revertido
-events.service_wide: Estos enlaces conservan el servicio y el intervalo sin aplicar el filtro de entorno. Se siguen aplicando los filtros de recursos del panel.
+events.service_wide: Estos enlaces conservan el servicio y el intervalo sin aplicar el filtro de entorno.
 events.empty: Ningún evento de despliegue coincide con esta búsqueda.
 events.invalid: Revisa el intervalo, los filtros o el enlace de página.
 events.expired_range: Este intervalo queda fuera del período de retención local de eventos.

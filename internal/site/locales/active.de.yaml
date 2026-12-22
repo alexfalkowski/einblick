@@ -67,7 +67,7 @@ events.id: Ereignis-ID
 events.deployed: Bereitgestellt
 events.upgraded: Aktualisiert
 events.rolled_back: Zurückgesetzt
-events.service_wide: Die Links übernehmen Dienst und Zeitraum ohne den Umgebungsfilter. Die Ressourcenfilter des Dashboards gelten weiterhin.
+events.service_wide: Die Links übernehmen Dienst und Zeitraum ohne den Umgebungsfilter.
 events.empty: Keine Bereitstellungsereignisse für diese Suche.
 events.invalid: Prüfen Sie den Zeitraum, die Filter oder den Seitenlink.
 events.expired_range: Dieser Zeitraum liegt außerhalb der lokalen Aufbewahrungsfrist für Ereignisse.

@@ -6,8 +6,13 @@
 
 Open `/metrics`, choose a **Service** and time range, and select **Search**.
 Leave **Instance ID** blank to include all instances, or enter an exact
-`service.instance.id`. **Protocol** narrows the server panels. Outbound and
-System panels keep the selected service, instance and time range.
+`service.instance.id`. If several service namespaces reuse an ID, the picker
+lists it once. Selecting it includes all matching workers. Metrics uses
+`service.namespace` to distinguish those workers when calculating readings
+and request coverage. Workers without a namespace share the default namespace.
+
+**Protocol** narrows the server panels. Outbound and System panels keep the
+selected service, instance and time range.
 [Service catalog](configuration.md#-service-catalog)
 
 Select **Inbound**, **Outbound** or **System** to hide or show its charts.
@@ -87,7 +92,7 @@ Go-service v3.46.0 reports allocation throughput by default. Reporting pauses
 requires registering the OpenTelemetry runtime histogram producer and opting
 in to `go.memory.gc.pause.duration` on the client.
 
-With **Instance ID** blank, Go runtime shows the highest per-instance memory,
+When several workers match, Go runtime shows the highest per-worker memory,
 goroutine count and GC pause p95 per bucket. A reporter that records zero GC
 pauses contributes no duration observations. A missing histogram from another
 reporter makes a surviving p95 partial. The overview adds allocation rates and
@@ -95,8 +100,6 @@ throughput after calculating them separately for each instance. When an
 instance ID is absent, System distinguishes reporters by their resource
 attributes and resource schema URL. Reporters with identical resource metadata
 appear together.
-
-Select a reporting worker in **Instance ID** to filter the entire Metrics page.
 
 Filesystem appears when the selected range has mount readings. Go-service
 reports writable Linux directory mounts backed by a `/dev/` source, excluding
@@ -112,9 +115,9 @@ immediately and the consumption rate waits for that reading.
 Each mount path keeps one line across pod replacements. In each bucket, Einblick
 uses the latest capacity and usage samples from the same instance and device.
 The newest reading determines which instance and device to use. Missing
-measurements leave gaps. If pods use separate volumes at the same path, apply
-**Instance ID** to inspect the storage of one pod. Filesystem shows each mount
-path with capacity, used-space or free-space observations.
+measurements leave gaps. If pods with distinct IDs use separate volumes at the
+same path, select an **Instance ID** to inspect one pod. Filesystem shows
+each mount path with capacity, used-space or free-space observations.
 
 Host shows process CPU in cores, host CPU time outside idle (including I/O
 wait), available host memory and network throughput in receive and transmit
@@ -204,8 +207,7 @@ instance filter** there to return to the same interval.
 2. Choose **Logs** or **Traces** in the top navigation. The destination opens
    with the applied service, protocol, instance and interval. A chart selection
    uses fixed bounds, so you can share the URL or reload the same interval.
-   If the dashboard's catalog entry selects an exact `service.instance.id`,
-   the links carry that instance when the **Instance ID** field is blank.
+   Leave **Instance ID** blank to investigate all instances of the service.
 3. In a log's **Timing and IDs**, choose **Open trace**. For a trace search,
    open a matching row or enter a known trace ID. The waterfall includes all
    retained spans for that ID, including spans from other services and outside
@@ -227,6 +229,19 @@ When you open **Metrics** from a service outside the catalog, the page names
 the service and keeps your interval. Choose a configured service and select
 **Search** to open its dashboard for that interval.
 
+## 🔑 Authenticate API requests
+
+Send `Authorization: Bearer <token>` on every HTTP API query.
+Use TLS for private tokens. A missing or unrecognized
+bearer token returns HTTP 401. Internal gRPC queries use no bearer token.
+[Configure the private hash](configuration.md#-query-api-authentication)
+
+For the localhost examples only, set the quickstart's public test header.
+
+```sh
+AUTH="Authorization: Bearer einblick_test_$(printf '%043d' 0 | tr 0 A)"
+```
+
 ## 📊 Query metric series through the API
 
 Use `einblick.v1.Service/ListMetrics` to discover retained instruments. Filter
@@ -243,14 +258,14 @@ exporter to send a batch. Use `curl`, `jq` and the
 ```sh
 RPC=http://localhost:11000/einblick.v1.Service
 METRIC=$(curl --fail --silent --show-error "$RPC/ListMetrics" \
-  -H 'Content-Type: application/pbjson' -H 'Accept: application/pbjson' \
+  -H "$AUTH" -H 'Content-Type: application/pbjson' -H 'Accept: application/pbjson' \
   --data '{"service":"einblick"}' |
   jq -ce '[.metrics[]? | select(.kind == "METRIC_KIND_GAUGE")][0] // empty')
 
 jq -n --argjson metric "$METRIC" --arg start "$START" --arg end "$END" \
   '{metric:$metric,startTime:$start,endTime:$end,calculation:"METRIC_CALCULATION_LAST_VALUE"}' |
   curl --fail --silent --show-error "$RPC/QueryMetrics" \
-    -H 'Content-Type: application/pbjson' -H 'Accept: application/pbjson' \
+    -H "$AUTH" -H 'Content-Type: application/pbjson' -H 'Accept: application/pbjson' \
     --data-binary @-
 ```
 
@@ -263,7 +278,7 @@ jq -n --argjson metric "$METRIC" --arg start "$START" --arg end "$END" \
 The response normally contains one `time_series` per resource, scope and set
 of point attributes. The original OTLP headers and typed point attributes
 let clients label and compare series. Use `service_instance_id` to select
-one instance, or `METRIC_GROUPING_COMBINED` to combine matching series.
+workers with that ID, or `METRIC_GROUPING_COMBINED` to combine matching series.
 Combining adds calculated rates or latest values, and merges compatible
 histogram buckets before calculating percentiles. Combined numeric values
 are doubles. For latency spread, callers can divide p99 by p50 when both
@@ -332,12 +347,10 @@ Open an artifact in the results to see its deployment details, including the
 exact occurrence and receipt timestamps, environment, event source and ID.
 Choose **Open Logs**, **Open Traces** or **Open Metrics** to investigate
 the event's service over the exact search interval. **Open Metrics** appears
-only for services with a configured dashboard. The links omit the Events
-environment filter. Logs and Traces search across environments. Metrics still
-applies the [service catalog's resource filters](configuration.md#-service-catalog).
-For example, a production-only dashboard shows production readings even when
-you open it from a staging deployment. The destination reports partial or
-expired history when its retention cutoff limits the interval.
+only for services with a [configured dashboard](configuration.md#-service-catalog).
+All three links omit the Events environment filter, so the destination can
+show data from other environments with the same service name. The destination
+reports partial or expired history when its retention cutoff limits the interval.
 
 Events uses the local retention window and distinguishes an empty search from
 an unavailable query. [Confirmed deployment intake](ingestion.md#-confirmed-deployments)
@@ -405,7 +418,7 @@ start a new search.
 
 All four pages follow the browser’s light or dark preference and support
 English, German and Spanish with English fallback. Anyone who can reach the
-HTTP route can query retained data without a site login.
+browser pages can query retained data without a site login.
 
 ## 🔌 Query logs through the API
 
@@ -414,12 +427,12 @@ Use `einblick.v1.Service/ListLogs` over gRPC or
 [versioned protobuf contract](../api/einblick/v1/service.proto) and read
 committed records from local DuckDB.
 
-With the development configuration, run this request after setting the
-[recent time bounds](#-time-and-filter-scope).
+With the development configuration, set the [test header](#-authenticate-api-requests)
+and [recent time bounds](#-time-and-filter-scope).
 
 ```sh
 curl --fail http://localhost:11000/einblick.v1.Service/ListLogs \
-  -H 'Content-Type: application/pbjson' -H 'Accept: application/pbjson' \
+  -H "$AUTH" -H 'Content-Type: application/pbjson' -H 'Accept: application/pbjson' \
   --data "{\"startTime\":\"$START\",\"endTime\":\"$END\",\"pageSize\":20}"
 ```
 
@@ -548,13 +561,14 @@ spans for that ID across services in one response. [Query limits](configuration.
 
 ```sh
 curl --fail http://localhost:11000/einblick.v1.Service/GetTrace \
-  -H 'Content-Type: application/pbjson' \
+  -H "$AUTH" -H 'Content-Type: application/pbjson' \
   -H 'Accept: application/pbjson' \
   --data '{"traceId":"0102030405060708090a0b0c0d0e0f10"}'
 ```
 
-Replace the example ID with a retained trace ID. The
-trace ID is a nonzero 32-character hexadecimal value. Returned span, resource
+Set the [test header](#-authenticate-api-requests) and replace the example ID
+with a retained trace ID. The trace ID is a nonzero 32-character hexadecimal
+value. Returned span, resource
 and scope use the complete typed OTLP messages and canonical protobuf JSON.
 Original byte fields, including IDs on a span, use base64. Original OTLP nanosecond timestamps are decimal strings in protobuf JSON.
 

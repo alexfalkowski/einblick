@@ -13,7 +13,7 @@ SELECT hex(r.stream_identity), start_timestamp_ns, r.event_timestamp_ns, aggrega
        -- The first histogram row carries the stream's start, even when a summary absorbed a retained predecessor.
        CASE WHEN h.first_event_ns >= $2::UBIGINT THEN r.bucket ELSE 0 END AS first_expected_bucket,
        -- Anonymous streams remain expected until the end of the window.
-       coalesce(h.last_bucket, $13::BIGINT) AS last_expected_bucket,
+       coalesce(h.last_bucket, $11::BIGINT) AS last_expected_bucket,
        coalesce(c.capacity_since_ns, 0), coalesce(w.collection_ns, r.event_timestamp_ns)
 FROM service_readings r
 LEFT JOIN histogram_attributes h ON h.stream_identity = r.stream_identity

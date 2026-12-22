@@ -5,6 +5,33 @@
 Use [test/.config/server.yaml](../test/.config/server.yaml) as a complete example.
 The [quickstart](../README.md#-quickstart) shows how to run it.
 
+## 🔑 Query API authentication
+
+When HTTP is enabled, Einblick requires `transport.http.token.kind: opaque`
+at startup. Merge the following settings into the existing `transport` block
+in your private configuration. Replace the public development record with your issued ID,
+subject and hexadecimal SHA-256 hash of the complete token.
+
+```yaml
+transport:
+  http:
+    token:
+      kind: opaque
+      opaque:
+        tokens:
+          - id: reports
+            subject: service:reports
+            hash: "<issued hash>"
+```
+
+Use `tokens: []` to deny all HTTP API queries. Keep the bearer token with
+the client. The service name and ID must match the issued token. Restart
+Einblick after changing the registry.
+[Calling the API](queries.md#-authenticate-api-requests)
+
+Keep the gRPC listener internal. It accepts queries and OTLP ingestion
+without the HTTP token.
+
 ## 🦆 Local database
 
 Set the database path, memory limit and thread count.
@@ -126,8 +153,6 @@ services:
   - id: web
     display_name: Public website
     transports: [http]
-    resource_attributes:
-      deployment.environment.name: production
   - id: worker
     transports: []
 ```
@@ -138,10 +163,9 @@ charts with links to Logs and Traces. Each entry supplies both `id` and
 `transports`. Each service ID and each transport within an entry must be
 unique. Invalid entries fail startup.
 
-`display_name` sets the service label in Metrics. `resource_attributes` narrows the
-dashboard to exact string matches. YAML reads a plain scalar such as `24` as
-the string `"24"` in this map. Use the string values your service exports.
-If you include `service.name`, it must equal `id`.
+`display_name` sets the service label in Metrics. By default, the dashboard
+includes all instances with the configured `service.name`. Select an
+**Instance ID** in Metrics to see only workers with that ID.
 
 All three views list services in configuration order. Metrics opens on the
 first entry. Logs and Traces filter by exact service name, and their

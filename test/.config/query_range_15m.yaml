@@ -34,6 +34,10 @@ telemetry:
     export_timeout: 1s
 transport:
   http:
+    token:
+      kind: opaque
+      opaque:
+        tokens: []
     address: tcp://:11000
     limiter:
       kind: service-method

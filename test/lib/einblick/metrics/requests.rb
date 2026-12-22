@@ -2,7 +2,7 @@
 
 module Einblick
   module Metrics
-    # Publishes request histories with new and interrupted status series.
+    # Publishes worker metrics across namespaces, replacements and changes in request status.
     module World
       def publish_late_http_failures(temporality)
         publish_metric_query_fixture do |request|
@@ -12,13 +12,21 @@ module Einblick
         end
       end
 
-      def publish_worker_replacement
+      def publish_namespaced_runtime
+        publish_runtime_overview do |resource|
+          id = instance_id_attribute(resource).value
+          set_service_namespace(resource, id.string_value)
+          id.string_value = 'worker-a'
+        end
+      end
+
+      def publish_worker_replacement(namespace: nil)
         publish_metric_query_fixture do |request|
           resources = request.resource_metrics
           scopes = resources.first.scope_metrics
           scopes.concat(outbound_request_metrics)
           scopes.concat(metric_query_fixture('metric_clients').resource_metrics.first.scope_metrics.to_a)
-          resources.concat(replacement_workers(request))
+          resources.concat(replacement_workers(request, namespace: namespace))
         end
         @metric_range['end_time'] = metric_time(7)
       end
@@ -47,15 +55,22 @@ module Einblick
         outbound.scope_metrics.to_a
       end
 
-      def replacement_workers(request)
+      def replacement_workers(request, namespace: nil)
         replacement = Google::Protobuf.deep_copy(request)
         shift_metric_points(replacement, @metric_base + 4_000_000_000)
         workers = replacement.resource_metrics.to_a
         report_rate_limit(workers.last)
+        return workers.each { |worker| set_service_namespace(worker, namespace) } if namespace
+
         workers.each do |resource|
-          id = resource.resource.attributes.find { |attr| attr.key == 'service.instance.id' }.value
+          id = instance_id_attribute(resource).value
           id.string_value = "new-#{id.string_value}"
         end
+      end
+
+      def set_service_namespace(resource, namespace)
+        key_value = Opentelemetry::Proto::Common::V1::KeyValue
+        resource.resource.attributes << key_value.new(key: 'service.namespace', value: { string_value: namespace })
       end
 
       def report_rate_limit(worker)
