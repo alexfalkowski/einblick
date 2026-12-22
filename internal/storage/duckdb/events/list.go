@@ -112,7 +112,7 @@ func (r *repository) events(ctx context.Context, db duck.Reader, filters storage
 }
 
 func (r *repository) activity(ctx context.Context, db duck.Reader, filters storage.Query, start time.Time) (*query.Activity, error) {
-	activity := query.NewActivity(start, filters.EndTime)
+	activity := query.NewActivity(start, filters.EndTime, 0)
 	statement, args := r.deploymentStatement("queries/event_activity.sql", filters, start, duck.ActivityArguments(activity)...)
 	rows, err := db.QueryContext(ctx, statement, args...)
 	if err != nil {

@@ -15,12 +15,13 @@ type Window struct {
 	activity *query.Activity
 }
 
-// NewWindow aligns the query range to buckets after applying the retention cutoff.
-func NewWindow(start, end, cutoff time.Time) *Window {
+// NewWindow clips the range to retention and aligns buckets to at least the
+// supplied reporting interval. Zero keeps the standard range resolution.
+func NewWindow(start, end, cutoff time.Time, interval time.Duration) *Window {
 	if cutoff.After(start) {
 		start = cutoff
 	}
-	return &Window{cutoff: cutoff, activity: query.NewActivity(start, end)}
+	return &Window{cutoff: cutoff, activity: query.NewActivity(start, end, interval)}
 }
 
 // Periods returns the aligned buckets in chronological order.

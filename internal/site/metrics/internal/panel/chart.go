@@ -88,7 +88,7 @@ func buildChart(filters filter.Selection, chart Chart, count int, measure func(i
 	chart.Start, chart.End = filters.StartTime, filters.EndTime
 	// Instruments without observations use the same retained time axis as their siblings.
 	if count == 0 {
-		periods := query.NewActivity(filters.StartTime, filters.EndTime).Buckets
+		periods := query.NewActivity(filters.StartTime, filters.EndTime, filters.MetricsInterval).Buckets
 		count = len(periods)
 		measure = func(i int) (storage.MetricBucket, []Value) {
 			period := periods[i]

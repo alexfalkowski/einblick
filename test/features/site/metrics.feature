@@ -5,6 +5,7 @@ Feature: Open the Metrics page for a configured service
     Given runtime metrics have been reported by "web, grpc-only, bezeichner, worker"
     When I open Metrics for the configured services
     Then each service should show the configured server panels and runtime context
+    And switching from "web" to "grpc-only" should change the hourly chart buckets from 60 to 120 seconds
     And the service picker should follow configuration order and select the first service by default
 
   Scenario: Open a gRPC investigation for an HTTP-only service
@@ -93,18 +94,31 @@ Feature: Open the Metrics page for a configured service
     When I open its fixed-range Metrics page
     Then the partial Metrics charts should show only the retained deployment
 
-  @worker_dashboard
   Scenario Outline: Inspect readings and gaps across the worker's charts
     Given a worker reported allocations a few minutes ago
     When I view the worker's Metrics with the "<preset>" preset
     Then every chart should cover <minutes> minutes in <seconds>-second buckets clipped to the selected range
     And the charts should leave gaps unlabeled and identify empty buckets on inspection
 
-    Examples:
+    @worker_dashboard
+    Examples: One-second exports
       | preset | minutes | seconds |
       | 15m    | 15      | 60      |
       | 1h     | 60      | 60      |
       | 3h     | 180     | 300     |
+
+    @two_minute_worker
+    Examples: Two-minute exports
+      | preset | minutes | seconds |
+      | 15m    | 15      | 120     |
+      | 1h     | 60      | 120     |
+      | 3h     | 180     | 300     |
+
+  @two_minute_worker
+  Scenario: Keep consecutive allocation readings together and leave a gap for a missed export
+    Given a worker reported allocations every two minutes and missed its fourth export
+    When I open its fixed-range Metrics page
+    Then the allocation chart should show two consecutive rates, a gap and another rate
 
   @dashboard
   Scenario: View a range without any dashboard readings
@@ -550,10 +564,13 @@ Feature: Open the Metrics page for a configured service
     Then startup should fail with the catalog error '<diagnostic>'
 
     Examples:
-      | entries                                                 | diagnostic              |
-      | [{"id":"a","transports":[]},{"id":"a","transports":[]}] | unique                  |
-      | ["a"]                                                   | cannot unmarshal string |
-      | [{"id":"a"}]                                            | Transports              |
-      | [{"id":"a","transports":["http","http"]}]               | unique                  |
-      | [{"id":"a","transports":["both"]}]                      | oneof                   |
-      | [null]                                                  | required                |
+      | entries                                                                                                 | diagnostic              |
+      | [{"id":"a","metrics_interval":"1m","transports":[]},{"id":"a","metrics_interval":"1m","transports":[]}] | unique                  |
+      | ["a"]                                                                                                   | cannot unmarshal string |
+      | [{"id":"a","metrics_interval":"1m"}]                                                                    | Transports              |
+      | [{"id":"a","metrics_interval":"1m","transports":["http","http"]}]                                       | unique                  |
+      | [{"id":"a","metrics_interval":"1m","transports":["both"]}]                                              | oneof                   |
+      | [{"id":"a","transports":[],"metrics_interval":"-1m"}]                                                   | MetricsInterval         |
+      | [{"id":"a","transports":[],"metrics_interval":"0s"}]                                                    | MetricsInterval         |
+      | [{"id":"a","transports":[]}]                                                                            | MetricsInterval         |
+      | [null]                                                                                                  | required                |

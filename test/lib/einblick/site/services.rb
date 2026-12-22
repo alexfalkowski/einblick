@@ -3,9 +3,10 @@
 module Einblick
   module Site
     CATALOG_SERVICES = {
-      '@site_catalog_search' => { 'transports' => [] },
-      '@dashboard' => { 'transports' => %w[http grpc], 'display_name' => 'Dashboard fixture' },
-      '@worker_dashboard' => { 'transports' => [], 'display_name' => 'Dashboard fixture' }
+      '@site_catalog_search' => { 'transports' => [], 'metrics_interval' => '1s' },
+      '@dashboard' => { 'transports' => %w[http grpc], 'display_name' => 'Dashboard fixture', 'metrics_interval' => '1s' },
+      '@two_minute_worker' => { 'transports' => [], 'metrics_interval' => '2m' },
+      '@worker_dashboard' => { 'transports' => [], 'display_name' => 'Dashboard fixture', 'metrics_interval' => '1s' }
     }.freeze
 
     # Give each selected catalog scenario its own service before Nonnative starts.
@@ -39,6 +40,15 @@ module Einblick
         prepare_recent_filtered_logs(service: @catalog_service)
       end
 
+      def publish_periodic_allocations
+        publish_metric_query_fixture('metric_runtime_precision', seconds_ago: 720) do |request|
+          metric_points(request).zip([0, 120, 240, 480]).each do |point, offset|
+            point.time_unix_nano = @metric_base + (offset * 1_000_000_000)
+          end
+        end
+        @metric_range = { 'start_time' => metric_time(0), 'end_time' => metric_time(600) }
+      end
+
       def investigate_trace_services(service, peer)
         with_service_names([peer, service]) do
           @service_searches = search_pages_by_service(service)
@@ -69,7 +79,7 @@ module Einblick
       end
 
       def with_service_names(names, &)
-        with_service_choices(names.map { |name| { 'id' => name, 'transports' => [] } }, &)
+        with_service_choices(names.map { |name| { 'id' => name, 'transports' => [], 'metrics_interval' => '1s' } }, &)
       end
 
       def submit_service_search(response, service)

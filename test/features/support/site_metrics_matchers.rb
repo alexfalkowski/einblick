@@ -584,6 +584,16 @@ RSpec::Matchers.define :show_metrics_goroutine_coverage do
   end
 end
 
+RSpec::Matchers.define :show_allocation_rates_with_gap do
+  match(notify_expectation_failures: true) do |response|
+    chart = Nokogiri::HTML5(response.body).at_css("[data-chart='metrics.allocations']")
+    buckets = chart.css('a.metrics-bucket')[1, 4]
+    expect(buckets.map { |bucket| bucket['aria-label'].split(' · ')[1] })
+      .to eq(['0.5 alloc/min', '0.5 alloc/min', 'No samples', '0 alloc/min'])
+    true
+  end
+end
+
 RSpec::Matchers.define :show_inspectable_metric_gaps do
   match(notify_expectation_failures: true) do |response|
     results = Nokogiri::HTML5(response.body).at_css('#results')

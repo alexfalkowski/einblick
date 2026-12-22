@@ -73,7 +73,7 @@ func (r *Reader) activity(ctx context.Context, db sql.Reader, filters storage.Qu
 		filters.StartTime = cutoff
 	}
 
-	activity := query.NewActivity(filters.StartTime, filters.EndTime)
+	activity := query.NewActivity(filters.StartTime, filters.EndTime, 0)
 	statement, args := r.logStatement("queries/log_activity.sql", filters, sql.ActivityArguments(activity)...)
 
 	rows, err := db.QueryContext(ctx, statement, args...)

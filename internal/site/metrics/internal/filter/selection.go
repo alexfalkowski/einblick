@@ -18,7 +18,10 @@ type Selection struct {
 	Protocol string
 	// Instance filters by exact service.instance.id when supplied.
 	Instance string
+	// Controls carries the applied time range and the presets available in the time picker.
 	timerange.Controls
+	// MetricsInterval sets the same minimum bucket width for populated and empty charts.
+	MetricsInterval time.Duration
 }
 
 // New presents the selected query in the browser time controls.
@@ -39,7 +42,7 @@ func New(selection timerange.Selection, keepExactBounds bool, maxRange time.Dura
 func (f Selection) Query(service *services.Service) storage.ServiceQuery {
 	return storage.ServiceQuery{
 		Service: service.ID, Instance: f.Instance, Transports: f.Transports(service),
-		StartTime: f.StartTime, EndTime: f.EndTime,
+		StartTime: f.StartTime, EndTime: f.EndTime, MetricsInterval: f.MetricsInterval,
 	}
 }
 

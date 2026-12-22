@@ -153,19 +153,28 @@ services:
   - id: web
     display_name: Public website
     transports: [http]
+    metrics_interval: 1m
   - id: worker
     transports: []
+    metrics_interval: 2m
 ```
 
 Set `id` to the emitted `service.name`. List `http`, `grpc`, or both for
 monitored server transports. An explicit empty list gives a worker runtime
-charts with links to Logs and Traces. Each entry supplies both `id` and
-`transports`. Each service ID and each transport within an entry must be
+charts with links to Logs and Traces. Each entry requires `id`, `transports`
+and `metrics_interval`. Each service ID and each transport within an entry must be
 unique. Invalid entries fail startup.
 
 `display_name` sets the service label in Metrics. By default, the dashboard
 includes all instances with the configured `service.name`. Select an
 **Instance ID** in Metrics to see only workers with that ID.
+
+Before upgrading, set `metrics_interval` on every entry, including Einblick.
+Startup fails if the value is missing, zero or negative. Match the service's
+`telemetry.metrics.interval` and update both when the export interval changes.
+The catalog value sets the minimum chart bucket width for current and historical
+ranges. It does not change how often a service exports metrics.
+[Chart resolution](queries.md#-time-ranges-and-refresh-in-the-browser)
 
 All three views list services in configuration order. Metrics opens on the
 first entry. Logs and Traces filter by exact service name, and their

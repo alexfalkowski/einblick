@@ -9,8 +9,8 @@ module Einblick
       end
 
       def open_catalog_metrics
-        grpc = { 'id' => 'grpc-only', 'transports' => ['grpc'] }
-        worker = { 'id' => 'worker', 'transports' => [] }
+        grpc = { 'id' => 'grpc-only', 'transports' => ['grpc'], 'metrics_interval' => '2m' }
+        worker = { 'id' => 'worker', 'transports' => [], 'metrics_interval' => '1s' }
         with_service_choices([grpc, worker]) do
           @default_metrics = site_client.open('/metrics', 'en')
           @catalog_metrics = %w[web bezeichner worker].to_h do |service|
@@ -27,7 +27,7 @@ module Einblick
       end
 
       def open_metrics_with_result_limit(limit)
-        entry = { 'id' => @metric_service, 'transports' => [], 'display_name' => 'Dashboard fixture' }
+        entry = { 'id' => @metric_service, 'transports' => [], 'metrics_interval' => '1s', 'display_name' => 'Dashboard fixture' }
         with_service_choices([entry], max_results: limit) { open_service_metrics('fixed') }
       end
 
@@ -78,7 +78,7 @@ module Einblick
 
       def request_metrics_past_query_deadline
         config = YAML.safe_load_file(Startup.profile_config('query_timeout'))
-        config['services'] = [{ 'id' => 'web', 'transports' => ['http'] }]
+        config['services'] = [{ 'id' => 'web', 'transports' => ['http'], 'metrics_interval' => '1s' }]
         with_config_file(config) do |config_path|
           with_server_config(config_path) do
             @metrics_page = site_client.open('/metrics?service=web', 'es')
