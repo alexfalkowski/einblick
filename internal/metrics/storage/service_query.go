@@ -14,6 +14,8 @@ type ServiceQuery struct {
 	Instance string
 	// Transports enables the HTTP and gRPC server instruments.
 	Transports []string
+	// MetricsInterval is the selected service's configured export interval.
+	MetricsInterval time.Duration
 }
 
 // ClientMetrics contains activity and connection readings from a database client.

@@ -203,6 +203,10 @@ Deployment settings live in the [application definitions](https://github.com/ale
 and [Einblick configuration](https://github.com/alexfalkowski/infraops/blob/master/area/apps/lean/einblick.yaml).
 See [CircleCI](../.circleci/config.yml) for the release workflow.
 
+Before upgrading, add `metrics_interval` to each [service catalog entry](configuration.md#-service-catalog).
+Use the export interval configured on the corresponding service. Einblick
+rejects entries without a positive interval at startup.
+
 Set `queries.concurrency` in the deployment configuration before upgrading.
 Use `1` to keep the previous limit. Startup fails if the setting is missing,
 zero or negative. [Local telemetry queries](configuration.md#-local-telemetry-queries)

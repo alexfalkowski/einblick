@@ -365,9 +365,15 @@ Logs, Traces and Events show **Partial range** beside the page title. A wholly
 expired range shows an expiration message.
 [Query limits](configuration.md#-local-telemetry-queries)
 
-Metrics, Logs, Traces and Events group the default hour by UTC minute.
+Logs, Traces and Events group the default hour by UTC minute.
 An hour starting at 10:30:15 UTC has 61 buckets, including 45 seconds at
 the start and 15 seconds at the end. Longer ranges use up to 60 buckets.
+
+Metrics widens the buckets when the selected service has a longer
+[configured reporting interval](configuration.md#-service-catalog). For example,
+a service exporting every two minutes gets two-minute buckets in the
+one-hour view and five-minute buckets in the three-hour view. Rates still
+use units per minute. Hover over a gap to see **No samples** and its bounds.
 
 Custom dates and display times use the browser’s time zone, with exact
 timestamps and offsets in tooltips and details. The picker rejects skipped

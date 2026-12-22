@@ -39,7 +39,7 @@ func (r *Reader) ListWithActivity(ctx context.Context, s storage.Search) (*stora
 
 	var summaries *storage.TraceSummaries
 	err = r.admission.Run(ctx, q.search.EndTime, func(ctx context.Context, cutoff time.Time) error {
-		q.activity = query.NewActivity(effectiveStart(q.search, cutoff), q.search.EndTime)
+		q.activity = query.NewActivity(effectiveStart(q.search, cutoff), q.search.EndTime, 0)
 		var err error
 		summaries, err = r.list(ctx, q, cutoff)
 		return err
@@ -51,7 +51,7 @@ func (r *Reader) ListWithActivity(ctx context.Context, s storage.Search) (*stora
 }
 
 func (r *Reader) readActivity(ctx context.Context, search storage.Search, cutoff time.Time) (*query.Activity, error) {
-	activity := query.NewActivity(effectiveStart(search, cutoff), search.EndTime)
+	activity := query.NewActivity(effectiveStart(search, cutoff), search.EndTime, 0)
 	statement, args := r.traceStatement("queries/trace_activity.sql", search, cutoff, sql.ActivityArguments(activity)...)
 
 	rows, err := r.db.QueryContext(ctx, statement, args...)

@@ -7,7 +7,8 @@ the same list. Seed the development configuration from repositories with a
 root `.cd` file.
 **All services** includes telemetry from any source.
 Each entry declares its Metrics server panels in `transports`. Use an empty
-list for workers.
+list for workers. Every entry requires a positive `metrics_interval` matching
+the service's export interval, including Einblick's own entry.
 Metrics, Logs and Traces list services in configuration order. Metrics defaults
 to the first entry in that list.
 [Catalog configuration](../../configuration.md#-service-catalog)
@@ -103,10 +104,14 @@ by available space. Pair each action icon with its own count, including
 single events. Inspect each event separately, even when timestamps coincide.
 Draw a synchronized guide only for the individual event under inspection.
 
-Use the same UTC minute boundaries for a one-hour range in Metrics, Logs,
-Traces, Events and the metric series API so operators can follow short spikes
-across signals. Allow 61 buckets when the first and last minutes are partial.
-Keep the 60-bucket limit for longer ranges.
+Use UTC minute boundaries for a one-hour range in Logs, Traces, Events
+and the metric series API. Allow 61 buckets when the first and last minutes
+are partial. Keep the 60-bucket limit for longer ranges.
+
+Start Metrics with the same time buckets. Use the selected service's
+`metrics_interval` as the minimum bucket width. Use one
+UTC-aligned axis for all charts, including those without readings. Keep
+missed collections visible as gaps.
 
 Display every time-based rate per minute across Inbound, Outbound and System,
 including filesystem consumption and byte throughput. Keep query API rates

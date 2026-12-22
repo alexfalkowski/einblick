@@ -19,7 +19,7 @@ module Einblick
       end
 
       def open_and_narrow_metric_deployments(instance, limit)
-        service = { 'id' => @metric_service, 'transports' => %w[http grpc] }
+        service = { 'id' => @metric_service, 'transports' => %w[http grpc], 'metrics_interval' => '1s' }
         with_service_choices([service], max_results: limit) do
           @metric_deployments = open_service_metrics('fixed', filters: { 'instance' => instance })
           # The first bucket spans 100 microseconds, the second one millisecond.

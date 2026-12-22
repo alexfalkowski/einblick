@@ -17,7 +17,7 @@ func (r *repository) Query(ctx context.Context, filters storage.MetricQuery) (*s
 
 	var result *storage.MetricSeries
 	err = r.admission.Run(ctx, filters.EndTime, func(ctx context.Context, cutoff time.Time) error {
-		window := series.NewWindow(filters.StartTime, filters.EndTime, cutoff)
+		window := series.NewWindow(filters.StartTime, filters.EndTime, cutoff, 0)
 		metric := filters.Metric
 		args := append(window.Arguments(), metric.Service, filters.ServiceInstanceID, metric.ScopeName, metric.ScopeVersion,
 			metric.Name, metric.Unit, metric.Kind, int32(metric.Temporality), metric.Monotonic,

@@ -42,6 +42,9 @@ func (o *Metrics) Controller(view *mvc.View) mvc.Controller[model.Dashboard] {
 		now := time.Now()
 		filters, err := o.filters(req.Form, now)
 		service := o.services.Service(filters.Service)
+		if service != nil {
+			filters.MetricsInterval = service.MetricsInterval
+		}
 		dashboard := model.NewDashboard(filters, o.services, service, o.config.RetentionStart(now))
 		if err := cmp.Or(formErr, err); err != nil {
 			return view, dashboard, status.BadRequestError(err)

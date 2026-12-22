@@ -172,6 +172,10 @@ Given('a worker reported allocations a few minutes ago') do
   publish_metric_query_fixture('metric_runtime_precision', seconds_ago: 360)
 end
 
+Given('a worker reported allocations every two minutes and missed its fourth export') do
+  publish_periodic_allocations
+end
+
 Given('a service reports SQL operations with overflowed attributes') do
   publish_client_readings(end_second: 5)
 end
@@ -306,6 +310,11 @@ Then('each service should show the configured server panels and runtime context'
   expect(@catalog_metrics.fetch('worker')).to show_metrics_protocols
 end
 
+Then('switching from {string} to {string} should change the hourly chart buckets from {int} to {int} seconds') do |from, to, before, after|
+  expect(@catalog_metrics.fetch(from)).to show_metric_intervals(60, before)
+  expect(@catalog_metrics.fetch(to)).to show_metric_intervals(60, after)
+end
+
 Then('the service picker should follow configuration order and select the first service by default') do
   expect(@default_metrics).to offer_metric_services(%w[grpc-only worker abgleich bezeichner einblick standort web])
 end
@@ -350,6 +359,10 @@ end
 
 Then('the charts should leave gaps unlabeled and identify empty buckets on inspection') do
   expect(@response).to show_inspectable_metric_gaps
+end
+
+Then('the allocation chart should show two consecutive rates, a gap and another rate') do
+  expect(@response).to show_allocation_rates_with_gap
 end
 
 Then('I should see one empty result beneath the Metrics filters') do

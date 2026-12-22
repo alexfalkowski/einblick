@@ -58,7 +58,7 @@ func (r *Reader) Query(ctx context.Context, filters storage.ServiceQuery) (*stor
 
 	var result *storage.ServiceMetrics
 	err := r.admission.Run(ctx, filters.EndTime, func(ctx context.Context, cutoff time.Time) error {
-		window := queryWindow{Window: series.NewWindow(filters.StartTime, filters.EndTime, cutoff)}
+		window := queryWindow{Window: series.NewWindow(filters.StartTime, filters.EndTime, cutoff, filters.MetricsInterval)}
 		start := window.Periods()[0].StartTime
 
 		tx, err := r.db.BeginTx(ctx, nil)

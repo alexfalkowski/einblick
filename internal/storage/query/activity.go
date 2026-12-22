@@ -29,9 +29,10 @@ type ActivityBucket struct {
 	Count int64
 }
 
-// NewActivity prepares bounded UTC-aligned buckets for the effective search interval.
-func NewActivity(start, end time.Time) *Activity {
-	width := activityWidth(time.Duration(end.Sub(start)))
+// NewActivity builds UTC-aligned buckets clipped to the search range.
+// A zero minimum keeps the standard bucket width for the range.
+func NewActivity(start, end time.Time, minimum time.Duration) *Activity {
+	width := max(minimum, activityWidth(time.Duration(end.Sub(start))))
 	origin := start.Truncate(width.Duration())
 	return &Activity{Interval: width, Buckets: activityBuckets(start, end, origin, width)}
 }
