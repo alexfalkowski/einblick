@@ -48,7 +48,6 @@ func NewStore(settings *BucketSettings, httpClient *http.Client) (*Store, error)
 		return res, err, false
 	})
 
-	httpClient.CheckRedirect = http.IgnoreRedirect
 	connection, err := s3.New(s3.Config{
 		Endpoint:        settings.Endpoint.String(),
 		Region:          settings.Region,

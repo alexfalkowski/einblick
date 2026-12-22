@@ -2,26 +2,38 @@ package r2
 
 import (
 	"github.com/alexfalkowski/go-service/v3/errors"
+	"github.com/alexfalkowski/go-service/v3/net/http"
+	"github.com/alexfalkowski/go-service/v3/net/url"
 	"github.com/alexfalkowski/go-service/v3/os"
-	"github.com/alexfalkowski/go-service/v3/transport/http"
+	transporthttp "github.com/alexfalkowski/go-service/v3/transport/http"
+	"github.com/alexfalkowski/go-service/v3/transport/http/breaker"
 	"github.com/alexfalkowski/go-service/v3/transport/http/retry"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 
 // Connect resolves R2 credentials and opens independent stores for publication and discovery.
 func Connect(lc signal.Lifecycle, cfg *Config, fs *os.FS) (*Store, *Store, error) {
-	options := []http.ClientOption{
-		http.WithClientLifecycle(lc),
-		http.WithClientFS(fs),
-		http.WithClientRetry(retry.NewConfig(cfg.Client.Retry), canRetryRequest),
+	endpoint, err := url.ParseSecureURL(cfg.Client.Endpoint)
+	if err != nil {
+		return nil, nil, errors.Prefix("r2.client: http client endpoint", err)
 	}
 
-	writer, endpoint, err := http.NewClientFromConfig(cfg.Client, options...)
+	options := []transporthttp.ClientOption{
+		transporthttp.WithClientLifecycle(lc),
+		transporthttp.WithClientFS(fs),
+		transporthttp.WithClientTimeout(cfg.Client.Timeout),
+		transporthttp.WithClientTLS(cfg.Client.TLS),
+		transporthttp.WithClientBreaker(breaker.NewConfig(cfg.Client.Breaker)),
+		transporthttp.WithClientRetry(retry.NewConfig(cfg.Client.Retry), canRetryRequest),
+		transporthttp.WithClientRedirect(http.IgnoreRedirect),
+	}
+
+	writer, err := transporthttp.NewClient(options...)
 	if err != nil {
 		return nil, nil, errors.Prefix("r2.client", err)
 	}
 
-	reader, _, err := http.NewClientFromConfig(cfg.Client, options...)
+	reader, err := transporthttp.NewClient(options...)
 	if err != nil {
 		return nil, nil, errors.Prefix("r2.client", err)
 	}
