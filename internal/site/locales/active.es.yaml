@@ -430,7 +430,8 @@ traces.parent_id: ID del segmento padre
 traces.missing_parent: Segmento padre no disponible en esta consulta
 traces.events: Eventos del segmento
 traces.retained_scope: Se muestran los segmentos conservados de todos los servicios durante todo el período de retención.
-traces.empty_lookup: No hay segmentos retenidos para esta traza
+traces.empty_lookup: No se encontraron segmentos para esta traza
+traces.empty_lookup_hint: Se buscó en todos los servicios durante todo el período de retención.
 
 # Trace query errors and retention
 traces.invalid: Revisa los filtros de trazas y el intervalo.

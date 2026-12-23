@@ -430,7 +430,8 @@ traces.parent_id: Parent span ID
 traces.missing_parent: Parent span unavailable in this lookup
 traces.events: Span events
 traces.retained_scope: Showing retained spans across all services and dates.
-traces.empty_lookup: No retained spans for this trace
+traces.empty_lookup: No spans found for this trace
+traces.empty_lookup_hint: Searched all services across the full retention period.
 
 # Trace query errors and retention
 traces.invalid: Check the trace filters and time range.

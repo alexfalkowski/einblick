@@ -36,6 +36,11 @@ When('I open its drawer from a one-result search and reopen the trace link') do
   open_trace_from_paged_search
 end
 
+When('I open the drawer for a trace ID with no retained spans') do
+  @trace_id = SecureRandom.hex(16)
+  @response = site_client.submit('/traces', { 'trace_id' => @trace_id }, 'en')
+end
+
 When('I restart Einblick and open its startup migration trace') do
   open_startup_migration_trace
 end
@@ -129,6 +134,17 @@ end
 Then('both views should show every span in order within the saved search context') do
   expect(@trace_drawer).to show_trace_view('partial', 'en', 200).and show_trace_spans(@trace_records)
   expect(@trace_reloaded).to show_trace_spans(@trace_records).and apply_trace_range(@trace_range)
+end
+
+Then('the empty trace message should explain the search scope and offer related logs for that ID') do
+  expect(@response).to show_trace_view('partial', 'en', 200)
+  message = Nokogiri::HTML5(@response.body).at_css('.trace-inspector [role="status"]')
+  expect(message.at_css('code').text).to eq('404')
+  expect(message.at_css('h2').text).to eq('No spans found for this trace')
+  expect(message.at_css('p').text).to eq('Searched all services across the full retention period.')
+  link = URI(message.at_css('a.related-logs')['href'])
+  expect(link.path).to eq('/logs')
+  expect(URI.decode_www_form(link.query).to_h).to include('trace_id' => @trace_id)
 end
 
 Then('the migration waterfall should show DuckDB queries and their result rows under the migration span') do

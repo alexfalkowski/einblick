@@ -430,7 +430,8 @@ traces.parent_id: ID des übergeordneten Spans
 traces.missing_parent: Übergeordneter Span in dieser Abfrage nicht verfügbar
 traces.events: Span-Ereignisse
 traces.retained_scope: Diese Ansicht zeigt gespeicherte Spans aller Dienste über den gesamten Aufbewahrungszeitraum.
-traces.empty_lookup: Keine gespeicherten Spans für diese Trace-ID
+traces.empty_lookup: Keine Spans für diese Trace-ID gefunden
+traces.empty_lookup_hint: Alle Dienste wurden über den gesamten Aufbewahrungszeitraum durchsucht.
 
 # Trace query errors and retention
 traces.invalid: Prüfen Sie die Trace-Filter und den Zeitraum.

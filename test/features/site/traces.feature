@@ -23,6 +23,10 @@ Feature: Investigate a distributed trace in the browser
     And the saved trace should leave the search results in place
     And its request summary should include both the span lookup and the search
 
+  Scenario: Find related logs when a trace has no retained spans
+    When I open the drawer for a trace ID with no retained spans
+    Then the empty trace message should explain the search scope and offer related logs for that ID
+
   @duckdb
   Scenario: Follow startup migration work in one waterfall
     When I restart Einblick and open its startup migration trace
