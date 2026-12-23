@@ -90,6 +90,14 @@ When('I reopen its trace link with an expired search interval') do
   reopen_trace_with_expired_search
 end
 
+When("the log's trace link times out and I submit Search after recovery") do
+  retry_log_trace_after_timeout
+end
+
+When('a trace ID lookup times out and I clear the ID and edit both dates after recovery') do
+  edit_dates_after_lookup_timeout
+end
+
 Then('the waterfall should show all spans in chronological order across sources') do
   expect(@response).to show_trace_spans(@trace_records.sort_by(&:start_time_unix_nano))
 end
@@ -133,6 +141,15 @@ end
 
 Then('the saved trace should leave the search results in place') do
   expect(@trace_reloaded).to keep_trace_search_under_lookup
+end
+
+Then('its request summary should include both the span lookup and the search') do
+  request_id = @trace_reloaded.headers.fetch(:request_id)
+  duration = match(/\A\d.*s\z/)
+  wait.for { local_diagnostics(@receipt_offset).select { |record| record['request_id'] == request_id } }.to contain_exactly(
+    a_hash_including('system' => 'http', 'component' => 'traces', 'records' => 1, 'spans' => @trace_records.size,
+                     'query_duration' => duration, 'lookup_duration' => duration)
+  )
 end
 
 Then('the reapplied Traces range should be the last fifteen minutes') do
@@ -219,14 +236,6 @@ end
 
 Then("the rolling bookmark's trace permalink and related logs should keep its displayed interval") do
   expect(@rolling_bookmark_page).to link_trace_context(@trace_id, @rolling_bookmark_range)
-end
-
-When("the log's trace link times out and I submit Search after recovery") do
-  retry_log_trace_after_timeout
-end
-
-When('a trace ID lookup times out and I clear the ID and edit both dates after recovery') do
-  edit_dates_after_lookup_timeout
 end
 
 Then('the trace lookup should have timed out before the retry') do

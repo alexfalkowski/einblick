@@ -25,7 +25,7 @@ func (r *loggingRepository) Add(ctx context.Context, req *v1.ExportLogsServiceRe
 		return count, err
 	}
 
-	r.logger.Log(ctx, logger.NewText("log export committed"),
+	r.logger.Summarize(ctx, "log export committed",
 		logger.String("component", "logs"),
 		logger.Int("records", count),
 	)
@@ -57,9 +57,9 @@ func (r *loggingRepository) Activity(ctx context.Context, filters storage.Query)
 		return nil, err
 	}
 
-	r.logger.Log(ctx, logger.NewText("log activity query completed"),
+	r.logger.Summarize(ctx, "log activity query completed",
 		logger.String("component", "logs"),
-		logger.String("duration", time.Since(started).String()),
+		logger.String("query_duration", time.Since(started).String()),
 	)
 	return buckets, nil
 }
@@ -89,9 +89,9 @@ func (r *loggingRepository) logQuery(ctx context.Context, started time.Time, rec
 		return
 	}
 
-	r.logger.Log(ctx, logger.NewText("log query completed"),
+	r.logger.Summarize(ctx, "log query completed",
 		logger.String("component", "logs"),
 		logger.Int("records", len(records.Logs)),
-		logger.String("duration", time.Since(started).String()),
+		logger.String("query_duration", time.Since(started).String()),
 	)
 }

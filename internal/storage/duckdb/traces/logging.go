@@ -26,7 +26,7 @@ func (r *loggingRepository) Add(ctx context.Context, req *v1.ExportTraceServiceR
 	}
 
 	if !counts.IsEmpty() {
-		r.logger.Log(ctx, logger.NewText("trace export completed"),
+		r.logger.Summarize(ctx, "trace export completed",
 			logger.String("component", "traces"), logger.Int("stored", counts.Stored),
 			logger.Int("replayed", counts.Replayed), logger.Int("rejected", counts.Rejected()),
 		)
@@ -83,9 +83,9 @@ func (r *loggingRepository) Activity(ctx context.Context, filters storage.Search
 		return nil, err
 	}
 
-	r.logger.Log(ctx, logger.NewText("trace activity query completed"),
+	r.logger.Summarize(ctx, "trace activity query completed",
 		logger.String("component", "traces"),
-		logger.String("duration", time.Since(started).String()),
+		logger.String("query_duration", time.Since(started).String()),
 	)
 	return buckets, nil
 }
@@ -97,7 +97,12 @@ func (r *loggingRepository) Get(ctx context.Context, traceID string) (*storage.T
 		r.logQueryError(ctx, started, err)
 		return nil, err
 	}
-	r.logQuery(ctx, started, len(result.Spans))
+
+	// A full trace page also searches for traces in the same request.
+	r.logger.Summarize(ctx, "trace query completed",
+		logger.String("component", "traces"), logger.Int("spans", len(result.Spans)),
+		logger.String("lookup_duration", time.Since(started).String()),
+	)
 	return result, nil
 }
 
@@ -109,8 +114,8 @@ func (r *loggingRepository) logQueryError(ctx context.Context, started time.Time
 }
 
 func (r *loggingRepository) logQuery(ctx context.Context, started time.Time, count int) {
-	r.logger.Log(ctx, logger.NewText("trace query completed"),
+	r.logger.Summarize(ctx, "trace query completed",
 		logger.String("component", "traces"), logger.Int("records", count),
-		logger.String("duration", time.Since(started).String()),
+		logger.String("query_duration", time.Since(started).String()),
 	)
 }

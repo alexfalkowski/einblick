@@ -332,7 +332,8 @@ Then('each activity query should log its duration and outcome') do
 
     fields = { 'component' => "#{signal}s", 'duration' => match(/\A\d.*s\z/) }
     completed = fields.merge(
-      'request_id' => response.headers.fetch(:request_id), 'msg' => "#{signal} activity query completed"
+      'request_id' => response.headers.fetch(:request_id), 'system' => 'http', 'code' => 200,
+      'query_duration' => match(/\A\d.*s\z/)
     )
     failed = fields.merge(
       'request_id' => timed_out.headers.fetch(:request_id), 'msg' => "#{signal} activity query failed",

@@ -46,9 +46,9 @@ func (r *loggingRepository) logQuery(ctx context.Context, events *storage.Events
 		return
 	}
 
-	r.logger.Log(ctx, logger.NewText("deployment event query completed"),
+	r.logger.Summarize(ctx, "deployment event query completed",
 		logger.String("component", "events"), logger.Int("records", len(events.Events)),
-		logger.String("duration", time.Since(started).String()))
+		logger.String("query_duration", time.Since(started).String()))
 }
 
 func (r *loggingRepository) Expire(ctx context.Context, path string, cutoff time.Time) (int64, error) {

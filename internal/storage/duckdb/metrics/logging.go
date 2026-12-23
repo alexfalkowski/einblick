@@ -26,7 +26,7 @@ func (r *loggingRepository) Add(ctx context.Context, req *collector.ExportMetric
 	}
 
 	if !counts.IsEmpty() {
-		r.logger.Log(ctx, logger.NewText("metric export completed"),
+		r.logger.Summarize(ctx, "metric export completed",
 			logger.String("component", "metrics"),
 			logger.Int("stored", counts.Stored),
 			logger.Int("replayed", counts.Replayed),
@@ -64,10 +64,10 @@ func (r *loggingRepository) Query(ctx context.Context, filters storage.MetricQue
 		return nil, err
 	}
 
-	r.logger.Log(ctx, logger.NewText("metric query completed"),
+	r.logger.Summarize(ctx, "metric query completed",
 		logger.String("component", "metrics"),
 		logger.Int("series", len(result.Series)),
-		logger.String("duration", time.Since(started).String()),
+		logger.String("query_duration", time.Since(started).String()),
 	)
 	return result, nil
 }
@@ -83,10 +83,10 @@ func (r *loggingRepository) List(ctx context.Context, filters storage.ListQuery)
 		return nil, err
 	}
 
-	r.logger.Log(ctx, logger.NewText("metric discovery completed"),
+	r.logger.Summarize(ctx, "metric discovery completed",
 		logger.String("component", "metrics"),
 		logger.Int("metrics", len(result.Metrics)),
-		logger.String("duration", time.Since(started).String()),
+		logger.String("query_duration", time.Since(started).String()),
 	)
 	return result, nil
 }
@@ -104,9 +104,9 @@ func (r *loggingRepository) ServiceMetrics(ctx context.Context, filters storage.
 		return nil, err
 	}
 
-	r.logger.Log(ctx, logger.NewText("service metrics query completed"),
+	r.logger.Summarize(ctx, "service metrics query completed",
 		logger.String("component", "metrics"),
-		logger.String("duration", time.Since(started).String()),
+		logger.String("query_duration", time.Since(started).String()),
 	)
 	return result, nil
 }

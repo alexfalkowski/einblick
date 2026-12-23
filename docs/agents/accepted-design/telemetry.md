@@ -152,12 +152,15 @@ flashing bars before the lines appear. Show the HTML charts when JavaScript
 is disabled or the chart scripts fail to load.
 [Metrics template](../../../internal/site/metrics/view/metrics.tmpl)
 
-Einblick code uses [`Log`](../../../internal/telemetry/logger) with the
-go-service message and attribute API. Require `telemetry.logger.kind: otlp`
+Require `telemetry.logger.kind: otlp`
 and point the logger at the local gRPC listener. Production can target
 `localhost:9090`. Set `telemetry.logger.headers.log-origin` to the running
-service name. Use go-service's diagnostic logger for stdout and give the shared
-framework that same stdout output. Mirror application events to OTLP.
+service name. Give go-service and Einblick the same application logger so
+request summaries and explicit events reach stdout and OTLP. Use
+[`Summarize`](../../../internal/telemetry/logger/logger.go) to add successful
+intake and query fields to the current operation. A separate success message
+would bypass trace sampling. Reserve `Log` for immediate diagnostics such as
+failures, backup, restore and expiration.
 Preserve go-service's independent stdout error handler for exporter failures.
 Direct callers and the server use `logger.NewLogger`.
 Go-service registers cleanup for the exporter on Einblick's lifecycle. The

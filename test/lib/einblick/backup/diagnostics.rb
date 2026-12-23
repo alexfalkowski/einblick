@@ -64,7 +64,6 @@ module Einblick
       end
 
       def with_mirrored_backup_diagnostics(config_path = BACKUP_CONFIG, &)
-        @query = { 'start_time' => query_time(@export_started_ns) }
         with_floci do
           @floci.hold_listing
           with_server_config(config_path, &)
@@ -81,14 +80,8 @@ module Einblick
         @backup_log = File.read('reports/server.log', nil, offset)
       end
 
-      def search_diagnostics(overrides = {})
-        query_logs({ 'service' => 'einblick', 'end_time' => Time.now.utc.iso8601(9) }.merge(overrides))
-      end
-
       def diagnostic_messages
-        response = search_diagnostics
-        page = Einblick::V1::ListLogsResponse.decode_json(response.body)
-        @diagnostic_records = page.logs.map(&:record)
+        @diagnostic_records = diagnostic_records
         @backup_diagnostics = @diagnostic_records.map { |record| record.body.string_value }
       end
     end

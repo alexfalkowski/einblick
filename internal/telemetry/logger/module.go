@@ -5,16 +5,15 @@ import (
 	"github.com/alexfalkowski/go-signal/v2"
 )
 
-// Module wires the application logger and the shared stdout binding.
+// Module wires the application logger into go-service request logging.
 var Module = signal.Module(
 	signal.Constructor(NewLogger),
-	signal.Decorate(stdoutLogger),
+	signal.Decorate(applicationLogger),
 )
 
-// stdoutLogger keeps go-service middleware diagnostics on stdout.
-func stdoutLogger(log *Logger) *logger.Logger {
+func applicationLogger(log *Logger) *logger.Logger {
 	if log == nil {
 		return nil
 	}
-	return log.stdout
+	return log.application
 }

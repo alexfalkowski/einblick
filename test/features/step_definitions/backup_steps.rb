@@ -423,17 +423,18 @@ end
 Then('the operator can find the backup verification in both log destinations') do
   expect(@backup_log).to include('DuckDB backup verified')
   expect(@backup_diagnostics).to include('DuckDB backup verified')
-  expect(@backup_diagnostics).not_to include('grpc: /opentelemetry.proto.collector.logs.v1.LogsService/Export')
 end
 
 Then('only the ordinary log batch has a searchable commit') do
   expect([@ordinary_export_response, @self_export_response]).to all(be_a(Einblick::OTLP.response_type('logs')))
-  commit = 'log export committed'
-  expect(@backup_log).to have_local_diagnostic(commit, @ordinary_request_id)
-  expect(@backup_log).to have_local_diagnostic(commit, @self_export_request_id)
-  expect(@backup_log).to have_correlated_log_commit
-  commits = searchable_diagnostic_attributes(commit)
-  expect(commits).to include(a_hash_including('request_id' => @ordinary_request_id))
+  export = "grpc: #{Einblick::OTLP::SERVICES.fetch('logs').fetch(:path)}"
+  expect(@backup_log).to have_log_commit(@request)
+  expect(@backup_log).to have_local_diagnostic(export, @ordinary_request_id)
+  expect(@backup_log).to have_local_diagnostic('log export committed', @self_export_request_id)
+  expect(@backup_log).not_to have_local_diagnostic(export, @self_export_request_id)
+  expect(@backup_diagnostics).not_to include('log export committed')
+  commits = searchable_diagnostic_attributes(export)
+  expect(commits).to include(a_hash_including('request_id' => @ordinary_request_id, 'component' => 'logs', 'code' => 'OK'))
   expect(commits).not_to include(a_hash_including('request_id' => @self_export_request_id))
 end
 
@@ -444,9 +445,12 @@ end
 Then('failed log queries are searchable in Einblick') do
   expect(@diagnostic_query.code).to eq(200)
   expect(@invalid_diagnostic_query.code).to eq(400)
-  expect(@backup_log).to have_local_diagnostic('log query completed', @diagnostic_query.headers.fetch(:request_id))
+  query = 'http: einblick.v1.Service/ListLogs'
+  request_id = @diagnostic_query.headers.fetch(:request_id)
+  expect(@backup_log).to have_local_diagnostic(query, request_id)
+  expect(searchable_diagnostic_attributes(query)).to include(a_hash_including('request_id' => request_id, 'component' => 'logs'))
   expect(@backup_log).to have_local_diagnostic('log query failed', @invalid_diagnostic_query.headers.fetch(:request_id))
-  expect(@backup_diagnostics).to include('log query completed', 'log query failed')
+  expect(@backup_diagnostics).to include('log query failed')
 end
 
 Then('only the ordinary export failure is searchable in Einblick') do
@@ -457,7 +461,7 @@ Then('only the ordinary export failure is searchable in Einblick') do
   failure = 'log export failed'
   expect(@backup_log).to have_local_diagnostic(failure, @ordinary_request_id)
   expect(@backup_log).to have_local_diagnostic(failure, @self_export_request_id)
-  expect(@backup_log).not_to have_correlated_log_commit
+  expect(@backup_log).not_to have_log_commit
   attributes = {
     'request_id' => @ordinary_request_id,
     'component' => 'logs',

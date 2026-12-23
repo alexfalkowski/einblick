@@ -132,9 +132,14 @@ scenarios, you can exclude DuckDB's test gems with `BUNDLE_WITHOUT=duckdb`.
 
 ## 🪵 Logging
 
-Use `Log` for operational messages. Einblick writes the same structured event
-to stdout and OTLP, including the error and framework request context when
-available. Processing a marked self-export generates only stdout diagnostics.
+Use `Summarize` in the DuckDB logging decorators for successful exports and
+queries. Pass the request context so go-service includes the fields in its
+sampled summary. Use `query_duration` for storage timing because `duration`
+measures the whole request. Without an active operation, `Summarize` writes
+a standalone diagnostic.
+
+Use `Log` for errors and operational events that must survive trace sampling.
+Einblick writes to stdout and OTLP. Marked self-export diagnostics stay on stdout.
 [Self-telemetry configuration](configuration.md#-self-telemetry)
 
 DuckDB spans include SQL text for traced statements. Driver errors set the span
