@@ -139,3 +139,9 @@ Feature: Durable local logs
     When the server initializes a database without log tables
     Then log storage should be initialized without changing unrelated data
 
+  Scenario: At info level trace sampling controls successful request logs
+    Given a representative log export for a unique service
+    When the client exports and queries logs on sampled and unsampled traces
+    Then stdout and searchable logs should contain one summary per sampled success
+    And the unsampled query failure should be visible in both destinations
+    And the marked log receipt should stay on stdout

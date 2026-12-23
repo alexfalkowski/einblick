@@ -20,9 +20,11 @@ port `12000`.
 
 Einblick commits accepted logs, points and spans to DuckDB in one transaction
 per export before acknowledging them. Empty exports succeed without a write.
-R2 publication runs independently. To check a write, use the gRPC response’s
-request ID to find `component=logs`, `component=metrics` or `component=traces`
-diagnostics on stdout. Diagnostic logs omit the incoming payload.
+R2 publication runs independently. Use the gRPC response’s request ID to find
+the export summary on stdout or in Einblick. At `info`, sampled successes
+include `component` and the log record count (`records`) or point and span
+counts (`stored`, `replayed`, `rejected`) for nonempty batches. Diagnostics
+omit the incoming payload. [Self-telemetry](configuration.md#-self-telemetry)
 Failed metric and trace exports report the DuckDB error category and known
 filesystem causes such as permission denied or a full disk. For traced exports,
 the DuckDB span carries the driver message.
@@ -49,8 +51,9 @@ OTLP unsigned range. Committed events outside local retention remain eligible
 for backup until expiration. [Local retention](operations.md#-duckdb-snapshot-publication)
 
 Repeated log exports create new records, including retries after a lost
-response or ambiguous commit. Use `info` or `debug` logging to see log receipts
-on stdout. [Recovery and compatibility](operations.md#-local-storage-and-recovery)
+response or ambiguous commit. A missing summary can reflect trace sampling.
+Use the export response to decide whether to retry.
+[Recovery and compatibility](operations.md#-local-storage-and-recovery)
 
 ## 🔗 Trace support and delivery
 

@@ -515,7 +515,11 @@ Errors use go-service's safe error responses. A disconnected client may receive
 no response. No partial coverage or successful empty result is substituted for
 a failed database read. On stdout, filter by `component=logs` for log queries
 or `component=traces` for trace queries.
-Successful-query diagnostics include returned count and duration.
+For successful log and trace searches, retained request summaries include
+`records` and `query_duration`. A trace lookup adds `spans` and `lookup_duration`
+so a full trace page can report both reads. The `duration` field measures the
+whole request.
+[Request sampling](configuration.md#-self-telemetry)
 
 ## 🧵 Search and look up traces
 

@@ -30,6 +30,19 @@ type Logger struct {
 	stdout      *logger.Logger
 }
 
+// Summarize adds fields to the current request. Without an operation, including
+// on marked self-exports, it writes a standalone diagnostic through Log.
+func (l *Logger) Summarize(ctx context.Context, text string, attrs ...Attr) {
+	if l == nil {
+		return
+	}
+	if logger.HasOperation(ctx) {
+		logger.Add(ctx, attrs...)
+		return
+	}
+	l.Log(ctx, NewText(text), attrs...)
+}
+
 // Log writes to stdout and OTLP. Excluded requests write only to stdout.
 // A nil logger leaves logging disabled.
 func (l *Logger) Log(ctx context.Context, msg Message, attrs ...Attr) {

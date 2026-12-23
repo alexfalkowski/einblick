@@ -219,9 +219,16 @@ stdout. Without a matching `log-origin`, each log export can generate another
 log export. A relay forwarding self-telemetry must preserve the matching
 header. [Upgrading an existing deployment](operations.md#-deployment)
 
+At `info`, successful HTTP and gRPC requests include intake or query results
+in one summary on stdout and in OTLP. A valid unsampled trace suppresses
+routine successes. Requests without a valid trace follow the log level.
+Warnings, errors and explicit backup, restore and expiration messages still
+follow the log level independently of trace sampling. Use metrics for totals
+across all requests.
+
 | Signal | What to look for |
 | --- | --- |
-| Logs | Filter by service `einblick` for backup, restore and expiration diagnostics, plus query and intake outcomes. Request errors include the request ID and any active trace context. Check stdout for exporter failures and full request diagnostics. |
+| Logs | Filter by service `einblick` and use `request_id` to correlate request summaries and failures. Check stdout for marked self-export receipts and exporter failures. |
 | Traces | Filter by service `einblick` for sampled browser and API requests. Search for `sql.duckdb.migrate` to see startup schema checks and migrations, or `sql.duckdb.backup` to see snapshot publication. |
 | Metrics | Discover instruments with `ListMetrics` filtered to service `einblick`. Hostnames and ports can produce distinct histogram series. Use `kind: prometheus` to expose a scrape endpoint. |
 

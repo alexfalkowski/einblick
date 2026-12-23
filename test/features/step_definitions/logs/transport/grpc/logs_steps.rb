@@ -61,10 +61,6 @@ When('the client reads its logs after a/an {string} restart') do |mode|
   read_export_after_restart(mode)
 end
 
-Then('the query should return the complete export and its timestamps') do
-  expect(@query_logs).to have_queried_logs([@request], @expected_query_records, @query_receipt_windows)
-end
-
 When('the client exports logs without a writable local disk') do
   export_without_writable_disk
 end
@@ -75,6 +71,14 @@ end
 
 When('the server initializes a database without log tables') do
   initialize_log_database
+end
+
+When('the client exports and queries logs on sampled and unsampled traces') do
+  collect_request_diagnostics
+end
+
+Then('the query should return the complete export and its timestamps') do
+  expect(@query_logs).to have_queried_logs([@request], @expected_query_records, @query_receipt_windows)
 end
 
 Then('the complete log export should survive a/an {string} restart') do |mode|
@@ -140,4 +144,24 @@ end
 
 Then('log storage should be initialized without changing unrelated data') do
   expect(@migration_result).to eq([[1, 'preserved']])
+end
+
+Then('stdout and searchable logs should contain one summary per sampled success') do
+  [@local_messages, @searchable_messages].each do |messages|
+    expect(messages.fetch(@sampled_export_id)).to eq(["grpc: #{Einblick::OTLP::SERVICES.fetch('logs').fetch(:path)}"])
+    expect(messages.fetch(@sampled_query_id)).to eq(['http: einblick.v1.Service/ListLogs'])
+    expect(messages).not_to have_key(@unsampled_export_id)
+    expect(messages).not_to have_key(@unsampled_query_id)
+  end
+end
+
+Then('the unsampled query failure should be visible in both destinations') do
+  [@local_messages, @searchable_messages].each do |messages|
+    expect(messages.fetch(@failed_query_id)).to include('log query failed', 'http: einblick.v1.Service/ListLogs')
+  end
+end
+
+Then('the marked log receipt should stay on stdout') do
+  expect(@local_messages.fetch(@self_export_request_id)).to eq(['log export committed'])
+  expect(@searchable_messages).not_to have_key(@self_export_request_id)
 end

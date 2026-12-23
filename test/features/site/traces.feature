@@ -21,6 +21,7 @@ Feature: Investigate a distributed trace in the browser
     Then both views should show every span in order within the saved search context
     And the spans should share their source details and related-logs link
     And the saved trace should leave the search results in place
+    And its request summary should include both the span lookup and the search
 
   @duckdb
   Scenario: Follow startup migration work in one waterfall

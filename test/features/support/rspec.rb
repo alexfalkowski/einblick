@@ -138,19 +138,22 @@ end
 RSpec::Matchers.define :have_log_commit do |request|
   match do |output|
     messages = output.each_line.filter_map { |line| JSON.parse(line) if line.start_with?('{') }
-    commits = messages.select { |fields| fields['component'] == 'logs' && fields['msg'] == 'log export committed' }
+    export = "grpc: #{Einblick::OTLP::SERVICES.fetch('logs').fetch(:path)}"
+    commits = messages.select do |fields|
+      fields['component'] == 'logs' && fields['msg'] == export && fields['code'] == 'OK' && fields.key?('records')
+    end
     next commits.any? unless request
 
     @expected = request.resource_logs.sum { |resource| resource.scope_logs.sum { |scope| scope.log_records.size } }
-    commits.any? { |fields| fields['records'] == @expected }
+    commits.one? && commits.first['records'] == @expected
   end
 
   failure_message do
-    "expected a component=logs committed diagnostic with records=#{@expected}"
+    "expected one successful gRPC log export summary with records=#{@expected}"
   end
 
   failure_message_when_negated do
-    'expected no component=logs committed diagnostic for the rejected export'
+    'expected no successful gRPC log export summary for the rejected export'
   end
 end
 
@@ -200,22 +203,6 @@ RSpec::Matchers.define :exclude_telemetry_payload do |signal, marker|
 
   failure_message do
     "expected the server log to omit the #{signal} export payload"
-  end
-end
-
-RSpec::Matchers.define :have_correlated_log_commit do
-  match do |output|
-    messages = output.each_line.filter_map { |line| JSON.parse(line) if line.start_with?('{') }
-    export = "grpc: #{Einblick::OTLP::SERVICES.fetch('logs').fetch(:path)}"
-    commits = messages.filter_map do |fields|
-      fields['request_id'] if fields['msg'] == 'log export committed' && !fields['request_id'].to_s.empty?
-    end
-    requests = messages.filter_map { |fields| fields['request_id'] if fields['msg'] == export }
-    commits.intersect?(requests)
-  end
-
-  failure_message do
-    'expected a log export commit and its gRPC access line to share a request ID on stdout'
   end
 end
 
