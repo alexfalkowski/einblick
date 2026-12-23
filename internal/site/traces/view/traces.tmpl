@@ -111,8 +111,8 @@
       <h2 id="trace-heading" class="site-icon-label">{{template "signal-icon" "traces"}}{{.Localizer.Text "traces.details"}}</h2>
       <a class="btn btn-outline btn-sm" href="{{.Model.BackURL}}">{{.Localizer.Text "traces.back"}}</a>
     </header>
-    <p>{{.Localizer.Text "traces.retained_scope"}}</p>
     {{if .Model.Spans}}
+      <p>{{.Localizer.Text "traces.retained_scope"}}</p>
       <div class="detail-summary trace-timeline">
         <h3 class="trace-timeline-heading site-icon-label" id="trace-timeline-heading">
           {{- template "site-icon" "list-tree"}}{{.Localizer.Text "traces.waterfall" -}}
@@ -174,12 +174,20 @@
           {{end}}
         {{end}}
       </div>
+      {{template "detail-actions" (dict "Localizer" .Localizer "TraceURL" "" "RelatedLogsURL" .Model.RelatedLogsURL)}}
     {{else}}
-      <div class="empty-state">
-        <p class="site-icon-label">{{template "site-icon" "search-x"}}{{.Localizer.Text "traces.empty_lookup"}}</p>
+      <div class="trace-empty" role="status">
+        <div class="trace-empty-status" aria-hidden="true">
+          {{template "site-icon" "search-x"}}
+          <code>404</code>
+        </div>
+        <div>
+          <h2>{{.Localizer.Text "traces.empty_lookup"}}</h2>
+          <p>{{.Localizer.Text "traces.empty_lookup_hint"}}</p>
+          <a class="related-logs btn btn-primary" href="{{.Model.RelatedLogsURL}}">{{.Localizer.Text "logs.related_logs"}}{{template "site-icon" "arrow-right"}}</a>
+        </div>
       </div>
     {{end}}
-    {{template "detail-actions" (dict "Localizer" .Localizer "TraceURL" "" "RelatedLogsURL" .Model.RelatedLogsURL)}}
   </section>
 {{end}}
 
