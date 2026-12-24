@@ -35,6 +35,14 @@ module Einblick
         e
       end
 
+      def export_without_required_token
+        config = YAML.safe_load_file(Startup.config_path)
+        config.dig('transport', 'grpc')['token'] = { 'kind' => 'opaque', 'opaque' => { 'tokens' => [] } }
+        with_config_file(config) do |path|
+          with_server_config(path) { @response = export_telemetry(@signal, @payload) }
+        end
+      end
+
       def local_diagnostics(offset)
         File.read('reports/server.log', nil, offset).each_line.filter_map { |line| JSON.parse(line) if line.start_with?('{') }
       end

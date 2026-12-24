@@ -77,11 +77,11 @@ module Einblick
       end
 
       def query_with_revoked_token
-        config = YAML.safe_load_file(Startup.config_path)
-        config.dig('transport', 'http', 'token', 'opaque', 'tokens').clear
-        with_config_file(config) do |path|
-          with_server_config(path) { request_query('ListMetrics', QUERY_AUTH) }
-        end
+        query_with_token_registry(&:clear)
+      end
+
+      def query_with_unlisted_subject
+        query_with_token_registry { |tokens| tokens.first['subject'] = 'service:guest' }
       end
 
       def request_query(method, headers)
@@ -136,6 +136,14 @@ module Einblick
       end
 
       private
+
+      def query_with_token_registry
+        config = YAML.safe_load_file(Startup.config_path)
+        yield config.dig('transport', 'http', 'token', 'opaque', 'tokens')
+        with_config_file(config) do |path|
+          with_server_config(path) { request_query('ListMetrics', QUERY_AUTH) }
+        end
+      end
 
       def start_server_and_measure
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)

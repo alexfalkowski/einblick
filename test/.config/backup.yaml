@@ -45,6 +45,9 @@ telemetry:
     endpoint: http://localhost:4318/v1/traces
     export_timeout: 1s
 transport:
+  access:
+    model: file:fixtures/access_model.conf
+    policy: file:fixtures/access_policy.csv
   http:
     token:
       kind: opaque

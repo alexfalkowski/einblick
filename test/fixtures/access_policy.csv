@@ -1,0 +1,5 @@
+p, service:test, http:POST /einblick.v1.Service/ListLogs, invoke
+p, service:test, http:POST /einblick.v1.Service/ListTraces, invoke
+p, service:test, http:POST /einblick.v1.Service/GetTrace, invoke
+p, service:test, http:POST /einblick.v1.Service/ListMetrics, invoke
+p, service:test, http:POST /einblick.v1.Service/QueryMetrics, invoke

@@ -4,6 +4,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/errors"
 	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/controller"
 	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/model"
+	"github.com/alexfalkowski/go-service/v3/net/http"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
 )
 
@@ -12,7 +13,7 @@ func Register(server *mvc.Server, metrics *controller.Metrics) {
 	full, partial := server.NewViewPair("metrics/view/metrics.tmpl")
 	fullError, partialError := server.NewViewPair("metrics/view/error.tmpl")
 
-	unauthenticated := mvc.WithRouteUnauthenticated()
+	unauthenticated := mvc.WithRouteAuth(http.AuthNone)
 	cache := mvc.WithRouteCacheControl("no-store")
 
 	server.Get("/metrics", mvc.Action[model.Dashboard]{
