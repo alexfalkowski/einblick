@@ -6,8 +6,8 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/logs/controller"
 	"github.com/alexfalkowski/einblick/v2/internal/site/logs/model"
 	"github.com/alexfalkowski/einblick/v2/internal/site/logs/view"
-	"github.com/alexfalkowski/go-service/v3/net/http"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
+	"github.com/alexfalkowski/go-service/v3/token"
 )
 
 // Register installs the Logs page, search results and activity fragment.
@@ -16,7 +16,7 @@ func Register(server *mvc.Server, logs *controller.Logs) {
 	fullError, partialError := view.NewQueryError(server)
 	chartView := server.NewPartialView("activity/view/activity.tmpl")
 
-	unauthenticated := mvc.WithRouteAuth(http.AuthNone)
+	unauthenticated := mvc.WithRouteAuth(token.None)
 	cache := mvc.WithRouteCacheControl("no-store")
 
 	server.Get("/logs", mvc.Action[model.LogPage]{

@@ -2,8 +2,8 @@ package site
 
 import (
 	"github.com/alexfalkowski/go-service/v3/io"
-	"github.com/alexfalkowski/go-service/v3/net/http"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
+	"github.com/alexfalkowski/go-service/v3/token"
 )
 
 // NewAssets loads the site's fingerprinted MVC bundles.
@@ -15,5 +15,5 @@ func NewAssets(fs io.FS) (*mvc.Assets, error) {
 		{Name: "site.js", EntryPoint: "assets/site.js"},
 	}
 
-	return mvc.NewAssets(fs, "/assets", assets, mvc.WithStaticAuth(http.AuthNone))
+	return mvc.NewAssets(fs, "/assets", assets, mvc.WithStaticAuth(token.None))
 }
