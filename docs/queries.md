@@ -234,8 +234,10 @@ the service and keeps your interval. Choose a configured service and select
 
 Send `Authorization: Bearer <token>` on every HTTP API query.
 Use TLS for private tokens. A missing or unrecognized
-bearer token returns HTTP 401. Internal gRPC queries use no bearer token.
-[Configure the private hash](configuration.md#-query-api-authentication)
+bearer token returns HTTP 401. A valid token whose subject lacks permission
+for the requested method returns HTTP 403. Internal gRPC queries use no bearer
+token by default.
+[Configure tokens and query permissions](configuration.md#-query-api-authentication)
 
 For the localhost examples only, set the quickstart's public test header.
 

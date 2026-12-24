@@ -5,6 +5,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/errors"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/controller"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/model"
+	"github.com/alexfalkowski/go-service/v3/net/http"
 	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
 )
 
@@ -14,7 +15,7 @@ func Register(server *mvc.Server, traces *controller.Traces) {
 	fullError, partialError := server.NewViewPair("traces/view/error.tmpl")
 	chartView := server.NewPartialView("activity/view/activity.tmpl")
 
-	unauthenticated := mvc.WithRouteUnauthenticated()
+	unauthenticated := mvc.WithRouteAuth(http.AuthNone)
 	cache := mvc.WithRouteCacheControl("no-store")
 
 	server.Get("/traces", mvc.Action[model.TracePage]{

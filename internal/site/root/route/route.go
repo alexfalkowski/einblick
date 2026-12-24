@@ -7,5 +7,5 @@ func Register(router *http.Router) {
 	router.HandleRoute("GET /{$}", http.HandlerFunc(func(res http.ResponseWriter, _ *http.Request) {
 		res.Header().Set(http.LocationKey, "/logs")
 		res.WriteHeader(http.StatusFound)
-	}), http.WithRouteUnauthenticated())
+	}), http.WithRouteAuth(http.AuthNone))
 }

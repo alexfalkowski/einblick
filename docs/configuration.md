@@ -8,12 +8,21 @@ The [quickstart](../README.md#-quickstart) shows how to run it.
 ## 🔑 Query API authentication
 
 When HTTP is enabled, Einblick requires `transport.http.token.kind: opaque`
-at startup. Merge the following settings into the existing `transport` block
-in your private configuration. Replace the public development record with your issued ID,
-subject and hexadecimal SHA-256 hash of the complete token.
+at startup. Each HTTP query also needs a Casbin grant for the verified token
+subject and method. If you already have a token registry, add `transport.access`
+before upgrading. Without it, even valid tokens receive HTTP 403.
+
+Copy the [access model](../test/fixtures/access_model.conf) and adapt the
+[query policy](../test/fixtures/access_policy.csv) to your installation.
+Replace `service:test` with the registry subject and keep only the methods
+that subject may call. Merge these settings into your private configuration
+using the paths to both files and the hexadecimal SHA-256 hash of the complete token.
 
 ```yaml
 transport:
+  access:
+    model: file:/etc/einblick/access_model.conf
+    policy: file:/etc/einblick/access_policy.csv
   http:
     token:
       kind: opaque
@@ -24,9 +33,15 @@ transport:
             hash: "<issued hash>"
 ```
 
+For example, this policy line allows the subject above to list logs.
+
+```csv
+p, service:reports, http:POST /einblick.v1.Service/ListLogs, invoke
+```
+
 Use `tokens: []` to deny all HTTP API queries. Keep the bearer token with
 the client. The service name and ID must match the issued token. Restart
-Einblick after changing the registry.
+Einblick after changing the registry, model or policy.
 [Calling the API](queries.md#-authenticate-api-requests)
 
 Keep the gRPC listener internal. It accepts queries and OTLP ingestion

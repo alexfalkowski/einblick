@@ -20,6 +20,15 @@ Feature: Local query configuration
     When a client calls ListMetrics over HTTP after removing its token from the HTTP registry
     Then the HTTP query should be rejected as unauthenticated
 
+  Scenario: Deny a valid token whose subject has no query permission
+    When a client calls ListMetrics over HTTP with a valid token for an unlisted subject
+    Then the HTTP query should be forbidden
+
+  Scenario: Respect explicit gRPC authentication on the internal listener
+    Given an empty log export
+    When the client exports logs without a token while gRPC authentication is enabled
+    Then the log export should fail with "UNAUTHENTICATED"
+
   Scenario: Reject startup without HTTP query authentication
     When the server starts without the HTTP token configuration
     Then startup should fail query token validation

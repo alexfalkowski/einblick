@@ -247,8 +247,10 @@ classifies its points against the committed data.
 
 ## Pre-release query API
 
-Use go-service's opaque token verification for HTTP API queries. Keep gRPC
-internal for queries and OTLP ingestion. Browser routes remain accessible
+Use go-service's opaque token verification and Casbin access checks for HTTP
+API queries. The access controller is shared across transports. Keep internal
+gRPC queries and OTLP ingestion independent of HTTP grants when no gRPC token
+verifier is configured. Browser routes remain accessible
 without a query token. Deployment events retain webhook verification.
 [API authentication](../../configuration.md#-query-api-authentication)
 

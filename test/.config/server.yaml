@@ -61,6 +61,9 @@ telemetry:
     sampler:
       kind: always_on
 transport:
+  access:
+    model: file:fixtures/access_model.conf
+    policy: file:fixtures/access_policy.csv
   http:
     token:
       kind: opaque
