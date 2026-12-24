@@ -148,8 +148,9 @@ UTC interval and readings.
 The popup shows **Partial coverage** when the inspected bucket or mount has
 incomplete coverage. On a System chart, a bucket also has partial coverage
 when one series has a reading and another that reported the same instrument
-has no sample. Empty buckets leave a gap in the line,
-including at the right edge of a rolling range. Hover over or focus a gap
+has no sample. A grey band marks an interval with no samples, including
+at the right edge of a rolling range. The line stops at the gap. A measured
+zero stays on the zero line. Hover over or focus a grey band
 to see **No samples** and its exact interval. When the selected service and
 filters have no dashboard readings in the range, **No metrics for this
 service and time range.** appears once beneath the filters. Stale or unusable

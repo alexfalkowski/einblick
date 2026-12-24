@@ -245,6 +245,7 @@
               {{$reading := dict "Bucket" $bucket "Labels" ($bucket.Labels $.Localizer.Tag $display) "SeriesLabels" $.SeriesLabels "Localizer" $.Localizer "Suffix" $suffix}}
               {{if .URL}}<a href="{{.URL}}"{{else}}<button type="submit" form="{{$.BucketForm}}" name="bucket" value="{{.Start.Format $exact}}/{{.End.Format $exact}}"{{end}} class="metrics-bucket"{{if $i}} tabindex="-1"{{end}}
                  data-start="{{.Start.Format $exact}}" data-end="{{.End.Format $exact}}" data-coverage="{{.Coverage}}"
+                 style="--bucket-duration: {{(.End.Sub .Start).Nanoseconds}}"
                  {{with .Coverage}}data-note="{{$.Localizer.Text .}}"{{end}}
                  aria-label="{{template "metric-bucket-label" $reading}}" title="{{template "metric-bucket-label" $reading}}">
                 {{range $j, $value := .Values}}

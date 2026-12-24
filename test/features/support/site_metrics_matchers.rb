@@ -551,6 +551,7 @@ RSpec::Matchers.define :show_idle_request_metrics do
     %w[http grpc].each do |protocol|
       rate = MetricsView.chart(response, protocol, 'traffic').at_css('.metrics-bucket:has([data-value="0"])')
       expect(rate).not_to be_nil
+      expect(rate['data-coverage']).to eq('')
       selector = %(.metrics-bucket[data-start="#{rate['data-start']}"])
       failures = MetricsView.chart(response, protocol, 'non_success').at_css(selector)
       zeroes = protocol == 'http' ? %w[0 0] : ['0']
@@ -604,6 +605,7 @@ RSpec::Matchers.define :show_inspectable_metric_gaps do
     expect(memory.css('.metrics-bucket [data-value]:not([hidden])')).to be_empty
     [allocations, memory].each do |chart|
       gap = chart.css('.metrics-bucket').last
+      expect(gap['data-coverage']).to eq('metrics.no_samples')
       expect(gap['aria-label']).to eq("#{gap['data-start']} – #{gap['data-end']} · No samples")
       expect(gap['title']).to eq(gap['aria-label'])
     end
@@ -638,13 +640,14 @@ RSpec::Matchers.define :show_metric_intervals do |minutes, seconds|
       next_boundary += seconds
     end
     boundaries << finish
-    expected = boundaries.each_cons(2).to_a
+    expected = boundaries.each_cons(2).map { |first, last| [first, last, (last.to_r - first.to_r) * 1_000_000_000] }
 
     plots = results.css('.metrics-plot')
     expect(plots).not_to be_empty
     plots.each do |plot|
       intervals = plot.css('a.metrics-bucket').map do |link|
-        [Time.iso8601(link['data-start']), Time.iso8601(link['data-end'])]
+        duration = Integer(link['style'][/--bucket-duration: (\d+)/, 1])
+        [Time.iso8601(link['data-start']), Time.iso8601(link['data-end']), duration]
       end
       expect(intervals).to eq(expected)
     end
