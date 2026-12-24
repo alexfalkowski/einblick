@@ -31,19 +31,25 @@ function metricTimeAxis(buckets, language) {
     const fraction = timestamp.match(/\.\d{3}(\d+)Z$/)?.[1] ?? "";
     return (millis * 1e6 + Number(fraction.padEnd(6, "0"))) / 1e9;
   }
-  const times = buckets.map((bucket) => {
-    const start = secondsSinceOrigin(bucket.start);
-    const end = secondsSinceOrigin(bucket.end);
-    return start + (end - start) / 2;
-  });
-  const start = secondsSinceOrigin(buckets[0].start);
+  const starts = buckets.map((bucket) => secondsSinceOrigin(bucket.start));
+  const start = starts[0];
   const end = secondsSinceOrigin(buckets.at(-1).end);
+  const times = starts.map((first, i) => {
+    const last = starts[i + 1] ?? end;
+    return first + (last - first) / 2;
+  });
   const useTime = end > start && times.every((value, i) => i === 0 || value > times[i - 1]);
+  // A clipped bucket's midpoint can be closest while the pointer is still in its neighbor.
+  const boundaries = useTime ? starts : starts.map((_, i) => i - 0.5);
+  function bucketIndex(x) {
+    return Math.max(0, boundaries.findLastIndex((boundary) => boundary <= x));
+  }
+
   const largeRange = end - start >= 24 * 60 * 60;
   const dates = new Intl.DateTimeFormat(language, largeRange ? calendarFields : {
     ...clockFields, ...(end - start < 60 && { second: "2-digit" }),
   });
-  return { times, origin, start, end, useTime, dates };
+  return { times, origin, start, end, useTime, dates, bucketIndex };
 }
 
 function scaleMetricValues(values, scaleMaximum, displayFactor) {
@@ -133,7 +139,11 @@ function renderMetricsPlot(element, language, instanceColors, uPlot) {
     height: surface.clientHeight,
     focus: { alpha: 0.24 },
     legend: { show: false },
-    cursor: { sync: { key: "metrics" }, drag: { x: true, y: false, setScale: false } },
+    cursor: {
+      sync: { key: "metrics" },
+      drag: { x: true, y: false, setScale: false },
+      dataIdx: (_plot, _series, _closest, x) => readings.bucketIndex(x),
+    },
     scales: {
       x: {
         time: useTime,
@@ -188,11 +198,12 @@ function renderMetricsPlot(element, language, instanceColors, uPlot) {
       draw: [(plot) => {
         const left = plot.over.offsetLeft;
         const right = plot.width - left - plot.over.offsetWidth;
+        card.style.setProperty("--metrics-plot-top", `${plot.over.offsetTop}px`);
         card.style.setProperty("--metrics-plot-left", `${left}px`);
         card.style.setProperty("--metrics-plot-right", `${right}px`);
       }],
       setCursor: [(plot) => {
-        const link = readings.links[plot.cursor.idx];
+        const link = readings.links[plot.cursor.idxs[0]];
         if (!link || !plot.over.matches(":hover")) {
           return;
         }
@@ -207,8 +218,8 @@ function renderMetricsPlot(element, language, instanceColors, uPlot) {
         if (plot.cursor.event?.type !== "mouseup" || plot.select.width < 6) {
           return;
         }
-        const first = readings.links[plot.posToIdx(plot.select.left)];
-        const last = readings.links[plot.posToIdx(plot.select.left + plot.select.width)];
+        const first = readings.links[readings.bucketIndex(plot.posToVal(plot.select.left, "x"))];
+        const last = readings.links[readings.bucketIndex(plot.posToVal(plot.select.left + plot.select.width, "x"))];
         if (!first || !last) {
           return;
         }
@@ -261,7 +272,7 @@ function renderMetricsPlot(element, language, instanceColors, uPlot) {
     selectedRange = false;
   });
   chart.over.addEventListener("click", () => {
-    const link = readings.links[chart.cursor.idx];
+    const link = readings.links[chart.cursor.idxs[0]];
     if (!selectedRange && link) {
       link.click();
     }
@@ -302,7 +313,7 @@ function renderMetricsPlot(element, language, instanceColors, uPlot) {
 }
 
 function closestMetricSeries(plot, values) {
-  const { idx, top } = plot.cursor;
+  const { idxs: [idx], top } = plot.cursor;
   let closest;
   let distance = Infinity;
   for (const [i, series] of values.entries()) {

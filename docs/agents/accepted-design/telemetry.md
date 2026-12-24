@@ -131,6 +131,9 @@ or a single column as space narrows. Place the filesystem mount legend below
 its plots. The HTML fallback carries the same bucket controls. Show numeric
 readings and coverage in the popup when hovering over or focusing a bucket.
 Leave empty buckets as gaps, including the newest bucket in a rolling range.
+Shade the interval in neutral grey only when the chart has no samples for
+that bucket. Keep measured zeros on the baseline and leave the line broken
+across missing intervals.
 On hover or keyboard focus,
 show **No samples** once with the bucket's exact interval. When the entire
 selection has no dashboard readings after a successful query, show **No metrics
