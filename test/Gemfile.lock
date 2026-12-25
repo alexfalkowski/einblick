@@ -156,7 +156,7 @@ GEM
       logger
       prism (>= 1.6.0)
       tsort
-    regexp_parser (2.13.4)
+    regexp_parser (2.14.0)
     retriable (5.0.2)
     rspec (3.13.2)
       rspec-core (~> 3.13.0)
@@ -214,7 +214,7 @@ GEM
     unicode-display_width (3.3.0)
       unicode-emoji (~> 4.3)
     unicode-emoji (4.3.0)
-    zstd-ruby (2.0.10)
+    zstd-ruby (2.1.0)
 
 PLATFORMS
   aarch64-linux
