@@ -5,8 +5,8 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/errors"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/controller"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/model"
-	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
-	"github.com/alexfalkowski/go-service/v3/token"
+	"github.com/alexfalkowski/go-service/v4/net/http/mvc"
+	"github.com/alexfalkowski/go-service/v4/transport/auth"
 )
 
 // Register installs the Traces page, search results and activity fragment.
@@ -15,7 +15,7 @@ func Register(server *mvc.Server, traces *controller.Traces) {
 	fullError, partialError := server.NewViewPair("traces/view/error.tmpl")
 	chartView := server.NewPartialView("activity/view/activity.tmpl")
 
-	unauthenticated := mvc.WithRouteAuth(token.None)
+	unauthenticated := mvc.WithRouteAuth(auth.None)
 	cache := mvc.WithRouteCacheControl("no-store")
 
 	server.Get("/traces", mvc.Action[model.TracePage]{

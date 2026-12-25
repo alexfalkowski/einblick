@@ -1,6 +1,6 @@
 package storage
 
-import "github.com/alexfalkowski/go-service/v3/time"
+import "github.com/alexfalkowski/go-service/v4/time"
 
 // ServiceQuery selects the standard instruments for a service over a time range.
 type ServiceQuery struct {

@@ -3,7 +3,7 @@ package health
 import (
 	"github.com/alexfalkowski/go-health/v2/checker"
 	"github.com/alexfalkowski/go-health/v2/server"
-	"github.com/alexfalkowski/go-service/v3/env"
+	"github.com/alexfalkowski/go-service/v4/env"
 )
 
 // Register installs the service checks and the HTTP and gRPC observers before

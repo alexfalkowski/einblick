@@ -3,10 +3,10 @@ package controller
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/errors/model"
 	"github.com/alexfalkowski/einblick/v2/internal/site/response"
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/net/http"
-	"github.com/alexfalkowski/go-service/v3/net/http/meta"
-	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
+	"github.com/alexfalkowski/go-service/v4/context"
+	"github.com/alexfalkowski/go-service/v4/net/http"
+	"github.com/alexfalkowski/go-service/v4/net/http/meta"
+	"github.com/alexfalkowski/go-service/v4/net/http/mvc"
 )
 
 // NewStatus selects a fragment for in-page requests and a full page for navigation.

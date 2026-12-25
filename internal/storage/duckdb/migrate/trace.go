@@ -1,9 +1,9 @@
 package migrate
 
 import (
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/database/sql"
-	"github.com/alexfalkowski/go-service/v3/telemetry/tracer"
+	"github.com/alexfalkowski/go-service/v4/context"
+	"github.com/alexfalkowski/go-service/v4/database/sql"
+	"github.com/alexfalkowski/go-service/v4/telemetry/tracer"
 )
 
 // NewTracer obtains the migration-scoped tracer from go-service's global provider.

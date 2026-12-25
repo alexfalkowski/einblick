@@ -4,9 +4,9 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/strings"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/context"
+	"github.com/alexfalkowski/go-service/v4/strings"
+	"github.com/alexfalkowski/go-service/v4/time"
 )
 
 func (r *repository) Query(ctx context.Context, filters storage.MetricQuery) (*storage.MetricSeries, error) {

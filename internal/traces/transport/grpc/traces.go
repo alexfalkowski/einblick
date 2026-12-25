@@ -3,10 +3,10 @@ package grpc
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/transport/grpc"
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/net/grpc/codes"
-	"github.com/alexfalkowski/go-service/v3/net/grpc/status"
-	"github.com/alexfalkowski/go-service/v3/strings"
+	"github.com/alexfalkowski/go-service/v4/context"
+	"github.com/alexfalkowski/go-service/v4/net/grpc/codes"
+	"github.com/alexfalkowski/go-service/v4/net/grpc/status"
+	"github.com/alexfalkowski/go-service/v4/strings"
 	v1 "go.opentelemetry.io/proto/otlp/collector/trace/v1"
 )
 

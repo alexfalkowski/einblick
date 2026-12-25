@@ -1,6 +1,6 @@
 package view
 
-import "github.com/alexfalkowski/go-service/v3/net/http/mvc"
+import "github.com/alexfalkowski/go-service/v4/net/http/mvc"
 
 // NewLogs returns the full page and results fragment for a successful query.
 func NewLogs(server *mvc.Server) (*mvc.View, *mvc.View) {

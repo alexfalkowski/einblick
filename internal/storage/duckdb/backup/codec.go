@@ -1,9 +1,9 @@
 package backup
 
 import (
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/errors"
-	"github.com/alexfalkowski/go-service/v3/os"
+	"github.com/alexfalkowski/go-service/v4/context"
+	"github.com/alexfalkowski/go-service/v4/errors"
+	"github.com/alexfalkowski/go-service/v4/os"
 )
 
 func (w *Workspace) compressSnapshot(ctx context.Context, dst, src string) (err error) {

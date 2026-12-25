@@ -3,8 +3,8 @@ package config
 import (
 	"reflect"
 
-	"github.com/alexfalkowski/go-service/v3/config"
-	"github.com/alexfalkowski/go-service/v3/config/validate"
+	"github.com/alexfalkowski/go-service/v4/config"
+	"github.com/alexfalkowski/go-service/v4/config/validate"
 )
 
 func newQueryTokenValidation() validate.ValidationResult {
@@ -27,5 +27,5 @@ func validateQueryTokens(field validate.FieldLevel) bool {
 		return true
 	}
 
-	return http.Token.IsEnabled() && http.Token.Kind == "opaque"
+	return http.Token.IsEnabled() && http.Token.Opaque.IsEnabled()
 }

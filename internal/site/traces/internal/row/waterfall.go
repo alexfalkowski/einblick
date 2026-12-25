@@ -8,9 +8,9 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/fields"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/internal/filter"
 	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/slices"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/context"
+	"github.com/alexfalkowski/go-service/v4/slices"
+	"github.com/alexfalkowski/go-service/v4/time"
 	trace "go.opentelemetry.io/proto/otlp/trace/v1"
 )
 

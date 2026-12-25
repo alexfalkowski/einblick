@@ -2,9 +2,9 @@ package backup
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/errors"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/context"
+	"github.com/alexfalkowski/go-service/v4/errors"
+	"github.com/alexfalkowski/go-service/v4/time"
 )
 
 var errSnapshotUnusable = errors.New("snapshot attempt failed integrity verification")

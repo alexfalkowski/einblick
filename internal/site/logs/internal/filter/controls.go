@@ -2,7 +2,7 @@ package filter
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/time"
 )
 
 // Controls presents the applied search in the form.

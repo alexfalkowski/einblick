@@ -2,7 +2,7 @@ package service
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/go-service/v3/database/sql"
+	"github.com/alexfalkowski/go-service/v4/database/sql"
 )
 
 func (w *queryWindow) readHostReporter(rows *sql.Rows, first *servicePoint, s *storage.ServiceMetrics) (*servicePoint, error) {

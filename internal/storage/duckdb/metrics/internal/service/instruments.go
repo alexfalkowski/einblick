@@ -3,7 +3,7 @@ package service
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
-	"github.com/alexfalkowski/go-service/v3/database/sql"
+	"github.com/alexfalkowski/go-service/v4/database/sql"
 )
 
 func newInstrumentGroup(point *servicePoint, window *queryWindow) instrumentGroup {

@@ -37,7 +37,7 @@ module Einblick
 
       def export_without_required_token
         config = YAML.safe_load_file(Startup.config_path)
-        config.dig('transport', 'grpc')['token'] = { 'kind' => 'opaque', 'opaque' => { 'tokens' => [] } }
+        config.dig('transport', 'grpc')['token'] = { 'opaque' => { 'tokens' => [] } }
         with_config_file(config) do |path|
           with_server_config(path) { @response = export_telemetry(@signal, @payload) }
         end

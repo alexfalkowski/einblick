@@ -4,9 +4,9 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	duck "github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
-	"github.com/alexfalkowski/go-service/v3/database/sql"
-	"github.com/alexfalkowski/go-service/v3/strings"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/database/sql"
+	"github.com/alexfalkowski/go-service/v4/strings"
+	"github.com/alexfalkowski/go-service/v4/time"
 )
 
 // Window bounds bucketed results while retaining earlier points for rate calculations.

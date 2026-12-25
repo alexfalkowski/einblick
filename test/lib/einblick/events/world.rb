@@ -15,7 +15,7 @@ module Einblick
 
       def start_without_event_hooks
         config = YAML.safe_load_file(Startup.config_path)
-        config.delete('hooks')
+        config.fetch('transport').delete('hooks')
         with_config_file(config) do |path|
           with_stopped_server { attempt_server_start(path) }
         end

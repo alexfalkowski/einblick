@@ -3,8 +3,8 @@ package query
 import (
 	"math/big"
 
-	"github.com/alexfalkowski/go-service/v3/errors"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/errors"
+	"github.com/alexfalkowski/go-service/v4/time"
 )
 
 const timestampBits = 64

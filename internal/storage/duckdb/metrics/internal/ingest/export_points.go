@@ -5,10 +5,10 @@ import (
 	"strconv"
 
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/internal/protojson"
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/encoding/proto"
-	"github.com/alexfalkowski/go-service/v3/errors"
-	"github.com/alexfalkowski/go-service/v3/strings"
+	"github.com/alexfalkowski/go-service/v4/context"
+	"github.com/alexfalkowski/go-service/v4/encoding/proto"
+	"github.com/alexfalkowski/go-service/v4/errors"
+	"github.com/alexfalkowski/go-service/v4/strings"
 )
 
 type pointIdentity struct {

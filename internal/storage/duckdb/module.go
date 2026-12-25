@@ -9,7 +9,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/migrate"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/traces"
-	"github.com/alexfalkowski/go-service/v3/config"
+	"github.com/alexfalkowski/go-service/v4/config"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 

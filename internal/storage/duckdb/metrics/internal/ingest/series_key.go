@@ -6,10 +6,10 @@ import (
 	"encoding/json"
 	"strconv"
 
-	"github.com/alexfalkowski/go-service/v3/bytes"
-	"github.com/alexfalkowski/go-service/v3/encoding/base64"
-	"github.com/alexfalkowski/go-service/v3/encoding/proto"
-	"github.com/alexfalkowski/go-service/v3/slices"
+	"github.com/alexfalkowski/go-service/v4/bytes"
+	"github.com/alexfalkowski/go-service/v4/encoding/base64"
+	"github.com/alexfalkowski/go-service/v4/encoding/proto"
+	"github.com/alexfalkowski/go-service/v4/slices"
 	common "go.opentelemetry.io/proto/otlp/common/v1"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )

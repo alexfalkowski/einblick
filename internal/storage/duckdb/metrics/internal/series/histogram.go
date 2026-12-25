@@ -2,7 +2,7 @@ package series
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/go-service/v3/slices"
+	"github.com/alexfalkowski/go-service/v4/slices"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
 

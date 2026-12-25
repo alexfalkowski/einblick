@@ -4,7 +4,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/health"
 	"github.com/alexfalkowski/einblick/v2/internal/services"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
-	"github.com/alexfalkowski/go-service/v3/config"
+	"github.com/alexfalkowski/go-service/v4/config"
 )
 
 // Config contains Einblick settings shared by all storage backends.

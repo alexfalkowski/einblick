@@ -1,8 +1,8 @@
 package http
 
 import (
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/transport/http/events"
+	"github.com/alexfalkowski/go-service/v4/context"
+	"github.com/alexfalkowski/go-service/v4/transport/http/events"
 )
 
 // Register attaches the deployment event receiver and requires a webhook verifier.

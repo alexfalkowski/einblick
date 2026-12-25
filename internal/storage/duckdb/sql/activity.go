@@ -2,7 +2,7 @@ package sql
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
-	"github.com/alexfalkowski/go-service/v3/database/sql"
+	"github.com/alexfalkowski/go-service/v4/database/sql"
 )
 
 // ActivityArguments binds the effective start, offset within its first bucket and bucket width to SQL.

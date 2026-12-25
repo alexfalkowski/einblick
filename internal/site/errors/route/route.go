@@ -4,8 +4,8 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/errors/controller"
 	"github.com/alexfalkowski/einblick/v2/internal/site/errors/model"
 	"github.com/alexfalkowski/einblick/v2/internal/site/errors/view"
-	"github.com/alexfalkowski/go-service/v3/net/http"
-	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
+	"github.com/alexfalkowski/go-service/v4/net/http"
+	"github.com/alexfalkowski/go-service/v4/net/http/mvc"
 )
 
 // Register shares a fallback view pair for router, middleware and query errors.
