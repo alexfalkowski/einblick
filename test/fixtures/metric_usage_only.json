@@ -2,7 +2,7 @@
   "resourceMetrics": [{
     "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "fixture-service"}}, {"key": "service.instance.id", "value": {"stringValue": "worker-a"}}]},
     "scopeMetrics": [{
-      "scope": {"name": "github.com/alexfalkowski/go-service/v3/telemetry/metrics"},
+      "scope": {"name": "github.com/alexfalkowski/go-service/v4/telemetry/metrics"},
       "metrics": [{
         "name": "system.filesystem.usage", "unit": "By",
         "sum": {
