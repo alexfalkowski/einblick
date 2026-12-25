@@ -9,12 +9,12 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/model"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/einblick/v2/internal/traces/storage"
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/errors"
-	"github.com/alexfalkowski/go-service/v3/net/http/meta"
-	"github.com/alexfalkowski/go-service/v3/net/http/mvc"
-	"github.com/alexfalkowski/go-service/v3/strings"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/context"
+	"github.com/alexfalkowski/go-service/v4/errors"
+	"github.com/alexfalkowski/go-service/v4/net/http/meta"
+	"github.com/alexfalkowski/go-service/v4/net/http/mvc"
+	"github.com/alexfalkowski/go-service/v4/strings"
+	"github.com/alexfalkowski/go-service/v4/time"
 )
 
 // NewTraces creates the controller shared by the trace routes.

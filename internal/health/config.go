@@ -1,6 +1,6 @@
 package health
 
-import "github.com/alexfalkowski/go-service/v3/time"
+import "github.com/alexfalkowski/go-service/v4/time"
 
 // Config controls health checks and observers. It accepts durations such as "250ms", "5s" and "1m".
 type Config struct {

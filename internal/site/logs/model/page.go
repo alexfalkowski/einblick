@@ -8,8 +8,8 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/picker"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/context"
+	"github.com/alexfalkowski/go-service/v4/time"
 )
 
 // NewLogPage keeps the applied search for the results or a timeout response.

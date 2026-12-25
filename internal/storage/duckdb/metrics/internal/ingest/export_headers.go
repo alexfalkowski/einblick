@@ -2,7 +2,7 @@ package ingest
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/otlp"
-	"github.com/alexfalkowski/go-service/v3/context"
+	"github.com/alexfalkowski/go-service/v4/context"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
 

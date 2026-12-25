@@ -2,7 +2,7 @@ package storage
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/events/storage"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/time"
 	"go.opentelemetry.io/otel/semconv/v1.45.0/goconv"
 )
 

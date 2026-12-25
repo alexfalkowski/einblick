@@ -1,8 +1,4 @@
 environment: development
-hooks:
-  key: events
-  secrets:
-    events: file:fixtures/events-webhook-secret.txt
 backup:
   workspace: reports/backup
   prefix: snapshots/v1
@@ -50,7 +46,6 @@ transport:
     policy: file:fixtures/access_policy.csv
   http:
     token:
-      kind: opaque
       opaque:
         tokens:
           - id: test
@@ -70,3 +65,7 @@ transport:
       tokens: 1000
       interval: 1s
     timeout: 5s
+  hooks:
+    key: events
+    secrets:
+      events: file:fixtures/events-webhook-secret.txt

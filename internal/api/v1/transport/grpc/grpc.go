@@ -5,7 +5,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/api/v1/logs"
 	"github.com/alexfalkowski/einblick/v2/internal/api/v1/metrics"
 	"github.com/alexfalkowski/einblick/v2/internal/api/v1/traces"
-	"github.com/alexfalkowski/go-service/v3/net/grpc"
+	"github.com/alexfalkowski/go-service/v4/net/grpc"
 )
 
 // Register adds the generated query contract to the shared gRPC server.

@@ -1,7 +1,7 @@
 package logger
 
 import (
-	"github.com/alexfalkowski/go-service/v3/telemetry/logger"
+	"github.com/alexfalkowski/go-service/v4/telemetry/logger"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 

@@ -2,10 +2,10 @@ package logs
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/database/sql"
-	"github.com/alexfalkowski/go-service/v3/strings"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/context"
+	"github.com/alexfalkowski/go-service/v4/database/sql"
+	"github.com/alexfalkowski/go-service/v4/strings"
+	"github.com/alexfalkowski/go-service/v4/time"
 )
 
 // Expire removes old records covered by the verified snapshot at path. An empty

@@ -5,14 +5,14 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/database/sql"
-	"github.com/alexfalkowski/go-service/v3/database/sql/telemetry"
-	"github.com/alexfalkowski/go-service/v3/errors"
-	"github.com/alexfalkowski/go-service/v3/net/url"
-	"github.com/alexfalkowski/go-service/v3/strings"
-	"github.com/alexfalkowski/go-service/v3/telemetry/attributes"
-	"github.com/alexfalkowski/go-service/v3/telemetry/metrics"
+	"github.com/alexfalkowski/go-service/v4/context"
+	"github.com/alexfalkowski/go-service/v4/database/sql"
+	"github.com/alexfalkowski/go-service/v4/database/sql/telemetry"
+	"github.com/alexfalkowski/go-service/v4/errors"
+	"github.com/alexfalkowski/go-service/v4/net/url"
+	"github.com/alexfalkowski/go-service/v4/strings"
+	"github.com/alexfalkowski/go-service/v4/telemetry/attributes"
+	"github.com/alexfalkowski/go-service/v4/telemetry/metrics"
 	"github.com/alexfalkowski/go-signal/v2"
 	_ "github.com/duckdb/duckdb-go/v2" // Register DuckDB for the shared SQL opener.
 )

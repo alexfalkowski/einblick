@@ -11,7 +11,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/einblick/v2/internal/traces"
 	"github.com/alexfalkowski/einblick/v2/internal/transport/grpc"
-	"github.com/alexfalkowski/go-service/v3/module"
+	"github.com/alexfalkowski/go-service/v4/module"
 	"github.com/alexfalkowski/go-signal/v2"
 )
 

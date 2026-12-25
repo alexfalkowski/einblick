@@ -7,9 +7,9 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/internal/panel"
 	"github.com/alexfalkowski/einblick/v2/internal/site/picker"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
-	"github.com/alexfalkowski/go-service/v3/slices"
-	"github.com/alexfalkowski/go-service/v3/strings"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/slices"
+	"github.com/alexfalkowski/go-service/v4/strings"
+	"github.com/alexfalkowski/go-service/v4/time"
 )
 
 // NewDashboard prepares the controls for the selected service.

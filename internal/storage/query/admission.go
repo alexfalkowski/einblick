@@ -3,8 +3,8 @@ package query
 import (
 	"cmp"
 
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/context"
+	"github.com/alexfalkowski/go-service/v4/time"
 	"github.com/alexfalkowski/go-sync"
 )
 

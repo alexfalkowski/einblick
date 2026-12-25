@@ -1,8 +1,8 @@
 package storage
 
 import (
-	"github.com/alexfalkowski/go-service/v3/errors"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/errors"
+	"github.com/alexfalkowski/go-service/v4/time"
 )
 
 // ErrIdentityConflict reports that a retained event has different content.

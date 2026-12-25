@@ -1,6 +1,6 @@
 package logger
 
-import "github.com/alexfalkowski/go-service/v3/telemetry/logger"
+import "github.com/alexfalkowski/go-service/v4/telemetry/logger"
 
 // Attr is a structured attribute on a log message.
 type Attr = logger.Attr

@@ -4,8 +4,8 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/picker"
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces/internal/filter"
-	"github.com/alexfalkowski/go-service/v3/strings"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/strings"
+	"github.com/alexfalkowski/go-service/v4/time"
 )
 
 // NewTracePage keeps the submitted search for the results or a timeout response.

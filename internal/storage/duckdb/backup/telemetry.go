@@ -2,9 +2,9 @@ package backup
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/telemetry/tracer"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/context"
+	"github.com/alexfalkowski/go-service/v4/telemetry/tracer"
+	"github.com/alexfalkowski/go-service/v4/time"
 )
 
 // NewTracer obtains the backup-scoped tracer from go-service's global provider.

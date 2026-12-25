@@ -2,7 +2,7 @@ package http
 
 import (
 	v1 "github.com/alexfalkowski/einblick/v2/api/einblick/v1"
-	"github.com/alexfalkowski/go-service/v3/context"
+	"github.com/alexfalkowski/go-service/v4/context"
 )
 
 // ListLogs delegates the typed request and maps failures to safe HTTP errors.

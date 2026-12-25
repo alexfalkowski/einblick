@@ -2,8 +2,8 @@ package filter
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/timerange"
-	"github.com/alexfalkowski/go-service/v3/strings"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/strings"
+	"github.com/alexfalkowski/go-service/v4/time"
 )
 
 // Controls holds the display values for the trace search form.

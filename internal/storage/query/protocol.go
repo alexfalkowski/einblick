@@ -1,6 +1,6 @@
 package query
 
-import "github.com/alexfalkowski/go-service/v3/strings"
+import "github.com/alexfalkowski/go-service/v4/strings"
 
 // IsProtocolValid reports whether a search selects HTTP, gRPC, or all protocols.
 func IsProtocolValid(protocol string) bool {

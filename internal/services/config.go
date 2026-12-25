@@ -4,8 +4,8 @@ package services
 import (
 	"fmt"
 
-	"github.com/alexfalkowski/go-service/v3/strings"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/strings"
+	"github.com/alexfalkowski/go-service/v4/time"
 )
 
 // Config lists the services available in Metrics, Logs and Traces.

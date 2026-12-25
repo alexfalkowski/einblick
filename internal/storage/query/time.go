@@ -3,7 +3,7 @@ package query
 import (
 	"math/big"
 
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/time"
 )
 
 // UnixNanoseconds converts an absolute time without UnixNano's signed overflow.

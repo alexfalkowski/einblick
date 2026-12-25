@@ -4,7 +4,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/otlp"
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
-	"github.com/alexfalkowski/go-service/v3/database/sql"
+	"github.com/alexfalkowski/go-service/v4/database/sql"
 	"github.com/duckdb/duckdb-go/v2"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )

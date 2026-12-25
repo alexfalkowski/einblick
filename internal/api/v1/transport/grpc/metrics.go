@@ -2,7 +2,7 @@ package grpc
 
 import (
 	v1 "github.com/alexfalkowski/einblick/v2/api/einblick/v1"
-	"github.com/alexfalkowski/go-service/v3/context"
+	"github.com/alexfalkowski/go-service/v4/context"
 )
 
 // QueryMetrics delegates the typed metric series request and maps failures to safe errors.

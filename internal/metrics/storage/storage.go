@@ -1,7 +1,7 @@
 package storage
 
 import (
-	"github.com/alexfalkowski/go-service/v3/context"
+	"github.com/alexfalkowski/go-service/v4/context"
 	collector "go.opentelemetry.io/proto/otlp/collector/metrics/v1"
 )
 

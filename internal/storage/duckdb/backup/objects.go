@@ -5,10 +5,10 @@ import (
 	"encoding/hex"
 
 	"github.com/alexfalkowski/einblick/v2/internal/storage/r2"
-	"github.com/alexfalkowski/go-service/v3/context"
-	"github.com/alexfalkowski/go-service/v3/errors"
-	"github.com/alexfalkowski/go-service/v3/io"
-	"github.com/alexfalkowski/go-service/v3/strings"
+	"github.com/alexfalkowski/go-service/v4/context"
+	"github.com/alexfalkowski/go-service/v4/errors"
+	"github.com/alexfalkowski/go-service/v4/io"
+	"github.com/alexfalkowski/go-service/v4/strings"
 )
 
 const markerSuffix = ".sha256"

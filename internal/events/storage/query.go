@@ -2,7 +2,7 @@ package storage
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/time"
 )
 
 // Query selects deployment events matching all supplied filters.

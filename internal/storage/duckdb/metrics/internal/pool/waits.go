@@ -2,7 +2,7 @@ package pool
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/go-service/v3/time"
+	"github.com/alexfalkowski/go-service/v4/time"
 )
 
 // Readings contains the measurements and wait intervals from one pool.
