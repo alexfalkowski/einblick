@@ -21,11 +21,11 @@ When('I select {string} in the {word} instance picker and then clear it') do |wo
 end
 
 When('I open the gRPC bucket for instance {string}') do |instance|
-  select_grpc_bucket(instance)
+  select_request_bucket('grpc', 2, instance)
 end
 
 When('I open a gRPC bucket without selecting an instance') do
-  select_grpc_bucket
+  select_request_bucket('grpc', 2)
 end
 
 When('I follow the bucket to Logs') do

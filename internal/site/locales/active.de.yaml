@@ -157,7 +157,7 @@ metrics.outbound_failed_calls_hint: >-
 metrics.error_share: "Fehleranteil"
 metrics.error_share_hint: >-
   Zeigt den Anteil fehlgeschlagener Aufrufe. Vergleichen Sie ihn mit der Anzahl der Fehler pro Minute.
-  Ein Zeitabschnitt braucht Aufrufe und vollständige Statusdaten, damit ein Anteil angezeigt wird.
+  Ein Anteil setzt Aufrufe und vollständige Statusdaten voraus. Ohne Anfragen liegt die Linie bei null.
 
 # Database charts
 metrics.pool_total: "Gesamt"
@@ -282,6 +282,7 @@ metrics.goroutine_reading_unit: "Goroutinen"
 # Bucket navigation and coverage
 metrics.bucket_navigation: "Zeitintervalle. Mit den Pfeiltasten ein Intervall auswählen und mit der Eingabetaste öffnen. Durch Ziehen mehrere Intervalle auswählen."
 metrics.no_samples: "Keine Messwerte"
+metrics.no_requests: "Keine Anfragen"
 metrics.partial: "Unvollständige Abdeckung"
 metrics.stale: "Veralteter Messwert"
 metrics.unavailable_value: "Wert nicht verfügbar"

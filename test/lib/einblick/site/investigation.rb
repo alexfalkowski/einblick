@@ -26,15 +26,15 @@ module Einblick
         publish_linked_log(other, 'worker-b', 'grpc', 'other instance request')
       end
 
-      def select_grpc_bucket(instance = nil)
-        start_time = Time.iso8601(metric_time(2)).iso8601
+      def select_request_bucket(protocol, second, instance = nil)
+        start_time = Time.iso8601(metric_time(second)).iso8601
         @linked_selection = {
-          'service' => @metric_service, 'protocol' => 'grpc', 'instance' => instance,
-          'start_time' => start_time, 'end_time' => Time.iso8601(metric_time(3)).iso8601
+          'service' => @metric_service, 'protocol' => protocol, 'instance' => instance,
+          'start_time' => start_time, 'end_time' => Time.iso8601(metric_time(second + 1)).iso8601
         }.compact
-        page = open_service_metrics('fixed', filters: @linked_selection.slice('instance'))
-        selector = %([data-protocol="grpc"] [data-chart="metrics.traffic"] .metrics-bucket[data-start="#{start_time}"])
-        @response = site_client.open_metric_bucket(page, 'en', selector)
+        @instance_metrics = open_service_metrics('fixed', filters: @linked_selection.slice('instance'))
+        selector = %([data-protocol="#{protocol}"] [data-chart="metrics.traffic"] .metrics-bucket[data-start="#{start_time}"])
+        @response = site_client.open_metric_bucket(@instance_metrics, 'en', selector)
       end
 
       def inspect_deployment_activity

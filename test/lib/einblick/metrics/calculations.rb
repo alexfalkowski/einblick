@@ -70,10 +70,10 @@ module Einblick
 
       private
 
-      def publish_grpc_request_readings
+      def publish_grpc_request_readings(instance = 'busy')
         publish_metric_query_fixture('metric_fast_requests') do |request|
-          grpc = request.resource_metrics.first.scope_metrics.last.metrics.first
-          yield grpc.histogram.data_points
+          worker = request.resource_metrics.find { |resource| instance_id_attribute(resource).value.string_value == instance }
+          yield request_histogram(worker, 'rpc.server.call.duration').data_points
         end
       end
 

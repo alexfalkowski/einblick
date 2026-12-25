@@ -45,9 +45,16 @@ falls back to `rpc.response.status_code` for older telemetry.
 
 Each Outbound panel appears when matching telemetry is present in the selected
 range. Completion rates and Duration include calls with an unknown outcome.
-Error share requires traffic and complete outcome coverage. The last chart
+An error percentage requires traffic and complete outcome coverage. The last chart
 can still show known failures. Hover over or focus an affected bucket to see
 **Partial coverage**.
+
+When a complete report confirms zero traffic, the request and failure rates
+are zero. **Error share** follows the zero line and **Duration** has a gap.
+Hover over or focus either chart to see **No requests**. There are no
+requests to time or use to calculate a percentage. A zero rate marked
+**Partial coverage** leaves **Error share** empty because missing reports
+could contain requests.
 
 When a new series appears, such as the first HTTP 500 response for a route,
 earlier Error share readings stay visible. A retained reading before the
@@ -148,11 +155,11 @@ UTC interval and readings.
 The popup shows **Partial coverage** when the inspected bucket or mount has
 incomplete coverage. On a System chart, a bucket also has partial coverage
 when one series has a reading and another that reported the same instrument
-has no sample. A grey band marks an interval with no samples, including
-at the right edge of a rolling range. The line stops at the gap. A measured
-zero stays on the zero line. Hover over or focus a grey band
-to see **No samples** and its exact interval. When the selected service and
-filters have no dashboard readings in the range, **No metrics for this
+has no sample. Missing samples leave a break in the line, including
+at the right edge of a rolling range. A measured zero stays on the zero line.
+Hover over or focus an interval with missing data to see **No samples**
+and its exact bounds. When the selected service and filters have no
+dashboard readings in the range, **No metrics for this
 service and time range.** appears once beneath the filters. Stale or unusable
 readings have their own labels. The current charts stay visible while
 **Search** runs, including when you select or clear an instance.
@@ -376,7 +383,9 @@ Metrics widens the buckets when the selected service has a longer
 [configured reporting interval](configuration.md#-service-catalog). For example,
 a service exporting every two minutes gets two-minute buckets in the
 one-hour view and five-minute buckets in the three-hour view. Rates still
-use units per minute. Hover over a gap to see **No samples** and its bounds.
+use units per minute. Hover over or focus a gap caused by missing samples
+to see **No samples** and the exact interval. A **Duration** gap during
+confirmed zero traffic shows **No requests**.
 
 Custom dates and display times use the browser’s time zone, with exact
 timestamps and offsets in tooltips and details. The picker rejects skipped

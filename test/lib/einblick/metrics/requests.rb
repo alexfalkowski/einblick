@@ -12,6 +12,22 @@ module Einblick
         end
       end
 
+      def publish_incomplete_http_report
+        publish_metric_query_fixture do |request|
+          worker, other = request.resource_metrics.to_a
+          http = request_histogram(worker, 'http.server.request.duration')
+          http.aggregation_temporality = :AGGREGATION_TEMPORALITY_CUMULATIVE
+          first, last = http.data_points.to_a
+          last.start_time_unix_nano = first.start_time_unix_nano
+          failure = request_histogram(other, 'http.server.request.duration').data_points.first
+          http.data_points.replace([first, failure, last])
+        end
+      end
+
+      def publish_idle_requests_with_changed_bounds
+        publish_grpc_request_readings('idle') { |points| points.last.explicit_bounds[0] = 0.04 }
+      end
+
       def publish_namespaced_runtime
         publish_runtime_overview do |resource|
           id = instance_id_attribute(resource).value

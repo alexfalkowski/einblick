@@ -157,7 +157,7 @@ metrics.outbound_failed_calls_hint: >-
 metrics.error_share: "Porcentaje de errores"
 metrics.error_share_hint: >-
   Muestra el porcentaje de llamadas completadas que fallaron. Compáralo con el número de fallos por minuto.
-  Cada intervalo necesita tráfico y datos completos de resultados para mostrar un porcentaje.
+  El porcentaje requiere tráfico y resultados completos. La línea se mantiene en cero cuando no hay solicitudes.
 
 # Database charts
 metrics.pool_total: "Total"
@@ -282,6 +282,7 @@ metrics.goroutine_reading_unit: "goroutines"
 # Bucket navigation and coverage
 metrics.bucket_navigation: "Intervalos de tiempo. Usa las flechas para seleccionar un intervalo y pulsa Intro para abrirlo. Arrastra para seleccionar varios intervalos."
 metrics.no_samples: "Sin muestras"
+metrics.no_requests: "Sin solicitudes"
 metrics.partial: "Cobertura parcial"
 metrics.stale: "Muestra obsoleta"
 metrics.unavailable_value: "Valor no disponible"
