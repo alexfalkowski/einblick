@@ -10,8 +10,9 @@ import (
 	"github.com/alexfalkowski/go-service/v4/context"
 	"github.com/alexfalkowski/go-service/v4/database/sql"
 	"github.com/alexfalkowski/go-service/v4/strings"
+	"github.com/alexfalkowski/go-service/v4/telemetry/metrics"
 	"github.com/alexfalkowski/go-service/v4/time"
-	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
+	v1 "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
 
 // NewReader creates a service metrics reader with the repository's database and query budget.
@@ -73,7 +74,7 @@ func (r *Reader) Query(ctx context.Context, filters storage.ServiceQuery) (*stor
 		}
 
 		args := append(window.Arguments(), filters.Service, filters.Instance, strings.Join(",", filters.Transports...),
-			metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE, reporters, len(window.Periods())-1)
+			v1.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE, reporters, len(window.Periods())-1, metrics.ScopeName)
 		rows, err := tx.QueryContext(ctx, r.servicePoints, args...)
 		if err != nil {
 			return err

@@ -1,6 +1,7 @@
 -- $1 through $5 are the retention cutoff, inclusive range bounds, bucket offset and bucket width in nanoseconds.
 -- $6 through $9 are the service, instance, transports and cumulative temporality.
 -- $10 contains the last bucket for each identified reporter. $11 is the window's last bucket.
+-- $12 is the instrumentation scope for go-service filesystem metrics.
 WITH RECURSIVE profile(metric_name, metric_unit, metric_kind, scope_name, is_monotonic, uses_lookback, series_group, pool_measurement) AS (
     VALUES
         ('http.server.request.duration', 's', 'histogram', 'go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp', false, true, 'service', NULL),
@@ -18,8 +19,8 @@ WITH RECURSIVE profile(metric_name, metric_unit, metric_kind, scope_name, is_mon
         ('system.cpu.time', 's', 'sum', 'go.opentelemetry.io/contrib/instrumentation/host', true, true, 'host', NULL),
         ('system.memory.usage', 'By', 'sum', 'go.opentelemetry.io/contrib/instrumentation/host', false, false, 'host', NULL),
         ('system.network.io', 'By', 'sum', 'go.opentelemetry.io/contrib/instrumentation/host', true, true, 'host', NULL),
-        ('system.filesystem.limit', 'By', 'sum', 'github.com/alexfalkowski/go-service/v4/telemetry/metrics', false, false, 'filesystem', NULL),
-        ('system.filesystem.usage', 'By', 'sum', 'github.com/alexfalkowski/go-service/v4/telemetry/metrics', false, false, 'filesystem', NULL),
+        ('system.filesystem.limit', 'By', 'sum', $12::VARCHAR, false, false, 'filesystem', NULL),
+        ('system.filesystem.usage', 'By', 'sum', $12::VARCHAR, false, false, 'filesystem', NULL),
         ('db.sql.connection.open', '', 'gauge', 'github.com/XSAM/otelsql', NULL, false, 'sql_pool', 'open'),
         ('db.sql.connection.max_open', '', 'gauge', 'github.com/XSAM/otelsql', NULL, false, 'sql_pool', 'limit'),
         ('db.sql.connection.wait', '', 'sum', 'github.com/XSAM/otelsql', NULL, true, 'sql_pool', 'waits'),
