@@ -157,7 +157,7 @@ metrics.outbound_failed_calls_hint: >-
 metrics.error_share: "Error share"
 metrics.error_share_hint: >-
   Shows the percentage of completed calls that failed. Compare it with failures per minute to judge the impact.
-  A percentage requires traffic and a known outcome for every call.
+  A percentage requires traffic and a known outcome for every call. The line stays at zero when there are no requests.
 
 # Database charts
 metrics.pool_total: "Total"
@@ -282,6 +282,7 @@ metrics.goroutine_reading_unit: "goroutines"
 # Bucket navigation and coverage
 metrics.bucket_navigation: "Time buckets. Use the arrow keys to inspect a bucket and Enter to open its range. Drag to select several buckets."
 metrics.no_samples: "No samples"
+metrics.no_requests: "No requests"
 metrics.partial: "Partial coverage"
 metrics.stale: "Stale sample"
 metrics.unavailable_value: "Value unavailable"

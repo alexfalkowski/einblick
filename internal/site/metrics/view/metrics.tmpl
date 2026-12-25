@@ -242,6 +242,7 @@
           <div class="metrics-canvas" aria-hidden="true" hx-morph-skip></div>
           <div class="metrics-buckets" role="group" aria-label="{{.Localizer.Text "metrics.bucket_navigation"}}">
             {{range $i, $bucket := $chart.Buckets}}
+              {{$baseline := and (eq $chart.Label "metrics.error_share") (eq .Coverage "metrics.no_requests")}}
               {{$reading := dict "Bucket" $bucket "Labels" ($bucket.Labels $.Localizer.Tag $display) "SeriesLabels" $.SeriesLabels "Localizer" $.Localizer "Suffix" $suffix}}
               {{if .URL}}<a href="{{.URL}}"{{else}}<button type="submit" form="{{$.BucketForm}}" name="bucket" value="{{.Start.Format $exact}}/{{.End.Format $exact}}"{{end}} class="metrics-bucket"{{if $i}} tabindex="-1"{{end}}
                  data-start="{{.Start.Format $exact}}" data-end="{{.End.Format $exact}}" data-coverage="{{.Coverage}}"
@@ -249,7 +250,9 @@
                  {{with .Coverage}}data-note="{{$.Localizer.Text .}}"{{end}}
                  aria-label="{{template "metric-bucket-label" $reading}}" title="{{template "metric-bucket-label" $reading}}">
                 {{range $j, $value := .Values}}
-                  <span aria-hidden="true" data-value="{{with .Reading}}{{.}}{{end}}"{{if .Reading}} data-display="{{index $reading.Labels $j}}"{{end}}{{with .Label}} data-label="{{$.Localizer.Text .}}"{{end}}{{with .Coverage}} data-coverage="{{.}}" data-note="{{$.Localizer.Text .}}"{{end}}{{if .Reading}} style="--height: {{.Height}}%;{{with .Bottom}} --bottom: {{.}}%;{{end}}{{if $.SeriesLabels}} --instance-index: {{$j}}{{end}}"{{else}} hidden{{end}}></span>
+                  <span aria-hidden="true" data-value="{{if .Reading}}{{.Reading}}{{else if $baseline}}0{{end}}"
+                        {{if .Reading}}data-display="{{index $reading.Labels $j}}"{{end}}{{with .Label}} data-label="{{$.Localizer.Text .}}"{{end}}{{with .Coverage}} data-coverage="{{.}}" data-note="{{$.Localizer.Text .}}"{{end}}
+                        {{if or .Reading $baseline}}style="--height: {{.Height}}%;{{with .Bottom}} --bottom: {{.}}%;{{end}}{{if $.SeriesLabels}} --instance-index: {{$j}}{{end}}"{{else}} hidden{{end}}></span>
                 {{end}}
               {{if .URL}}</a>{{else}}</button>{{end}}
             {{end}}

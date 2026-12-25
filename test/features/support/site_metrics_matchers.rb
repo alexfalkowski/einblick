@@ -557,8 +557,14 @@ RSpec::Matchers.define :show_idle_request_metrics do
       zeroes = protocol == 'http' ? %w[0 0] : ['0']
       expect(failures.css('span[data-value]').map { |reading| reading['data-value'] }).to eq(zeroes)
       percentage = MetricsView.chart(response, protocol, 'error_share').at_css(selector)
-      expect(percentage['data-note']).to eq('Value unavailable')
-      expect(percentage.css('span[data-value]:not([hidden])')).to be_empty
+      duration = MetricsView.chart(response, protocol, 'latency').at_css(selector)
+      expect(percentage.css('span[data-value]:not([hidden])').map { |reading| reading['data-value'] }).to eq(zeroes)
+      expect(duration.css('span[data-value]').map { |reading| reading['data-value'] }).to eq(['', '', ''])
+      [percentage, duration].each do |bucket|
+        expect(bucket['data-note']).to eq('No requests')
+        expect(bucket['aria-label'].split(' · ').drop(1)).to eq(['No requests'])
+        expect(bucket.css('[data-display]')).to be_empty
+      end
     end
     true
   end

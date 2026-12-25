@@ -27,7 +27,10 @@ control to Inbound. Use the same [chart order](../../queries.md#-view-service-me
 in each group. Name the first and last charts for the requests, calls or
 operations they measure so operators can distinguish failures per minute from
 **Error share**. Use the existing bucketed rates and histograms. Show a
-percentage only with positive traffic and complete outcome coverage. Show
+percentage only with positive traffic and complete outcome coverage.
+When a complete report shows zero traffic, draw Error share at zero and
+leave Duration empty. Show **No requests** on both charts on hover or focus
+because the interval has no denominator or duration observations. Show
 recorded failures per minute even with partial coverage and mark it as partial.
 On the six request and operation panels, count each series from its first
 observed bucket. A retained reading before the range makes the series expected
@@ -130,14 +133,12 @@ refreshes. Show four request charts per row at wide widths, wrapping into pairs
 or a single column as space narrows. Place the filesystem mount legend below
 its plots. The HTML fallback carries the same bucket controls. Show numeric
 readings and coverage in the popup when hovering over or focusing a bucket.
-Leave empty buckets as gaps, including the newest bucket in a rolling range.
-Shade the interval in neutral grey only when the chart has no samples for
-that bucket. Keep measured zeros on the baseline and leave the line broken
-across missing intervals.
-On hover or keyboard focus,
-show **No samples** once with the bucket's exact interval. When the entire
-selection has no dashboard readings after a successful query, show **No metrics
-for this service and time range.** once beneath the filters and omit the chart grid.
+Leave the line broken across missing intervals, including the newest bucket
+in a rolling range. Keep measured zeros on the baseline. Leave gaps unshaded
+so a missed collection does not add a grey band to every chart. On hover or
+keyboard focus, show **No samples** once with the bucket's exact interval.
+When a successful query returns no dashboard readings, show **No metrics for
+this service and time range.** once beneath the filters and omit the chart grid.
 Render the applied filters and charts together when opening Metrics.
 Without JavaScript, **Search** requests the full dashboard. A full-page query
 deadline returns HTTP 503 with the dashboard controls and selected filters,

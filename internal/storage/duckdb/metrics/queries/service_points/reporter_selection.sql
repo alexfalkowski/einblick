@@ -8,6 +8,8 @@ reporter_activity AS (
     FROM observed_descriptors d JOIN service_resources r USING (resource_id)
     LEFT JOIN reporter_activity a ON d.series_group = 'service' AND r.service_instance_id = a.service_instance_id
         AND r.service_namespace = a.service_namespace
+    -- An identified worker contributes to coverage through its last report.
+    WHERE d.series_group <> 'service' OR r.service_instance_id = '' OR a.last_bucket IS NOT NULL
 ), attribute_documents AS (
     SELECT min(id) AS document_id, attributes
     FROM selected_descriptors WHERE attributes IS NOT NULL GROUP BY attributes
@@ -71,7 +73,11 @@ reporter_activity AS (
            d.uses_lookback AND p.pool_key IS DISTINCT FROM 0 AS uses_lookback,
            d.series_group, coalesce(i.instance_key, p.pool_key, 0) AS instance_key, f.mount_key, f.source_key,
            coalesce(f.measurement, h.measurement, p.measurement) AS measurement
-    FROM observed_streams a
+    FROM (
+        SELECT stream_identity, descriptor_id FROM observed_streams
+        UNION ALL
+        SELECT stream_identity, descriptor_id FROM missing_request_streams
+    ) a
     JOIN descriptors d ON d.id = a.descriptor_id
     LEFT JOIN system_instances i ON d.series_group IN ('runtime', 'host') AND i.reporter = d.reporter
     LEFT JOIN selected_filesystem_streams f ON f.stream_identity = a.stream_identity

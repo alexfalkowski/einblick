@@ -37,6 +37,18 @@ matching_descriptors AS (
         SELECT stream_identity, descriptor_id, point_id, false FROM filesystem_predecessors
     )
     GROUP BY stream_identity
+), missing_request_streams AS (
+    -- A narrower selection can omit an established outcome entirely. Only count
+    -- it for instruments that still have readings in this selection.
+    SELECT m.stream_identity, first(m.descriptor_id) AS descriptor_id
+    FROM metric_points m JOIN matching_descriptors d ON d.id = m.descriptor_id
+    SEMI JOIN (
+        SELECT d.metric_name FROM observed_streams s JOIN matching_descriptors d ON d.id = s.descriptor_id
+        WHERE d.series_group = 'service'
+    ) requests USING (metric_name)
+    ANTI JOIN observed_streams s ON s.stream_identity = m.stream_identity
+    WHERE m.event_timestamp_ns >= $1::UBIGINT AND m.event_timestamp_ns < $2::UBIGINT
+    GROUP BY m.stream_identity
 ), system_stream_attributes AS (
     SELECT a.stream_identity, a.descriptor_id, a.visible, d.metric_name, d.series_group,
            json_transform(m.content, '{"attributes":[{"key":"VARCHAR","value":{
@@ -80,10 +92,12 @@ matching_descriptors AS (
     SELECT mountpoint, row_number() OVER (ORDER BY mountpoint) AS mount_key
     FROM (SELECT DISTINCT mountpoint FROM filesystem_streams WHERE visible)
 ), observed_descriptors AS (
-    -- A historical reporter matters only when it can supply a predecessor for a visible mount.
+    -- Resolve the reporters of visible readings and their historical sources.
     SELECT d.* FROM matching_descriptors d
     SEMI JOIN (
         SELECT descriptor_id FROM observed_streams WHERE visible
+        UNION ALL
+        SELECT descriptor_id FROM missing_request_streams
         UNION ALL
         SELECT descriptor_id FROM filesystem_streams JOIN filesystem_mounts USING (mountpoint) WHERE NOT visible
     ) s ON s.descriptor_id = d.id

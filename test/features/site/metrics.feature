@@ -465,8 +465,33 @@ Feature: Open the Metrics page for a configured service
   Scenario: Display observed zero traffic for an idle instance
     Given a busy and an idle instance report request durations using different histogram boundaries
     When I open its Metrics page for instance "idle"
-    Then idle request charts should show zero traffic and failures with no failure percentage
+    Then idle request charts should show zero traffic and failures, an error share baseline and a duration gap
     And the idle HTTP rate should show zero in all three reporting buckets
+    And the request charts should show gaps after the last report
+
+  @dashboard
+  Scenario: Keep a partial zero rate when narrowing to a single HTTP bucket
+    Given a worker reports HTTP 200 and 500 counts, then only an unchanged HTTP 200 count
+    When I narrow the HTTP request rate for instance "worker-a" to second 4
+    Then the zero HTTP rate should show partial coverage before and after narrowing
+
+  @dashboard
+  Scenario: Exclude retired workers when narrowing to their replacements in another namespace
+    Given replacement workers reuse the original instance IDs in a new service namespace
+    When I open Metrics from second 6 to second 7 of the reported readings
+    Then the selected HTTP bucket should show "HTTP 4xx 50 % · HTTP 5xx 0 %" for Error share
+
+  @dashboard
+  Scenario: Keep earlier anonymous series in coverage when narrowing to their replacements
+    Given the service replaces workers that reported without instance IDs
+    When I open Metrics from second 6 to second 7 of the reported readings
+    Then the selected HTTP bucket should show "Partial coverage" for Error share
+
+  @dashboard
+  Scenario: Keep the idle indication when duration histogram boundaries change
+    Given an idle worker changes its gRPC duration histogram boundaries
+    When I open its Metrics page for instance "idle"
+    Then idle request charts should show zero traffic and failures, an error share baseline and a duration gap
 
   @dashboard
   Scenario: Read a cumulative histogram whose first interval starts outside retention
@@ -488,6 +513,14 @@ Feature: Open the Metrics page for a configured service
       | client      | unit      | traffic       | error share      | duration   | failure volume                 |
       | HTTP client | req/min   | 360 req/min   | Partial coverage | p99 198 ms | 180 req/min · Partial coverage |
       | gRPC client | calls/min | 180 calls/min | 33.33 %          | p99 198 ms | 60 calls/min                   |
+
+  @worker_dashboard
+  Scenario: Keep partial gRPC coverage without bringing back an earlier HTTP client panel
+    Given a worker reports outbound HTTP and gRPC metrics
+    When I open Metrics from second 3 to second 4 of the reported readings
+    Then Outbound should show four charts for each client with these readings
+      | client      | unit      | traffic                          | error share      | duration   | failure volume                 |
+      | gRPC client | calls/min | 120 calls/min · Partial coverage | Partial coverage | p99 198 ms | 0 calls/min · Partial coverage |
 
   @dashboard
   Scenario: SQL operation totals include observations with unknown outcomes

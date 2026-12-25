@@ -12,6 +12,14 @@ Given('a worker first reports HTTP 500 in a later {word} histogram but has repor
   publish_late_http_failures(temporality)
 end
 
+Given('a worker reports HTTP 200 and 500 counts, then only an unchanged HTTP 200 count') do
+  publish_incomplete_http_report
+end
+
+Given('an idle worker changes its gRPC duration histogram boundaries') do
+  publish_idle_requests_with_changed_bounds
+end
+
 Given('the service replaces its workers while serving requests and calling dependencies') do
   publish_worker_replacement
 end
@@ -238,6 +246,10 @@ end
 
 When('I open its Metrics page for instance {string}') do |instance|
   open_service_metrics('fixed', filters: { 'instance' => instance })
+end
+
+When('I narrow the HTTP request rate for instance {string} to second {int}') do |instance, second|
+  select_request_bucket('http', second, instance)
 end
 
 When('I view its Metrics before the first reading') do
@@ -525,8 +537,25 @@ Then('gRPC should show unavailable error share and failed calls when no status w
   expect(MetricsView.bucket_at(panel, 'non_success', metric_time(2))['aria-label']).to end_with(' · Value unavailable')
 end
 
-Then('idle request charts should show zero traffic and failures with no failure percentage') do
+Then('idle request charts should show zero traffic and failures, an error share baseline and a duration gap') do
   expect(@response).to show_idle_request_metrics
+end
+
+Then('the zero HTTP rate should show partial coverage before and after narrowing') do
+  start = @linked_selection.fetch('start_time')
+  expect(MetricsView.bucket_labels(@response, 'http', 'traffic').size).to eq(1)
+  [@instance_metrics, @response].each do |page|
+    panel = Nokogiri::HTML5(page.body).at_css('[data-protocol="http"]')
+    expect(MetricsView.bucket_at(panel, 'traffic', start)['aria-label']).to end_with(' · 0 req/min · Partial coverage')
+    share = MetricsView.bucket_at(panel, 'error_share', start)
+    expect(share['data-note']).to eq('Partial coverage')
+    expect(share.css('span[data-value]').map { |value| value['data-value'] }).to eq(['', ''])
+    expect(MetricsView.bucket_at(panel, 'latency', start)['data-note']).to eq('No samples')
+  end
+end
+
+Then('the selected HTTP bucket should show {string} for Error share') do |reading|
+  expect(MetricsView.bucket_labels(@response, 'http', 'error_share')).to contain_exactly(a_string_ending_with(" · #{reading}"))
 end
 
 Then('the idle HTTP rate should show zero in all three reporting buckets') do
@@ -534,6 +563,18 @@ Then('the idle HTTP rate should show zero in all three reporting buckets') do
   (2..4).each do |second|
     bucket = MetricsView.bucket_at(panel, 'traffic', metric_time(second))
     expect(bucket['aria-label']).to end_with(' · 0 req/min')
+  end
+end
+
+Then('the request charts should show gaps after the last report') do
+  panels = Nokogiri::HTML5(@response.body).css('.metrics-panel[data-protocol]')
+  expect(panels.map { |panel| panel['data-protocol'] }).to eq(%w[http grpc])
+  panels.each do |panel|
+    %w[traffic error_share latency non_success].each do |chart|
+      gap = MetricsView.bucket_at(panel, chart, metric_time(5))
+      expect(gap['data-note']).to eq('No samples')
+      expect(gap.css('span[data-value]').map { |reading| reading['data-value'] }).to all(eq(''))
+    end
   end
 end
 

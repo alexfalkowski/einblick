@@ -55,6 +55,14 @@ func (r requestCharts) withBuckets(filters filter.Selection, buckets []storage.R
 	r.errorShare = buildChart(filters, r.errorShare, len(buckets), errorPercentages(r.errorShare, buckets))
 	r.latency = latencyChart(filters, r.latency, buckets, milliseconds)
 	r.failureVolume = buildChart(filters, r.failureVolume, len(buckets), failureRates(r.failureVolume, buckets))
+	for i := range buckets {
+		request := &buckets[i]
+		if request.StatusCoverage != storage.Observed || request.Traffic.DoubleValue == nil || *request.Traffic.DoubleValue != 0 {
+			continue
+		}
+		r.errorShare.Buckets[i].Coverage = "metrics.no_requests"
+		r.latency.Buckets[i].Coverage = "metrics.no_requests"
+	}
 	return r.panelCharts()
 }
 
