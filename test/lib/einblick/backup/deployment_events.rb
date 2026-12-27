@@ -8,7 +8,9 @@ module Einblick
         prepare_expired_backup_logs
         @expired_deployment = deployment_event(time: query_time(@expired_event_time))
         @retained_deployment = deployment_event
-        [@expired_deployment, @retained_deployment].each { |event| acknowledge_deployment(event) }
+        acknowledge_deployment(@expired_deployment)
+        acknowledge_deployment(deployment_event(time: @expired_deployment.fetch('time')))
+        acknowledge_deployment(@retained_deployment)
       end
 
       def verify_backup_with_late_event

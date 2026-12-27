@@ -9,6 +9,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/einblick/v2/internal/telemetry/logger"
 	"github.com/alexfalkowski/go-service/v4/context"
+	"github.com/alexfalkowski/go-service/v4/time"
 	"github.com/alexfalkowski/go-signal/v2"
 	"github.com/alexfalkowski/go-sync"
 )
@@ -21,7 +22,8 @@ type Repository interface {
 	// Repository serves ingestion and query callers.
 	storage.Repository
 	// Expire deletes old live records. A nonempty path limits deletion to records covered by the verified snapshot.
-	Expire(ctx context.Context, path string) (int64, error)
+	// The count includes committed batches even if a later batch fails.
+	Expire(ctx context.Context, path string, cutoff time.Time) (int64, error)
 }
 
 // RepositoryParams supplies the database and shared dependencies for log storage.
@@ -50,7 +52,6 @@ func NewRepository(params RepositoryParams) (Repository, error) {
 	}
 
 	repo := &repository{
-		config:     params.Config,
 		db:         params.DB,
 		pool:       params.Pool,
 		statements: statements,
@@ -60,7 +61,6 @@ func NewRepository(params RepositoryParams) (Repository, error) {
 }
 
 type repository struct {
-	config     *query.Config
 	db         *sql.DB
 	pool       *sync.BufferPool
 	statements sql.Statements

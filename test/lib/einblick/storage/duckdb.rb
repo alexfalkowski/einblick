@@ -39,6 +39,35 @@ module Einblick
           end
         end
 
+        def start_with_expiration_batch_size(size)
+          config = YAML.safe_load_file(Startup.config_path)
+          config.fetch('duckdb')['expiration_batch_size'] = size
+          with_config_file(config) { |path| attempt_server_start(path) }
+        end
+
+        def prepare_expired_signals
+          prepare_expired_metric_points
+          expect(@original_response.partial_success).to be_nil
+          export_expired_trace
+          2.times { acknowledge_deployment(deployment_event(time: query_time(@expired_event_time))) }
+        end
+
+        def expire_signals_locally
+          config = YAML.safe_load_file(backup_config_path)
+          config.delete('backup')
+          with_held_metric_resource do
+            offset = File.size('reports/server.log')
+            with_config_file(config) { |path| with_server_config(path) { collect_expiration_diagnostics(offset) } }
+          end
+        end
+
+        def collect_expiration_diagnostics(offset)
+          ['logs', 'spans', 'metric points', 'events'].each do |signal|
+            wait_for_backup_log(offset, "expired #{signal} removed")
+          end
+          @expiration_diagnostics = local_diagnostics(offset)
+        end
+
         def with_unavailable_log_storage
           with_log_database { |connection| connection.query('ALTER TABLE logs RENAME TO unavailable_logs') }
           yield

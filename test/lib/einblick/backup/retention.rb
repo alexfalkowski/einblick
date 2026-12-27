@@ -13,6 +13,12 @@ module Einblick
         @backup_config_path = write_backup_config('retention', config)
       end
 
+      def configure_expiration_batch_size(size)
+        config = YAML.safe_load_file(backup_config_path)
+        config.fetch('duckdb')['expiration_batch_size'] = size
+        @backup_config_path = write_backup_config('expiration', config)
+      end
+
       def resume_backup_across_retention
         with_interrupted_expiration_snapshot do
           inspect_failed_expiration_verification('remote object checksum verification failed')

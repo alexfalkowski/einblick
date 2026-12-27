@@ -4,34 +4,23 @@
 
 ## 🏁 Setup
 
-Follow the [quickstart](../README.md#-quickstart). Use the Go version in
-[go.mod](../go.mod) and Ruby with Bundler. Building DuckDB support requires CGO
-and a C/C++ compiler.
+Follow the [quickstart](../README.md#-quickstart). Use the Go version in [go.mod](../go.mod) and Ruby with Bundler. Building DuckDB support requires CGO and a C/C++ compiler.
 
-The Ruby test client also needs native DuckDB headers and a shared library
-compatible with the gem pinned in [test/Gemfile.lock](../test/Gemfile.lock).
-On macOS, install DuckDB through Homebrew:
+The Ruby test client also needs native DuckDB headers and a shared library compatible with the gem pinned in [test/Gemfile.lock](../test/Gemfile.lock). On macOS, install DuckDB through Homebrew:
 
 ```sh
 brew install duckdb
 ```
 
-The gem detects Homebrew without extra build flags. The configured
-[CI image](../.circleci/config.yml) already supplies the native dependency.
+The gem detects Homebrew without extra build flags. The configured [CI image](../.circleci/config.yml) already supplies the native dependency.
 
 ## 🧱 Local dependencies
 
-From the Einblick repository root, run `make start` when you need the shared
-Floci emulator for R2 scenarios or test profiles that export traces to the
-OpenTelemetry collector. The quickstart exports logs, traces and metrics to
-Einblick's own gRPC listener. Run `make stop` when you are done using the stack.
-[Shared local dependencies](https://github.com/alexfalkowski/docker#-local-dependencies)
+From the Einblick repository root, run `make start` when you need the shared Floci emulator for R2 scenarios or test profiles that export traces to the OpenTelemetry collector. The quickstart exports logs, traces and metrics to Einblick's own gRPC listener. Run `make stop` when you are done using the stack. [Shared local dependencies](https://github.com/alexfalkowski/docker#-local-dependencies)
 
 ## 🥒 Tests and checks
 
-Run commands from the repository root. The Cucumber/Nonnative harness starts
-the server with [test/.config/server.yaml](../test/.config/server.yaml).
-Choose the feature group you are changing.
+Run commands from the repository root. The Cucumber/Nonnative harness starts the server with [test/.config/server.yaml](../test/.config/server.yaml). Choose the feature group you are changing.
 
 ```sh
 make features-storage
@@ -41,19 +30,9 @@ make features-site
 make features-service
 ```
 
-`make features-backup` uses Floci from the shared stack on port `4566` and a
-test relay on `4567`. Set `EINBLICK_FLOCI_PORT` if the emulator listens on a
-different port. The tests create and remove a disposable bucket. The
-[backup executor](../.circleci/config.yml) pins the CI image.
+`make features-backup` uses Floci from the shared stack on port `4566` and a test relay on `4567`. Set `EINBLICK_FLOCI_PORT` if the emulator listens on a different port. The tests create and remove a disposable bucket. The [backup executor](../.circleci/config.yml) pins the CI image.
 
-CircleCI runs storage, queries, site, service, and the five backup groups in
-parallel. For a focused local run, use a narrower target such as
-`make features-storage-events`, `make features-storage-migrations`,
-`make features-queries-logs`, or `make features-site-metrics`. Find the other
-targets with `make help`.
-The five backup groups use Floci.
-The [backup test configuration](../test/.config/backup.yaml) uses a short retry
-delay so backup scenarios can exercise consecutive passes in one service run.
+CircleCI runs storage, queries, site, service, and the five backup groups in parallel. For a focused local run, use a narrower target such as `make features-storage-events`, `make features-storage-migrations`, `make features-queries-logs`, or `make features-site-metrics`. Find the other targets with `make help`. The five backup groups use Floci. The [backup test configuration](../test/.config/backup.yaml) uses a short retry delay so backup scenarios can exercise consecutive passes in one service run.
 
 | Make target | Scenarios |
 | --- | --- |
@@ -63,61 +42,19 @@ delay so backup scenarios can exercise consecutive passes in one service run.
 | `make features-backup-staging` | Staging failures, upload retries, and cleanup (`@backup_staging`) |
 | `make features-backup-verification` | Verification failures and object changes (`@backup_verification`) |
 
-Put new scenarios in at most one of `@storage`, `@backup`, `@queries`, and
-`@site`. Within storage, queries, or site, use at most one more specific tag
-for the focused local targets. Use `@metrics` or `@traces` for the corresponding
-signal, `@events` for HTTP deployment event storage and `@migration` for
-storage schema tests. Events browser scenarios also use `@events` and can be
-run with `make features feature=features/site/events.feature`. Scenarios
-without a more specific tag run with logs in those three areas.
-Give backup scenarios at most one of `@backup_restore`, `@backup_scheduling`,
-`@backup_staging`, and `@backup_verification`. The publication group covers the
-other backup scenarios. The service group covers scenarios outside the four
-main tags.
-Use the public OTLP and query APIs for shared storage guarantees, including
-reading acknowledged records after a restart. Apply `@duckdb` when setup or
-verification needs native SQL, a DuckDB file, or a DuckDB-specific diagnostic.
-`make features` runs every scenario.
-Use `make features feature=features/metrics/transport/grpc` or `make features feature=features/migrate`
-to narrow a local run. Run groups one at a time locally because they share ports
-and the test database. Run `make coverage` to merge the profiles in `test/reports/`
-and write `coverage.html` in that directory.
+Put new scenarios in at most one of `@storage`, `@backup`, `@queries`, and `@site`. Within storage, queries, or site, use at most one more specific tag for the focused local targets. Use `@metrics` or `@traces` for the corresponding signal, `@events` for HTTP deployment event storage and `@migration` for storage schema tests. Events browser scenarios also use `@events` and can be run with `make features feature=features/site/events.feature`. Scenarios without a more specific tag run with logs in those three areas. Give backup scenarios at most one of `@backup_restore`, `@backup_scheduling`, `@backup_staging`, and `@backup_verification`. The publication group covers the other backup scenarios. The service group covers scenarios outside the four main tags. Use the public OTLP and query APIs for shared storage guarantees, including reading acknowledged records after a restart. Apply `@duckdb` when setup or verification needs native SQL, a DuckDB file, or a DuckDB-specific diagnostic. `make features` runs every scenario. Use `make features feature=features/metrics/transport/grpc` or `make features feature=features/migrate` to narrow a local run. Run groups one at a time locally because they share ports and the test database. Run `make coverage` to merge the profiles in `test/reports/` and write `coverage.html` in that directory.
 
-Each feature job stores its test reports and passes its raw Go coverage profiles
-to the coverage job, which merges them for a single Codecov upload.
-[CircleCI configuration](../.circleci/config.yml)
+Each feature job stores its test reports and passes its raw Go coverage profiles to the coverage job, which merges them for a single Codecov upload. [CircleCI configuration](../.circleci/config.yml)
 
-Shared actions live in `test/lib`; [fixtures](../test/fixtures/README.md) provide
-synthetic OTLP payloads. Storage scenarios stop the server before inspecting its
-database. Some scenarios reset that database, so use only the disposable test
-configuration. Logs and reports go to `test/reports/`.
+Shared actions live in `test/lib`; [fixtures](../test/fixtures/README.md) provide synthetic OTLP payloads. Storage scenarios stop the server before inspecting its database. Some scenarios reset that database, so use only the disposable test configuration. Logs and reports go to `test/reports/`.
 
-Use `make lint` for Go, Ruby, protobuf and JavaScript checks. Install Oxlint
-locally to run `make js-lint` or `make js-fix-lint`. The
-[CI image](../.circleci/config.yml) supplies Oxlint.
+Use `make lint` for Go, Ruby, protobuf and JavaScript checks. Install Oxlint locally to run `make js-lint` or `make js-fix-lint`. The [CI image](../.circleci/config.yml) supplies Oxlint.
 
 ### Try a storage backend
 
-Replace `duckdb.Module` and its import in [`cmd.Module`](../internal/cmd/module.go)
-with the backend's module and rebuild. The module supplies the shared config
-and the log, metric, trace and deployment event repositories. Configure `hooks`
-in the test profile so the service can start. The module calls
-`health.Register` with its database check. Register any storage hooks that must
-run before the listeners start in the backend's own `signal.Register` callback.
-Repository constructors run when a consumer first requests them.
-Give the executable disposable storage and the HTTP and gRPC
-listeners from the [default test profile](../test/nonnative.yml), so the
-OTLP fixtures, public query clients and browser scenarios can reach it.
+Replace `duckdb.Module` and its import in [`cmd.Module`](../internal/cmd/module.go) with the backend's module and rebuild. The module supplies the shared config and the log, metric, trace and deployment event repositories. Configure `hooks` in the test profile so the service can start. The module calls `health.Register` with its database check. Register any storage hooks that must run before the listeners start in the backend's own `signal.Register` callback. Repository constructors run when a consumer first requests them. Give the executable disposable storage and the HTTP and gRPC listeners from the [default test profile](../test/nonnative.yml), so the OTLP fixtures, public query clients and browser scenarios can reach it.
 
-Copy the Nonnative test profile and set its server command and
-`-config file:<path>` argument. Keep `SERVICE_NAME: einblick` in the server
-environment so the readiness probes work with a renamed executable.
-Use the `go` section for an instrumented Go
-test binary or a `command` argv array for a regular executable. Relative paths
-resolve from `test/`. Use the directory of the selected service config for
-the query-timeout and query-range profiles used by restart scenarios. Keep
-the backend settings in each profile and match the query settings in the
-[DuckDB test configs](../test/.config).
+Copy the Nonnative test profile and set its server command and `-config file:<path>` argument. Keep `SERVICE_NAME: einblick` in the server environment so the readiness probes work with a renamed executable. Use the `go` section for an instrumented Go test binary or a `command` argv array for a regular executable. Relative paths resolve from `test/`. Use the directory of the selected service config for the query-timeout and query-range profiles used by restart scenarios. Keep the backend settings in each profile and match the query settings in the [DuckDB test configs](../test/.config).
 
 Run the shared scenarios against the prebuilt executable from the repo root.
 
@@ -125,76 +62,33 @@ Run the shared scenarios against the prebuilt executable from the repo root.
 EINBLICK_TEST_PROFILE=/path/to/nonnative.yml make -C test features tags='not @duckdb'
 ```
 
-The `@duckdb` scenarios use native fixtures for fault injection, file
-inspection, migrations, and snapshot recovery. The regular DuckDB feature
-targets include them as before. If you are setting up Ruby solely for shared
-scenarios, you can exclude DuckDB's test gems with `BUNDLE_WITHOUT=duckdb`.
+The `@duckdb` scenarios use native fixtures for fault injection, file inspection, migrations, and snapshot recovery. The regular DuckDB feature targets include them as before. If you are setting up Ruby solely for shared scenarios, you can exclude DuckDB's test gems with `BUNDLE_WITHOUT=duckdb`.
 
 ## 🪵 Logging
 
-Use `Summarize` in the DuckDB logging decorators for successful exports and
-queries. Pass the request context so go-service includes the fields in its
-sampled summary. Use `query_duration` for storage timing because `duration`
-measures the whole request. Without an active operation, `Summarize` writes
-a standalone diagnostic.
+Use `Summarize` in the DuckDB logging decorators for successful exports and queries. Pass the request context so go-service includes the fields in its sampled summary. Use `query_duration` for storage timing because `duration` measures the whole request. Without an active operation, `Summarize` writes a standalone diagnostic.
 
-Use `Log` for errors and operational events that must survive trace sampling.
-Einblick writes to stdout and OTLP. Marked self-export diagnostics stay on stdout.
-[Self-telemetry configuration](configuration.md#-self-telemetry)
+Use `Log` for errors and operational events that must survive trace sampling. Einblick writes to stdout and OTLP. Marked self-export diagnostics stay on stdout. [Self-telemetry configuration](configuration.md#-self-telemetry)
 
-DuckDB spans include SQL text for traced statements. Driver errors set the span
-status to `ERROR` and include the exception message and `error.type`. SQL text
-can include local paths. Exception messages in logs and spans can include
-bound telemetry values.
+DuckDB spans include SQL text for traced statements. Driver errors set the span status to `ERROR` and include the exception message and `error.type`. SQL text can include local paths. Exception messages in logs and spans can include bound telemetry values.
 
 ## 🦆 Storage
 
-Load embedded SQL from each DuckDB repository's `queries/` directory.
-Keep nanosecond timestamps exact. Writes bind decimal strings to `UBIGINT`
-so the full unsigned OTLP range survives the trip through the driver.
-Each signal repository loads its SQL once and composes its logging decorator.
+Load embedded SQL from each DuckDB repository's `queries/` directory. Keep nanosecond timestamps exact. Writes bind decimal strings to `UBIGINT` so the full unsigned OTLP range survives the trip through the driver. Each signal repository loads its SQL once and composes its logging decorator.
 
-Full Logs, Traces and Events pages, in-page searches, and timed refreshes call
-`ListWithActivity` to read the page and chart from one DuckDB snapshot.
-In-page pagination calls `List` and keeps the chart already displayed.
-Browser and API queries share the `queries.concurrency` limit. Each query
-deadline includes the wait for a slot. Ingestion writes
-enter through the signal repository independently of query admission.
-[Log query implementation](../internal/storage/duckdb/logs/internal/search) ·
-[Trace query implementation](../internal/storage/duckdb/traces/internal/search) ·
-[Pagination behavior](queries.md#-results-and-pagination)
+Full Logs, Traces and Events pages, in-page searches, and timed refreshes call `ListWithActivity` to read the page and chart from one DuckDB snapshot. In-page pagination calls `List` and keeps the chart already displayed. Browser and API queries share the `queries.concurrency` limit. Each query deadline includes the wait for a slot. Ingestion writes enter through the signal repository independently of query admission. [Log query implementation](../internal/storage/duckdb/logs/internal/search) · [Trace query implementation](../internal/storage/duckdb/traces/internal/search) · [Pagination behavior](queries.md#-results-and-pagination)
 
-Restore runs before the live DuckDB connector opens. The startup ping and
-schema migrations finish before the backup worker or listeners start. Stop
-the worker before closing DuckDB. DuckDB owns the consistent copy, the backup
-package owns staging and scheduling, and the R2 adapter owns object transfers
-and verification. [DuckDB lifecycle](../internal/storage/duckdb/module.go) ·
-[Composition details](agents/accepted-design/composition.md)
+Restore runs before the live DuckDB connector opens. The startup ping and schema migrations finish before the backup worker or listeners start. Stop the worker before closing DuckDB. DuckDB owns the consistent copy, the backup package owns staging and scheduling, and the R2 adapter owns object transfers and verification. [DuckDB lifecycle](../internal/storage/duckdb/module.go) · [Composition details](agents/accepted-design/composition.md)
 
 ## 🔌 Query API
 
-The [protobuf contract](../api/einblick/v1/service.proto) defines the generated
-gRPC and HTTP RPC request/response messages. `internal/api/v1` composes the
-query operation and its `NewServer`/`Register` transport adapters. HTTP uses
-`POST /einblick.v1.Service/ListLogs`; select `application/pbjson` for canonical
-protobuf JSON with RFC 3339 Timestamp values. See [query usage](queries.md).
+The [protobuf contract](../api/einblick/v1/service.proto) defines the generated gRPC and HTTP RPC request/response messages. `internal/api/v1` composes the query operation and its `NewServer`/`Register` transport adapters. HTTP uses `POST /einblick.v1.Service/ListLogs`; select `application/pbjson` for canonical protobuf JSON with RFC 3339 Timestamp values. See [query usage](queries.md).
 
-The metric API uses the metric repository's `List` and `Query` operations.
-The repository uses the shared query admission and UTC activity bucket
-boundaries. DuckDB selects one page of series for the requested instrument and
-the retained predecessor per stream. Metric calculations consume these ordered
-observations and produce bounded time buckets. Each point references its metric descriptor, which belongs to a scope and resource.
-The original OTLP headers are stored once per group when its first new point commits.
+The metric API uses the metric repository's `List` and `Query` operations. The repository uses the shared query admission and UTC activity bucket boundaries. DuckDB selects one page of series for the requested instrument and the retained predecessor per stream. Metric calculations consume these ordered observations and produce bounded time buckets. Each point references its metric descriptor, which belongs to a scope and resource. The original OTLP headers are stored once per group when its first new point commits.
 
-The metric series key groups successive points from the same resource,
-instrumentation scope, instrument and set of point attributes. For example,
-two instances exporting the same counter have separate keys, so their
-cumulative values are subtracted within each instance before combining rates.
-The database stores the key in `metric_points.stream_identity`. Point
-timestamps distinguish samples within that series.
+The metric series key groups successive points from the same resource, instrumentation scope, instrument and set of point attributes. For example, two instances exporting the same counter have separate keys, so their cumulative values are subtracted within each instance before combining rates. The database stores the key in `metric_points.stream_identity`. Point timestamps distinguish samples within that series.
 
-After changing the contract, regenerate the Go and Ruby clients and run the
-protobuf checks.
+After changing the contract, regenerate the Go and Ruby clients and run the protobuf checks.
 
 ```sh
 make proto-format
@@ -203,63 +97,25 @@ make proto-lint
 make proto-breaking
 ```
 
-`make proto-breaking` checks compatibility against `master`. CircleCI runs it
-with the other protobuf checks.
-Buf downloads the dependencies pinned in [api/buf.lock](../api/buf.lock) and
-uses the remote plugins in [api/buf.gen.yaml](../api/buf.gen.yaml). Update the
-OTLP schema dependency together with the Go and Ruby OTLP messages. Generated
-files are checked in; edit the proto source and regenerate them.
+`make proto-breaking` checks compatibility against `master`. CircleCI runs it with the other protobuf checks. Buf downloads the dependencies pinned in [api/buf.lock](../api/buf.lock) and uses the remote plugins in [api/buf.gen.yaml](../api/buf.gen.yaml). Update the OTLP schema dependency together with the Go and Ruby OTLP messages. Generated files are checked in; edit the proto source and regenerate them.
 
 ## 🖥️ Browser site
 
-The [site package](../internal/site) embeds the go-service MVC templates.
-`GET /metrics`, `GET /logs`, `GET /traces` and `GET /events` render the selected
-filters and results together. Search and Auto-refresh use PUT for in-page
-updates. Logs, Traces and Events include activity in a new search and keep the
-current chart when paging in place. `GET /logs/activity` and `GET /traces/activity` also serve
-standalone chart fragments. [Shared activity view](../internal/site/activity/view/activity.tmpl)
+The [site package](../internal/site) embeds the go-service MVC templates. `GET /metrics`, `GET /logs`, `GET /traces` and `GET /events` render the selected filters and results together. Search and Auto-refresh use PUT for in-page updates. Logs, Traces and Events include activity in a new search and keep the current chart when paging in place. `GET /logs/activity` and `GET /traces/activity` also serve standalone chart fragments. [Shared activity view](../internal/site/activity/view/activity.tmpl)
 
-Put common layout and controls in [root/layout](../internal/site/root/layout)
-and user-facing strings in all [locale catalogs](../internal/site/locales).
-Templates emit exact RFC 3339 timestamps and UTC fallback text. The browser
-formats them after a render and converts Custom inputs back to absolute
-timestamps for queries and shared links.
+Put common layout and controls in [root/layout](../internal/site/root/layout) and user-facing strings in all [locale catalogs](../internal/site/locales). Templates emit exact RFC 3339 timestamps and UTC fallback text. The browser formats them after a render and converts Custom inputs back to absolute timestamps for queries and shared links.
 
-Keep each view's setup module, styles and related scripts together in its
-`assets` directory. Group related shared assets by component, like
-[query controls](../internal/site/assets/query) and the
-[tooltip](../internal/site/assets/tooltip). The Traces entry point owns the
-trace drawer and initializes it wherever it is rendered, including on Logs.
-Each view finds its own markup and imports its own modules and shared
-components. Shared modules import other shared code.
+Keep each view's setup module, styles and related scripts together in its `assets` directory. Group related shared assets by component, like [query controls](../internal/site/assets/query) and the [tooltip](../internal/site/assets/tooltip). The Traces entry point owns the trace drawer and initializes it wherever it is rendered, including on Logs. Each view finds its own markup and imports its own modules and shared components. Shared modules import other shared code.
 
-The site entry point calls shared setup and the four view entry points and
-passes htmx and uPlot to the setups that use them. Use explicit relative
-imports and run `make js-lint` to check these import boundaries.
-[JavaScript entry point](../internal/site/assets/site.js)
+The site entry point calls shared setup and the four view entry points and passes htmx and uPlot to the setups that use them. Use explicit relative imports and run `make js-lint` to check these import boundaries. [JavaScript entry point](../internal/site/assets/site.js)
 
-Register styles in the CSS manifest in cascade order. At startup, go-service
-MVC assembles the CSS manifest, bundles the embedded JavaScript modules and
-fingerprints both assets. An old fingerprint returns `404` with
-`Cache-Control: no-store`. The full-page layout loads
-pinned htmx, daisyUI and the Lucide icon font stylesheet from jsDelivr with
-Subresource Integrity. Metrics loads uPlot the same way.
-[CSS manifest](../internal/site/assets/site.css.tmpl)
+Register styles in the CSS manifest in cascade order. At startup, go-service MVC assembles the CSS manifest, bundles the embedded JavaScript modules and fingerprints both assets. An old fingerprint returns `404` with `Cache-Control: no-store`. The full-page layout loads pinned htmx, daisyUI and the Lucide icon font stylesheet from jsDelivr with Subresource Integrity. Metrics loads uPlot the same way. [CSS manifest](../internal/site/assets/site.css.tmpl)
 
 ## 🪿 Schema migrations
 
-Goose discovers the numbered [application migrations](../internal/storage/duckdb/migrate/migrations)
-through `embed.FS` and applies pending migrations before the listeners start.
-[`dialect.go`](../internal/storage/duckdb/migrate/dialect.go) embeds the
-[DuckDB history queries](../internal/storage/duckdb/migrate/queries).
-`migrate.NewQuerier` checks that all six required history queries are present during
-construction.
+Goose discovers the numbered [application migrations](../internal/storage/duckdb/migrate/migrations) through `embed.FS` and applies pending migrations before the listeners start. [`dialect.go`](../internal/storage/duckdb/migrate/dialect.go) embeds the [DuckDB history queries](../internal/storage/duckdb/migrate/queries). `migrate.NewQuerier` checks that all six required history queries are present during construction.
 
-Preserve applied migrations from released schemas and add new numbered SQL
-files for later changes. Before the first release of a schema, refine its
-bootstrap migrations directly. Extend the [migration scenarios](../test/features/migrate). Each migration and its
-history entry commit together. Document the supported rollback procedure in
-the [recovery guidance](operations.md#-local-storage-and-recovery).
+Preserve applied migrations from released schemas and add new numbered SQL files for later changes. Before the first release of a schema, refine its bootstrap migrations directly. Extend the [migration scenarios](../test/features/migrate). Each migration and its history entry commit together. Document the supported rollback procedure in the [recovery guidance](operations.md#-local-storage-and-recovery).
 
 ## 📦 Container builds
 
@@ -269,16 +125,10 @@ With Docker available, build for the required platform:
 make build-docker platform=arm64
 ```
 
-Use `platform=amd64` for that target. Keep `static=0` in the [Makefile](../Makefile):
-DuckDB needs CGO and a compatible C/C++ runtime in the container.
+Use `platform=amd64` for that target. Keep `static=0` in the [Makefile](../Makefile): DuckDB needs CGO and a compatible C/C++ runtime in the container.
 
 ## 📚 Product and design
 
-The [requirements](requirements.md) define product behavior and acceptance.
-Use the [working MVC site](../internal/site) with real telemetry as the visual
-reference for browser changes. Record owner-approved decisions in
-[accepted design](agents/accepted-design.md).
+The [requirements](requirements.md) define product behavior and acceptance. Use the [working MVC site](../internal/site) with real telemetry as the visual reference for browser changes. Record owner-approved decisions in [accepted design](agents/accepted-design.md).
 
-The [embedded storage engine proposal](storage-engine.md) compares DuckDB
-with experimental Go designs and describes how to evaluate storage libraries
-and custom implementations.
+The [embedded storage engine proposal](storage-engine.md) compares DuckDB with experimental Go designs and describes how to evaluate storage libraries and custom implementations.

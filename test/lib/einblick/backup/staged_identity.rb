@@ -16,7 +16,7 @@ module Einblick
         @previous_capture = Time.now.utc.floor - (2 * 86_400)
         marker_failure = operation == 'another marker read'
         disrupt = -> { marker_failure ? replace_staging : @floci.reject_upload }
-        with_verified_future_snapshot(5, previous_capture: @previous_capture, on_followup: disrupt) do |offset|
+        with_verified_future_snapshot(10, previous_capture: @previous_capture, on_followup: disrupt) do |offset|
           observe_followup_failure(offset, marker_failure ? 'snapshot staging directory changed since startup' : '(503)')
           observe_retry_after_loss(state, marker_failure)
         end

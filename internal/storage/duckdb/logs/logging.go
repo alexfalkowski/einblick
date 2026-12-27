@@ -64,15 +64,14 @@ func (r *loggingRepository) Activity(ctx context.Context, filters storage.Query)
 	return buckets, nil
 }
 
-func (r *loggingRepository) Expire(ctx context.Context, path string) (int64, error) {
-	count, err := r.Repository.Expire(ctx, path)
-	if err != nil {
-		if ctx.Err() == nil {
-			r.logger.Log(ctx, logger.NewMessage("log expiration failed", err),
-				logger.String("component", "logs"),
-			)
-		}
-	} else if count > 0 {
+func (r *loggingRepository) Expire(ctx context.Context, path string, cutoff time.Time) (int64, error) {
+	count, err := r.Repository.Expire(ctx, path, cutoff)
+	if err != nil && ctx.Err() == nil {
+		r.logger.Log(ctx, logger.NewMessage("log expiration failed", err),
+			logger.String("component", "logs"),
+		)
+	}
+	if count > 0 {
 		r.logger.Log(ctx, logger.NewText("expired logs removed"),
 			logger.String("component", "logs"),
 			logger.Int("records", int(count)),
