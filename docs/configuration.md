@@ -2,21 +2,13 @@
 
 [← Back to README](../README.md)
 
-Use [test/.config/server.yaml](../test/.config/server.yaml) as a complete example.
-The [quickstart](../README.md#-quickstart) shows how to run it.
+Use [test/.config/server.yaml](../test/.config/server.yaml) as a complete example. The [quickstart](../README.md#-quickstart) shows how to run it.
 
 ## 🔑 Query API authentication
 
-When HTTP is enabled, Einblick requires `transport.http.token.kind: opaque`
-at startup. Each HTTP query also needs a Casbin grant for the verified token
-subject and method. If you already have a token registry, add `transport.access`
-before upgrading. Without it, even valid tokens receive HTTP 403.
+When HTTP is enabled, Einblick requires `transport.http.token.kind: opaque` at startup. Each HTTP query also needs a Casbin grant for the verified token subject and method. If you already have a token registry, add `transport.access` before upgrading. Without it, even valid tokens receive HTTP 403.
 
-Copy the [access model](../test/fixtures/access_model.conf) and adapt the
-[query policy](../test/fixtures/access_policy.csv) to your installation.
-Replace `service:test` with the registry subject and keep only the methods
-that subject may call. Merge these settings into your private configuration
-using the paths to both files and the hexadecimal SHA-256 hash of the complete token.
+Copy the [access model](../test/fixtures/access_model.conf) and adapt the [query policy](../test/fixtures/access_policy.csv) to your installation. Replace `service:test` with the registry subject and keep only the methods that subject may call. Merge these settings into your private configuration using the paths to both files and the hexadecimal SHA-256 hash of the complete token.
 
 ```yaml
 transport:
@@ -39,13 +31,9 @@ For example, this policy line allows the subject above to list logs.
 p, service:reports, http:POST /einblick.v1.Service/ListLogs, invoke
 ```
 
-Use `tokens: []` to deny all HTTP API queries. Keep the bearer token with
-the client. The service name and ID must match the issued token. Restart
-Einblick after changing the registry, model or policy.
-[Calling the API](queries.md#-authenticate-api-requests)
+Use `tokens: []` to deny all HTTP API queries. Keep the bearer token with the client. The service name and ID must match the issued token. Restart Einblick after changing the registry, model or policy. [Calling the API](queries.md#-authenticate-api-requests)
 
-Keep the gRPC listener internal. It accepts queries and OTLP ingestion
-without the HTTP token.
+Keep the gRPC listener internal. It accepts queries and OTLP ingestion without the HTTP token.
 
 ## 🦆 Local database
 
@@ -56,36 +44,20 @@ duckdb:
   path: reports/recent.duckdb
   memory_limit: 64MiB
   threads: 1
+  expiration_batch_size: 25000
 ```
 
-`path` is an absolute database filename or one relative to the process working
-directory. Its parent directory must already exist and be writable. In-memory
-databases and DSN parameters are unsupported. Use a persistent mount for retained telemetry. The quickstart’s
-`test/reports/` directory is disposable. See [storage and recovery](operations.md#-local-storage-and-recovery)
-for handling the database files across restarts.
+`path` is an absolute database filename or one relative to the process working directory. Its parent directory must already exist and be writable. In-memory databases and DSN parameters are unsupported. Use a persistent mount for retained telemetry. The quickstart’s `test/reports/` directory is disposable. See [storage and recovery](operations.md#-local-storage-and-recovery) for handling the database files across restarts.
 
-`memory_limit` includes a unit and limits DuckDB's managed memory, not total
-process memory. `threads` must be positive. The optional `spill_limit` bounds
-DuckDB's temporary files on the database volume. Specify a size with a unit,
-such as `32MiB`, or omit it to use DuckDB's default. Use the
-[workload measurements](operations.md#-combined-workload-sizing) when sizing an installation.
+`memory_limit` includes a unit and limits DuckDB's managed memory, not total process memory. `threads` must be positive. The optional `spill_limit` bounds DuckDB's temporary files on the database volume. Specify a size with a unit, such as `32MiB`, or omit it to use DuckDB's default. Use the [workload measurements](operations.md#-combined-workload-sizing) when sizing an installation.
+
+Set `duckdb.expiration_batch_size` to a positive integer to limit how many expired records DuckDB removes per transaction. The default is 25,000. The same limit applies separately to log records, spans, metric points and deployment events, with or without backups. Smaller batches give ingestion more chances to commit and can increase total cleanup time. [Expiration and backup verification](operations.md#-duckdb-snapshot-publication)
 
 ## 💾 Daily DuckDB backups
 
-Add `backup` to publish compressed DuckDB snapshots to R2 and recover
-a missing database file at startup. Use an existing workspace and allow only
-Einblick and trusted administrators access to it and its parent directories.
-Assign a dedicated R2 bucket or prefix to this database, empty at cutover.
-Only Einblick and trusted backup operators may modify its objects. Give other
-consumers read-only access. Publication trusts capture timestamps and checksums
-written in this namespace.
+Add `backup` to publish compressed DuckDB snapshots to R2 and recover a missing database file at startup. Use an existing workspace and allow only Einblick and trusted administrators access to it and its parent directories. Assign a dedicated R2 bucket or prefix to this database, empty at cutover. Only Einblick and trusted backup operators may modify its objects. Give other consumers read-only access. Publication trusts capture timestamps and checksums written in this namespace.
 
-Mount a separate quota-limited volume at `/staging` in production. Allow space
-for one full database copy plus its compressed snapshot during capture and
-expiration. Keep the live database, WAL and spill files on `/data`. The staged
-compressed snapshot continues to occupy space during an R2 outage. Einblick
-creates private staging subdirectories by default and can use group access
-granted by the volume mount. Verify that it can publish after pod replacement.
+Mount a separate quota-limited volume at `/staging` in production. Allow space for one full database copy plus its compressed snapshot during capture and expiration. Keep the live database, WAL and spill files on `/data`. The staged compressed snapshot continues to occupy space during an R2 outage. Einblick creates private staging subdirectories by default and can use group access granted by the volume mount. Verify that it can publish after pod replacement.
 
 ```yaml
 backup:
@@ -103,40 +75,19 @@ backup:
     secret_access_key: file:/etc/secrets/einblick/r2-secret-access-key
 ```
 
-Set `backup.compressor` to `zstd` (the default), `s2`, or `snappy`. New
-snapshots end in `.duckdb.zstd`, `.duckdb.s2`, or `.duckdb.snappy`,
-respectively. Restart Einblick with the new setting to change the codec for
-future captures. Restore and staged retries use the codec in each snapshot's
-filename.
+Set `backup.compressor` to `zstd` (the default), `s2`, or `snappy`. New snapshots end in `.duckdb.zstd`, `.duckdb.s2`, or `.duckdb.snappy`, respectively. Restart Einblick with the new setting to change the codec for future captures. Restore and staged retries use the codec in each snapshot's filename.
 
-Set `backup.restore_timeout` to a positive duration that covers snapshot
-discovery, download, decompression and verification at startup. It defaults to
-`15s`. Restore honors the deadline where operations support cancellation. A
-blocked filesystem sync or native DuckDB open can outlast it.
+Set `backup.restore_timeout` to a positive duration that covers snapshot discovery, download, decompression and verification at startup. It defaults to `15s`. Restore honors the deadline where operations support cancellation. A blocked filesystem sync or native DuckDB open can outlast it.
 
-Set `backup.retry_delay` to a positive duration to change the first retry after
-a failed publication pass and the pause before an overdue capture after staged
-recovery. It defaults to `1m`. The worker caps the delay at `15m`, including as
-backoff grows on consecutive failures.
+Set `backup.retry_delay` to a positive duration to change the first retry after a failed publication pass and the pause before an overdue capture after staged recovery. It defaults to `1m`. The worker caps the delay at `15m`, including as backoff grows on consecutive failures.
 
-Set `backup.r2.client.timeout` to allow a full snapshot download in one HTTP
-request at the available throughput. When `backup.r2.client.retry` enables
-retries, they cover reads and multipart aborts with a known upload ID.
-Size the data volume for the unpacked snapshot beside the live path as well as
-for the database, WAL and spill. The worker stages snapshots under `snapshots/`
-in the workspace, in a separate directory for each R2 endpoint, bucket and prefix.
-[Backup operations](operations.md#-duckdb-snapshot-publication)
-[Startup restore](operations.md#-restore-a-missing-duckdb-file)
+Set `backup.r2.client.timeout` to allow a full snapshot download in one HTTP request at the available throughput. When `backup.r2.client.retry` enables retries, they cover reads and multipart aborts with a known upload ID. Size the data volume for the unpacked snapshot beside the live path as well as for the database, WAL and spill. The worker stages snapshots under `snapshots/` in the workspace, in a separate directory for each R2 endpoint, bucket and prefix. [Backup operations](operations.md#-duckdb-snapshot-publication) [Startup restore](operations.md#-restore-a-missing-duckdb-file)
 
-Infraops applies object expiration and incomplete multipart upload cleanup to
-the entire R2 bucket. Use a dedicated bucket if other prefixes need different
-retention. [Configure the Infraops lifecycle rule](https://github.com/alexfalkowski/infraops/blob/master/docs/providers.md#-r2-object-expiration)
+Infraops applies object expiration and incomplete multipart upload cleanup to the entire R2 bucket. Use a dedicated bucket if other prefixes need different retention. [Configure the Infraops lifecycle rule](https://github.com/alexfalkowski/infraops/blob/master/docs/providers.md#-r2-object-expiration)
 
 ## 🚀 Deployment event intake
 
-Einblick requires go-service `hooks` for signed deployment intake. Startup fails
-if `hooks` is omitted. Exclude `POST /events` from public browser ingress and
-allow Infraops to reach it over the internal HTTP service.
+Einblick requires go-service `hooks` for signed deployment intake. Startup fails if `hooks` is omitted. Exclude `POST /events` from public browser ingress and allow Infraops to reach it over the internal HTTP service.
 
 ```yaml
 hooks:
@@ -145,23 +96,15 @@ hooks:
     infraops: file:/etc/secrets/einblick/infraops-webhook
 ```
 
-Use the same Standard Webhooks secret on both sides. During rotation, the
-receiver accepts signatures from every configured secret. Deployment events
-use `queries.retention`, just like logs, metrics and traces. The development and
-test profiles share a public signing fixture. Use an installation-specific
-secret when configuring a service instance.
-[Deployment event format and responses](ingestion.md#-confirmed-deployments)
+Use the same Standard Webhooks secret on both sides. During rotation, the receiver accepts signatures from every configured secret. Deployment events use `queries.retention`, just like logs, metrics and traces. The development and test profiles share a public signing fixture. Use an installation-specific secret when configuring a service instance. [Deployment event format and responses](ingestion.md#-confirmed-deployments)
 
 ## 🩺 Health checks
 
-Set `health.duration` to the interval between checks and `health.timeout`
-to the time allowed for each check. Both settings require positive durations.
-The development configuration uses `1s` for each. [Health endpoints](operations.md#-health)
+Set `health.duration` to the interval between checks and `health.timeout` to the time allowed for each check. Both settings require positive durations. The development configuration uses `1s` for each. [Health endpoints](operations.md#-health)
 
 ## 🧭 Service catalog
 
-Use the top-level `services` list to enable Metrics dashboards and offer
-exact OpenTelemetry `service.name` values in Logs and Traces.
+Use the top-level `services` list to enable Metrics dashboards and offer exact OpenTelemetry `service.name` values in Logs and Traces.
 
 ```yaml
 services:
@@ -174,35 +117,17 @@ services:
     metrics_interval: 2m
 ```
 
-Set `id` to the emitted `service.name`. List `http`, `grpc`, or both for
-monitored server transports. An explicit empty list gives a worker runtime
-charts with links to Logs and Traces. Each entry requires `id`, `transports`
-and `metrics_interval`. Each service ID and each transport within an entry must be
-unique. Invalid entries fail startup.
+Set `id` to the emitted `service.name`. List `http`, `grpc`, or both for monitored server transports. An explicit empty list gives a worker runtime charts with links to Logs and Traces. Each entry requires `id`, `transports` and `metrics_interval`. Each service ID and each transport within an entry must be unique. Invalid entries fail startup.
 
-`display_name` sets the service label in Metrics. By default, the dashboard
-includes all instances with the configured `service.name`. Select an
-**Instance ID** in Metrics to see only workers with that ID.
+`display_name` sets the service label in Metrics. By default, the dashboard includes all instances with the configured `service.name`. Select an **Instance ID** in Metrics to see only workers with that ID.
 
-Before upgrading, set `metrics_interval` on every entry, including Einblick.
-Startup fails if the value is missing, zero or negative. Match the service's
-`telemetry.metrics.interval` and update both when the export interval changes.
-The catalog value sets the minimum chart bucket width for current and historical
-ranges. It does not change how often a service exports metrics.
-[Chart resolution](queries.md#-time-ranges-and-refresh-in-the-browser)
+Before upgrading, set `metrics_interval` on every entry, including Einblick. Startup fails if the value is missing, zero or negative. Match the service's `telemetry.metrics.interval` and update both when the export interval changes. The catalog value sets the minimum chart bucket width for current and historical ranges. It does not change how often a service exports metrics. [Chart resolution](queries.md#-time-ranges-and-refresh-in-the-browser)
 
-All three views list services in configuration order. Metrics opens on the
-first entry. Logs and Traces filter by exact service name, and their
-**All services** option includes telemetry from every source.
-[Development configuration](../test/.config/server.yaml) ·
-[Linked investigation](queries.md#-investigate-a-request-across-signals)
+All three views list services in configuration order. Metrics opens on the first entry. Logs and Traces filter by exact service name, and their **All services** option includes telemetry from every source. [Development configuration](../test/.config/server.yaml) · [Linked investigation](queries.md#-investigate-a-request-across-signals)
 
 ## 📤 Self-telemetry
 
-Configure `telemetry.logger` with `kind: otlp` and point it at Einblick's
-loopback gRPC listener. Einblick writes application logs to both stdout and
-that listener. You can send traces and metrics there as well. This example
-uses the development listener.
+Configure `telemetry.logger` with `kind: otlp` and point it at Einblick's loopback gRPC listener. Einblick writes application logs to both stdout and that listener. You can send traces and metrics there as well. This example uses the development listener.
 
 ```yaml
 telemetry:
@@ -226,20 +151,9 @@ telemetry:
       metrics-origin: einblick
 ```
 
-Set each origin header to the running service name. Use `env:SERVICE_NAME`
-as the value when your deployment sets that variable. The internal listener
-trusts these headers and suppresses request instrumentation on matching
-exports. Diagnostics for a marked export, including a failed write, go to
-stdout. Without a matching `log-origin`, each log export can generate another
-log export. A relay forwarding self-telemetry must preserve the matching
-header. [Upgrading an existing deployment](operations.md#-deployment)
+Set each origin header to the running service name. Use `env:SERVICE_NAME` as the value when your deployment sets that variable. The internal listener trusts these headers and suppresses request instrumentation on matching exports. Diagnostics for a marked export, including a failed write, go to stdout. Without a matching `log-origin`, each log export can generate another log export. A relay forwarding self-telemetry must preserve the matching header. [Upgrading an existing deployment](operations.md#-deployment)
 
-At `info`, successful HTTP and gRPC requests include intake or query results
-in one summary on stdout and in OTLP. A valid unsampled trace suppresses
-routine successes. Requests without a valid trace follow the log level.
-Warnings, errors and explicit backup, restore and expiration messages still
-follow the log level independently of trace sampling. Use metrics for totals
-across all requests.
+At `info`, successful HTTP and gRPC requests include intake or query results in one summary on stdout and in OTLP. A valid unsampled trace suppresses routine successes. Requests without a valid trace follow the log level. Warnings, errors and explicit backup, restore and expiration messages still follow the log level independently of trace sampling. Use metrics for totals across all requests.
 
 | Signal | What to look for |
 | --- | --- |
@@ -247,20 +161,13 @@ across all requests.
 | Traces | Filter by service `einblick` for sampled browser and API requests. Search for `sql.duckdb.migrate` to see startup schema checks and migrations, or `sql.duckdb.backup` to see snapshot publication. |
 | Metrics | Discover instruments with `ListMetrics` filtered to service `einblick`. Hostnames and ports can produce distinct histogram series. Use `kind: prometheus` to expose a scrape endpoint. |
 
-For those DuckDB root spans, the trace results show `migrate` and `backup`.
-Their full instrumentation scopes are `github.com/alexfalkowski/einblick/duckdb/migrate`
-and `github.com/alexfalkowski/einblick/duckdb/backup`, respectively.
+For those DuckDB root spans, the trace results show `migrate` and `backup`. Their full instrumentation scopes are `github.com/alexfalkowski/einblick/duckdb/migrate` and `github.com/alexfalkowski/einblick/duckdb/backup`, respectively.
 
-The development configuration sends all three signals to port `12000`.
-`telemetry.logger.export_timeout` bounds each log batch export,
-including retries. Shutdown can close the listener before the final batch
-arrives. [Development configuration](../test/.config/server.yaml) ·
-[Metric query API](queries.md#-query-metric-series-through-the-api)
+The development configuration sends all three signals to port `12000`. `telemetry.logger.export_timeout` bounds each log batch export, including retries. Shutdown can close the listener before the final batch arrives. [Development configuration](../test/.config/server.yaml) · [Metric query API](queries.md#-query-metric-series-through-the-api)
 
 ## 🔎 Local telemetry queries
 
-Set the concurrency limit, page size, maximum interval and timeout. All four
-settings are required.
+Set the concurrency limit, page size, maximum interval and timeout. All four settings are required.
 
 ```yaml
 queries:
@@ -271,20 +178,9 @@ queries:
   retention: 168h
 ```
 
-- `concurrency` limits active local queries across Logs, Metrics, Traces and
-  Events. Set it to a positive integer. Use `1` to preserve the previous limit.
-  Ingestion writes use no query slots, but they share CPU and memory with
-  searches. Check ingestion latency and memory use before raising the limit.
-- `max_results` is both the default and the maximum page size for log, trace,
-  metric and deployment event queries. Logs, Traces and Events reject larger
-  values. Metric discovery and series queries cap them. Trace ID lookups return
-  all retained spans for the ID in one response.
-- `max_range` bounds explicit intervals. `timeout` covers queue waits and
-  database work. Set positive durations and align the query budget with the transport
-  deadlines. The development HTTP timeout can end a request before the query deadline.
-- `retention` sets the rolling event-time search and expiration window for logs,
-  metrics, traces and deployment events. It defaults to seven days (`168h`).
-  Use a shorter positive duration for retention tests. A longer window exposes
-  older rows that are still on disk. R2 object-age expiration is configured separately.
+- `concurrency` limits active local queries across Logs, Metrics, Traces and Events. Set it to a positive integer. Use `1` to preserve the previous limit. Ingestion writes use no query slots, but they share CPU and memory with searches. Check ingestion latency and memory use before raising the limit.
+- `max_results` is both the default and the maximum page size for log, trace, metric and deployment event queries. Logs, Traces and Events reject larger values. Metric discovery and series queries cap them. Trace ID lookups return all retained spans for the ID in one response.
+- `max_range` bounds explicit intervals. `timeout` covers queue waits and database work. Set positive durations and align the query budget with the transport deadlines. The development HTTP timeout can end a request before the query deadline.
+- `retention` sets the rolling event-time search and expiration window for logs, metrics, traces and deployment events. It defaults to seven days (`168h`). Use a shorter positive duration for retention tests. A longer window exposes older rows that are still on disk. R2 object-age expiration is configured separately.
 
 [Browser and API query behavior](queries.md)

@@ -53,11 +53,11 @@ func (r *loggingRepository) logQuery(ctx context.Context, events *storage.Events
 
 func (r *loggingRepository) Expire(ctx context.Context, path string, cutoff time.Time) (int64, error) {
 	count, err := r.Repository.Expire(ctx, path, cutoff)
-	switch {
-	case err != nil && ctx.Err() == nil:
+	if err != nil && ctx.Err() == nil {
 		r.logger.Log(ctx, logger.NewMessage("event expiration failed", sql.SafeError(err)),
 			logger.String("component", "events"))
-	case err == nil && count > 0:
+	}
+	if count > 0 {
 		r.logger.Log(ctx, logger.NewText("expired events removed"),
 			logger.String("component", "events"), logger.Int("records", int(count)))
 	}

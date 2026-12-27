@@ -43,7 +43,7 @@ func Open(lc signal.Lifecycle, cfg *Config) (*DB, error) {
 		return nil, errors.Join(err, db.Close())
 	}
 
-	live := &DB{DB: db, registration: registration, statements: statements}
+	live := &DB{DB: db, registration: registration, statements: statements, expirationBatchSize: cfg.GetExpirationBatchSize()}
 	lc.Append(signal.Hook{
 		OnStart: func(ctx context.Context) error {
 			if err := db.PingContext(ctx); err != nil {
@@ -63,8 +63,9 @@ type DB struct {
 	// DB is the open SQL pool.
 	*sql.DB
 
-	registration metrics.Registration
-	statements   Statements
+	registration        metrics.Registration
+	statements          Statements
+	expirationBatchSize int64
 }
 
 // OpenReadOnly opens an existing DuckDB file with the configured engine limits.

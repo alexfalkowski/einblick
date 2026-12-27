@@ -1,23 +1,12 @@
 # Einblick product requirements
 
-This specification defines the first version of Einblick and how to verify its
-behavior. Requirement IDs and their acceptance scenarios are stable. See
-[ingestion](ingestion.md), [queries](queries.md), [configuration](configuration.md)
-and [operations](operations.md) for behavior available in the service today.
+This specification defines the first version of Einblick and how to verify its behavior. Requirement IDs and their acceptance scenarios are stable. See [ingestion](ingestion.md), [queries](queries.md), [configuration](configuration.md) and [operations](operations.md) for behavior available in the service today.
 
 ## Scope
 
-Einblick serves a single installation of go-service applications. Operators can
-find relevant logs, inspect distributed traces, open built-in metric charts and
-browse confirmed deployments without writing queries or authoring dashboards.
-The service acknowledges accepted telemetry after a local DuckDB commit,
-queries a rolling local window and optionally uses R2 snapshots to recover a
-missing database. Deployment readiness includes a measured one-application pilot.
+Einblick serves a single installation of go-service applications. Operators can find relevant logs, inspect distributed traces, open built-in metric charts and browse confirmed deployments without writing queries or authoring dashboards. The service acknowledges accepted telemetry after a local DuckDB commit, queries a rolling local window and optionally uses R2 snapshots to recover a missing database. Deployment readiness includes a measured one-application pilot.
 
-The first version excludes multiple active writers, a second database backend,
-remote queries over R2, continuous replication, site login, multi-tenant
-administration, a query language, dashboard authoring and alert delivery.
-OTLP intake uses gRPC. The browser runs on the embedded MVC site.
+The first version excludes multiple active writers, a second database backend, remote queries over R2, continuous replication, site login, multi-tenant administration, a query language, dashboard authoring and alert delivery. OTLP intake uses gRPC. The browser runs on the embedded MVC site.
 
 ## Architecture and decisions
 
@@ -43,19 +32,9 @@ OTLP intake uses gRPC. The browser runs on the embedded MVC site.
 | D-018 | Reuse rolling updates with one active writer, graceful shutdown and bounded startup. |
 | D-019 | Retain confirmed deployments sent by Infraops using signed CDEvents on the internal HTTP route. Require service, environment and artifact context for all event types Einblick accepts. Apply the same event-time retention and snapshot coverage rules as for telemetry. |
 
-DuckDB owns the consistent database copy and its recovery files. The backup
-worker owns scheduling, identity and staging. The R2 adapter transfers and
-verifies each closed copy. Startup restores before opening DuckDB and running
-migrations. Browser and API queries use the local database.
+DuckDB owns the consistent database copy and its recovery files. The backup worker owns scheduling, identity and staging. The R2 adapter transfers and verifies each closed copy. Startup restores before opening DuckDB and running migrations. Browser and API queries use the local database.
 
-Use the standard OpenTelemetry contracts for
-[OTLP transport](https://opentelemetry.io/docs/specs/otlp/),
-[logs](https://opentelemetry.io/docs/specs/otel/logs/data-model/),
-[traces](https://github.com/open-telemetry/opentelemetry-proto/blob/main/opentelemetry/proto/trace/v1/trace.proto)
-and [metrics](https://opentelemetry.io/docs/specs/otel/metrics/data-model/).
-Derive the built-in charts from the instruments emitted by the pinned
-go-service dependency. Keep owner-approved implementation decisions in
-[accepted design](agents/accepted-design.md).
+Use the standard OpenTelemetry contracts for [OTLP transport](https://opentelemetry.io/docs/specs/otlp/), [logs](https://opentelemetry.io/docs/specs/otel/logs/data-model/), [traces](https://github.com/open-telemetry/opentelemetry-proto/blob/main/opentelemetry/proto/trace/v1/trace.proto) and [metrics](https://opentelemetry.io/docs/specs/otel/metrics/data-model/). Derive the built-in charts from the instruments emitted by the pinned go-service dependency. Keep owner-approved implementation decisions in [accepted design](agents/accepted-design.md).
 
 ## 8. Functional requirements
 
@@ -111,7 +90,7 @@ The exact SQL schema and typed-attribute representation are implementation desig
 - **STO-003 — Backup scheduling.** When R2 backups are configured, publish a snapshot at least daily during healthy operation. Discover the newest verified capture from the R2 object keys and verification markers after restart. During incomplete discovery, failure logs report the last recovery point verified by the current worker, when available. Retry interrupted publication with bounded backoff. After a staged copy verifies, schedule any overdue fresh capture in a separate pass.
 - **STO-004 — Consistent snapshot.** Use DuckDB to create a self-contained database file at a consistent committed view. Close the copy before it becomes eligible for upload.
 - **STO-005 — Upload confirmation.** Make a completed snapshot eligible for restore once R2 has confirmed publication and its bytes have been verified.
-- **STO-006 — Safe expiration.** Expire records outside local retention once they are covered by a verified snapshot when backup is configured. Determine coverage from the captured database so writes committed during upload remain protected by a later backup. Log per-signal local expiration failures and leave affected rows eligible for the next normal expiration pass. A local expiration failure after successful remote verification leaves that publication valid.
+- **STO-006 — Safe expiration.** Expire records outside local retention once they are covered by a verified snapshot when backup is configured. Determine coverage from the captured database so writes committed during upload remain protected by a later backup. With or without backups, apply one retention cutoff to the entire pass and expire up to 25,000 records per transaction for each signal by default. Allow operators to override the shared limit with a positive `duckdb.expiration_batch_size`. Remove unused metadata in the same transaction as its records. Preserve completed batches and report each signal's committed removal count if a later batch fails. Log per-signal local expiration failures and leave affected rows eligible for the next normal expiration pass. A local expiration failure after successful remote verification leaves that publication valid.
 - **STO-007 — Event-time retention.** Use each signal's documented event timestamp for the rolling local search window. Allow a shorter test window. R2 snapshot age has a separate expiration policy.
 - **STO-008 — Retry identity.** Reuse the same R2 object key on retry. Use an application-controlled content identity/checksum where needed; do not assume a multipart ETag is an ordinary file checksum.
 - **STO-009 — Startup restore.** Before DuckDB can create a file, check the configured live path. Open an existing file locally. With backup enabled and the file missing, restore the latest verified snapshot to a temporary file, verify integrity and compatibility, then install it atomically before readiness. Initialize an empty database when R2 confirms there is no completed compressed backup. Surface discovery or restore failures and keep startup unready.
@@ -157,8 +136,7 @@ The exact SQL schema and typed-attribute representation are implementation desig
 
 ### 8.7 Service catalog and standard UX
 
-Operators maintain the [service catalog](configuration.md#-service-catalog)
-with each service's reporting interval and monitored server transports.
+Operators maintain the [service catalog](configuration.md#-service-catalog) with each service's reporting interval and monitored server transports.
 
 - **CAT-001 — Minimal declaration.** Require a unique nonempty ID, a positive `metrics_interval` matching the service’s export interval and an explicit transports list containing HTTP or gRPC or both. An empty list is valid for a worker without monitored incoming request traffic. Missing configuration must not silently mean both protocols. Prefer the list over a special both enum.
 - **CAT-002 — Selection meaning.** Match the catalog ID to the exact OpenTelemetry `service.name`. Include all instances unless the user selects an instance. Do not assume a Prometheus job label or the presence of service.namespace/Kubernetes attributes that clients do not emit.
@@ -167,77 +145,31 @@ with each service's reporting interval and monitored server transports.
 - **CAT-005 — Shared standard profile.** Ship one server-owned go-service metric profile so adding a service with the same instrumentation needs no custom queries. Group server panels under Inbound. Show HTTP, gRPC, SQL and Redis clients under Outbound when matching telemetry is present. Use the same request chart order for clients. For SQL and Redis, use Operation rate and Failed operations. Show four additional pool charts inside each SQL or Redis panel when that client reports pool metrics. Include open connections with idle and in-use readings, waits per minute, average wait duration, and either SQL pool utilization or Redis pool timeouts. If only pool metrics are reported, keep all four request charts visible with gaps and show **No samples** on bucket hover or focus. Put Go runtime, Filesystem and Host under System after the request groups, with four visible charts per group. Go runtime shows memory, goroutines, heap allocation rate and GC pause p95 when reported, or heap allocation throughput when pause histograms are absent. Filesystem shows utilization, available space, space consumption rate in MiB/min and total capacity. Host shows process CPU, host CPU, available memory and network throughput. Show Filesystem and Host when matching telemetry is present. Use one reporting instance and device per mount path and bucket.
 - **CAT-006 — Presentation scope.** Catalog membership determines navigation and standard panel groups, not ingestion acceptance. Retain otherwise supported telemetry from unconfigured services; it remains queryable through supported service/time query operations. The catalog is not an authorization boundary.
 
-Metrics opens on the first configured service. Logs and Traces default to
-**All services**, including unconfigured and unnamed sources. On successful
-Logs and Traces pages, the **Service** dropdown offers configured services and
-**All services**. A direct URL can filter results by an unconfigured service.
-Submitting **Search** from that page with **All services** selected searches
-all services. [Shared Logs and Traces navigation](agents/accepted-design/log-queries.md#shared-logs-and-traces-navigation)
+Metrics opens on the first configured service. Logs and Traces default to **All services**, including unconfigured and unnamed sources. On successful Logs and Traces pages, the **Service** dropdown offers configured services and **All services**. A direct URL can filter results by an unconfigured service. Submitting **Search** from that page with **All services** selected searches all services. [Shared Logs and Traces navigation](agents/accepted-design/log-queries.md#shared-logs-and-traces-navigation)
 
-Service, protocol and instance filters apply server-side. All protocols
-includes records without a recognized protocol.
-Go runtime shows a service overview when Instance ID is blank. For each bucket,
-show the highest per-instance memory, goroutine count and GC pause p95, and sum
-per-instance allocation rates and throughput. Host shows the highest process
-CPU, host CPU and per-direction network rates, and the lowest available host
-memory. Calculate these readings within each reporter before comparing them.
-Offer every reporting instance's exact ID
-in the Instance ID field for the applied service and time range.
-Selecting an ID filters the Metrics page. Clearing it restores the overview.
-Explain the overview and exact-instance readings in the chart tooltips.
+Service, protocol and instance filters apply server-side. All protocols includes records without a recognized protocol. Go runtime shows a service overview when Instance ID is blank. For each bucket, show the highest per-instance memory, goroutine count and GC pause p95, and sum per-instance allocation rates and throughput. Host shows the highest process CPU, host CPU and per-direction network rates, and the lowest available host memory. Calculate these readings within each reporter before comparing them. Offer every reporting instance's exact ID in the Instance ID field for the applied service and time range. Selecting an ID filters the Metrics page. Clearing it restores the overview. Explain the overview and exact-instance readings in the chart tooltips.
 
-The [working MVC site](../internal/site) with real telemetry is the visual
-reference for browser changes. Pair search labels with outline icons on
-all four views.
+The [working MVC site](../internal/site) with real telemetry is the visual reference for browser changes. Pair search labels with outline icons on all four views.
 
 #### Time controls
 
-Use the same time controls across the four views. Default to the last hour
-and offer `15m`, `1h`, `3h`, `6h`, `12h`, `24h`, `3d` and `7d` within the
-configured limit. Use **Recent** with the full limit when it is under 15 minutes.
-Mark the selected preset with a raised button and a checkmark. Separate
-**Custom** from the presets with a divider and give it a calendar icon.
+Use the same time controls across the four views. Default to the last hour and offer `15m`, `1h`, `3h`, `6h`, `12h`, `24h`, `3d` and `7d` within the configured limit. Use **Recent** with the full limit when it is under 15 minutes. Mark the selected preset with a raised button and a checkmark. Separate **Custom** from the presets with a divider and give it a calendar icon.
 
-A URL with `window` reloads a fresh rolling search. Absolute
-`start_time` and `end_time` preserve a fixed interval, including chart
-selections. A supplied `window` takes precedence. Continuations can use
-the applied bounds while remembering the preset for the next search.
+A URL with `window` reloads a fresh rolling search. Absolute `start_time` and `end_time` preserve a fixed interval, including chart selections. A supplied `window` takes precedence. Continuations can use the applied bounds while remembering the preset for the next search.
 
-Use the browser’s time zone for displayed times and Custom inputs, and
-absolute timestamps for submissions and shared URLs. New Custom searches
-respect local lookback and maximum interval length.
+Use the browser’s time zone for displayed times and Custom inputs, and absolute timestamps for submissions and shared URLs. New Custom searches respect local lookback and maximum interval length.
 
-Show a thin loading bar below the heading in all four views during page
-initialization, searches and refreshes. Keep it still when the browser
-requests reduced motion. Keep the current results visible until the new
-results arrive.
+Show a thin loading bar below the heading in all four views during page initialization, searches and refreshes. Keep it still when the browser requests reduced motion. Keep the current results visible until the new results arrive.
 
-Show the rows, activity chart and count together when opening Logs, Traces
-and Events and on Search and refresh. Keep the previous result if an in-page
-update fails. Offer a retry for failed manual searches. In-page pagination
-retains the chart and count. Auto-refresh defaults to Off and offers 15s, 30s
-and 60s. After a failed timed update, show a localized **Refresh failed** or
-**Query timed out** pill beside the page title and keep retrying. Honor valid
-`Retry-After` values in seconds or as an HTTP date with explicit `GMT` on
-HTTP 408, 429, 503 and 504 responses. Clear the pill after a successful update.
-Remember the selected interval across navigation and reloads in the same
-browser tab.
-Refresh the applied query in place, prioritize the latest explicit search
-and keep the controls available during in-page queries. [Browser query workflows](queries.md)
+Show the rows, activity chart and count together when opening Logs, Traces and Events and on Search and refresh. Keep the previous result if an in-page update fails. Offer a retry for failed manual searches. In-page pagination retains the chart and count. Auto-refresh defaults to Off and offers 15s, 30s and 60s. After a failed timed update, show a localized **Refresh failed** or **Query timed out** pill beside the page title and keep retrying. Honor valid `Retry-After` values in seconds or as an HTTP date with explicit `GMT` on HTTP 408, 429, 503 and 504 responses. Clear the pill after a successful update. Remember the selected interval across navigation and reloads in the same browser tab. Refresh the applied query in place, prioritize the latest explicit search and keep the controls available during in-page queries. [Browser query workflows](queries.md)
 
 ### 8.8 R2 client selection
 
-Use the [pinned go-micro-s3/client module](../go.mod) for streaming transfers,
-conditional writes and metadata checks. Verify the stored bytes with SHA-256
-before publishing a marker. The [request timeout](configuration.md#-daily-duckdb-backups)
-also bounds multipart cleanup after cancellation. STO-014 and STO-015 cover
-transfer and recovery checks. Use Floci for the repository’s R2 tests.
+Use the [pinned go-micro-s3/client module](../go.mod) for streaming transfers, conditional writes and metadata checks. Verify the stored bytes with SHA-256 before publishing a marker. The [request timeout](configuration.md#-daily-duckdb-backups) also bounds multipart cleanup after cancellation. STO-014 and STO-015 cover transfer and recovery checks. Use Floci for the repository’s R2 tests.
 
 ## 9. Durability and recovery contract
 
-The acknowledgement boundary is a successful local DuckDB commit. Validate
-snapshot recovery against the supported schema and runtime. The v2 cutover
-starts with fresh storage. [Upgrade and restore guidance](operations.md)
+The acknowledgement boundary is a successful local DuckDB commit. Validate snapshot recovery against the supported schema and runtime. The v2 cutover starts with fresh storage. [Upgrade and restore guidance](operations.md)
 
 | Failure | Expected outcome |
 | --- | --- |
@@ -252,12 +184,7 @@ starts with fresh storage. [Upgrade and restore guidance](operations.md)
 | Snapshot staging is unusable with a healthy local database | Continue local searches and ingestion while capacity permits. Report the staging failure from the backup worker. |
 | Capacity is exhausted | Reject new ingestion with a retryable response and preserve already accepted records. |
 
-After permanent volume loss, the recoverable point is the capture time of the
-newest verified snapshot. Writes committed after it may be lost. Recovery
-includes the time to download and open the snapshot. Measure both outcomes on
-a replacement volume. Ordinary restart, queries and shutdown use local
-storage. OTLP retries may still produce duplicate records under the signal's
-delivery policy.
+After permanent volume loss, the recoverable point is the capture time of the newest verified snapshot. Writes committed after it may be lost. Recovery includes the time to download and open the snapshot. Measure both outcomes on a replacement volume. Ordinary restart, queries and shutdown use local storage. OTLP retries may still produce duplicate records under the signal's delivery policy.
 
 ## 10. Resource, latency, and operational requirements
 
@@ -274,11 +201,7 @@ No production CPU, RAM, disk size, ingestion-throughput guarantee, or query-late
 
 ## 11. Installation decisions
 
-Deployment needs a browser ingress domain, an internal OTLP authentication
-and TLS policy, and ownership of the data volume and R2 prefix. Use mounted
-credential sources. Set local capacity, R2 expiration, retention and query
-budgets from the actual workload and the recovery window. See
-[configuration](configuration.md) and [workload sizing](operations.md#-combined-workload-sizing).
+Deployment needs a browser ingress domain, an internal OTLP authentication and TLS policy, and ownership of the data volume and R2 prefix. Use mounted credential sources. Set local capacity, R2 expiration, retention and query budgets from the actual workload and the recovery window. See [configuration](configuration.md) and [workload sizing](operations.md#-combined-workload-sizing).
 
 ## 12. Deployment and build requirements
 
@@ -297,9 +220,7 @@ Current go-service constraint: OTLP/gRPC exporters with configured headers requi
 
 ## 13. Acceptance scenarios
 
-The scenarios describe observable acceptance criteria. Verify repository
-behavior through the existing feature groups. AC-018 also calls for checks on
-the intended deployment and persistent volume. [Repository validation](development.md#-tests-and-checks)
+The scenarios describe observable acceptance criteria. Verify repository behavior through the existing feature groups. AC-018 also calls for checks on the intended deployment and persistent volume. [Repository validation](development.md#-tests-and-checks)
 
 | ID | Observable scenario and expected result | Requirements |
 | --- | --- | --- |
@@ -335,10 +256,4 @@ the intended deployment and persistent volume. [Repository validation](developme
 
 ## 14. Pilot readiness
 
-Before enabling a pilot application, verify its exporter configuration and
-network access, and size the persistent and staging volumes from representative
-payloads. Use the acceptance scenarios above to confirm the supported platform,
-retained queries, one-writer handoff, and recovery from a verified snapshot.
-Record the actual limits, workload, recovery time and verified capture age.
-Production throughput and query latency remain workload-dependent.
-[Local workload measurements](operations.md#-combined-workload-sizing)
+Before enabling a pilot application, verify its exporter configuration and network access, and size the persistent and staging volumes from representative payloads. Use the acceptance scenarios above to confirm the supported platform, retained queries, one-writer handoff, and recovery from a verified snapshot. Record the actual limits, workload, recovery time and verified capture age. Production throughput and query latency remain workload-dependent. [Local workload measurements](operations.md#-combined-workload-sizing)

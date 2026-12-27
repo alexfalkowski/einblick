@@ -22,7 +22,8 @@ var queries embed.FS
 type Repository interface {
 	// Repository serves ingestion and query callers.
 	storage.Repository
-	// Expire deletes old live records. A nonempty path limits deletion to records covered by the verified snapshot.
+	// Expire deletes old live points. A nonempty path limits deletion to points covered by the verified snapshot.
+	// The count includes committed batches even if a later batch fails.
 	Expire(ctx context.Context, path string, cutoff time.Time) (int64, error)
 }
 

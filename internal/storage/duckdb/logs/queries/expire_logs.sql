@@ -1,2 +1,6 @@
 DELETE FROM logs
-WHERE event_timestamp_ns < ?::UBIGINT;
+WHERE rowid IN (
+    SELECT rowid FROM logs
+    WHERE event_timestamp_ns < ?::UBIGINT
+    LIMIT ?
+);

@@ -29,6 +29,11 @@ module Einblick
         @original_response = export_telemetry('metrics', @payload)
       end
 
+      def export_expired_gauge_readings(count)
+        prepare_expired_backup_logs
+        expect(send_metric_export(expired_gauge_export(count))).to have_attributes(partial_success: nil)
+      end
+
       def publish_and_expire_metrics
         with_floci do
           run_snapshot
@@ -43,7 +48,7 @@ module Einblick
         with_floci do
           with_interrupted_snapshot_upload { export_late_expired_metrics }
           @floci.restore
-          run_snapshot
+          run_snapshot { |offset| @expiration_diagnostics = local_diagnostics(offset) }
           with_log_database do |connection|
             @captured_points = stored_metric_points(connection, captured)
             @stored_points = stored_metric_points(connection)
@@ -51,7 +56,46 @@ module Einblick
         end
       end
 
+      def expire_metrics_with_referenced_resource
+        with_held_metric_resource do
+          with_floci do
+            run_snapshot { |offset| @expiration_diagnostics = local_diagnostics(offset) }
+          end
+        end
+      end
+
       private
+
+      def with_held_metric_resource
+        hold_metric_resource
+        yield
+      ensure
+        with_log_database do |connection|
+          connection.query('DROP TABLE IF EXISTS held_resources')
+          @points_after_expiration = stored_metric_points(connection)
+        end
+      end
+
+      def expired_gauge_export(count)
+        prepare_metric_export
+        scopes = @request.resource_metrics.first.scope_metrics
+        scopes.replace([scopes.first])
+        type = Opentelemetry::Proto::Metrics::V1::NumberDataPoint
+        readings = Array.new(count) { |i| type.new(time_unix_nano: @expired_event_time + i, as_int: i) }
+        scopes.first.metrics.first.gauge.data_points.replace(readings)
+        @request
+      end
+
+      # Only the batch removing the export's last point tries to delete its shared resource.
+      def hold_metric_resource
+        with_log_database do |connection|
+          connection.query('CREATE TABLE held_resources (resource_id BIGINT REFERENCES metric_resources(id))')
+          connection.query(<<~SQL, @export_marker)
+            INSERT INTO held_resources
+            SELECT id FROM metric_resources WHERE json_contains(content, to_json(?::VARCHAR))
+          SQL
+        end
+      end
 
       def export_late_expired_metrics
         prepare_metric_export

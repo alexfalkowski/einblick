@@ -16,7 +16,7 @@ type RetentionParams struct {
 	// In marks the fields as constructor dependencies for go-signal.
 	signal.In
 
-	// Logs computes its own cutoff from the configured retention window.
+	// Logs expires records by event time.
 	Logs logs.Repository
 	// Traces expires spans by start time.
 	Traces traces.Repository
@@ -24,7 +24,7 @@ type RetentionParams struct {
 	Metrics metrics.Repository
 	// Events expires deployments by rollout time, regardless of receipt time.
 	Events events.Repository
-	// Queries defines the retention window used to compute the cutoff for traces, metrics and events.
+	// Queries defines the retention window shared by all signals.
 	Queries *query.Config
 }
 
@@ -50,7 +50,7 @@ type Retention struct {
 // Each repository reports its own expiration failures.
 func (r *Retention) Expire(ctx context.Context, snapshotPath string) {
 	cutoff := r.queries.RetentionStart(time.Now())
-	_, _ = r.logs.Expire(ctx, snapshotPath)
+	_, _ = r.logs.Expire(ctx, snapshotPath, cutoff)
 	_, _ = r.traces.Expire(ctx, snapshotPath, cutoff)
 	_, _ = r.metrics.Expire(ctx, snapshotPath, cutoff)
 	_, _ = r.events.Expire(ctx, snapshotPath, cutoff)

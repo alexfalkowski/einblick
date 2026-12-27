@@ -40,6 +40,14 @@ Given('acknowledged metric points outside retention') do
   prepare_expired_metric_points
 end
 
+Given('an acknowledged export of {int} expired gauge readings') do |count|
+  export_expired_gauge_readings(count)
+end
+
+Given('two identical readings from different instrumentation scope schemas') do
+  prepare_schema_scoped_export
+end
+
 When('Einblick collects a batch of its own metrics') do
   collect_einblick_metrics
 end
@@ -83,6 +91,18 @@ end
 
 When('a verified snapshot covers those metrics and the client exports them again') do
   publish_and_expire_metrics
+end
+
+When('the client exports and replays both readings') do
+  replay_schema_scoped_export
+end
+
+When('another expired metric export is acknowledged during snapshot upload and verification resumes') do
+  verify_backup_with_late_metrics
+end
+
+When('the database rejects removal of the last metric resource after verification') do
+  expire_metrics_with_referenced_resource
 end
 
 Then('the complete supported metric points should be stored once') do
@@ -148,21 +168,9 @@ Then('the expired metric points should have been reclaimed before the retry') do
   expect(@points_after_expiration).to be_empty
 end
 
-Given('two identical readings from different instrumentation scope schemas') do
-  prepare_schema_scoped_export
-end
-
-When('the client exports and replays both readings') do
-  replay_schema_scoped_export
-end
-
 Then('both exports should be acknowledged') do
   expect(@original_response.partial_success).to be_nil
   expect(@response.partial_success).to be_nil
-end
-
-When('another expired metric export is acknowledged during snapshot upload and verification resumes') do
-  verify_backup_with_late_metrics
 end
 
 Then('only the late metric export should remain on the live volume') do
@@ -170,4 +178,13 @@ Then('only the late metric export should remain on the live volume') do
   expect(@response.partial_success).to be_nil
   expect(@captured_points).to be_empty
   expect(@stored_points).to have_stored_metric_points(@request, @export_started_ns, @metric_inspected_ns)
+end
+
+Then('the failed batch should leave {int} metric point(s) for a later pass') do |count|
+  expect(@expiration_diagnostics).to include(a_hash_including('msg' => 'metric point expiration failed'))
+  expect(@points_after_expiration.size).to eq(count)
+end
+
+Then('cleanup should report {int} expired metric points') do |count|
+  expect(@expiration_diagnostics).to include(a_hash_including('msg' => 'expired metric points removed', 'records' => count))
 end

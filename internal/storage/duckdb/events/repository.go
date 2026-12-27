@@ -23,6 +23,7 @@ type Repository interface {
 	// Repository serves the deployment event receiver and browser queries.
 	storage.Repository
 	// Expire limits deletion to covered rows when a verified snapshot path is supplied.
+	// The count includes committed batches even if a later batch fails.
 	Expire(ctx context.Context, path string, cutoff time.Time) (int64, error)
 }
 

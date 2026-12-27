@@ -14,3 +14,21 @@ Feature: Required local database
       | config                   | rule     |
       | empty_database_path.yaml | required |
       | memory_database.yaml     | ne       |
+
+  Scenario Outline: Reject a nonpositive expiration batch size at startup
+    When the server starts with an expiration batch size of <size>
+    Then startup should fail expiration batch size validation
+
+    Examples:
+      | size |
+      | 0    |
+      | -1   |
+
+  @storage
+  Scenario: Local cleanup preserves committed batches and continues after one signal fails
+    Given expired logs, spans, metric points and deployments
+    And expiration is limited to 1 record per transaction
+    When local expiration runs without backups and the last metric resource cannot be removed
+    Then the failed batch should leave 1 metric point for a later pass
+    And cleanup should report 3 expired metric points
+    And cleanup should report 2 expired logs, 2 expired spans and 2 expired events

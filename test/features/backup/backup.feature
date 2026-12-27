@@ -108,6 +108,7 @@ Feature: Daily database backups
 
   Scenario: A late expired export stays until its own backup is verified
     Given acknowledged logs outside the configured local retention window
+    And expiration is limited to 1 record per transaction
     When another expired export arrives during an interrupted backup and verification fails before succeeding on retry
     Then both exports remain on disk after the failed verification
     And the verified backup covers the first export
@@ -115,11 +116,13 @@ Feature: Daily database backups
 
   Scenario: An expired trace acknowledged during upload survives backup verification
     Given the service has acknowledged a trace export for backup
+    And expiration is limited to 1 record per transaction
     When a second expired trace arrives during upload and the interrupted backup is verified
     Then only the late trace should remain on the live volume
 
   Scenario: A late expired deployment event stays until a verified backup covers it
     Given the service has acknowledged expired logs and deployment events on both sides of the retention cutoff
+    And expiration is limited to 1 record per transaction
     When another expired deployment event arrives during an interrupted backup
     Then the first verified backup leaves the retained and late deployment events on disk
     And the next verified backup removes only the late expired deployment event
