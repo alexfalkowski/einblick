@@ -439,3 +439,12 @@ traces.invalid: Revisa los filtros de trazas y el intervalo.
 traces.expired_range: Este intervalo queda fuera de la retención local de trazas.
 traces.cancelled: Consulta de trazas cancelada.
 traces.unavailable: Las consultas de trazas no están disponibles temporalmente.
+
+# Browser sessions
+session.sign_in: Iniciar sesión
+session.sign_out: Cerrar sesión
+session.username: Usuario
+session.password: Contraseña
+session.invalid: No se pudo iniciar sesión. Comprueba tu usuario y contraseña o recarga la página si el formulario ha caducado.
+session.failed: Recarga la página e inténtalo de nuevo.
+session.javascript: Activa JavaScript para iniciar sesión.

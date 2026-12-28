@@ -4,6 +4,29 @@
 
 Use [test/.config/server.yaml](../test/.config/server.yaml) as a complete example. The [quickstart](../README.md#-quickstart) shows how to run it.
 
+## 🔐 Browser access
+
+**Before upgrading**, serve the site over HTTPS and add browser accounts, a session store and Casbin grants. Without a store, investigation routes return HTTP 401 and no sign-in page is registered. A signed-in user without a matching grant receives HTTP 403.
+
+Merge this example into the existing `transport.http` settings. Keep the [query API token](#-query-api-authentication) configuration. Mount a file containing only the bcrypt password hash for each account. The minimum cost is 10.
+
+```yaml
+transport:
+  http:
+    session:
+      users:
+        - name: operator
+          password_hash: file:/etc/secrets/einblick/operator-password-hash
+      idle_timeout: 30m
+      lifetime: 8h
+      store:
+        kind: ttlcache
+```
+
+Use the [access model](../test/fixtures/access_model.conf) and add the `user:viewer` rows from the [example policy](../test/fixtures/access_policy.csv) to your policy, replacing `user:viewer` with `user:operator`. Keep the exact home pattern `GET /{$}`. Include the PUT and activity routes for in-page queries and `POST /sign-out` for logout. Restart Einblick after account or policy changes.
+
+The in-memory store loses sessions on restart. In this example, a session expires after 30 minutes of inactivity or 8 hours total. Automatic refresh counts as activity. The browser needs JavaScript to send the CSRF header on sign-in and sign-out. [go-service browser sessions](https://github.com/alexfalkowski/go-service/blob/v4.8.0/docs/tokens.md#browser-sessions)
+
 ## 🔑 Query API authentication
 
 When HTTP is enabled, Einblick requires `transport.http.token.kind: opaque` at startup. Each HTTP query also needs a Casbin grant for the verified token subject and method. If you already have a token registry, add `transport.access` before upgrading. Without it, even valid tokens receive HTTP 403.

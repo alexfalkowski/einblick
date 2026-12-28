@@ -1,0 +1,40 @@
+.sign-in {
+  display: grid;
+  gap: 1.25rem;
+  width: min(24rem, 100% - 2rem);
+  margin: auto;
+  padding: clamp(1.25rem, 5vw, 2rem);
+  background: var(--color-base-100);
+  border: var(--border) solid var(--color-base-300);
+  border-radius: var(--radius-box);
+  box-shadow: var(--panel-shadow);
+}
+
+.query-header.sign-in-header {
+  padding-block: 1rem;
+}
+
+.sign-in label {
+  display: grid;
+  gap: .375rem;
+  font-size: var(--text-body);
+  font-weight: 550;
+}
+
+.sign-in .input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-weight: 400;
+}
+
+.sign-in [role="alert"], #sign-out [role="alert"] {
+  color: var(--color-error);
+  font-size: var(--text-body);
+}
+
+#sign-out {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}

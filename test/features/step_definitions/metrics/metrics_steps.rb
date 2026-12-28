@@ -71,6 +71,7 @@ end
 
 When('the client corrects the sum and retries only the zero-count histogram') do
   retry_corrected_histogram
+  inspect_metric_storage
 end
 
 When('the client exports metrics while local storage cannot commit and retries after repair') do
@@ -105,6 +106,11 @@ When('the database rejects removal of the last metric resource after verificatio
   expire_metrics_with_referenced_resource
 end
 
+Then('the retry should succeed and store each supported metric point once') do
+  expect(@response).to be_a(Einblick::OTLP.response_type('metrics')).and have_attributes(partial_success: nil)
+  expect(@stored_points).to have_stored_metric_points(@request, @export_started_ns, @metric_inspected_ns)
+end
+
 Then('the complete supported metric points should be stored once') do
   expect(@stored_points).to have_stored_metric_points(@request, @export_started_ns, @metric_inspected_ns)
 end
@@ -125,13 +131,10 @@ Then('only the two changed metric points should be rejected') do
   expect(@response.partial_success.error_message).to include('differs from the retained point')
 end
 
-Then('only the changed metric point should be rejected') do
+Then('only the changed point should be rejected and replays should create no resource rows') do
   expect(@response).to have_attributes(
     partial_success: have_attributes(rejected_data_points: 1, error_message: include('differs from the retained point'))
   )
-end
-
-Then('the replayed groups should have no stored resource rows of their own') do
   expect(@stored_metric_resources).to eq(@request.resource_metrics.size)
 end
 

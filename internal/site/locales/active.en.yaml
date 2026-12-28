@@ -439,3 +439,12 @@ traces.invalid: Check the trace filters and time range.
 traces.expired_range: This time range is outside local trace retention.
 traces.cancelled: Trace query cancelled.
 traces.unavailable: Trace queries are temporarily unavailable.
+
+# Browser sessions
+session.sign_in: Sign in
+session.sign_out: Sign out
+session.username: Username
+session.password: Password
+session.invalid: Sign-in failed. Check your username and password or reload the page if the form has expired.
+session.failed: Reload the page and try again.
+session.javascript: Enable JavaScript to sign in.

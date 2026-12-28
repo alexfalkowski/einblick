@@ -16,6 +16,7 @@
         }, { once: true });
       }
     </script>
+    {{with .CSRFToken}}<meta name="csrf-token" content="{{.}}">{{end}}
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="htmx-config" content='{"history":"reload","includeIndicatorCSS":false}'>
@@ -121,6 +122,20 @@
   </select>
 {{end}}
 
+{{define "site-version"}}
+  <span class="site-version">
+    {{template "site-icon" "tag"}}
+    <span>
+      {{- $version := serviceVersion -}}
+      {{- if or (not $version) (eq $version "(devel)" "development") -}}
+        {{- .Localizer.Text "site.development_version" -}}
+      {{- else -}}
+        {{- if regexMatch "^[0-9]" $version}}v{{end}}{{$version -}}
+      {{- end -}}
+    </span>
+  </span>
+{{end}}
+
 {{define "query-navigation"}}
   <header class="query-header">
     <a class="brand" href="/logs">{{if not .RateLimited}}<img src="/favicon.ico" width="24" height="24" alt="">{{end}}Einblick</a>
@@ -138,16 +153,14 @@
         {{- template "signal-icon" "events"}}{{.Localizer.Text "events.heading" -}}
       </a>
     </nav>
-    <span class="site-version">
-      {{template "site-icon" "tag"}}
-      <span>
-        {{- $version := serviceVersion -}}
-        {{- if or (not $version) (eq $version "(devel)" "development") -}}
-          {{- .Localizer.Text "site.development_version" -}}
-        {{- else -}}
-          {{- if regexMatch "^[0-9]" $version}}v{{end}}{{$version -}}
-        {{- end -}}
-      </span>
-    </span>
+    <div class="site-account">
+      {{if .SignedIn}}
+        <form id="sign-out" action="/sign-out" method="post" data-failure="{{.Localizer.Text "session.failed"}}">
+          <span role="alert" hidden></span>
+          <button type="submit" class="btn btn-sm btn-outline" disabled>{{template "site-icon" "log-out"}}{{.Localizer.Text "session.sign_out"}}</button>
+        </form>
+      {{end}}
+      {{template "site-version" .}}
+    </div>
   </header>
 {{end}}

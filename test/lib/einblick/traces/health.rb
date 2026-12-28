@@ -36,7 +36,9 @@ module Einblick
       # The later search checks that ordinary SQL spans still arrive through the exporter.
       def request_traced_search
         @trace_id = SecureRandom.hex(16)
-        trace_http.search("00-#{@trace_id}-#{SecureRandom.hex(8)}-01")
+        traceparent = "00-#{@trace_id}-#{SecureRandom.hex(8)}-01"
+        page = site_client.open('/traces', 'en', headers: { traceparent: }, max_redirects: 0)
+        expect(page).to show_trace_view('full', 'en', 200)
       end
     end
   end

@@ -8,23 +8,17 @@ Given('a retained trace has spans with these parents in chronological order') do
   acknowledge_trace_ancestry(table.hashes)
 end
 
-Given('an acknowledged child span matches that operation without its root') do
-  acknowledge_child_without_root
-end
-
-Given('a third matching root starts in the next activity bucket') do
+Given('the operation also matches a root in the next bucket and a child without its root') do
   acknowledge_root_in_next_bucket
+  acknowledge_child_without_root
 end
 
 Given('two traces for the same operation have UNSET and ERROR roots') do
   acknowledge_roots_with_different_statuses
 end
 
-Given('I bookmarked it from a one-hour trace search') do
+Given('I bookmarked the trace from fixed and rolling one-hour searches') do
   bookmark_trace_from_hour_search
-end
-
-Given('I bookmarked the trace ID submitted from a rolling one-hour search') do
   bookmark_trace_from_rolling_form
 end
 
@@ -119,11 +113,8 @@ Then('the {string} trace view should use {string} with heading {string}') do |la
   expect(@response).to show_trace_view(layout, language, 200).and show_trace_heading(heading)
 end
 
-Then('the original span names and event should be displayed as text') do
+Then('I should see span details with names and events rendered as text') do
   expect(@response).to show_trace_spans(@trace_records).and show_escaped_trace_content(@trace_records.first.name)
-end
-
-Then('I should see the span attributes, source, timing and status') do
   expect(@response).to show_span_details(@trace_records.first, @trace_request.resource_spans.first)
 end
 
@@ -151,11 +142,8 @@ Then('the migration waterfall should show DuckDB queries and their result rows u
   expect(@response).to show_startup_migration_waterfall
 end
 
-Then('the spans should share their source details and related-logs link') do
+Then('the saved trace should preserve the span details, related logs link and search results') do
   expect([@trace_drawer, @trace_reloaded]).to all(share_trace_details)
-end
-
-Then('the saved trace should leave the search results in place') do
   expect(@trace_reloaded).to keep_trace_search_under_lookup
 end
 
@@ -193,22 +181,16 @@ Then('both searches should show records from {string}') do |service|
   expect(@service_searches).to all(show_service_results(service))
 end
 
-Then('I should see one root span with the activity chart') do
+Then('I should see one root span, the activity chart and a sampling notice') do
   expect(@trace_activity_page).to show_trace_row_with_activity('e01-client')
-end
-
-Then('I should see how sampling affects the results and activity') do
   expect(@trace_activity_page).to show_trace_sampling_notice
 end
 
-Then('Trace activity should count two matching roots in the first bucket and one in the next') do
+Then('activity should keep two matching roots in the first bucket and one in the next after refresh') do
   expect(@trace_activity_fragment.headers[:einblick_view]).to eq('traces-activity')
   expect(@trace_activity_page).to count_distinct_trace_activity(3).and show_activity_counts([2, 1], @trace_activity_page)
   expect(@trace_activity_fragment).to count_distinct_trace_activity(3).and show_activity_counts([2, 1], @trace_activity_page)
   expect(@trace_activity_partial).to count_distinct_trace_activity(3)
-end
-
-Then('refreshing should show the same trace page and activity buckets') do
   expect(@trace_activity_partial).to show_same_trace_page_and_activity(@trace_activity_page)
 end
 

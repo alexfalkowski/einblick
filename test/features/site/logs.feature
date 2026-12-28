@@ -36,12 +36,10 @@ Feature: Investigate recent logs in the browser
     And an in-page search should return a localized rate limit alert
     And a client requesting protobuf JSON should receive the standard rate limit error
 
-  Scenario: Open recent logs without a sign-in flow
+  Scenario: Open recent logs after signing in
     When I open the Logs page and load its assets
-    Then I should see the recent log controls without a sign-in flow
-    And I should see the available time presets and the five severity choices
-    And the stylesheet and script URLs should identify the content they serve
-    And I should see the Einblick icon in the browser tab
+    Then I should see the time presets and five severity choices on the Logs page
+    And the page should serve versioned assets and the Einblick tab icon
 
   @site_catalog_search
   Scenario Outline: Replace a saved time range with a recent preset
@@ -181,8 +179,7 @@ Feature: Investigate recent logs in the browser
     Given acknowledged searchable logs
     When I investigate them in a "<layout>" view with browser languages "<preferences>"
     And I load activity for that search with browser languages "<preferences>"
-    Then I should see the "<layout>" log view in "<language>"
-    And the activity chart should use "<language>"
+    Then the "<layout>" log view and activity chart should use "<language>"
     And I should see the selected service's log messages and exact event times
 
     Examples:
@@ -294,31 +291,49 @@ Feature: Investigate recent logs in the browser
     Then the failed query should show that log storage is unavailable in German
     And the later query should show the selected service's log messages and exact event times
 
-  Scenario: Retry a timed-out search for a service outside the catalog
+  Scenario: A query timeout preserves the selected service outside the catalog
     Given acknowledged searchable logs
-    When my Spanish log query exhausts its budget in the "full" view
-    Then the "full" view should show the Spanish log timeout with HTTP 503
-    When I retry the timed-out log search without JavaScript
-    Then the recovered log search should keep the selected service and its matching records
+    When I retry the Spanish log search without JavaScript after the query deadline expires
+    Then the "full" response should show the Spanish log timeout with HTTP 503
+    And the recovered log search should keep the selected service and its matching records
 
   Scenario: An expired in-page log query shows a localized timeout
     Given acknowledged searchable logs
     When my Spanish log query exhausts its budget in the "partial" view
-    Then the "partial" view should show the Spanish log timeout with HTTP 503
+    Then the "partial" response should show the Spanish log timeout with HTTP 503
 
-  Scenario: Report localized browser timeouts after the HTTP deadline
-    When the HTTP deadline expires while I request these views in Spanish with 216 hours of retention
+  @duckdb
+  Scenario: An HTTP timeout preserves the log search for a retry
+    Given acknowledged searchable logs
+    When I retry the Spanish log search without JavaScript after the HTTP deadline expires
+    Then the "full" response should show the Spanish log timeout with HTTP 503
+    And the recovered log search should keep the selected service and its matching records
+
+  @duckdb
+  Scenario: Report an HTTP timeout during an in-page log search
+    Given acknowledged searchable logs
+    When the HTTP deadline expires during my Spanish log search in the "partial" view
+    Then the "partial" response should show the Spanish log timeout with HTTP 503
+
+  @duckdb @prometheus_metrics
+  Scenario: A broken pagination link preserves the log filters when the HTTP deadline expires
+    Given acknowledged searchable logs
+    When I retry the search after a broken log link times out waiting for a query slot
+    Then the "full" response should show the Spanish log timeout with HTTP 503
+    And the recovered log search should keep the selected service and its matching records
+
+  Scenario: Report localized browser timeouts after the query deadline
+    When the query deadline expires while I request these views in Spanish with 216 hours of retention
       | method | path                                                                                                            |
       | GET    | /logs?text=delayed&window=15m                                                                                   |
       | PUT    | /logs                                                                                                           |
-      | GET    | /logs?window=invalid&service=external&protocol=grpc&instance=a&severity=WARN&text=slow                          |
+      | GET    | /logs?window=15m&service=external&protocol=grpc&instance=a&severity=WARN&text=slow                              |
       | GET    | /logs/activity                                                                                                  |
       | GET    | /metrics?service=web&window=15m                                                                                 |
-      | GET    | /metrics?window=invalid&service=web&protocol=http&instance=a                                                    |
+      | GET    | /metrics?window=15m&service=web&protocol=http&instance=a                                                        |
       | GET    | /metrics?service=einblick&protocol=grpc&window=15m                                                              |
       | PUT    | /metrics?service=web                                                                                            |
-      | GET    | /traces?window=invalid&service=external&protocol=http&instance=a&operation=slow&min_duration=2ms                |
-      | PUT    | /metrics?service=uncatalogued                                                                                   |
+      | GET    | /traces?window=15m&service=external&protocol=http&instance=a&operation=slow&min_duration=2ms                    |
       | GET    | /traces?operation=delayed&window=15m                                                                            |
       | GET    | /traces?trace_id=00000000000000000000000000000001&start_time=2020-01-01T00:00:00Z&end_time=2020-01-01T00:15:00Z |
       | PUT    | /traces                                                                                                         |
@@ -329,15 +344,26 @@ Feature: Investigate recent logs in the browser
     Then each view should show its Spanish timeout with HTTP 503
     And submitting the saved trace form without its trace ID should keep the original time range
 
-  Scenario: Retry the usable parts of a malformed saved search after an HTTP timeout
-    When I open these malformed saved searches during an HTTP timeout and submit their forms after recovery
-      | link                                                                     | expected filters                       |
-      | /logs?service=web&text=slow&page_size=invalid                            | service=web&text=slow                  |
-      | /metrics?service=web&instance=a&protocol=invalid                         | service=web&instance=a                 |
-      | /traces?service=web&operation=slow&min_duration=invalid&page_size=2      | service=web&operation=slow&page_size=2 |
-      | /traces?service=web&min_duration=2ms&page_size=9999999999999999999999999 | service=web&min_duration=2ms           |
-      | /events?service=web&environment=prod&window=invalid                      | service=web&environment=prod&window=1h |
-      | /events?service=web&environment=dev&window=15m&page_size=invalid         | service=web&environment=dev&window=15m |
+  Scenario: Reject malformed saved searches before querying
+    When I open these malformed saved searches
+      | link                                                                     |
+      | /logs?service=web&text=slow&page_size=invalid                            |
+      | /metrics?service=web&instance=a&protocol=invalid                         |
+      | /traces?service=web&operation=slow&min_duration=invalid&page_size=2      |
+      | /traces?service=web&min_duration=2ms&page_size=9999999999999999999999999 |
+      | /events?service=web&environment=prod&window=invalid                      |
+      | /events?service=web&environment=dev&window=15m&page_size=invalid         |
+    Then each malformed search should return HTTP 400
+
+  Scenario: Retry saved searches after a query timeout
+    When I open these saved searches during a query timeout and submit their forms after recovery
+      | link                                            | expected filters                       |
+      | /logs?service=web&text=slow                     | service=web&text=slow                  |
+      | /metrics?service=web&instance=a                 | service=web&instance=a                 |
+      | /traces?service=web&operation=slow&page_size=2  | service=web&operation=slow&page_size=2 |
+      | /traces?service=web&min_duration=2ms            | service=web&min_duration=2ms           |
+      | /events?service=web&environment=prod            | service=web&environment=prod&window=1h |
+      | /events?service=web&environment=dev&window=15m  | service=web&environment=dev&window=15m |
     Then each retry should succeed with its expected filters
 
   Scenario Outline: Open each investigation with a complete response

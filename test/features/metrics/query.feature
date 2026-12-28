@@ -4,11 +4,14 @@ Feature: Discover and query committed metric series
   Background:
     Given an uncatalogued service reports runtime, request and custom metrics
 
-  Scenario: A client discovers native instruments and reads a custom gauge
-    When I discover instruments across pages and query queue depth
+  Scenario: Discover native instruments across pages
+    When I discover instruments across pages
     Then discovery should list the original instruments once
     And discovery should reject a damaged token and a token used with changed filters
-    And the two queue series should carry their original instance and labels
+
+  Scenario: Query a custom gauge by instance and across workers
+    When I query queue depth by instance and across workers
+    Then the two queue series should carry their original instance and labels
     And the queue response should distinguish an exact integer, zero, a stale marker and a gap
     And the combined queue series should report the observed total and partial coverage
 
@@ -48,8 +51,7 @@ Feature: Discover and query committed metric series
     When I query request rates and duration percentiles
     Then the HTTP request rates should retain their status labels
     And the cumulative gRPC request counts should yield four calls per second across both instances
-    And both duration series should yield the combined percentiles in seconds
-    And the incompatible histogram bucket should have unavailable coverage
+    And both duration series should report percentiles in seconds and mark incompatible buckets unavailable
 
   Scenario: The series API leaves percentiles in an open-ended bucket unavailable
     Given a busy and an idle instance report request durations using different histogram boundaries

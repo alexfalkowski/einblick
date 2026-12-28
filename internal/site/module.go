@@ -6,6 +6,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/site/logs"
 	"github.com/alexfalkowski/einblick/v2/internal/site/metrics"
 	"github.com/alexfalkowski/einblick/v2/internal/site/root"
+	"github.com/alexfalkowski/einblick/v2/internal/site/session"
 	"github.com/alexfalkowski/einblick/v2/internal/site/static"
 	"github.com/alexfalkowski/einblick/v2/internal/site/traces"
 	"github.com/alexfalkowski/einblick/v2/internal/site/version"
@@ -16,6 +17,7 @@ import (
 var Module = signal.Module(
 	// Register the version before the route modules parse the shared layout.
 	version.Module,
+	session.Module,
 	logs.Module,
 	metrics.Module,
 	traces.Module,

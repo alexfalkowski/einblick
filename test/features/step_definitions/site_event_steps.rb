@@ -8,16 +8,10 @@ Given('an acknowledged deployment of {string} near the local retention cutoff') 
   acknowledge_deployment_near_cutoff(service)
 end
 
-When('I open Events from Logs for {string} and search {string} one deployment at a time') do |service, environment|
+When('I explore {string} activity in {string} from Logs and change the environment on a saved page') do |service, environment|
   browse_deployment_timeline(service, environment)
-end
-
-When('I change the environment in a saved continuation link') do
-  change_environment_in_continuation
-end
-
-When('I inspect a deployment activity bucket and continue the search in place') do
   inspect_deployment_activity
+  change_environment_in_continuation
 end
 
 When('I inspect that deployment from a search across the cutoff and follow its investigation links') do
@@ -47,13 +41,10 @@ Then('the modified link should be rejected') do
   expect(@changed_deployment_page).to show_rejected_deployment_continuation
 end
 
-Then('deployment activity should count {int} matches across pages') do |total|
+Then('activity should count {int} matches and keep both filters in the selected bucket') do |total|
   expect(@deployment_pages).to all(show_deployment_activity(total))
   expect(@deployment_fragment).to show_deployment_activity(total)
   expect(@deployment_continuation).to show_deployment_continuation
-end
-
-Then('the selected deployment activity bucket should keep the service and environment') do
   filters = { 'service' => @deployment_service, 'environment' => @deployment_environment, 'page_size' => '1' }
   expect(@deployment_bucket_page).to show_selected_deployment_activity(@deployment_bucket, filters)
 end

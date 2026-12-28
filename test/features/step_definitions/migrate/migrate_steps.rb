@@ -13,17 +13,17 @@ When('the server upgrades the previous telemetry schema') do
   upgrade_telemetry_schema
 end
 
-Then('the migration preserves stored telemetry and adds the events table') do
-  expect(@schema_data_after).to eq(@schema_data_before)
-  expect(@stored_events_after_upgrade).to be_empty
-end
-
 When('the server attempts to open a newer migration history') do
   attempt_future_migration
 end
 
 When('a schema conflict interrupts migration and is repaired') do
   recover_conflicting_migration
+end
+
+Then('the migration preserves stored telemetry and adds the events table') do
+  expect(@schema_data_after).to eq(@schema_data_before)
+  expect(@stored_events_after_upgrade).to be_empty
 end
 
 Then('migration history should record schema version {int}') do |version|
@@ -43,18 +43,12 @@ Then('startup should reject the newer migration history without changing storage
   expect(@migration_history_after).to eq(@migration_history_before)
 end
 
-Then("startup should fail without committing the migration's schema changes") do
+Then('the failed migration should leave the schema at version {int} and preserve existing data') do |version|
   expect(@startup_status).not_to be_success, @startup_output
   expect(@startup_output).to include('migration', 'logs')
   expect(@failed_schema_tables).to be_empty
   expect(@failed_schema_sequences).to be_empty
-end
-
-Then('migration history should record schema version {int} at the failure') do |version|
   expect(@failed_migration_history).to eq([[version]])
-end
-
-Then('the conflicting schema and unrelated data should remain intact') do
   expect(@failed_schema_conflict).to eq([['preserved']])
   expect(@migration_probe).to eq([['preserved']])
 end

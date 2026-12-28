@@ -28,7 +28,9 @@ The development receiver listens on gRPC port `12000`. Its database, `test/repor
 
 ## 🔎 Explore telemetry
 
-Open the [Einblick home URL](http://localhost:11000/) to see Logs for the last hour across all services.
+Open [Einblick](http://localhost:11000/) and sign in with the local test account `viewer` and password `test-only`. Logs opens on the last hour across all services. Use **Sign out** in the header to end the session.
+
+Keep this test configuration local. Before upgrading an installation, configure [browser access](docs/configuration.md#-browser-access) with your own accounts and grants.
 
 | Page | What you can do |
 | --- | --- |

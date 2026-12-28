@@ -16,6 +16,14 @@ Given('the reported {word} job durations have a gap within the first minute') do
   publish_job_durations_with_gap(temporality)
 end
 
+Given('a cumulative counter alternates between double and integer readings above double precision') do
+  publish_mixed_counter
+end
+
+Given('one worker reports a wide histogram without a start time and another reports zero observations') do
+  publish_delta_distributions
+end
+
 When('I query the job rate and duration percentiles over three minutes') do
   query_job_durations
 end
@@ -26,8 +34,11 @@ When('I query an hour of job rates ending {int} seconds past the minute') do |of
   @job_rates = query_metric(observed_metric('job.duration'), 'RATE', bounds).time_series.first.buckets
 end
 
-When('I discover instruments across pages and query queue depth') do
+When('I discover instruments across pages') do
   discover_metrics_by_page
+end
+
+When('I query queue depth by instance and across workers') do
   query_queue_depth
 end
 
@@ -49,6 +60,14 @@ end
 
 When('I discover and query metrics with an expired query budget') do
   request_metrics_with_expired_budget
+end
+
+When('I query the rate of the mixed counter') do
+  query_mixed_counter
+end
+
+When('I query the worker percentiles, their combined percentiles and the busy worker rate') do
+  query_delta_distributions
 end
 
 Then('both metric API requests should time out') do
@@ -162,7 +181,7 @@ Then('the cumulative gRPC request counts should yield four calls per second acro
   expect(bucket).to have_attributes(measurement: :double_value, double_value: 4, coverage: :COVERAGE_OBSERVED)
 end
 
-Then('both duration series should yield the combined percentiles in seconds') do
+Then('both duration series should report percentiles in seconds and mark incompatible buckets unavailable') do
   [@http_duration, @grpc_duration].each do |response|
     expect(response.unit).to eq('s')
     bucket = response.time_series.first.buckets[1]
@@ -171,9 +190,6 @@ Then('both duration series should yield the combined percentiles in seconds') do
       p50: be_within(0.0001).of(0.1), p95: be_within(0.0001).of(0.19), p99: be_within(0.0001).of(0.198)
     )
   end
-end
-
-Then('the incompatible histogram bucket should have unavailable coverage') do
   expect(@http_duration.time_series.first.buckets[3]).to have_attributes(coverage: :COVERAGE_UNAVAILABLE, measurement: nil)
 end
 
@@ -194,24 +210,8 @@ Then('the restored series should show twelve goroutines') do
   expect(@restored_goroutines.time_series.first.buckets.first).to have_attributes(int_value: 12, coverage: :COVERAGE_OBSERVED)
 end
 
-Given('a cumulative counter alternates between double and integer readings above double precision') do
-  publish_mixed_counter
-end
-
-When('I query the rate of the mixed counter') do
-  query_mixed_counter
-end
-
 Then('both one-count increases should contribute to the rate') do
   expect(@mixed_rates.to_a).to have_metric_rates([nil, 0.5, 1.0, nil, nil])
-end
-
-Given('one worker reports a wide histogram without a start time and another reports zero observations') do
-  publish_delta_distributions
-end
-
-When('I query the worker percentiles, their combined percentiles and the busy worker rate') do
-  query_delta_distributions
 end
 
 Then('the worker and combined median should agree inside the finite bucket') do

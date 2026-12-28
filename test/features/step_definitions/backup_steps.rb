@@ -4,11 +4,13 @@ Given('the service has acknowledged a log export for backup') do
   prepare_snapshot
 end
 
-Given('the R2 circuit breaker opens after one failure') do
+Given('the R2 circuit breaker opens after one failure with a backup retry delay of {int}s') do |seconds|
   @backup_config_path = backup_breaker_config
+  configure_backup_retry_delay(seconds)
 end
 
-Given('the backup retry delay is {int}s') do |seconds|
+Given('acknowledged logs with a backup retry delay of {int}s') do |seconds|
+  prepare_snapshot
   configure_backup_retry_delay(seconds)
 end
 
@@ -18,6 +20,10 @@ end
 
 Given('the service has acknowledged expired logs and deployment events on both sides of the retention cutoff') do
   prepare_backup_deployment_events
+end
+
+Given('the service has acknowledged logs in a database large enough for multipart backup') do
+  prepare_multipart_snapshot
 end
 
 When('ordinary and self-exported log batches commit before the backup is verified') do
@@ -40,68 +46,12 @@ When('another expired deployment event arrives during an interrupted backup') do
   verify_backup_with_late_event
 end
 
-Then('only the late trace should remain on the live volume') do
-  expect(@captured_spans_after_backup).to be_empty
-  expect(@late_spans_after_backup).to have_stored_trace_export(@request, @export_started_ns..@trace_acknowledged_ns)
-end
-
 When('the service retries a marked backup whose read-back fails and then succeeds after switching to {string}') do |compressor|
   resume_marked_backup_across_retention(compressor)
 end
 
 When('a committed upload is verified after its staged copy becomes unreadable') do
   recover_from_unreadable_expiration_snapshot
-end
-
-Then('both exports remain on disk after the failed verification') do
-  expect(@keys_after_failed_verification).to eq(@interrupted_snapshot_keys)
-  expect(@keys_after_failed_verification.grep(/\.sha256\z/)).to be_empty
-  expect(@live_after_failed_verification).to eq(@first_expired_times + @late_expired_times)
-end
-
-Then('both exports and the staged copy remain after the marked backup fails verification') do
-  expect(@backup_log_after_failed_verification).to include('remote object checksum verification failed')
-  expect(@live_after_failed_verification).to eq(@first_expired_times + @late_expired_times)
-  expect(@retained_staging.map { |path| File.basename(path) }).to eq([File.basename(@interrupted_snapshot_keys.fetch(0))])
-end
-
-Then('only the covered export expires after the marked backup verifies') do
-  expect(@keys_after_marked_retry).to match_array(@keys_after_failed_verification)
-  expect(@live_after_first_verification).to eq(@late_expired_times)
-end
-
-Then('the verified backup covers the first export') do
-  expect(@first_expiration_snapshot).to eq(@first_expired_times)
-  expect(@live_after_first_verification).to eq(@late_expired_times)
-end
-
-Then('the late export remains on disk until the next verified backup') do
-  expect(@second_expiration_snapshot).to eq(@late_expired_times)
-  expect(@live_after_second_verification).to be_empty
-end
-
-Then('the first verified backup leaves the retained and late deployment events on disk') do
-  expect(@event_ids_after_first_backup).to match_array([@retained_deployment.fetch('id'), @late_deployment.fetch('id')])
-  expect(@logs_after_first_event_backup).to be_empty
-end
-
-Then('the next verified backup removes only the late expired deployment event') do
-  expect(@event_ids_after_second_backup).to eq([@retained_deployment.fetch('id')])
-end
-
-Then('the worker skips expiration, clears staging, and keeps both exports') do
-  expect(@backup_log_after_skipping_expiration).to include('log expiration skipped')
-  expect(@staging_after_skipping_expiration).to be_empty
-  expect(@live_after_skipping_expiration).to eq(@first_expired_times + @late_expired_times)
-end
-
-Then('the next verified backup covers both exports so they can expire') do
-  expect(@second_expiration_snapshot).to eq(@first_expired_times + @late_expired_times)
-  expect(@live_after_second_verification).to be_empty
-end
-
-Given('the service has acknowledged logs in a database large enough for multipart backup') do
-  prepare_multipart_snapshot
 end
 
 When('the service publishes a backup and restarts with group-accessible staging') do
@@ -244,14 +194,65 @@ When('I search for the acknowledged logs during an R2 outage') do
   search_logs_during_backup_outage
 end
 
-Then('the verified backup contains the acknowledged logs') do
+Then('only the late trace should remain on the live volume') do
+  expect(@captured_spans_after_backup).to be_empty
+  expect(@late_spans_after_backup).to have_stored_trace_export(@request, @export_started_ns..@trace_acknowledged_ns)
+end
+
+Then('both exports remain on disk after the failed verification') do
+  expect(@keys_after_failed_verification).to eq(@interrupted_snapshot_keys)
+  expect(@keys_after_failed_verification.grep(/\.sha256\z/)).to be_empty
+  expect(@live_after_failed_verification).to eq(@first_expired_times + @late_expired_times)
+end
+
+Then('both exports and the staged copy remain after the marked backup fails verification') do
+  expect(@backup_log_after_failed_verification).to include('remote object checksum verification failed')
+  expect(@live_after_failed_verification).to eq(@first_expired_times + @late_expired_times)
+  expect(@retained_staging.map { |path| File.basename(path) }).to eq([File.basename(@interrupted_snapshot_keys.fetch(0))])
+end
+
+Then('only the covered export expires after the marked backup verifies') do
+  expect(@keys_after_marked_retry).to match_array(@keys_after_failed_verification)
+  expect(@live_after_first_verification).to eq(@late_expired_times)
+end
+
+Then('each export expires only after a verified backup covers it') do
+  expect(@first_expiration_snapshot).to eq(@first_expired_times)
+  expect(@live_after_first_verification).to eq(@late_expired_times)
+  expect(@second_expiration_snapshot).to eq(@late_expired_times)
+  expect(@live_after_second_verification).to be_empty
+end
+
+Then('the first verified backup leaves the retained and late deployment events on disk') do
+  expect(@event_ids_after_first_backup).to match_array([@retained_deployment.fetch('id'), @late_deployment.fetch('id')])
+  expect(@logs_after_first_event_backup).to be_empty
+end
+
+Then('the next verified backup removes only the late expired deployment event') do
+  expect(@event_ids_after_second_backup).to eq([@retained_deployment.fetch('id')])
+end
+
+Then('the worker skips expiration, clears staging, and keeps both exports') do
+  expect(@backup_log_after_skipping_expiration).to include('log expiration skipped')
+  expect(@staging_after_skipping_expiration).to be_empty
+  expect(@live_after_skipping_expiration).to eq(@first_expired_times + @late_expired_times)
+end
+
+Then('the next verified backup covers both exports so they can expire') do
+  expect(@second_expiration_snapshot).to eq(@first_expired_times + @late_expired_times)
+  expect(@live_after_second_verification).to be_empty
+end
+
+Then(/^the verified backup( from the original upload)? contains the acknowledged logs$/) do |original|
+  expect(@interrupted_snapshot_keys).to contain_exactly(@snapshot_key) if original
   expect(@snapshot_rows).to eq(@stored_logs)
   expect(@snapshot_marker).to eq(@expected_snapshot_marker)
   expect(@snapshot_keys).to contain_exactly(@snapshot_key, "#{@snapshot_key}.sha256")
 end
 
-Then('the verified backup is stored as a Zstandard file') do
+Then('the restart reuses the completed Zstandard backup') do
   expect(@snapshot_key).to end_with('.duckdb.zstd')
+  expect(@snapshot_keys).to match_array(@original_snapshot_keys)
 end
 
 Then('the staged backup is verified on its own without another restart') do
@@ -291,20 +292,14 @@ Then("the verification log reports the retried upload's capture time") do
   expect(verified.fetch('age')).to match(/\A\d/)
 end
 
-Then('the next backup is dated within the current service run') do
+Then(/^the same run should verify the staged backup and capture the next one (before|after) it$/) do |order|
+  expect(@resumed_snapshot_keys).to contain_exactly(@staged_snapshot_key, "#{@staged_snapshot_key}.sha256")
   expect(@fresh_capture_window).to cover(@fresh_capture_time)
-end
-
-Then(/^the next backup is dated (before|after) the staged backup$/) do |order|
   if order == 'after'
     expect(@fresh_capture_time).to be > @staged_capture_time
   else
     expect(@fresh_capture_time).to be < @staged_capture_time
   end
-end
-
-Then('the restart reuses the completed backup') do
-  expect(@snapshot_keys).to match_array(@original_snapshot_keys)
 end
 
 Then('the backup workspace is clear') do
@@ -420,9 +415,10 @@ Then('ListLogs and the Logs page return the acknowledged records') do
   expect(@backup_site_response).to show_log_messages(*messages)
 end
 
-Then('the operator can find the backup verification in both log destinations') do
+Then('both log destinations and the trace waterfall should show the verified backup') do
   expect(@backup_log).to include('DuckDB backup verified')
   expect(@backup_diagnostics).to include('DuckDB backup verified')
+  expect(@backup_trace).to show_backup_waterfall
 end
 
 Then('only the ordinary log batch has a searchable commit') do
@@ -436,10 +432,6 @@ Then('only the ordinary log batch has a searchable commit') do
   commits = searchable_diagnostic_attributes(export)
   expect(commits).to include(a_hash_including('request_id' => @ordinary_request_id, 'component' => 'logs', 'code' => 'OK'))
   expect(commits).not_to include(a_hash_including('request_id' => @self_export_request_id))
-end
-
-Then('the backup waterfall shows the DuckDB copy and commit under the backup span') do
-  expect(@backup_trace).to show_backup_waterfall
 end
 
 Then('failed log queries are searchable in Einblick') do

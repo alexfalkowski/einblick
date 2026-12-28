@@ -14,8 +14,8 @@ module Einblick
         end
       end
 
-      def request_views_with_expired_http_deadline(views, retention_hours)
-        with_expired_http_deadline(retention_hours) { request_timed_out_views(views, retention_hours * 3600) }
+      def request_views_with_expired_query_budget(views, retention_hours)
+        with_expired_query_budget(retention_hours) { request_timed_out_views(views, retention_hours * 3600) }
       end
 
       def request_activity_with_query_budgets
@@ -29,13 +29,26 @@ module Einblick
         end
       end
 
-      def retry_malformed_searches(searches)
-        @malformed_searches = with_expired_http_deadline do
-          searches.to_h { |search| [search, site_client.open(search.fetch('link'), 'en')] }
+      def open_saved_searches(searches)
+        searches.to_h { |search| [search, site_client.open(search.fetch('link'), 'en')] }
+      end
+
+      def retry_saved_searches(searches)
+        timed_out = with_expired_query_budget { open_saved_searches(searches) }
+        @recovered_searches = timed_out.to_h do |search, page|
+          expect(page.code).to eq(503), search.fetch('link')
+          [search, site_client.submit_query_form(page, 'en', submitter: 'Search', layout: 'full')]
         end
-        @recovered_searches = @malformed_searches.transform_values do |page|
-          site_client.submit_query_form(page, 'en', submitter: 'Search', layout: 'full')
-        end
+      end
+
+      # A broken continuation is checked after admission, so the HTTP deadline can expire first.
+      def open_broken_log_link_at_http_deadline
+        prepare_native_query_work
+        investigate_log_outcome('broken link', 'full', 'es')
+        expect(@response.code).to eq(400)
+        cancel_active_grpc_query { investigate_log_outcome('broken link', 'full', 'es') }
+      ensure
+        restore_native_query_work
       end
 
       def submit_trace_with_expired_budget(layout)
@@ -60,7 +73,7 @@ module Einblick
       end
 
       def retry_timed_out_logs
-        @response = site_client.submit_query_form(@response, 'en', submitter: 'Buscar', layout: 'full')
+        @retried_logs = site_client.submit_query_form(@response, 'en', submitter: 'Buscar', layout: 'full')
       end
 
       private
@@ -73,12 +86,13 @@ module Einblick
         config = YAML.safe_load_file(Startup.config_path)
         limiter = config.fetch('transport').fetch('http').fetch('limiter')
         limiter.merge!('kind' => 'ip', 'tokens' => 1, 'interval' => '1m')
+        limiter['paths'] = { 'GET /sign-in' => { 'tokens' => 2 }, 'POST /sign-in' => { 'tokens' => 1 } }
         with_config_file(config) { |path| with_server_config(path, &) }
       end
 
-      def with_expired_http_deadline(retention_hours = nil, &)
+      def with_expired_query_budget(retention_hours = nil, &)
         config = YAML.safe_load_file(Startup.config_path)
-        config.fetch('transport').fetch('http')['timeout'] = '1ns'
+        config.fetch('queries')['timeout'] = '1ns'
         config.fetch('queries')['retention'] = "#{retention_hours}h" if retention_hours
         with_config_file(config) { |path| with_server_config(path, &) }
       end

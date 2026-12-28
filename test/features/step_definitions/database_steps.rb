@@ -41,8 +41,9 @@ Then('startup should fail expiration batch size validation') do
   expect(@startup_output).to include('Config.DuckDB.ExpirationBatchSize', "failed on the 'gt' tag"), @startup_output
 end
 
-Then('cleanup should report {int} expired logs, {int} expired spans and {int} expired events') do |logs, spans, events|
+Then('cleanup should report {int} expired metric points, {int} logs, {int} spans and {int} events') do |points, logs, spans, events|
   expect(@expiration_diagnostics).to include(
+    a_hash_including('msg' => 'expired metric points removed', 'records' => points),
     a_hash_including('msg' => 'expired logs removed', 'records' => logs),
     a_hash_including('msg' => 'expired spans removed', 'records' => spans),
     a_hash_including('msg' => 'expired events removed', 'records' => events)

@@ -7,11 +7,8 @@ Feature: Durable local logs
     Given a representative log export for a unique service
     When the client exports logs using "<compression>" compression
     Then the log export should succeed without partial success
-    And local diagnostics should report the exact committed log count
-    And the server should not print telemetry for this export
-    And log diagnostics should not contain the export payload
-    When the client reads its logs after a "graceful" restart
-    Then the query should return the complete export and its timestamps
+    And diagnostics should report the committed log count without exposing telemetry
+    And the complete export and its timestamps should be queryable after a "graceful" restart
 
     Examples:
       | compression |
@@ -24,8 +21,7 @@ Feature: Durable local logs
     When the client exports logs using "gzip" compression
     Then the log export should succeed without partial success
     And local diagnostics should report the exact committed log count
-    And no logs should have been stored for this export
-    And existing local records and context should be unchanged
+    And stored logs and their resource and scope context should be unchanged
 
     Examples:
       | context                    |
@@ -37,22 +33,17 @@ Feature: Durable local logs
     When the client exports logs using "none" compression
     Then the log export should succeed without partial success
     And local diagnostics should report the exact committed log count
-    When the client reads its logs after a "graceful" restart
-    Then the query should return the complete export and its timestamps
+    And the complete export and its timestamps should be queryable after a "graceful" restart
 
   Scenario: Receive a larger log body
     Given a log export with a 65536 byte body
     When the client exports logs using "none" compression
     Then the log export should succeed without partial success
-    When the client reads its logs after a "graceful" restart
-    Then the query should return the complete export and its timestamps
+    And the complete export and its timestamps should be queryable after a "graceful" restart
 
   Scenario Outline: The shared transport rejects oversized messages
     Given a log export with a 1000001 byte body
-    When the client exports logs using "<compression>" compression
-    Then the log export should fail with "RESOURCE_EXHAUSTED"
-    And the server should not print telemetry for this export
-    And log diagnostics should not contain the export payload
+    And the transport rejected the "<compression>" export with "RESOURCE_EXHAUSTED" without logging its payload
     When the client queries recent logs
     Then the log query should return no matches
 
@@ -70,8 +61,7 @@ Feature: Durable local logs
     Given a representative log export for a unique service
     When the client exports logs using "gzip" compression
     Then the log export should succeed without partial success
-    When the client reads its logs after an "interrupted" restart
-    Then the query should return the complete export and its timestamps
+    And the complete export and its timestamps should be queryable after an "interrupted" restart
 
   @duckdb
   Scenario: Select each log's event time without changing the original timestamps
@@ -93,8 +83,7 @@ Feature: Durable local logs
     When the client exports logs using "none" compression
     Then the log export should succeed without partial success
     And the complete log export should survive a "graceful" restart
-    And stored log timestamps should follow the log time policy
-    And only resource and scope context for stored records should be allocated
+    And only stored records should have timestamps and allocated resource and scope context
 
   Scenario: Retain duplicate exports as additional records
     Given a representative log export for a unique service
@@ -107,24 +96,16 @@ Feature: Durable local logs
     Given acknowledged local logs
     And a representative local log export
     When the client exports logs without a writable local disk
-    Then the log export should fail with "UNAVAILABLE"
-    And local diagnostics should identify a log commit failure
-    And log failure diagnostics should not contain the export payload
-    And no logs should have been stored for this export
-    And existing local records and context should be unchanged
+    Then the log export should fail with "UNAVAILABLE" without exposing its payload
+    And stored logs and their resource and scope context should be unchanged
 
   @duckdb
   Scenario: A later write failure rolls back the whole export and a retry stores it after repair
     Given acknowledged local logs
-    And a log export spanning multiple resources with a conflicting later record
-    When the client exports logs with a later storage write rejected
-    Then the log export should fail with "UNAVAILABLE"
-    And no logs should have been stored for this export
-    And existing local records and context should be unchanged
-    When the client exports logs using "none" compression
+    And a later write conflict rolled back a multi-resource log export with "UNAVAILABLE"
+    When the client retries the same export after repair
     Then the log export should succeed without partial success
-    And the complete log export should survive a "graceful" restart
-    And previously acknowledged records and context should be unchanged
+    And the new and previously acknowledged logs should survive a graceful restart
 
   @duckdb
   Scenario: A rejected export can be retried after storage recovers

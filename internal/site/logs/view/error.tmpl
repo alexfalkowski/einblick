@@ -1,6 +1,6 @@
 {{define "content"}}
   <div class="query-page">
-    {{template "query-navigation" (dict "Page" "logs" "Localizer" .Localizer)}}
+    {{template "query-navigation" (dict "SignedIn" .CSRFToken "Page" "logs" "Localizer" .Localizer)}}
     <section class="workspace" aria-labelledby="logs-heading">
       {{template "query-title" (dict "Localizer" .Localizer "Page" "logs")}}
       {{template "query-error" (dict "Localizer" .Localizer "Error" .Error "Full" true)}}

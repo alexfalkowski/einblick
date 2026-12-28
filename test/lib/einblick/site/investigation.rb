@@ -37,6 +37,17 @@ module Einblick
         @response = site_client.open_metric_bucket(@instance_metrics, 'en', selector)
       end
 
+      def follow_grpc_bucket_to_logs(instance)
+        @bucket_metrics = select_request_bucket('grpc', 2, instance)
+        @bucket_logs = follow_query_tab(@bucket_metrics, 'logs')
+      end
+
+      def return_to_metrics_through_trace
+        @waterfall = follow_site_link(@bucket_logs, '.details-timing .open-trace')
+        @related_logs = follow_site_link(@waterfall, '.trace-inspector .related-logs')
+        @response = follow_query_tab(@related_logs, 'metrics')
+      end
+
       def inspect_deployment_activity
         @deployment_fragment = site_client.submit_query_form(@deployment_pages.first, 'en', submitter: 'Search')
         results = Nokogiri::HTML5.fragment(@deployment_fragment.body)

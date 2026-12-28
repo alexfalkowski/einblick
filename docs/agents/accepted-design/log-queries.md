@@ -12,6 +12,10 @@ Use one [tooltip style](../../../internal/site/assets/tooltip/tooltip.css) acros
 
 [Frontend requirements](../../requirements.md#86-embedded-frontend)
 
+## Browser sessions
+
+Require a go-service session and a matching Casbin grant for every investigation route, including fragments and the home redirect. The shared HTTP transport checks access before MVC runs a query. Missing session configuration must never expose telemetry. The site owns the sign-in form, sign-out action and redirects. The framework owns credentials, cookies, CSRF checks and session lifetime. [Browser access](../../configuration.md#-browser-access)
+
 ## Shared browser layout
 
 Use the shared query heading and form for Metrics, Logs, Traces and Events. Each view supplies its own fields and search route. All four views use the shared Auto-refresh control and browser timer. Offer 15s, 30s and 60s to reduce the frequency of automatic queries. Remember the selected interval in browser-tab session storage so it carries over between views and on reload. Default to Off before a choice is saved.
@@ -22,7 +26,7 @@ Use Lucide outline icons in the navigation, headings, search labels and detail s
 
 ## Shared Logs and Traces navigation
 
-Redirect the home URL (`/`) to `/logs` with HTTP 302. The first visit uses the standard Logs defaults, including all services and the recent time window.
+Redirect signed-in visitors from the home URL (`/`) to `/logs` with HTTP 302. The first visit uses the standard Logs defaults, including all services and the recent time window.
 
 Use the same top navigation and **Service** dropdown on Logs and Traces. Offer the [configured service names](telemetry.md) and **All services**. A selected name matches exactly. Keep the applied service, time preset and exact interval when switching views.
 

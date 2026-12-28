@@ -60,6 +60,7 @@ module Einblick
         operation = grpc_log_query_operation(@heavy_query, deadline: Time.now + 30)
         client = Thread.new { execute_grpc_query(operation) }
         wait_for_log_query_limit(1)
+        yield if block_given?
         operation.cancel
         # The existing RSpec wait budget is shorter than the cancellation profile's server budget.
         wait_for_log_query_limit(0)
