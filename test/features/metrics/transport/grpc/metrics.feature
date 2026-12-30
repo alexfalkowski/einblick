@@ -9,17 +9,12 @@ Feature: Durable metric ingestion
     And trace search should show only the client metric export
 
   @duckdb
-  Scenario Outline: Acknowledge representative metrics without logging their payload
+  Scenario: Acknowledge representative metrics without logging their payload
     Given a representative local metric export
-    When the client exports metrics using "<compression>" compression
+    When the client exports metrics using "none" compression
     And the service restarts and reopens the metric storage
     Then the metric export should succeed without exposing its payload
     And the complete supported metric points should be stored once
-
-    Examples:
-      | compression |
-      | none        |
-      | gzip        |
 
   Scenario: Receive an empty export
     Given an empty metric export
@@ -38,7 +33,7 @@ Feature: Durable metric ingestion
     Given a metric export with unsigned times and counts and a delta sum
     When the client exports metrics using "gzip" compression
     And the operator checks the stored metric points
-    Then the metric export should succeed without partial success
+    Then the metric export should succeed without exposing its payload
     And the complete supported metric points should be stored once
 
   @duckdb

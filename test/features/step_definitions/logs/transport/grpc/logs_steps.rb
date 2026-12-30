@@ -4,9 +4,10 @@ Given('a representative log export for a unique service') do
   prepare_queryable_log_export
 end
 
-Given('a log export containing {int} records') do |count|
+Given('a log export containing {int} records including a {int} byte body') do |count, size|
   prepare_queryable_log_export do |records|
     records.replace(Array.new(count) { Opentelemetry::Proto::Logs::V1::LogRecord.new(body: { string_value: SecureRandom.uuid }) })
+    records.first.body.string_value = 'x' * size
   end
 end
 
@@ -36,8 +37,7 @@ end
 
 Given('acknowledged local logs') do
   prepare_log_export_on_empty_database
-  expect(@response).to be_a(Opentelemetry::Proto::Collector::Logs::V1::ExportLogsServiceResponse)
-  expect(@response.partial_success).to be_nil
+  checkpoint_acknowledged_logs
   expect(@stored_logs).to have_stored_log_export(@request)
 end
 
@@ -46,8 +46,6 @@ Given('a later write conflict rolled back a multi-resource log export with {stri
   export_with_log_write_conflict
   expect(@response).to be_a(GRPC::BadStatus)
   expect(@response.code).to eq(GRPC::Core::StatusCodes.const_get(status))
-  reopen_log_storage('graceful')
-  expect(@stored_logs).to be_empty
   expect(@storage_snapshot_after).to eq(@storage_snapshot_before)
 end
 
@@ -57,10 +55,17 @@ Given('a malformed log export has been rejected') do
   expect(@response.code).to eq(GRPC::Core::StatusCodes::INTERNAL)
 end
 
-Given('a log export was rejected while local storage was unwritable') do
-  prepare_rejected_log_export
+Given('unwritable storage rejected a log export with {string} without changing records or exposing its payload') do |status|
+  prepare_representative_export('logs')
+  export_without_writable_disk
   expect(@response).to be_a(GRPC::BadStatus)
-  expect(@response.code).to eq(GRPC::Core::StatusCodes::UNAVAILABLE)
+  expect(@response.code).to eq(GRPC::Core::StatusCodes.const_get(status))
+  expect(@failure_output).to include('log export failed', 'logs: commit')
+  expect(@failure_output).not_to have_log_commit
+  expect(@failure_output).to exclude_log_payload(@request)
+  inspect_log_storage
+  expect(@stored_logs).to be_empty
+  expect(@storage_snapshot_after).to eq(@storage_snapshot_before)
 end
 
 Given('a local database with unrelated data and no log tables') do
@@ -73,10 +78,6 @@ end
 
 When('the client exports the same logs twice') do
   export_duplicate_logs
-end
-
-When('the client exports logs without a writable local disk') do
-  export_without_writable_disk
 end
 
 When('the server initializes a database without log tables') do
@@ -118,7 +119,7 @@ Then('stored log timestamps should follow the log time policy') do
 end
 
 Then('stored logs and their resource and scope context should be unchanged') do
-  reopen_log_storage('graceful')
+  inspect_log_storage
   expect(@stored_logs).to be_empty
   expect(@storage_snapshot_after).to eq(@storage_snapshot_before)
 end
@@ -145,14 +146,6 @@ end
 
 Then('local diagnostics should report the exact committed log count') do
   expect(File.read('reports/server.log', nil, @receipt_offset)).to have_log_commit(@request)
-end
-
-Then('the log export should fail with {string} without exposing its payload') do |status|
-  expect(@response).to be_a(GRPC::BadStatus)
-  expect(@response.code).to eq(GRPC::Core::StatusCodes.const_get(status))
-  expect(@failure_output).to include('log export failed', 'logs: commit')
-  expect(@failure_output).not_to have_log_commit
-  expect(@failure_output).to exclude_log_payload(@request)
 end
 
 Then('log storage should be initialized without changing unrelated data') do

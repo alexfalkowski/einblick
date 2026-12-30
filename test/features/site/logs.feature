@@ -297,11 +297,6 @@ Feature: Investigate recent logs in the browser
     Then the "full" response should show the Spanish log timeout with HTTP 503
     And the recovered log search should keep the selected service and its matching records
 
-  Scenario: An expired in-page log query shows a localized timeout
-    Given acknowledged searchable logs
-    When my Spanish log query exhausts its budget in the "partial" view
-    Then the "partial" response should show the Spanish log timeout with HTTP 503
-
   @duckdb
   Scenario: An HTTP timeout preserves the log search for a retry
     Given acknowledged searchable logs
@@ -342,6 +337,7 @@ Feature: Investigate recent logs in the browser
       | GET    | /events?service=web&environment=production&window=15m                                                           |
       | PUT    | /events?service=web&environment=production                                                                      |
     Then each view should show its Spanish timeout with HTTP 503
+    And the Metrics failure log should identify the timed-out query
     And submitting the saved trace form without its trace ID should keep the original time range
 
   Scenario: Reject malformed saved searches before querying

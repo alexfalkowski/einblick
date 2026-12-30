@@ -15,7 +15,11 @@ module Einblick
       end
 
       def request_views_with_expired_query_budget(views, retention_hours)
-        with_expired_query_budget(retention_hours) { request_timed_out_views(views, retention_hours * 3600) }
+        with_expired_query_budget(retention_hours) do
+          offset = File.size('reports/server.log')
+          request_timed_out_views(views, retention_hours * 3600)
+          @timeout_diagnostics = local_diagnostics(offset)
+        end
       end
 
       def request_activity_with_query_budgets
@@ -49,10 +53,6 @@ module Einblick
         cancel_active_grpc_query { investigate_log_outcome('broken link', 'full', 'es') }
       ensure
         restore_native_query_work
-      end
-
-      def submit_trace_with_expired_budget(layout)
-        with_server_profile('query_timeout') { investigate_trace(layout, 'es') }
       end
 
       def retry_log_trace_after_timeout

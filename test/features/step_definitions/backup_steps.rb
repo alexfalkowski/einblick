@@ -34,16 +34,12 @@ When('ordinary and self-exported log batches encounter a write conflict') do
   reject_export_and_find_diagnostics
 end
 
-When('another expired export arrives during an interrupted backup and verification fails before succeeding on retry') do
+When('late logs and a deployment event arrive during an interrupted backup and verification fails before succeeding on retry') do
   resume_backup_across_retention
 end
 
 When('a second expired trace arrives during upload and the interrupted backup is verified') do
   verify_backup_with_late_trace
-end
-
-When('another expired deployment event arrives during an interrupted backup') do
-  verify_backup_with_late_event
 end
 
 When('the service retries a marked backup whose read-back fails and then succeeds after switching to {string}') do |compressor|
@@ -225,7 +221,6 @@ end
 
 Then('the first verified backup leaves the retained and late deployment events on disk') do
   expect(@event_ids_after_first_backup).to match_array([@retained_deployment.fetch('id'), @late_deployment.fetch('id')])
-  expect(@logs_after_first_event_backup).to be_empty
 end
 
 Then('the next verified backup removes only the late expired deployment event') do

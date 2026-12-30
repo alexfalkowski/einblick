@@ -20,7 +20,12 @@ module Einblick
       end
 
       def resume_backup_across_retention
-        with_interrupted_expiration_snapshot do
+        with_floci do
+          with_interrupted_snapshot_upload do
+            export_late_expired_logs
+            acknowledge_deployment(@late_deployment)
+          end
+          @floci.restore
           inspect_failed_expiration_verification('remote object checksum verification failed')
           run_snapshot
           inspect_expiration_snapshots
@@ -53,11 +58,15 @@ module Einblick
 
       def with_interrupted_expiration_snapshot
         with_floci do
-          interrupt_snapshot_upload(event_time: @expired_event_time + 10)
-          @late_expired_times = log_query_records(@request).map(&:time_unix_nano)
+          with_interrupted_snapshot_upload { export_late_expired_logs }
           @floci.restore
           yield
         end
+      end
+
+      def export_late_expired_logs
+        export_logs_after_snapshot(@expired_event_time + 10)
+        @late_expired_times = log_query_records(@request).map(&:time_unix_nano)
       end
 
       def inspect_failed_expiration_verification(message)
@@ -70,20 +79,14 @@ module Einblick
         @floci.restore
       end
 
-      def export_logs_after_snapshot(event_time)
-        request = representative_export('logs')
-        log_query_records(request).each { |record| record.time_unix_nano = event_time }
-        prepare_export('logs', request)
-        response = export_telemetry('logs', @payload)
-        expect(response.partial_success).to be_nil
-      end
-
       def inspect_expiration_snapshots
         key = @floci.keys.find { |object| object.end_with?('.duckdb.zstd') }
         first_backup = @floci.download(key)
-        @first_expiration_snapshot = retention_snapshot_times(unpack_snapshot(key, first_backup))
+        @first_expiration_snapshot = read_snapshot_rows(unpack_snapshot(key, first_backup)).map(&:last)
         @live_after_first_verification = checkpointed_live_times
+        @event_ids_after_first_backup = stored_deployment_ids
         verify_next_expiration_snapshot(key, first_backup)
+        @event_ids_after_second_backup = stored_deployment_ids
       end
 
       def verify_next_expiration_snapshot(key, bytes)
@@ -94,7 +97,7 @@ module Einblick
 
       def inspect_next_expiration(previous)
         next_key = @floci.keys.find { |object| object.end_with?('.duckdb.zstd') && object != previous }
-        @second_expiration_snapshot = retention_snapshot_times(unpack_snapshot(next_key))
+        @second_expiration_snapshot = read_snapshot_rows(unpack_snapshot(next_key)).map(&:last)
         @live_after_second_verification = checkpointed_live_times
       end
 
@@ -104,10 +107,6 @@ module Einblick
         @floci.delete("#{key}.sha256")
         @floci.delete(key)
         previous
-      end
-
-      def retention_snapshot_times(bytes)
-        read_snapshot_rows(bytes).map(&:last)
       end
 
       def checkpointed_live_times

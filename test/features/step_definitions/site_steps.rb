@@ -196,10 +196,6 @@ When('I submit a query while local log storage is unavailable and try again afte
   submit_logs_with_storage_unavailable
 end
 
-When('my Spanish log query exhausts its budget in the {string} view') do |layout|
-  submit_logs_with_expired_budget(layout)
-end
-
 When('the HTTP deadline expires during my Spanish log search in the {string} view') do |layout|
   submit_logs_at_http_deadline(layout)
 end
@@ -221,7 +217,7 @@ When('I open the initial {word} search for the last 15 minutes') do |view|
 end
 
 When('I retry the Spanish log search without JavaScript after the query deadline expires') do
-  submit_logs_with_expired_budget('full')
+  submit_logs_with_expired_budget
   retry_timed_out_logs
 end
 
@@ -515,6 +511,8 @@ Then('each view should show its Spanish timeout with HTTP 503') do
     method = view.fetch('method')
     layout = method == 'GET' && URI(path).path.count('/') == 1 ? 'full' : 'partial'
     expect(response).to show_browser_timeout(path, layout), "#{method} #{path} did not show its timeout"
+    expect(response).to show_log_view(layout, 'es', 503) if path == '/logs'
+    expect(response).to show_trace_view(layout, 'es', 503) if path.start_with?('/traces?trace_id=')
     expect(response).to limit_custom_dates_to(@cutoff_range) if layout == 'full'
   end
 end

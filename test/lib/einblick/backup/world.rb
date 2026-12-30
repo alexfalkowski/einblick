@@ -62,10 +62,6 @@ module Einblick
         path
       end
 
-      def interrupt_snapshot_upload(event_time: Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond))
-        with_interrupted_snapshot_upload { export_logs_after_snapshot(event_time) }
-      end
-
       def with_interrupted_snapshot_upload
         @floci.lose_acknowledgement
         with_server_config(backup_config_path) do
@@ -77,10 +73,14 @@ module Einblick
         end
       end
 
+      # Only the backup and restore profiles need to run while Floci is in use.
       def with_floci
         @floci = Floci.new
         @floci.start
-        yield
+        with_stopped_server do
+          refresh_expected_snapshot_rows if @signal == 'logs'
+          yield
+        end
       ensure
         @floci.stop
       end

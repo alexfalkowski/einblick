@@ -6,21 +6,11 @@ module Einblick
     module World
       def prepare_backup_deployment_events
         prepare_expired_backup_logs
-        @expired_deployment = deployment_event(time: query_time(@expired_event_time))
+        expired_time = query_time(@expired_event_time)
+        @late_deployment = deployment_event(time: expired_time)
         @retained_deployment = deployment_event
-        acknowledge_deployment(@expired_deployment)
-        acknowledge_deployment(deployment_event(time: @expired_deployment.fetch('time')))
+        2.times { acknowledge_deployment(deployment_event(time: expired_time)) }
         acknowledge_deployment(@retained_deployment)
-      end
-
-      def verify_backup_with_late_event
-        @late_deployment = deployment_event(time: @expired_deployment.fetch('time'))
-        with_floci do
-          with_interrupted_snapshot_upload { acknowledge_deployment(@late_deployment) }
-          @floci.restore
-          run_snapshot
-          record_event_expiration
-        end
       end
 
       def prepare_deployment_snapshot
@@ -33,8 +23,8 @@ module Einblick
         with_floci do
           run_snapshot
           with_server_config(@restore_config) { @restored_deployment_code = deliver_deployment_event(@deployment_for_restore).code }
+          with_log_database { |connection| @source_deployment_rows = backup_deployment_rows(connection) }
         end
-        with_log_database { |connection| @source_deployment_rows = backup_deployment_rows(connection) }
         DuckDB::Database.open(@restore_path) do |database|
           database.connect { |connection| @restored_deployment_rows = backup_deployment_rows(connection) }
         end
@@ -42,19 +32,8 @@ module Einblick
 
       private
 
-      def record_event_expiration
-        with_log_database do |connection|
-          @event_ids_after_first_backup = stored_deployment_ids(connection)
-          @logs_after_first_event_backup = connection.query(Logs::World::CLIENT_LOGS_SQL, 0).to_a
-        end
-        key = @floci.keys.find { |object| object.end_with?('.duckdb.zstd') }
-        age_verified_snapshot(key, @floci.download(key))
-        run_snapshot
-        with_log_database { |connection| @event_ids_after_second_backup = stored_deployment_ids(connection) }
-      end
-
-      def stored_deployment_ids(connection)
-        connection.query('SELECT id FROM events ORDER BY id').to_a.flatten
+      def stored_deployment_ids
+        with_log_database { |connection| connection.query('SELECT id FROM events ORDER BY id').to_a.flatten }
       end
 
       def backup_deployment_rows(connection)

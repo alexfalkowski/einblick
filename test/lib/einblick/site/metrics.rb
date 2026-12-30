@@ -76,18 +76,6 @@ module Einblick
                     end
       end
 
-      def request_metrics_past_query_deadline
-        config = YAML.safe_load_file(Startup.profile_config('query_timeout'))
-        config['services'] = [{ 'id' => 'web', 'transports' => ['http'], 'metrics_interval' => '1s' }]
-        with_config_file(config) do |config_path|
-          with_server_config(config_path) do
-            @metrics_page = site_client.open('/metrics?service=web', 'es')
-            @response = site_client.submit('/metrics', { 'service' => 'web' }, 'es')
-            @metrics_failure = metrics_failure_for(@response.headers.fetch(:request_id))
-          end
-        end
-      end
-
       def attempt_catalog_start(entries)
         config = YAML.safe_load_file(Startup.config_path)
         config['services'] = JSON.parse(entries)
@@ -98,11 +86,6 @@ module Einblick
       end
 
       private
-
-      def metrics_failure_for(request_id)
-        records = File.foreach('reports/server.log').lazy.filter_map { |line| JSON.parse(line) if line.start_with?('{') }
-        records.find { |record| record['msg'] == 'service metrics query failed' && record['request_id'] == request_id }
-      end
 
       def uncharted_filesystem_point?(point)
         point.attributes.any? do |attribute|

@@ -19,9 +19,11 @@ module Einblick
 
       def reject_export_and_find_diagnostics
         prepare_conflicting_log_export
-        with_log_write_conflict do
-          with_mirrored_backup_diagnostics do
-            collect_mirrored_backup_diagnostics { export_ordinary_and_marked_logs }
+        with_stopped_server do
+          with_log_write_conflict do
+            with_mirrored_backup_diagnostics do
+              collect_mirrored_backup_diagnostics { export_ordinary_and_marked_logs }
+            end
           end
         end
       end

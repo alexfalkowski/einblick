@@ -38,9 +38,9 @@ module Einblick
         with_floci do
           run_snapshot
           with_log_database { |connection| @points_after_expiration = stored_metric_points(connection) }
-          @response = export_telemetry('metrics', @payload)
-          inspect_metric_storage
         end
+        @response = export_telemetry('metrics', @payload)
+        inspect_metric_storage
       end
 
       def verify_backup_with_late_metrics
@@ -67,12 +67,14 @@ module Einblick
       private
 
       def with_held_metric_resource
-        hold_metric_resource
-        yield
-      ensure
-        with_log_database do |connection|
-          connection.query('DROP TABLE IF EXISTS held_resources')
-          @points_after_expiration = stored_metric_points(connection)
+        with_stopped_server do
+          hold_metric_resource
+          yield
+        ensure
+          with_log_database do |connection|
+            connection.query('DROP TABLE IF EXISTS held_resources')
+            @points_after_expiration = stored_metric_points(connection)
+          end
         end
       end
 

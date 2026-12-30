@@ -230,10 +230,6 @@ When('I open the {string} Metrics with browser languages {string}') do |layout, 
   open_localized_metrics(layout, languages)
 end
 
-When('the Metrics query exceeds the local query deadline') do
-  request_metrics_past_query_deadline
-end
-
 When('I start Einblick with service catalog entries {string}') do |entries|
   attempt_catalog_start(entries)
 end
@@ -487,22 +483,18 @@ Then('the Metrics {string} should render in {string} with matching language meta
   expect(@response).to show_localized_metrics(layout, language)
 end
 
-Then('the full Metrics page should show the timeout in Spanish') do
-  expect(@metrics_page).to show_browser_timeout('/metrics', 'full')
-end
-
-Then('the in-page Metrics query should show the timeout in Spanish') do
-  expect(@response).to show_browser_timeout('/metrics', 'partial')
-end
-
 Then('the Metrics failure log should identify the timed-out query') do
-  expect(@metrics_failure).to include(
+  response = @expired_views.fetch('method' => 'PUT', 'path' => '/metrics?service=web')
+  failure = {
+    'msg' => 'service metrics query failed',
+    'request_id' => response.headers.fetch(:request_id),
     'component' => 'metrics',
     'error' => 'context deadline exceeded',
     'queried_service' => 'web',
     'query_range' => '1h0m0s',
     'duration' => match(/\A\d.*s\z/)
-  )
+  }
+  expect(@timeout_diagnostics).to include(a_hash_including(failure))
 end
 
 Then('startup should fail with the catalog error {string}') do |diagnostic|

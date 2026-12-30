@@ -74,6 +74,18 @@ module Einblick
 
       private
 
+      def interrupt_snapshot_upload
+        with_interrupted_snapshot_upload { export_logs_after_snapshot(Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond)) }
+      end
+
+      def export_logs_after_snapshot(event_time)
+        request = representative_export('logs')
+        log_query_records(request).each { |record| record.time_unix_nano = event_time }
+        prepare_export('logs', request)
+        response = export_telemetry('logs', @payload)
+        expect(response.partial_success).to be_nil
+      end
+
       def prepare_committed_upload(staging: 'retained')
         interrupt_snapshot_upload
         FileUtils.rm_rf(File.join(BACKUP_WORKSPACE, 'snapshots')) if staging == 'lost'
@@ -92,6 +104,7 @@ module Einblick
 
       def refresh_expected_snapshot_rows
         with_log_database { |connection| @stored_logs = connection.query(Logs::World::CLIENT_LOGS_SQL, 0).to_a }
+        expect(@stored_logs).not_to be_empty
       end
 
       def corrupt_uploaded_snapshot
