@@ -35,7 +35,7 @@ commands:
 executors:
   go:
     docker:
-      - image: &go_image alexfalkowski/go:5.41
+      - image: &go_image alexfalkowski/go:5.45
   go-backup:
     docker:
       - image: *go_image
@@ -44,7 +44,7 @@ executors:
           FLOCI_AUTH_VALIDATE_SIGNATURES: "true"
   release:
     docker:
-      - image: alexfalkowski/release:8.69
+      - image: alexfalkowski/release:8.71
   alpine:
     docker:
       - image: alpine:latest
