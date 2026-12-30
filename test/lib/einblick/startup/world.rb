@@ -62,14 +62,14 @@ module Einblick
       def with_server_config(path, before_start: nil)
         process = Nonnative.configuration.process_by_name('server')
         original = process.command
-        Nonnative.stop
-        process.command = -> { Startup.server_command(path) }
-        before_start&.call
-        yield start_server_and_measure
-      ensure
-        Nonnative.stop
-        process.command = original
-        Nonnative.start
+        with_stopped_server do
+          process.command = -> { Startup.server_command(path) }
+          before_start&.call
+          yield start_server_and_measure
+        ensure
+          process.command = original
+          Nonnative.stop
+        end
       end
 
       def attempt_database_start(config)
@@ -128,11 +128,15 @@ module Einblick
         end
       end
 
+      # A normal stop clears the process memory handle. A failed start can clear
+      # the whole pool, in which case fixture cleanup must restart the server.
       def with_stopped_server
-        Nonnative.stop
+        pool = Nonnative.pool
+        already_stopped = pool && pool.process_by_name('server').memory.nil?
+        Nonnative.stop unless already_stopped
         yield
       ensure
-        Nonnative.start
+        Nonnative.start unless already_stopped
       end
 
       private

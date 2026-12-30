@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 Given('acknowledged logs in the current schema') do
-  prepare_acknowledged_log_export
-  expect(@response.partial_success).to be_nil
+  prepare_log_export_on_empty_database
 end
 
 When('the server reopens an up-to-date schema') do
@@ -22,6 +21,7 @@ When('a schema conflict interrupts migration and is repaired') do
 end
 
 Then('the migration preserves stored telemetry and adds the events table') do
+  expect(@schema_data_before.fetch('logs')).not_to be_empty
   expect(@schema_data_after).to eq(@schema_data_before)
   expect(@stored_events_after_upgrade).to be_empty
 end
@@ -31,6 +31,7 @@ Then('migration history should record schema version {int}') do |version|
 end
 
 Then('migration history and stored records should be unchanged') do
+  expect(@schema_data_before.fetch('logs')).not_to be_empty
   expect(@schema_data_after).to eq(@schema_data_before)
   expect(@migration_history_after).to eq(@migration_history_before)
 end

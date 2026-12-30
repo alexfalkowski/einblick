@@ -3,17 +3,12 @@ Feature: Durable local logs
   Local clients receive success after their complete export commits locally.
   Records retain their content and exact times after the service reopens storage.
 
-  Scenario Outline: Persist representative logs with their resource, scope and typed values
+  Scenario: Persist representative logs with their resource, scope and typed values
     Given a representative log export for a unique service
-    When the client exports logs using "<compression>" compression
+    When the client exports logs using "none" compression
     Then the log export should succeed without partial success
     And diagnostics should report the committed log count without exposing telemetry
     And the complete export and its timestamps should be queryable after a "graceful" restart
-
-    Examples:
-      | compression |
-      | none        |
-      | gzip        |
 
   @duckdb
   Scenario Outline: Record-free exports leave local storage unchanged
@@ -28,17 +23,11 @@ Feature: Durable local logs
       | no context                 |
       | resource and scope context |
 
-  Scenario: Receive a larger log batch
-    Given a log export containing 129 records
+  Scenario: Receive a larger log batch with a large body
+    Given a log export containing 129 records including a 65536 byte body
     When the client exports logs using "none" compression
     Then the log export should succeed without partial success
     And local diagnostics should report the exact committed log count
-    And the complete export and its timestamps should be queryable after a "graceful" restart
-
-  Scenario: Receive a larger log body
-    Given a log export with a 65536 byte body
-    When the client exports logs using "none" compression
-    Then the log export should succeed without partial success
     And the complete export and its timestamps should be queryable after a "graceful" restart
 
   Scenario Outline: The shared transport rejects oversized messages
@@ -61,6 +50,7 @@ Feature: Durable local logs
     Given a representative log export for a unique service
     When the client exports logs using "gzip" compression
     Then the log export should succeed without partial success
+    And diagnostics should report the committed log count without exposing telemetry
     And the complete export and its timestamps should be queryable after an "interrupted" restart
 
   @duckdb
@@ -92,12 +82,12 @@ Feature: Durable local logs
     And the query should return 2 copies of the complete export after a graceful restart
 
   @duckdb
-  Scenario: Unwritable storage rejects the complete export without changing stored records
+  Scenario: Unwritable storage rejects the whole export and a retry stores it after repair
     Given acknowledged local logs
-    And a representative local log export
-    When the client exports logs without a writable local disk
-    Then the log export should fail with "UNAVAILABLE" without exposing its payload
-    And stored logs and their resource and scope context should be unchanged
+    And unwritable storage rejected a log export with "UNAVAILABLE" without changing records or exposing its payload
+    When the client retries the same export after repair
+    Then the log export should succeed without partial success
+    And the new and previously acknowledged logs should survive a graceful restart
 
   @duckdb
   Scenario: A later write failure rolls back the whole export and a retry stores it after repair
@@ -106,13 +96,6 @@ Feature: Durable local logs
     When the client retries the same export after repair
     Then the log export should succeed without partial success
     And the new and previously acknowledged logs should survive a graceful restart
-
-  @duckdb
-  Scenario: A rejected export can be retried after storage recovers
-    Given a log export was rejected while local storage was unwritable
-    When the client exports logs using "none" compression
-    Then the log export should succeed without partial success
-    And the complete log export should survive a "graceful" restart
 
   @duckdb
   Scenario: Initialize log storage in an existing database without log tables

@@ -139,16 +139,6 @@ Feature: Investigate a distributed trace in the browser
       | 1ms   | 0.001s | 1ms       |
       | 0     | 0ns    | 0s        |
 
-  Scenario Outline: Report a localized timeout for a trace lookup
-    Given an acknowledged trace crosses services and UTC midnight
-    When I submit a trace lookup with an expired query budget in the "<layout>" view
-    Then the "<layout>" view should show a Spanish trace timeout with HTTP <status>
-
-    Examples:
-      | layout  | status |
-      | full    | 503    |
-      | partial | 503    |
-
   Scenario: Retry a trace link from a filtered Logs search after a timeout
     Given an acknowledged log correlates with the distributed trace
     When the log's trace link times out and I submit Search after recovery

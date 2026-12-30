@@ -40,18 +40,11 @@ module Einblick
         collect_log_pages(next_log_query_page('', page_size: 0), page_size: 0)
       end
 
-      def prepare_acknowledged_log_export(event_time: nil)
-        prepare_log_database
-        initialize_log_database
-        export_representative_logs(event_time: event_time)
-        inspect_log_storage
-      end
-
       def prepare_log_export_on_empty_database(event_time: nil)
         path = Einblick.config.duckdb.path
         with_stopped_server { FileUtils.rm_f([path, "#{path}.wal"]) }
         export_representative_logs(event_time: event_time)
-        inspect_log_storage
+        expect(@response).to be_a(Einblick::OTLP.response_type('logs')).and have_attributes(partial_success: nil)
       end
 
       def prepare_record_free_log_export(context)

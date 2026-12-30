@@ -75,7 +75,7 @@ Feature: Daily database backups
 
   @backup_scheduling
   Scenario Outline: A retry reports the older verified backup after the clock catches up
-    Given acknowledged logs with a backup retry delay of 1s
+    Given acknowledged logs with a backup retry delay of 5s
     When the future backup is "<state>" after the clock catches up and the retry fails during "<operation>"
     Then the failure reports that backup's capture time and age
     And the next failure after the clock catches up reports the older verified backup
@@ -94,25 +94,20 @@ Feature: Daily database backups
     And the verified backup contains the acknowledged logs
     And the verification log reports the retried upload's capture time
 
-  Scenario: A late expired export stays until its own backup is verified
-    Given acknowledged logs outside the configured local retention window
+  Scenario: Expired logs and deployment events stay until a verified backup covers them
+    Given the service has acknowledged expired logs and deployment events on both sides of the retention cutoff
     And expiration is limited to 1 record per transaction
-    When another expired export arrives during an interrupted backup and verification fails before succeeding on retry
+    When late logs and a deployment event arrive during an interrupted backup and verification fails before succeeding on retry
     Then both exports remain on disk after the failed verification
     And each export expires only after a verified backup covers it
+    And the first verified backup leaves the retained and late deployment events on disk
+    And the next verified backup removes only the late expired deployment event
 
   Scenario: An expired trace acknowledged during upload survives backup verification
     Given the service has acknowledged a trace export for backup
     And expiration is limited to 1 record per transaction
     When a second expired trace arrives during upload and the interrupted backup is verified
     Then only the late trace should remain on the live volume
-
-  Scenario: A late expired deployment event stays until a verified backup covers it
-    Given the service has acknowledged expired logs and deployment events on both sides of the retention cutoff
-    And expiration is limited to 1 record per transaction
-    When another expired deployment event arrives during an interrupted backup
-    Then the first verified backup leaves the retained and late deployment events on disk
-    And the next verified backup removes only the late expired deployment event
 
   @backup_verification
   Scenario: A marked backup must pass read-back verification before logs expire after a compression change

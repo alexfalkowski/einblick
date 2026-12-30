@@ -4,6 +4,21 @@ module Einblick
   module Site
     # Keeps the session cookie and CSRF proof for requests to the running test server.
     class HTTP
+      # Ordinary investigations share a viewer until Nonnative replaces the server.
+      def self.viewer
+        pid = Nonnative.pool.process_by_name('server').memory.pid
+        return @viewer if @viewer_pid == pid
+
+        browser = new('http://localhost:11000')
+        status = browser.sign_in.code
+        raise "Viewer sign-in returned HTTP #{status}" unless status == 303
+
+        # Fetch the rotated proof without running a Logs query.
+        browser.open_session_page('/sign-in')
+        @viewer_pid = pid
+        @viewer = browser
+      end
+
       def sign_in(name: 'viewer', password: 'test-only', proof: true)
         form = open_session_page('/sign-in')
         @cookie = session_cookie(form)
@@ -79,9 +94,10 @@ module Einblick
 
       def submit_without_proof
         @unverified_sign_in = anonymous_browser.sign_in(proof: false)
-        @unverified_search = site_client.submit('/logs', {}, 'en', proof: false)
-        @unverified_sign_out = site_client.sign_out(proof: false)
-        @verified_search = site_client.submit('/logs', {}, 'en')
+        sign_in_to_logs
+        @unverified_search = @browser.submit('/logs', {}, 'en', proof: false)
+        @unverified_sign_out = @browser.sign_out(proof: false)
+        @verified_search = @browser.submit('/logs', {}, 'en')
       end
 
       def open_logs_without_sessions
@@ -114,17 +130,8 @@ module Einblick
         HTTP.new('http://localhost:11000')
       end
 
-      # The in-memory store loses sessions when a scenario restarts the server.
       def site_client
-        pid = Nonnative.pool.process_by_name('server').memory.pid
-        return @site_client if @site_pid == pid
-
-        @site_client = anonymous_browser
-        expect(@site_client.sign_in.code).to eq(303)
-        # Get the rotated proof without running a Logs query before the scenario.
-        @site_client.open_session_page('/sign-in')
-        @site_pid = pid
-        @site_client
+        HTTP.viewer
       end
     end
   end

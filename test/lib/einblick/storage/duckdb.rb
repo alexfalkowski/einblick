@@ -11,10 +11,7 @@ module Einblick
 
         # Stop the service before opening the file in a second process.
         def with_log_database(&)
-          Nonnative.stop
-          log_database(&)
-        ensure
-          Nonnative.start
+          with_stopped_server { log_database(&) }
         end
 
         # Read the continuation before installing the view so the recovery query

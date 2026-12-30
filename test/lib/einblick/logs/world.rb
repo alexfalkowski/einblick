@@ -30,9 +30,12 @@ module Einblick
         @response = export_telemetry('logs', "\xff".b)
       end
 
-      def prepare_rejected_log_export
-        prepare_export('logs', representative_export('logs'))
-        export_without_writable_disk
+      def checkpoint_acknowledged_logs
+        with_log_database do |connection|
+          connection.query('CHECKPOINT')
+          @stored_logs = connection.query(CLIENT_LOGS_SQL, @export_started_ns).to_a
+          @storage_snapshot_before = client_storage_data(connection)
+        end
       end
 
       # The fixture rejects the last record of the second resource, after the
@@ -42,14 +45,15 @@ module Einblick
       end
 
       def with_log_write_conflict
-        with_log_database do |connection|
-          @storage_snapshot_before = client_storage_data(connection)
-          connection.query(File.read('fixtures/log_write_conflict.sql'))
-        end
+        fixture = format(File.read('fixtures/log_write_conflict.sql'), timestamp: log_query_records(@request).first.time_unix_nano)
+        with_log_database { |connection| connection.query(fixture) }
         begin
           yield
         ensure
-          with_log_database { |connection| connection.query('DROP INDEX log_write_conflict') }
+          with_log_database do |connection|
+            connection.query('DROP INDEX log_write_conflict')
+            @storage_snapshot_after = client_storage_data(connection)
+          end
         end
       end
 
@@ -60,10 +64,6 @@ module Einblick
       # Denying new files after startup exercises WAL creation at commit, while
       # leaving existing rows and the open database/log descriptors intact.
       def export_without_writable_disk
-        with_log_database do |connection|
-          connection.query('CHECKPOINT')
-          @storage_snapshot_before = client_storage_data(connection)
-        end
         with_unwritable_log_directory do
           @response = export_telemetry('logs', @payload)
           @failure_output = File.read('reports/server.log', nil, @receipt_offset)

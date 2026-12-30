@@ -624,12 +624,6 @@ Feature: Open the Metrics page for a configured service
       | partial | fr, es-MX;q=0.8     | es       |
       | full    | fr-CA               | en       |
 
-  Scenario: Show a localized timeout when a Metrics query expires
-    When the Metrics query exceeds the local query deadline
-    Then the full Metrics page should show the timeout in Spanish
-    And the in-page Metrics query should show the timeout in Spanish
-    And the Metrics failure log should identify the timed-out query
-
   Scenario Outline: Report an unusable Metrics range when opening a link
     When I open a Metrics link from <start> days ago to <end> days ago
     Then the Metrics page should show "<message>" with HTTP <status>

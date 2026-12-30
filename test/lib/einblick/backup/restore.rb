@@ -95,7 +95,6 @@ module Einblick
       end
 
       def interrupt_restore_download
-        Nonnative.stop
         with_starting_server(@restore_config) do |_output, process|
           wait_for { File.size?("#{@restore_path}.restore").to_i }.to be_positive
           @live_file_during_restore = File.exist?(@restore_path)
@@ -103,8 +102,6 @@ module Einblick
           Process.kill('KILL', process.pid)
         end
         @interrupted_restore_bytes = File.size("#{@restore_path}.restore")
-      ensure
-        Nonnative.start
       end
 
       def restore_ready?
