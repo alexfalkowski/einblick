@@ -132,10 +132,12 @@ module Einblick
         with_server_profile('query_timeout') { investigate_logs(layout, 'es') }
       end
 
-      private
-
-      def site_client
-        HTTP.new('http://localhost:11000')
+      # The server's HTTP deadline expires before its query budget during the native scan.
+      def submit_logs_at_http_deadline(layout)
+        install_query_work_view
+        investigate_logs(layout, 'es')
+      ensure
+        restore_native_query_work
       end
     end
   end

@@ -9,10 +9,6 @@ module Einblick
       def favicon(traceparent)
         get('/favicon.ico', headers: { traceparent: traceparent }, read_timeout: 5)
       end
-
-      def search(traceparent)
-        get('/traces', headers: { traceparent: traceparent }, read_timeout: 5)
-      end
     end
 
     # Exercises trace searches and lookup through the public query transports.

@@ -4,8 +4,10 @@ module Einblick
   module Site
     # Opens the same full pages and submits the same partial queries as the Logs page.
     class HTTP < Nonnative::HTTPClient
-      def open(path, languages, **request_options)
-        get(path, options(languages).merge(request_options))
+      def open(path, languages, headers: {}, **request_options)
+        opts = options(languages)
+        opts[:headers].merge!(headers)
+        get(path, opts.merge(request_options))
       end
 
       def load_site_assets(page)
@@ -20,9 +22,10 @@ module Einblick
         get(icon['href'])
       end
 
-      def submit(path, form, languages)
+      def submit(path, form, languages, proof: true)
         opts = options(languages)
         opts[:headers].merge!(content_type: 'application/x-www-form-urlencoded', hx_request: 'true')
+        opts[:headers][:x_csrf_token] = @proof if proof && @proof
         put(path, URI.encode_www_form(form), opts)
       end
 
@@ -97,7 +100,9 @@ module Einblick
       end
 
       def options(languages)
-        { headers: { accept: 'text/html', accept_language: languages }, read_timeout: 10, open_timeout: 10 }
+        headers = { accept: 'text/html', accept_language: languages }
+        headers[:cookie] = @cookie if @cookie
+        { headers:, read_timeout: 10, open_timeout: 10 }
       end
     end
   end

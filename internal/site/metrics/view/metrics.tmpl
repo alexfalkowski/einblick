@@ -9,7 +9,7 @@
 {{end}}
 {{define "content"}}
   <div class="query-page">
-    {{template "query-navigation" (dict "Page" "metrics" "Localizer" .Localizer "Links" .Model.Navigation)}}
+    {{template "query-navigation" (dict "SignedIn" .CSRFToken "Page" "metrics" "Localizer" .Localizer "Links" .Model.Navigation)}}
     <section class="workspace" aria-labelledby="metrics-heading">
       {{template "query-heading" (dict "Localizer" .Localizer "Page" "metrics" "PartialRange" .Model.PartialRange "Error" .Error)}}
       {{if .Model.Services}}

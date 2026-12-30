@@ -14,6 +14,14 @@ Given('a log export with a {int} byte body') do |size|
   prepare_queryable_log_export { |records| records.first.body.string_value = 'x' * size }
 end
 
+Given('the transport rejected the {string} export with {string} without logging its payload') do |compression, status|
+  response = export_telemetry('logs', @payload, compression: compression)
+  expect(response).to be_a(GRPC::BadStatus)
+  expect(response.code).to eq(GRPC::Core::StatusCodes.const_get(status))
+  output = File.read('reports/server.log', nil, @receipt_offset)
+  expect(output).to exclude_telemetry_payload(@signal, @export_marker).and exclude_log_payload(@request)
+end
+
 Given('a log export with these timestamps in nanoseconds') do |table|
   prepare_log_times(table.hashes)
 end
@@ -33,8 +41,14 @@ Given('acknowledged local logs') do
   expect(@stored_logs).to have_stored_log_export(@request)
 end
 
-Given('a log export spanning multiple resources with a conflicting later record') do
+Given('a later write conflict rolled back a multi-resource log export with {string}') do |status|
   prepare_conflicting_log_export
+  export_with_log_write_conflict
+  expect(@response).to be_a(GRPC::BadStatus)
+  expect(@response.code).to eq(GRPC::Core::StatusCodes.const_get(status))
+  reopen_log_storage('graceful')
+  expect(@stored_logs).to be_empty
+  expect(@storage_snapshot_after).to eq(@storage_snapshot_before)
 end
 
 Given('a malformed log export has been rejected') do
@@ -53,20 +67,16 @@ Given('a local database with unrelated data and no log tables') do
   prepare_log_database
 end
 
+When('the client retries the same export after repair') do
+  @response = export_telemetry('logs', @payload, compression: 'none')
+end
+
 When('the client exports the same logs twice') do
   export_duplicate_logs
 end
 
-When('the client reads its logs after a/an {string} restart') do |mode|
-  read_export_after_restart(mode)
-end
-
 When('the client exports logs without a writable local disk') do
   export_without_writable_disk
-end
-
-When('the client exports logs with a later storage write rejected') do
-  export_with_log_write_conflict
 end
 
 When('the server initializes a database without log tables') do
@@ -77,7 +87,8 @@ When('the client exports and queries logs on sampled and unsampled traces') do
   collect_request_diagnostics
 end
 
-Then('the query should return the complete export and its timestamps') do
+Then('the complete export and its timestamps should be queryable after a/an {string} restart') do |mode|
+  read_export_after_restart(mode)
   expect(@query_logs).to have_queried_logs([@request], @expected_query_records, @query_receipt_windows)
 end
 
@@ -106,39 +117,41 @@ Then('stored log timestamps should follow the log time policy') do
   expect(@stored_logs).to all(have_log_times(@export_started_ns, @storage_inspected_ns))
 end
 
-Then('no logs should have been stored for this export') do
+Then('stored logs and their resource and scope context should be unchanged') do
   reopen_log_storage('graceful')
   expect(@stored_logs).to be_empty
-end
-
-Then('existing local records and context should be unchanged') do
   expect(@storage_snapshot_after).to eq(@storage_snapshot_before)
 end
 
-Then('previously acknowledged records and context should be unchanged') do
+Then('the new and previously acknowledged logs should survive a graceful restart') do
+  reopen_log_storage('graceful')
+  expect(@stored_logs).to have_stored_log_export(@request)
   expect(@storage_snapshot_after.fetch('logs')).to include(*@storage_snapshot_before.fetch('logs'))
   expect(@storage_snapshot_after.fetch('log_scopes')).to include(*@storage_snapshot_before.fetch('log_scopes'))
   expect(@storage_snapshot_after.fetch('log_resources')).to include(*@storage_snapshot_before.fetch('log_resources'))
 end
 
-Then('only resource and scope context for stored records should be allocated') do
+Then('only stored records should have timestamps and allocated resource and scope context') do
+  expect(@stored_logs).not_to be_empty
+  expect(@stored_logs).to all(have_log_times(@export_started_ns, @storage_inspected_ns))
   expect(@storage_snapshot_after).to have_log_storage_growth(@request, @storage_snapshot_before)
 end
 
-Then('log diagnostics should not contain the export payload') do
-  expect(File.read('reports/server.log', nil, @receipt_offset)).to exclude_log_payload(@request)
+Then('diagnostics should report the committed log count without exposing telemetry') do
+  output = File.read('reports/server.log', nil, @receipt_offset)
+  expect(output).to have_log_commit(@request)
+  expect(output).to exclude_telemetry_payload(@signal, @export_marker).and exclude_log_payload(@request)
 end
 
 Then('local diagnostics should report the exact committed log count') do
   expect(File.read('reports/server.log', nil, @receipt_offset)).to have_log_commit(@request)
 end
 
-Then('local diagnostics should identify a log commit failure') do
+Then('the log export should fail with {string} without exposing its payload') do |status|
+  expect(@response).to be_a(GRPC::BadStatus)
+  expect(@response.code).to eq(GRPC::Core::StatusCodes.const_get(status))
   expect(@failure_output).to include('log export failed', 'logs: commit')
   expect(@failure_output).not_to have_log_commit
-end
-
-Then('log failure diagnostics should not contain the export payload') do
   expect(@failure_output).to exclude_log_payload(@request)
 end
 

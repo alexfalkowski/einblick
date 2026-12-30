@@ -12,6 +12,11 @@ Given('a worker reports repeated operations alongside other services, instances 
   prepare_operation_search
 end
 
+Given('I followed the gRPC bucket for instance {string} to Logs') do |instance|
+  prepare_linked_requests
+  follow_grpc_bucket_to_logs(instance)
+end
+
 When('I select {string} in the Operation picker on the next page and then clear it') do |operation|
   switch_trace_operation(operation)
 end
@@ -20,32 +25,17 @@ When('I select {string} in the {word} instance picker and then clear it') do |wo
   select_reporting_instance(page, worker)
 end
 
-When('I open the gRPC bucket for instance {string}') do |instance|
-  select_request_bucket('grpc', 2, instance)
+When('I follow the gRPC bucket for instance {string} through Logs to Traces') do |instance|
+  follow_grpc_bucket_to_logs(instance)
+  @response = follow_query_tab(@bucket_logs, 'traces')
 end
 
 When('I open a gRPC bucket without selecting an instance') do
   select_request_bucket('grpc', 2)
 end
 
-When('I follow the bucket to Logs') do
-  @response = @bucket_logs = follow_query_tab(@response, 'logs')
-end
-
-When('I switch from those logs to Traces') do
-  @response = follow_query_tab(@bucket_logs, 'traces')
-end
-
-When("I open the selected log's trace") do
-  @response = follow_site_link(@bucket_logs, '.details-timing .open-trace')
-end
-
-When('I follow the waterfall to related logs') do
-  @response = follow_site_link(@response, '.trace-inspector .related-logs')
-end
-
-When('I return to Metrics from those related logs') do
-  @response = follow_query_tab(@response, 'metrics')
+When("I follow the log's trace through related logs back to Metrics") do
+  return_to_metrics_through_trace
 end
 
 When('I clear the protocol on the original log search') do
@@ -98,30 +88,27 @@ Then('the dashboard instance field should be empty') do
 end
 
 Then('the bucket should link to Logs and Traces for the selected service, instance, protocol and interval') do
-  expect(@response).to show_investigation_metrics('gRPC server')
-  expect(@response).to show_investigation_selection(@linked_selection)
-  expect(@response).to link_bucket_signals(@linked_selection)
+  expect(@bucket_metrics).to show_investigation_metrics('gRPC server')
+  expect(@bucket_metrics).to show_investigation_selection(@linked_selection)
+  expect(@bucket_metrics).to link_bucket_signals(@linked_selection)
 end
 
-Then('I should see only the selected gRPC request in that interval') do
-  expect(@response).to show_investigation_selection(@linked_selection)
-  expect(@response).to show_investigation_logs('selected gRPC request')
-end
-
-Then("I should see only the selected worker's gRPC root") do
+Then('only the selected gRPC request and its root span should appear') do
+  expect(@bucket_logs).to show_investigation_selection(@linked_selection)
+  expect(@bucket_logs).to show_investigation_logs('selected gRPC request')
   expect(@response).to show_investigation_selection(@linked_selection)
   expect(@response).to show_investigation_roots('worker-a grpc root')
 end
 
 Then('the waterfall should include the downstream span and keep the investigation filters') do
-  expect(@response).to show_investigation_selection(@linked_selection)
-  expect(@response).to show_trace_spans(@linked_spans)
+  expect(@waterfall).to show_investigation_selection(@linked_selection)
+  expect(@waterfall).to show_trace_spans(@linked_spans)
 end
 
 Then('I should see only the selected gRPC request for that trace') do
   trace_id = @linked_spans.first.trace_id.unpack1('H*')
-  expect(@response).to show_investigation_selection(@linked_selection.merge('trace_id' => trace_id))
-  expect(@response).to show_investigation_logs('selected gRPC request')
+  expect(@related_logs).to show_investigation_selection(@linked_selection.merge('trace_id' => trace_id))
+  expect(@related_logs).to show_investigation_logs('selected gRPC request')
 end
 
 Then('I should see the gRPC dashboard for the selected worker and interval') do

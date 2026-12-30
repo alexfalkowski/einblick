@@ -200,16 +200,39 @@ When('my Spanish log query exhausts its budget in the {string} view') do |layout
   submit_logs_with_expired_budget(layout)
 end
 
-When('the HTTP deadline expires while I request these views in Spanish with {int} hours of retention') do |hours, views|
-  request_views_with_expired_http_deadline(views.hashes, hours)
+When('the HTTP deadline expires during my Spanish log search in the {string} view') do |layout|
+  submit_logs_at_http_deadline(layout)
 end
 
-When('I open these malformed saved searches during an HTTP timeout and submit their forms after recovery') do |searches|
-  retry_malformed_searches(searches.hashes)
+When('the query deadline expires while I request these views in Spanish with {int} hours of retention') do |hours, views|
+  request_views_with_expired_query_budget(views.hashes, hours)
+end
+
+When('I open these malformed saved searches') do |searches|
+  @malformed_searches = open_saved_searches(searches.hashes)
+end
+
+When('I open these saved searches during a query timeout and submit their forms after recovery') do |searches|
+  retry_saved_searches(searches.hashes)
 end
 
 When('I open the initial {word} search for the last 15 minutes') do |view|
   @response = site_client.open("/#{view.downcase}?window=15m", 'en')
+end
+
+When('I retry the Spanish log search without JavaScript after the query deadline expires') do
+  submit_logs_with_expired_budget('full')
+  retry_timed_out_logs
+end
+
+When('I retry the Spanish log search without JavaScript after the HTTP deadline expires') do
+  submit_logs_at_http_deadline('full')
+  retry_timed_out_logs
+end
+
+When('I retry the search after a broken log link times out waiting for a query slot') do
+  open_broken_log_link_at_http_deadline
+  retry_timed_out_logs
 end
 
 Then('I should be redirected to Logs') do
@@ -263,19 +286,13 @@ Then('a client requesting protobuf JSON should receive the standard rate limit e
   expect(@limited_client.body.strip).to eq('Too Many Requests')
 end
 
-Then('I should see the recent log controls without a sign-in flow') do
+Then('I should see the time presets and five severity choices on the Logs page') do
   expect(@response).to show_log_view('full', 'en', 200)
-end
-
-Then('I should see the available time presets and the five severity choices') do
   expect(@response).to show_time_and_severity_controls
 end
 
-Then('the stylesheet and script URLs should identify the content they serve') do
+Then('the page should serve versioned assets and the Einblick tab icon') do
   expect(@site_assets).to serve_fingerprinted_site_assets
-end
-
-Then('I should see the Einblick icon in the browser tab') do
   expect(@favicon).to serve_png_icon
 end
 
@@ -366,10 +383,6 @@ Then('the full Logs view should reject the dates with HTTP 400') do
   expect(@response).to show_log_view('full', 'en', 400).and show_log_outcome('invalid dates', 'en')
 end
 
-Then('the activity chart should use {string}') do |language|
-  expect(@log_activity).to show_localized_log_activity(language)
-end
-
 Then('the activity chart should count both logs in the displayed interval') do
   expect(@log_activity).to show_activity_counts([2], @response)
 end
@@ -408,8 +421,9 @@ Then('the Custom search should use the exact bounds {string} and {string}') do |
   expect(@response).to show_custom_log_range(bounds)
 end
 
-Then('I should see the {string} log view in {string}') do |layout, language|
+Then('the {string} log view and activity chart should use {string}') do |layout, language|
   expect(@response).to show_log_view(layout, language, 200)
+  expect(@log_activity).to show_localized_log_activity(language)
 end
 
 Then("I should see the selected service's log messages and exact event times") do
@@ -486,16 +500,12 @@ Then('the failed query should show that log storage is unavailable in German') d
   expect(@unavailable_response).to show_log_view('partial', 'de', 503).and show_log_outcome('unavailable', 'de')
 end
 
-Then('the {string} view should show the Spanish log timeout with HTTP {int}') do |layout, status|
+Then('the {string} response should show the Spanish log timeout with HTTP {int}') do |layout, status|
   expect(@response).to show_log_view(layout, 'es', status).and show_browser_timeout("/logs?#{URI.encode_www_form(@query)}", layout)
 end
 
-When('I retry the timed-out log search without JavaScript') do
-  retry_timed_out_logs
-end
-
 Then('the recovered log search should keep the selected service and its matching records') do
-  expect(@response).to show_investigation_selection('service' => @query_service)
+  expect(@retried_logs).to show_investigation_selection('service' => @query_service)
     .and show_selected_logs(@query_service, @expected_query_records, @query_receipt_windows)
 end
 
@@ -514,8 +524,11 @@ Then('submitting the saved trace form without its trace ID should keep the origi
   expect([@saved_trace_page, @retried_trace_search]).to all(preserve_expired_custom_dates(@saved_trace_bounds))
 end
 
+Then('each malformed search should return HTTP 400') do
+  @malformed_searches.each { |search, response| expect(response.code).to eq(400), search.fetch('link') }
+end
+
 Then('each retry should succeed with its expected filters') do
-  expect(@malformed_searches.values.map(&:code)).to all(eq(503))
   @recovered_searches.each do |search, response|
     expected = URI.decode_www_form(search.fetch('expected filters')).to_h
     expect(response).to show_investigation_selection(expected)

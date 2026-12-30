@@ -17,13 +17,17 @@ module Einblick
           Nonnative.start
         end
 
-        # A disposable view creates native scan work without a large on-disk fixture.
-        # The continuation excludes its extra rows, so recovery is exercised in the
-        # same process, with the same query limits and configured timeout.
+        # Read the continuation before installing the view so the recovery query
+        # excludes the extra rows and runs under the same limits in the same process.
         def prepare_native_query_work
           query_logs('page_size' => 1)
           @heavy_query = @query.merge('page_size' => 1, 'page_token' => Einblick::V1::ListLogsResponse.decode_json(@response.body).next_page_token)
           prepare_first_log_page
+          install_query_work_view
+        end
+
+        # A disposable view creates native scan work without a large on-disk fixture.
+        def install_query_work_view
           fixture = File.read('fixtures/query_work.sql').sub('1795086245123456792', (Logs::World::QUERY_TIME + 3).to_s)
           with_log_database { |connection| connection.query(fixture) }
         end

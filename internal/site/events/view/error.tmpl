@@ -3,7 +3,7 @@
 
 {{define "content"}}
   <div class="query-page">
-    {{template "query-navigation" (dict "Page" "events" "Localizer" .Localizer)}}
+    {{template "query-navigation" (dict "SignedIn" .CSRFToken "Page" "events" "Localizer" .Localizer)}}
     <section class="workspace" aria-labelledby="events-heading">
       {{template "query-title" (dict "Localizer" .Localizer "Page" "events")}}
       {{template "event-query-error" (dict "Localizer" .Localizer "Error" .Error "Full" true)}}

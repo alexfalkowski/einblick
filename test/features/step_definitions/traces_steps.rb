@@ -33,12 +33,10 @@ When('the client exports traces while the database cannot commit') do
   export_trace_without_writable_disk
 end
 
-When('the client sends a span with a {int}-byte parent ID alone and then with its valid child') do |length|
+When('the client sends a {int}-byte parent ID alone and with a valid child before retrying without the ID') do |length|
   export_trace_with_malformed_parent_id(length)
-end
-
-When('the client retries the rejected span with its parent ID cleared') do
   retry_trace_with_corrected_parent_id
+  inspect_trace_storage
 end
 
 When('the service restarts and reopens the trace storage') do
@@ -83,12 +81,9 @@ Then('the trace rejection should explain the invalid IDs and timestamps') do
                                        'Start and end timestamps are required.', 'End must be at or after start.')
 end
 
-Then('the malformed-only export should fail with an invalid parent ID diagnostic') do
+Then('both exports should reject only the malformed span and explain the invalid parent ID') do
   expect(@malformed_parent_response).to be_a(GRPC::InvalidArgument)
   expect(@malformed_parent_response.details).to include('Parent span IDs must be empty or 8 bytes.')
-end
-
-Then('the mixed export should reject only the malformed span') do
   expect(@mixed_parent_response).to be_a(Einblick::OTLP.response_type('traces'))
   expect(@mixed_parent_response.partial_success).to have_attributes(
     rejected_spans: 1, error_message: a_string_including('Parent span IDs must be empty or 8 bytes.')
@@ -110,6 +105,7 @@ Then('the complete trace should be stored once') do
 end
 
 Then('none of the exported spans should be on disk') do
+  inspect_trace_storage
   expect(@stored_spans).to be_empty
 end
 

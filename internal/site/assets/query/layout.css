@@ -101,6 +101,15 @@
   border-color: currentColor;
 }
 
+.site-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .25rem 1rem;
+  margin-inline-start: auto;
+}
+
 .site-version {
   display: flex;
   align-items: center;

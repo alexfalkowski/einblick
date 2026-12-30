@@ -7,9 +7,8 @@ Feature: Durable trace ingestion
     Given a representative local trace export
     When the client exports traces using "<compression>" compression
     And the service restarts and reopens the trace storage
-    Then the trace export should succeed without partial success
+    Then the trace export should succeed without exposing its payload
     And the complete trace should be stored once
-    And the server should not print telemetry for this export
 
     Examples:
       | compression |
@@ -26,8 +25,7 @@ Feature: Durable trace ingestion
   Scenario: Receive an empty export
     Given an empty trace export
     When the client exports traces using "gzip" compression
-    Then the trace export should succeed without partial success
-    And the server should not print telemetry for this export
+    Then the trace export should succeed without exposing its payload
 
   Scenario: A valid export succeeds after a malformed request
     Given a malformed trace export
@@ -48,7 +46,6 @@ Feature: Durable trace ingestion
   Scenario: An export of invalid spans is rejected
     Given a trace export with invalid spans
     When the client exports traces using "none" compression
-    And the operator checks the stored trace
     Then the trace export should fail with "INVALID_ARGUMENT"
     And the trace rejection should explain the invalid IDs and timestamps
     And none of the exported spans should be on disk
@@ -56,11 +53,8 @@ Feature: Durable trace ingestion
   @duckdb
   Scenario Outline: A client can correct a rejected parent span ID
     Given a representative local trace export
-    When the client sends a span with a <length>-byte parent ID alone and then with its valid child
-    And the client retries the rejected span with its parent ID cleared
-    And the operator checks the stored trace
-    Then the malformed-only export should fail with an invalid parent ID diagnostic
-    And the mixed export should reject only the malformed span
+    When the client sends a <length>-byte parent ID alone and with a valid child before retrying without the ID
+    Then both exports should reject only the malformed span and explain the invalid parent ID
     And the trace export should succeed without partial success
     And the complete trace should be stored once
 
@@ -73,10 +67,8 @@ Feature: Durable trace ingestion
   Scenario: A failed local commit is retryable
     Given a representative local trace export
     When the client exports traces while the database cannot commit
-    And the operator checks the stored trace
     Then the trace export should fail with "UNAVAILABLE"
-    And local diagnostics should report a trace export error mentioning "permission denied"
-    And the server should not print telemetry for this export
+    And diagnostics should report the trace error "permission denied" without exposing the payload
     And none of the exported spans should be on disk
 
   @duckdb
@@ -84,8 +76,7 @@ Feature: Durable trace ingestion
     Given a representative local trace export
     When the database rejects a repeated span name from the export
     Then the trace export should fail with "UNAVAILABLE"
-    And local diagnostics should report a trace export error mentioning "DuckDB constraint violation"
-    And the server should not print telemetry for this export
+    And diagnostics should report the trace error "DuckDB constraint violation" without exposing the payload
 
   @duckdb
   Scenario: Replay compares each span with its original resource and scope

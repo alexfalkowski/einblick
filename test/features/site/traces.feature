@@ -5,22 +5,20 @@ Feature: Investigate a distributed trace in the browser
     Given an acknowledged trace crosses services and UTC midnight
     When I investigate that trace in a "<layout>" view with browser languages "<preferences>"
     Then the "<layout>" trace view should use "<language>" with heading "<heading>"
-    And the original span names and event should be displayed as text
-    And I should see the span attributes, source, timing and status
+    And I should see span details with names and events rendered as text
     And the waterfall ruler should read "0 ms", "0.5 ms", and "1 ms"
 
     Examples:
-      | layout  | preferences          | language | heading            |
-      | full    | fr-FR                | en       | Trace details      |
-      | full    | de-AT, en;q=0.5      | de       | Trace-Details      |
+      | layout  | preferences          | language | heading              |
+      | full    | fr-FR                | en       | Trace details        |
+      | full    | de-AT, en;q=0.5      | de       | Trace-Details        |
       | partial | fr;q=0.7, es-MX      | es       | Detalles de la traza |
 
   Scenario: Open the whole waterfall from a root span result
     Given an acknowledged trace exceeds the configured search page limit
     When I open its drawer from a one-result search and reopen the trace link
     Then both views should show every span in order within the saved search context
-    And the spans should share their source details and related-logs link
-    And the saved trace should leave the search results in place
+    And the saved trace should preserve the span details, related logs link and search results
     And its request summary should include both the span lookup and the search
 
   Scenario: Find related logs when a trace has no retained spans
@@ -70,8 +68,7 @@ Feature: Investigate a distributed trace in the browser
 
   Scenario: Reopen fixed and rolling trace bookmarks after the search limit is reduced
     Given an acknowledged trace crosses services and UTC midnight
-    And I bookmarked it from a one-hour trace search
-    And I bookmarked the trace ID submitted from a rolling one-hour search
+    And I bookmarked the trace from fixed and rolling one-hour searches
     When I reopen both bookmarks with a 15-minute search limit
     Then each bookmark should show the retained spans, its original interval and the search limit message
     And the rolling bookmark's trace permalink and related logs should keep its displayed interval
@@ -111,13 +108,10 @@ Feature: Investigate a distributed trace in the browser
 
   Scenario: Compare root trace results with activity
     Given two acknowledged traces have multiple spans matching the operation
-    And a third matching root starts in the next activity bucket
-    And an acknowledged child span matches that operation without its root
+    And the operation also matches a root in the next bucket and a child without its root
     When I search for the operation with one trace per page
-    Then I should see one root span with the activity chart
-    And I should see how sampling affects the results and activity
-    And Trace activity should count two matching roots in the first bucket and one in the next
-    And refreshing should show the same trace page and activity buckets
+    Then I should see one root span, the activity chart and a sampling notice
+    And activity should keep two matching roots in the first bucket and one in the next after refresh
 
   Scenario: Filter trace results and activity by an unset root span status
     Given two traces for the same operation have UNSET and ERROR roots

@@ -4,6 +4,16 @@ Given('the replacement data volume is empty') do
   prepare_restore_volume
 end
 
+Given('acknowledged logs and an empty replacement volume') do
+  prepare_snapshot
+  prepare_restore_volume
+end
+
+Given('an acknowledged trace and an empty replacement volume') do
+  prepare_trace_snapshot
+  prepare_restore_volume
+end
+
 Given('the service has acknowledged a deployment event for backup') do
   prepare_deployment_snapshot
 end
@@ -48,17 +58,18 @@ When(/^the operator starts recovery and (.+)$/) do |failure|
   restore_with_failure(failure)
 end
 
-Then('the published snapshot has the {string} suffix') do |suffix|
+Then('the published snapshot has suffix {string} and stream identifier {string}') do |suffix, identifier|
   expect(@restore_key).to end_with(suffix)
-end
-
-Then('the published snapshot has the {string} stream identifier') do |identifier|
   expect(@snapshot_stream_header).to eq("\xff\x06\x00\x00#{identifier}".b)
 end
 
-Then('the restored service serves the acknowledged logs') do
+Then('the restored service serves the original logs with no staged restore file') do
   expect(@restored_response.code).to eq(200)
   expect(restore_response_logs(@restored_response)).to match_array(log_query_records(@request))
+  expect(@restored_rows).to eq(@stored_logs)
+  expect(@staged_restore_files).to be_empty
+  log format('Restore to readiness: %<seconds>.3f s, %<bytes>d snapshot bytes, %<logs>d recovered logs',
+             seconds: @restore_elapsed, bytes: @snapshot_size, logs: @restored_rows.size)
 end
 
 Then('the replay succeeds and the original deployment event is stored once') do
@@ -68,23 +79,13 @@ Then('the replay succeeds and the original deployment event is stored once') do
   expect(@restored_deployment_rows).to eq(@source_deployment_rows)
 end
 
-Then('the recovered DuckDB file contains the original rows and has no staged restore file') do
-  expect(@restored_rows).to eq(@stored_logs)
-  expect(@staged_restore_files).to be_empty
-  log format('Restore to readiness: %<seconds>.3f s, %<bytes>d snapshot bytes, %<logs>d recovered logs',
-             seconds: @restore_elapsed, bytes: @snapshot_size, logs: @restored_rows.size)
-end
-
 Then('the intact database still serves those logs when R2 is unavailable on restart') do
   expect(@reopened_response.code).to eq(200)
   expect(restore_response_logs(@reopened_response)).to match_array(log_query_records(@request))
 end
 
-Then('the restart omits the R2 absence notice') do
+Then('the recovered service accepts another export without reporting a missing backup') do
   expect(@reopened_backup_log).not_to include('No completed DuckDB snapshot found in R2')
-end
-
-Then('the recovered service accepts another log export') do
   expect(@recovered_export).to be_a(Einblick::OTLP.response_type('logs'))
   expect(@recovered_export.partial_success).to be_nil
 end

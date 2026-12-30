@@ -38,17 +38,19 @@ Then('the {word} export should succeed without partial success') do |signal|
   expect(@response.partial_success).to be_nil
 end
 
-Then('the server should not print telemetry for this export') do
+Then('the {word} export should succeed without exposing its payload') do |signal|
+  expect(@response).to be_a(Einblick::OTLP.response_type("#{signal}s")).and have_attributes(partial_success: nil)
   expect(File.read('reports/server.log', nil, @receipt_offset)).to exclude_telemetry_payload(@signal, @export_marker)
 end
 
-Then('local diagnostics should report a {word} export error mentioning {string}') do |signal, cause|
+Then('diagnostics should report the {word} error {string} without exposing the payload') do |signal, cause|
   message = "#{signal} export failed"
   records = local_diagnostics(@receipt_offset).select { |record| record['msg'] == message }
   diagnostic = a_hash_including(
     'level' => 'error', 'component' => "#{signal}s", 'error' => a_string_including(cause)
   )
   expect(records).to include(diagnostic)
+  expect(File.read('reports/server.log', nil, @receipt_offset)).to exclude_telemetry_payload(@signal, @export_marker)
 end
 
 Then('local diagnostics should report {string} with {string}') do |message, cause|

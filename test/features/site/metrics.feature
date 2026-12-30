@@ -25,8 +25,7 @@ Feature: Open the Metrics page for a configured service
 
   @dashboard
   Scenario: Read traffic, latency and errors across a worker replacement
-    Given the service replaces its workers while serving requests and calling dependencies
-    And it reports a measured zero followed by a stale goroutine sample
+    Given a service replaces its workers during traffic and reports zero then stale goroutine counts
     When I open its fixed-range Metrics page
     Then Metrics should show pooled duration, traffic and failure volume in their display units
     And Error share should show these readings before and after the replacement
@@ -161,8 +160,7 @@ Feature: Open the Metrics page for a configured service
   Scenario: Include every reporting instance and mount when the result limit is one
     Given two workers report Go runtime metrics and filesystem readings
     When I open Metrics with a result limit of 1
-    Then the Go runtime overview should show the largest levels and the total allocation rate with its coverage
-    And the chart tooltips should explain the service overview
+    Then the runtime overview should explain peak levels, total allocation rate and coverage
     And Filesystem should identify the mounts and show these bucket readings
       | chart       | /data          | /work           |
       | Utilization | 75 %           | 20 %            |
@@ -176,6 +174,10 @@ Feature: Open the Metrics page for a configured service
     Given two service namespaces report 6 and 12 goroutines under the same instance ID
     When I open its fixed-range Metrics page
     Then the runtime charts should show 12 goroutines and 300 allocations per minute
+
+  @dashboard
+  Scenario: Keep both namespaces when filtering by a shared instance ID
+    Given two service namespaces report 6 and 12 goroutines under the same instance ID
     When I open its Metrics page for instance "worker-a"
     Then the runtime charts should show 12 goroutines and 300 allocations per minute
     And the instance suggestions should include the full ID "worker-a"
@@ -225,6 +227,10 @@ Feature: Open the Metrics page for a configured service
       | 3      | 4.8 ms · Partial coverage |
       | 4      | No samples                |
       | 5      | 4.8 ms                    |
+
+  @dashboard
+  Scenario: Show cumulative host counters and GC pauses for worker B
+    Given two workers report delta and cumulative host counters and cumulative GC pauses
     When I open its Metrics page for instance "worker-b"
     Then the Host charts should show these bucket readings
       | second | Process CPU | Host CPU          | Available RAM | Network                                   |
@@ -235,6 +241,10 @@ Feature: Open the Metrics page for a configured service
       | second | p95        |
       | 1      | 4.8 ms     |
       | 2      | No samples |
+
+  @dashboard
+  Scenario: Show host readings for worker A without mixing in worker B
+    Given two workers report delta and cumulative host counters and cumulative GC pauses
     When I open its Metrics page for instance "worker-a"
     Then the Host charts should show these bucket readings
       | second | Process CPU | Host CPU          | Available RAM | Network                                   |
@@ -247,8 +257,7 @@ Feature: Open the Metrics page for a configured service
     Given workers report metrics now and at an earlier time
     When I select and clear the suggestion for "worker-b" on a fixed-range Metrics page
     Then the suggestions should show the instances that reported in the fixed range
-    And selecting the suggestion should filter Metrics to "worker-b" for the selected protocol and interval
-    And clearing the instance should restore the service overview for the same selection
+    And selecting and clearing "worker-b" should preserve the protocol and interval
     And one bucket should show 300, 180 and 300 allocations per minute across those selections
 
   @worker_dashboard
@@ -256,8 +265,7 @@ Feature: Open the Metrics page for a configured service
     Given workers report metrics now and at an earlier time
     When I select and clear the suggestion for "worker-b" on a rolling-range Metrics page
     Then the suggestions should show the instances that reported in the rolling range
-    And selecting the suggestion should filter Metrics to "worker-b" for the selected protocol and interval
-    And clearing the instance should restore the service overview for the same selection
+    And selecting and clearing "worker-b" should preserve the protocol and interval
 
   @dashboard
   Scenario: Show mounts with capacity or usage measurements
@@ -292,10 +300,30 @@ Feature: Open the Metrics page for a configured service
       | 1      | 61,440  |
       | 2      | gap     |
       | 3      | 61,440  |
+
+    Examples:
+      | layout                      |
+      | one batch                   |
+      | separate instruments        |
+      | first free point separately |
+
+  @dashboard
+  Scenario Outline: Calculate consumption for a one-second interval with a preceding sample
+    Given workers report filesystem resizes and a mount handoff as "<layout>"
     When I open Metrics from second 4 to second 5 of the reported readings
     Then the space consumption chart for "/data" should show these readings
       | second | MiB/min |
       | 4      | 61,440  |
+
+    Examples:
+      | layout                      |
+      | one batch                   |
+      | separate instruments        |
+      | first free point separately |
+
+  @dashboard
+  Scenario Outline: Leave consumption unavailable across a reporter handoff
+    Given workers report filesystem resizes and a mount handoff as "<layout>"
     When I open Metrics from second 7 to second 8 of the reported readings
     Then the space consumption chart for "/data" should show these readings
       | second | MiB/min |
@@ -316,14 +344,21 @@ Feature: Open the Metrics page for a configured service
       | second | MiB/min |
       | 1      | 61,440  |
       | 2      | gap     |
-    When the delayed filesystem limit arrives
-    And I open Metrics from second 0 to second 4 of the reported readings
+
+  @dashboard
+  Scenario: Show the new capacity when the delayed limit arrives
+    Given the resized mount has received its delayed limit
+    When I open Metrics from second 0 to second 4 of the reported readings
     Then Filesystem should show "/data" with "13 GiB" total capacity
     And the space consumption chart for "/data" should show these readings
       | second | MiB/min |
       | 2      | gap     |
-    When the worker sends the next complete filesystem collection
-    And I open Metrics from second 0 to second 4 of the reported readings
+
+  @dashboard
+  Scenario: Resume consumption after the next complete collection
+    Given the resized mount has received its delayed limit
+    And the worker has sent the next complete filesystem collection
+    When I open Metrics from second 0 to second 4 of the reported readings
     Then the space consumption chart for "/data" should show these readings
       | second | MiB/min |
       | 2      | gap     |
@@ -358,6 +393,16 @@ Feature: Open the Metrics page for a configured service
       | 1      | Redis  | Pool timeouts    | 60 timeouts/min                                                 |
       | 2      | SQL    | Average wait     | 2 ms · Partial coverage                                         |
       | 2      | SQL    | Pool utilization | 25 % · Partial coverage                                         |
+
+    Examples:
+      | layout               |
+      | separate collections |
+      | one batch            |
+      | separate instruments |
+
+  @worker_dashboard
+  Scenario Outline: Show partial coverage when the pool query omits the first sample
+    Given a worker sends SQL and Redis pool collections as "<layout>" with stale readings from one SQL pool
     When I open Metrics from second 1 to second 61 of the reported readings
     Then the pool charts should show these bucket readings
       | second | client | chart        | reading                 |
@@ -535,20 +580,23 @@ Feature: Open the Metrics page for a configured service
     Then the selected interval and instance should carry through to its readings
 
   @dashboard
-  Scenario: Follow an instance's gRPC chart bucket across signals
+  Scenario: Keep an instance's gRPC bucket selected across Logs and Traces
     Given a service reports correlated telemetry and requests from other sources
-    When I open the gRPC bucket for instance "worker-a"
+    When I follow the gRPC bucket for instance "worker-a" through Logs to Traces
     Then the bucket should link to Logs and Traces for the selected service, instance, protocol and interval
-    When I follow the bucket to Logs
-    Then I should see only the selected gRPC request in that interval
-    When I switch from those logs to Traces
-    Then I should see only the selected worker's gRPC root
-    When I open the selected log's trace
+    And only the selected gRPC request and its root span should appear
+
+  @dashboard
+  Scenario: Return to the same Metrics interval from a trace's related logs
+    Given I followed the gRPC bucket for instance "worker-a" to Logs
+    When I follow the log's trace through related logs back to Metrics
     Then the waterfall should include the downstream span and keep the investigation filters
-    When I follow the waterfall to related logs
-    Then I should see only the selected gRPC request for that trace
-    When I return to Metrics from those related logs
-    Then I should see the gRPC dashboard for the selected worker and interval
+    And I should see only the selected gRPC request for that trace
+    And I should see the gRPC dashboard for the selected worker and interval
+
+  @dashboard
+  Scenario: Clearing the protocol reveals all requests from the selected instance
+    Given I followed the gRPC bucket for instance "worker-a" to Logs
     When I clear the protocol on the original log search
     Then all protocols should include the instance's unclassified log
 

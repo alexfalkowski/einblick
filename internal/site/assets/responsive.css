@@ -1,5 +1,5 @@
 /* These viewport overrides follow the component styles in the bundle. */
-@media (max-width: 47rem) {
+@media (max-width: 56rem) {
   .query-header {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -11,7 +11,7 @@
     flex-wrap: wrap;
     gap: .25rem;
   }
-  .site-version {
+  .site-account {
     grid-column: 2;
     grid-row: 1;
   }

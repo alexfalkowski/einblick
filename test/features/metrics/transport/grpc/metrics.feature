@@ -13,9 +13,8 @@ Feature: Durable metric ingestion
     Given a representative local metric export
     When the client exports metrics using "<compression>" compression
     And the service restarts and reopens the metric storage
-    Then the metric export should succeed without partial success
+    Then the metric export should succeed without exposing its payload
     And the complete supported metric points should be stored once
-    And the server should not print telemetry for this export
 
     Examples:
       | compression |
@@ -25,8 +24,7 @@ Feature: Durable metric ingestion
   Scenario: Receive an empty export
     Given an empty metric export
     When the client exports metrics using "gzip" compression
-    Then the metric export should succeed without partial success
-    And the server should not print telemetry for this export
+    Then the metric export should succeed without exposing its payload
 
   Scenario: A valid export succeeds after a malformed request
     Given a malformed metric export
@@ -64,10 +62,8 @@ Feature: Durable metric ingestion
     Given a stale histogram marker and a zero-count histogram with a nonzero sum
     When the client exports metrics using "gzip" compression
     And the client corrects the sum and retries only the zero-count histogram
-    And the operator checks the stored metric points
     Then the first export should reject one metric point
-    And the metric export should succeed without partial success
-    And the complete supported metric points should be stored once
+    And the retry should succeed and store each supported metric point once
 
   @duckdb
   Scenario: Replay a gauge and retain the original sum and histogram
@@ -81,9 +77,8 @@ Feature: Durable metric ingestion
     Given a metric export with identical and changed copies of a reading in separate resource groups
     When the client exports metrics using "none" compression
     And the operator checks the stored metric points
-    Then only the changed metric point should be rejected
+    Then only the changed point should be rejected and replays should create no resource rows
     And the complete supported metric points should be stored once
-    And the replayed groups should have no stored resource rows of their own
 
   @duckdb
   Scenario: Keep one original when two clients submit different readings concurrently
@@ -104,18 +99,15 @@ Feature: Durable metric ingestion
     Given a representative local metric export
     When the client exports metrics while local storage cannot commit and retries after repair
     Then the failed metric commit should be retryable without leaving partial data
-    And local diagnostics should report a metric export error mentioning "permission denied"
-    And the server should not print telemetry for this export
-    And the metric export should succeed without partial success
-    And the complete supported metric points should be stored once
+    And diagnostics should report the metric error "permission denied" without exposing the payload
+    And the retry should succeed and store each supported metric point once
 
   @duckdb
   Scenario: Omit the rejected metric name from constraint diagnostics
     Given a representative local metric export
     When the database rejects a repeated metric name from the export
     Then the metric export should fail with "UNAVAILABLE"
-    And local diagnostics should report a metric export error mentioning "DuckDB constraint violation"
-    And the server should not print telemetry for this export
+    And diagnostics should report the metric error "DuckDB constraint violation" without exposing the payload
 
   @duckdb
   Scenario: Replaying readings under two scope schemas preserves each original point

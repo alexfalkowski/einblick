@@ -4,7 +4,7 @@
 
 {{define "content"}}
   <div class="query-page">
-    {{template "query-navigation" (dict "Page" "traces" "Localizer" .Localizer "Links" .Model.Navigation)}}
+    {{template "query-navigation" (dict "SignedIn" .CSRFToken "Page" "traces" "Localizer" .Localizer "Links" .Model.Navigation)}}
     <section class="workspace" aria-labelledby="traces-heading">
       {{$search := .Model.Results.Search}}
       {{template "query-heading" (dict "Localizer" .Localizer "Page" "traces" "PartialRange" .Model.PartialRange "Error" .Error)}}

@@ -2,6 +2,10 @@
 
 [← Back to README](../README.md)
 
+Open [Einblick](http://localhost:11000/) and sign in to start at Logs. Use **Sign out** in the header to end the session. Sign-in and sign-out need JavaScript. When the session expires, the next navigation or in-page search opens sign-in. [Browser access](configuration.md#-browser-access)
+
+If a shared link takes you to sign-in, sign in and reopen the original link to see the investigation.
+
 ## 📈 View service metrics in the browser
 
 Open `/metrics`, choose a **Service** and time range, and select **Search**. Leave **Instance ID** blank to include all instances, or enter an exact `service.instance.id`. If several service namespaces reuse an ID, the picker lists it once. Selecting it includes all matching workers. Metrics uses `service.namespace` to distinguish those workers when calculating readings and request coverage. Workers without a namespace share the default namespace.
@@ -155,7 +159,7 @@ A thin bar below the page title appears while the view loads, searches or refres
 
 If you see **Too many requests** (HTTP 429), wait for the delay shown on the page, then choose **Try again** to reopen the same URL with its filters. An in-page search keeps the last results visible while you wait. For a missing page (HTTP 404), choose **Open Logs** or use the navigation to start a new search.
 
-All four pages follow the browser’s light or dark preference and support English, German and Spanish with English fallback. Anyone who can reach the browser pages can query retained data without a site login.
+All four pages follow the browser’s light or dark preference and support English, German and Spanish with English fallback.
 
 ## 🔌 Query logs through the API
 

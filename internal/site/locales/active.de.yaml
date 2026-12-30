@@ -439,3 +439,12 @@ traces.invalid: Prüfen Sie die Trace-Filter und den Zeitraum.
 traces.expired_range: Dieser Zeitraum liegt außerhalb der lokalen Aufbewahrung für Traces.
 traces.cancelled: Trace-Abfrage abgebrochen.
 traces.unavailable: Trace-Abfragen sind vorübergehend nicht verfügbar.
+
+# Browser sessions
+session.sign_in: Anmelden
+session.sign_out: Abmelden
+session.username: Benutzername
+session.password: Passwort
+session.invalid: Anmeldung fehlgeschlagen. Prüfen Sie Ihren Benutzernamen und Ihr Passwort oder laden Sie die Seite neu, falls das Formular abgelaufen ist.
+session.failed: Laden Sie die Seite neu und versuchen Sie es erneut.
+session.javascript: Aktivieren Sie JavaScript, um sich anzumelden.

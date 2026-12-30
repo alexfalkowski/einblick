@@ -2,7 +2,7 @@
 {{define "skip"}}{{.Localizer.Text "metrics.skip"}}{{end}}
 {{define "content"}}
   <div class="query-page">
-    {{template "query-navigation" (dict "Page" "metrics" "Localizer" .Localizer)}}
+    {{template "query-navigation" (dict "SignedIn" .CSRFToken "Page" "metrics" "Localizer" .Localizer)}}
     <section class="workspace" aria-labelledby="metrics-heading">
       {{template "query-title" (dict "Localizer" .Localizer "Page" "metrics")}}
       {{template "results" .}}

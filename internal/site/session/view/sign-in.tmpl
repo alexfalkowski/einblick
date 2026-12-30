@@ -1,0 +1,23 @@
+{{define "title"}}{{.Localizer.Text "session.sign_in"}} · Einblick{{end}}
+{{define "skip"}}{{.Localizer.Text "site.skip_content"}}{{end}}
+{{define "page-assets"}}<meta name="csrf-token" content="{{.Model.CSRFToken}}">{{end}}
+
+{{define "content"}}
+  <header class="query-header sign-in-header">
+    <span class="brand"><img src="/favicon.ico" width="24" height="24" alt="">Einblick</span>
+    {{template "site-version" .}}
+  </header>
+  <form id="sign-in" class="sign-in" action="/sign-in" method="post" aria-labelledby="sign-in-heading"
+        data-invalid="{{.Localizer.Text "session.invalid"}}" data-failure="{{.Localizer.Text "session.failed"}}">
+    <h1 id="sign-in-heading">{{.Localizer.Text "session.sign_in"}}</h1>
+    <label>{{.Localizer.Text "session.username"}}
+      <input class="input" name="name" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    </label>
+    <label>{{.Localizer.Text "session.password"}}
+      <input class="input" type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <span role="alert" hidden></span>
+    <button class="btn btn-primary" type="submit" disabled>{{.Localizer.Text "session.sign_in"}}</button>
+    <noscript>{{.Localizer.Text "session.javascript"}}</noscript>
+  </form>
+{{end}}

@@ -10,6 +10,7 @@ import (
 )
 
 //go:embed root/layout/*.tmpl
+//go:embed session/view/*.tmpl session/assets/*.css session/assets/*.js
 //go:embed errors/view/*.tmpl errors/assets/*.css
 //go:embed activity/view/*.tmpl logs/view/*.tmpl metrics/view/*.tmpl traces/view/*.tmpl
 //go:embed events/view/*.tmpl events/assets/*.css events/assets/*.js

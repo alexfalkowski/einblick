@@ -56,6 +56,8 @@ Replace `duckdb.Module` and its import in [`cmd.Module`](../internal/cmd/module.
 
 Copy the Nonnative test profile and set its server command and `-config file:<path>` argument. Keep `SERVICE_NAME: einblick` in the server environment so the readiness probes work with a renamed executable. Use the `go` section for an instrumented Go test binary or a `command` argv array for a regular executable. Relative paths resolve from `test/`. Use the directory of the selected service config for the query-timeout and query-range profiles used by restart scenarios. Keep the backend settings in each profile and match the query settings in the [DuckDB test configs](../test/.config).
 
+Browser scenarios sign in as `viewer` after each restart. Copy `transport.http.session` and `transport.access` from the [test server configuration](../test/.config/server.yaml) into the main, query-timeout and query-range profiles. These settings provide the test account, session store and [route grants](../test/fixtures/access_policy.csv).
+
 Run the shared scenarios against the prebuilt executable from the repo root.
 
 ```sh

@@ -20,8 +20,6 @@ Feature: Versioned local schema migrations
 
   Scenario: Roll back schema changes after a failed migration and retry after repair
     When a schema conflict interrupts migration and is repaired
-    Then startup should fail without committing the migration's schema changes
-    And migration history should record schema version 0 at the failure
-    And the conflicting schema and unrelated data should remain intact
+    Then the failed migration should leave the schema at version 0 and preserve existing data
     And migration history should record schema version 4
     And the server should accept and persist a new log export

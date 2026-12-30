@@ -12,9 +12,7 @@ Feature: Browse deployment history in the browser
       | -30     | deployed   | web     | production-preview  | 5.0.0   | primary  | stage  |
       | -30     | deployed   | web-api | production          | 6.0.0   | primary  | api    |
       | 10      | deployed   | web     | production          | 7.0.0   | primary  | end    |
-    When I open Events from Logs for "web" and search "production" one deployment at a time
-    And I inspect a deployment activity bucket and continue the search in place
-    And I change the environment in a saved continuation link
+    When I explore "web" activity in "production" from Logs and change the environment on a saved page
     Then Events should show only these deployments once, newest first
       | seconds | action      | version |
       | -10     | Rolled back | 1.0.1   |
@@ -23,8 +21,7 @@ Feature: Browse deployment history in the browser
       | -30     | Upgraded    | 2.0.0   |
       | -60     | Deployed    | 1.0.0   |
     And the modified link should be rejected
-    And deployment activity should count 5 matches across pages
-    And the selected deployment activity bucket should keep the service and environment
+    And activity should count 5 matches and keep both filters in the selected bucket
 
   Scenario Outline: Investigate a deployment across the local retention cutoff
     Given an acknowledged deployment of "<service>" near the local retention cutoff

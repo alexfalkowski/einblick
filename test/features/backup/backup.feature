@@ -3,8 +3,7 @@ Feature: Daily database backups
   Scenario: Find a verified backup in the logs and trace waterfall
     Given the service has acknowledged a log export for backup
     When ordinary and self-exported log batches commit before the backup is verified
-    Then the operator can find the backup verification in both log destinations
-    And the backup waterfall shows the DuckDB copy and commit under the backup span
+    Then both log destinations and the trace waterfall should show the verified backup
     And only the ordinary log batch has a searchable commit
     And failed log queries are searchable in Einblick
 
@@ -17,27 +16,22 @@ Feature: Daily database backups
     Given the service has acknowledged a log export for backup
     When the service publishes a backup and restarts with group-accessible staging
     Then the verified backup contains the acknowledged logs
-    And the verified backup is stored as a Zstandard file
-    And the restart reuses the completed backup
+    And the restart reuses the completed Zstandard backup
     And the backup workspace is clear
 
   @backup_scheduling
   Scenario: An overdue staged backup is retried before a fresh capture
-    Given the service has acknowledged a log export for backup
-    And the backup retry delay is 1s
+    Given acknowledged logs with a backup retry delay of 1s
     When R2 recovers while an overdue staged backup is waiting to retry
     Then the staged backup is verified on its own without another restart
     And the verified backup contains the acknowledged logs
 
   @backup_scheduling
   Scenario Outline: A staged backup captured ahead of the clock leaves the current backup due
-    Given the service has acknowledged a log export for backup
-    And the backup retry delay is <retry>s
+    Given acknowledged logs with a backup retry delay of <retry>s
     When the service restarts with a staged backup captured <seconds> seconds ahead of its clock
-    Then the staged backup is verified on its own without another restart
-    And the service discovered the backup ahead of its clock and reported its capture time
-    And the next backup is dated within the current service run
-    And the next backup is dated <order> the staged backup
+    Then the service discovered the backup ahead of its clock and reported its capture time
+    And the same run should verify the staged backup and capture the next one <order> it
     And the verified backup contains the acknowledged logs
 
     Examples:
@@ -47,24 +41,21 @@ Feature: Daily database backups
 
   @backup_scheduling
   Scenario: A failed R2 listing leaves the last verified staged backup visible
-    Given the service has acknowledged a log export for backup
-    And the backup retry delay is 1s
+    Given acknowledged logs with a backup retry delay of 1s
     When R2 listing fails on the pass after a future-dated staged backup verifies
     Then the service discovered the backup ahead of its clock and reported its capture time
     And the failure reports that backup's capture time and age
 
   @backup_scheduling
   Scenario: A failed fresh capture reports a temporarily unreadable recovery point
-    Given the service has acknowledged a log export for backup
-    And the backup retry delay is 1s
+    Given acknowledged logs with a backup retry delay of 1s
     When staging changes before the follow-up capture with the remote backup "temporarily unreadable"
     Then the staged backup is verified on its own without another restart
     And the failure reports that backup's capture time and age
 
   @backup_scheduling
   Scenario Outline: A failed fresh capture omits a recovery point confirmed to be unavailable
-    Given the service has acknowledged a log export for backup
-    And the backup retry delay is 1s
+    Given acknowledged logs with a backup retry delay of 1s
     When staging changes before the follow-up capture with the remote backup "<state>"
     Then the staged backup is verified on its own without another restart
     And the failure omits the last verified capture time and age
@@ -77,16 +68,14 @@ Feature: Daily database backups
   @backup_scheduling
   Scenario: An unreadable future marker does not block an overdue capture
     Given the service has acknowledged a log export for backup
-    And the R2 circuit breaker opens after one failure
-    And the backup retry delay is 1s
+    And the R2 circuit breaker opens after one failure with a backup retry delay of 1s
     When the future backup's marker becomes unreadable while the previous backup is overdue
     Then the service discovered the backup ahead of its clock and reported its capture time
     And the verified backup contains the acknowledged logs
 
   @backup_scheduling
   Scenario Outline: A retry reports the older verified backup after the clock catches up
-    Given the service has acknowledged a log export for backup
-    And the backup retry delay is 1s
+    Given acknowledged logs with a backup retry delay of 1s
     When the future backup is "<state>" after the clock catches up and the retry fails during "<operation>"
     Then the failure reports that backup's capture time and age
     And the next failure after the clock catches up reports the older verified backup
@@ -99,8 +88,7 @@ Feature: Daily database backups
 
   @backup_scheduling
   Scenario: A fresh upload retry reports its own capture while the future marker is unreadable
-    Given the service has acknowledged a log export for backup
-    And the backup retry delay is 1s
+    Given acknowledged logs with a backup retry delay of 1s
     When the fresh upload succeeds on retry while the future backup's marker is unreadable
     Then the failure reports that backup's capture time and age
     And the verified backup contains the acknowledged logs
@@ -111,8 +99,7 @@ Feature: Daily database backups
     And expiration is limited to 1 record per transaction
     When another expired export arrives during an interrupted backup and verification fails before succeeding on retry
     Then both exports remain on disk after the failed verification
-    And the verified backup covers the first export
-    And the late export remains on disk until the next verified backup
+    And each export expires only after a verified backup covers it
 
   Scenario: An expired trace acknowledged during upload survives backup verification
     Given the service has acknowledged a trace export for backup
@@ -207,8 +194,7 @@ Feature: Daily database backups
   Scenario: An intact upload can be verified when its staged copy is damaged
     Given the service has acknowledged a log export for backup
     When the service resumes a committed upload with damaged staging and discovery is unavailable
-    Then the verified backup contains the acknowledged logs
-    And retry verified the original uploaded object
+    Then the verified backup from the original upload contains the acknowledged logs
     And the backup failure reports the age of the verified copy
     And the operator is told expiration was skipped because the staged checksum differs
 
@@ -235,8 +221,7 @@ Feature: Daily database backups
   Scenario: A newer committed upload can be recovered after staging is lost
     Given the service has acknowledged a log export for backup
     When the staged database is lost and an older backup marker is unreadable on restart
-    Then the verified backup contains the acknowledged logs
-    And retry verified the original uploaded object
+    Then the verified backup from the original upload contains the acknowledged logs
 
   Scenario: A corrupt committed upload does not block the next backup
     Given the service has acknowledged a log export for backup
@@ -248,8 +233,7 @@ Feature: Daily database backups
   Scenario: An older intact upload is recoverable when the newest cannot be read
     Given the service has acknowledged a log export for backup
     When staging is lost and the newest committed upload is unreadable on restart
-    Then the verified backup contains the acknowledged logs
-    And retry verified the original uploaded object
+    Then the verified backup from the original upload contains the acknowledged logs
     And the backup failure reports the age of the verified copy
 
   Scenario Outline: A corrupt verification marker does not block the next backup
@@ -293,8 +277,7 @@ Feature: Daily database backups
   Scenario: A committed upload can be verified while staging is unavailable
     Given the service has acknowledged a log export for backup
     When the next backup check finds a committed upload with staging unavailable
-    Then the verified backup contains the acknowledged logs
-    And retry verified the original uploaded object
+    Then the verified backup from the original upload contains the acknowledged logs
     And the replacement staging directory stays empty
     And the backup failure reports the age of the verified copy
 
@@ -302,8 +285,7 @@ Feature: Daily database backups
   Scenario: A staging cleanup failure leaves a newer upload recoverable
     Given the service has acknowledged a log export for backup
     When the worker cannot clean up an older staged backup during retry
-    Then the verified backup contains the acknowledged logs
-    And retry verified the original uploaded object
+    Then the verified backup from the original upload contains the acknowledged logs
     And the replacement staging directory stays empty
     And the backup failure reports the age of the verified copy
 
@@ -311,8 +293,7 @@ Feature: Daily database backups
   Scenario: A newer upload is recoverable when an older staged retry trips its circuit breaker
     Given the service has acknowledged a log export for backup
     When an older staged backup's marker is unreadable on restart with the circuit breaker enabled
-    Then the verified backup contains the acknowledged logs
-    And retry verified the original uploaded object
+    Then the verified backup from the original upload contains the acknowledged logs
     And a staged copy was kept for the retry
     And the retry failure reports the newer verified capture
 
@@ -320,8 +301,7 @@ Feature: Daily database backups
   Scenario: A committed upload is recoverable after a transient staged retry failure
     Given the service has acknowledged a log export for backup
     When the first read of the staged backup upload fails after restart
-    Then the verified backup contains the acknowledged logs
-    And retry verified the original uploaded object
+    Then the verified backup from the original upload contains the acknowledged logs
     And a staged copy was kept for the retry
     And the backup failure reports the age of the verified copy
 
@@ -329,8 +309,7 @@ Feature: Daily database backups
   Scenario: An abandoned capture that cannot be removed leaves remote backups recoverable
     Given the service has acknowledged a log export for backup
     When the service restarts and cannot remove an abandoned capture
-    Then the verified backup contains the acknowledged logs
-    And retry verified the original uploaded object
+    Then the verified backup from the original upload contains the acknowledged logs
     And the backup failure reports the age of the verified copy
 
   @backup_staging
