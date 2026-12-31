@@ -3,7 +3,6 @@ package storage
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/events/storage"
 	"github.com/alexfalkowski/go-service/v4/time"
-	"go.opentelemetry.io/otel/semconv/v1.45.0/goconv"
 )
 
 // ServiceMetrics contains dashboard readings and deployments for one service.
@@ -36,15 +35,9 @@ type ServiceMetrics struct {
 
 // HasReadings reports whether the dashboard has measurements to chart.
 func (s *ServiceMetrics) HasReadings() bool {
-	return len(s.HTTP) > 0 || len(s.GRPC) > 0 || len(s.HTTPClient) > 0 || len(s.GRPCClient) > 0 ||
-		s.SQL.HasReadings() || s.Redis.HasReadings() || len(s.Runtime) > 0 || len(s.Filesystems) > 0 || s.Host != nil
+	inbound := len(s.HTTP) > 0 || len(s.GRPC) > 0
+	clients := len(s.HTTPClient) > 0 || len(s.GRPCClient) > 0
+	databases := s.SQL.HasReadings() || s.Redis.HasReadings()
+	system := len(s.Runtime) > 0 || len(s.Filesystems) > 0 || s.Host != nil
+	return inbound || clients || databases || system
 }
-
-// GoMemoryAllocationsName identifies the heap allocation counter that ServiceMetrics converts to a rate.
-var GoMemoryAllocationsName = goconv.MemoryAllocations{}.Name()
-
-// GoMemoryAllocatedName identifies the allocated bytes counter that ServiceMetrics converts to a rate.
-var GoMemoryAllocatedName = goconv.MemoryAllocated{}.Name()
-
-// GoGCPauseDurationName identifies the GC pause histogram that ServiceMetrics converts to p95.
-var GoGCPauseDurationName = goconv.MemoryGCPauseDuration{}.Name()

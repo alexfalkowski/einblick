@@ -47,7 +47,7 @@ const Percentiles Calculation = "percentiles"
 
 // Supports reports whether the instrument can produce the requested calculation.
 func (m Metric) Supports(calculation Calculation) bool {
-	if strings.IsEmpty(m.Name) || !m.hasValidType() {
+	if !m.IsValid() {
 		return false
 	}
 
@@ -55,17 +55,24 @@ func (m Metric) Supports(calculation Calculation) bool {
 	case LastValue:
 		return m.Kind == otlp.Gauge || m.Kind == otlp.Sum
 	case Rate:
-		return m.Kind == otlp.Histogram || (m.Kind == otlp.Sum && m.Monotonic)
+		counter := m.Kind == otlp.Sum && m.Monotonic
+		return m.Kind == otlp.Histogram || counter
 	case Percentiles:
 		return m.Kind == otlp.Histogram
 	}
 	return false
 }
 
-func (m Metric) hasValidType() bool {
+// IsValid checks the instrument name, kind, temporality and monotonicity for ingestion and queries.
+func (m Metric) IsValid() bool {
+	if strings.IsEmpty(m.Name) {
+		return false
+	}
+
 	switch m.Kind {
 	case otlp.Gauge:
-		return !m.Monotonic && m.Temporality == metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_UNSPECIFIED
+		unspecified := m.Temporality == metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_UNSPECIFIED
+		return !m.Monotonic && unspecified
 	case otlp.Histogram:
 		return !m.Monotonic && otlp.IsTemporalityValid(m.Temporality)
 	case otlp.Sum:

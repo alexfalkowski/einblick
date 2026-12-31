@@ -1,8 +1,8 @@
 package request
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/series"
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
 )
 
 // Outcome classifies all observations from one request or operation stream.
@@ -50,14 +50,33 @@ func (o *Overview) Buckets() []storage.RequestBucket {
 	var expected int
 	for i, totals := range o.buckets {
 		expected += totals.streamDelta
-		traffic := o.traffic.Bucket(i, true, expected)
+		traffic := o.traffic.CombinedBucket(i, expected)
 		buckets[i] = storage.RequestBucket{
-			Traffic: traffic, Latency: o.latency.Bucket(i, true, expected),
+			Traffic: traffic, Latency: o.latency.CombinedBucket(i, expected),
 			ClientErrors: totals.clientErrorRate, Errors: totals.failureRate,
 			StatusCoverage: totals.statusCoverage(traffic),
 		}
 	}
 	return buckets
+}
+
+// Apply stores the combined request readings under the matching dashboard instrument.
+func (o *Overview) Apply(s *storage.ServiceMetrics, name string) {
+	buckets := o.Buckets()
+	switch name {
+	case storage.HTTPServerRequestDurationName:
+		s.HTTP = buckets
+	case storage.RPCServerCallDurationName:
+		s.GRPC = buckets
+	case storage.HTTPClientRequestDurationName:
+		s.HTTPClient = buckets
+	case storage.RPCClientCallDurationName:
+		s.GRPCClient = buckets
+	case storage.DBClientOperationDurationName:
+		s.SQL.Operations = buckets
+	case storage.RedisConnectionsUseTimeName:
+		s.Redis.Operations = buckets
+	}
 }
 
 type bucketTotals struct {

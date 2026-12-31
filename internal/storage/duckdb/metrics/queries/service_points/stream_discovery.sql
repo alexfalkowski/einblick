@@ -1,14 +1,13 @@
 matching_descriptors AS (
-    SELECT d.id, p.metric_name, p.metric_kind, d.aggregation_temporality, p.uses_lookback, p.series_group, p.pool_measurement,
-           r.id AS resource_id
+    SELECT d.id, p.metric_name, p.metric_kind, d.aggregation_temporality, p.uses_lookback, p.series_group,
+           p.instrument_measurement, r.id AS resource_id
     FROM metric_descriptors d
     JOIN metric_scopes s ON s.id = d.scope_id
     JOIN metric_resources r ON r.id = s.resource_id
     JOIN profile p USING (metric_name, metric_unit, metric_kind, scope_name)
     WHERE r.service_name = $6::VARCHAR
       AND ($7::VARCHAR = '' OR r.service_instance_id = $7::VARCHAR)
-      AND (p.metric_name <> 'http.server.request.duration' OR list_contains(string_split($8::VARCHAR, ','), 'http'))
-      AND (p.metric_name <> 'rpc.server.call.duration' OR list_contains(string_split($8::VARCHAR, ','), 'grpc'))
+      AND (p.server_transport = '' OR list_contains(string_split($8::VARCHAR, ','), p.server_transport))
       -- Pinned pool instruments also export cumulative wait counters as non-monotonic sums.
       AND (p.is_monotonic IS NULL OR p.is_monotonic = d.is_monotonic)
       AND (p.metric_kind <> 'sum' OR d.aggregation_temporality = $9::INTEGER OR (p.uses_lookback AND d.is_monotonic))
@@ -50,7 +49,7 @@ matching_descriptors AS (
     WHERE m.event_timestamp_ns >= $1::UBIGINT AND m.event_timestamp_ns < $2::UBIGINT
     GROUP BY m.stream_identity
 ), system_stream_attributes AS (
-    SELECT a.stream_identity, a.descriptor_id, a.visible, d.metric_name, d.series_group,
+    SELECT a.stream_identity, a.descriptor_id, a.visible, d.instrument_measurement, d.series_group,
            json_transform(m.content, '{"attributes":[{"key":"VARCHAR","value":{
                "stringValue":"VARCHAR","boolValue":"BOOLEAN"}}]}').attributes AS attributes
     FROM observed_streams a
@@ -60,23 +59,23 @@ matching_descriptors AS (
     SELECT stream_identity, descriptor_id, visible,
            list_first(list_filter(attributes, lambda a: a.key = 'system.filesystem.mountpoint')).value.stringValue AS mountpoint,
            coalesce(list_first(list_filter(attributes, lambda a: a.key = 'system.device.name')).value.stringValue, '') AS device,
-           CASE WHEN metric_name = 'system.filesystem.limit' THEN 'capacity'
+           CASE WHEN instrument_measurement = 'capacity' THEN 'capacity'
                 ELSE list_first(list_filter(attributes, lambda a: a.key = 'system.filesystem.state')).value.stringValue
            END AS measurement
     FROM system_stream_attributes
-    WHERE series_group = 'filesystem' AND mountpoint <> '' AND (metric_name = 'system.filesystem.limit' OR measurement IN ('used', 'free'))
+    WHERE series_group = 'filesystem' AND mountpoint <> '' AND (instrument_measurement = 'capacity' OR measurement IN ('used', 'free'))
       AND NOT coalesce(list_bool_or(list_transform(attributes, lambda a: a.key = 'otel.metric.overflow' AND a.value.boolValue)), false)
 ), host_streams AS (
     SELECT stream_identity,
            CASE
-               WHEN metric_name = 'process.cpu.time' AND cpu_mode IN ('user', 'system') THEN 'process'
-               WHEN metric_name = 'system.cpu.time' AND cpu_mode IN ('user', 'system', 'other') THEN 'active'
-               WHEN metric_name = 'system.cpu.time' AND cpu_mode = 'idle' THEN 'idle'
-               WHEN metric_name = 'system.memory.usage' AND memory_state IN ('available', 'free') THEN 'available'
-               WHEN metric_name = 'system.network.io' AND direction IN ('receive', 'transmit') THEN direction
+               WHEN instrument_measurement = 'process_cpu' AND cpu_mode IN ('user', 'system') THEN 'process'
+               WHEN instrument_measurement = 'system_cpu' AND cpu_mode IN ('user', 'system', 'other') THEN 'active'
+               WHEN instrument_measurement = 'system_cpu' AND cpu_mode = 'idle' THEN 'idle'
+               WHEN instrument_measurement = 'memory' AND memory_state IN ('available', 'free') THEN 'available'
+               WHEN instrument_measurement = 'network' AND direction IN ('receive', 'transmit') THEN direction
            END AS measurement
     FROM (
-        SELECT stream_identity, metric_name,
+        SELECT stream_identity, instrument_measurement,
                coalesce(list_first(list_filter(attributes, lambda a: a.key = 'cpu.mode')).value.stringValue,
                         list_first(list_filter(attributes, lambda a: a.key = 'state')).value.stringValue) AS cpu_mode,
                coalesce(list_first(list_filter(attributes, lambda a: a.key = 'system.memory.state')).value.stringValue,

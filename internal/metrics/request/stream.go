@@ -1,6 +1,6 @@
 package request
 
-import "github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
+import "github.com/alexfalkowski/einblick/v2/internal/metrics/series"
 
 // Stream accepts either chronological points or precomputed histogram buckets
 // for one outcome. Call Finish after the last reading.
@@ -23,10 +23,11 @@ func (s *Stream) AddPoint(point *series.Point) {
 	s.previous = point
 }
 
-// AddSummary accepts a histogram already reduced to one bucket by DuckDB.
+// AddSummary accepts a histogram already reduced to one bucket.
 func (s *Stream) AddSummary(point *series.Point, seconds float64, missingBaseline bool) {
 	s.overview.latency.AddDistribution(point, missingBaseline)
-	if rate, observed := s.overview.traffic.AddHistogramRate(point, seconds, missingBaseline); observed {
+	rate, observed := s.overview.traffic.AddHistogramRate(point, seconds, missingBaseline)
+	if observed {
 		s.overview.buckets[point.Bucket].addRate(s.outcome, rate)
 	}
 }

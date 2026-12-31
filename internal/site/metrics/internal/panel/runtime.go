@@ -4,15 +4,9 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/internal/filter"
 	"github.com/alexfalkowski/go-service/v4/strings"
-	"go.opentelemetry.io/otel/semconv/v1.45.0/goconv"
 )
 
 const bytesPerMebibyte = 1024 * 1024
-
-var (
-	goMemoryUsedName     = goconv.MemoryUsed{}.Name()
-	goGoroutineCountName = goconv.GoroutineCount{}.Name()
-)
 
 func runtimePanel(filters filter.Selection, readings *storage.ServiceMetrics) Panel {
 	memory := Chart{Label: "metrics.memory", Unit: "metrics.mib"}
@@ -22,8 +16,8 @@ func runtimePanel(filters filter.Selection, readings *storage.ServiceMetrics) Pa
 
 	if readings != nil {
 		runtime := readings.Runtime
-		memory = buildSeriesChart(filters, memory, [][]storage.MetricBucket{runtime[goMemoryUsedName]}, 1.0/bytesPerMebibyte)
-		goroutines = buildSeriesChart(filters, goroutines, [][]storage.MetricBucket{runtime[goGoroutineCountName]}, 1)
+		memory = buildSeriesChart(filters, memory, [][]storage.MetricBucket{runtime[storage.GoMemoryUsedName]}, 1.0/bytesPerMebibyte)
+		goroutines = buildSeriesChart(filters, goroutines, [][]storage.MetricBucket{runtime[storage.GoGoroutineCountName]}, 1)
 		allocations = buildSeriesChart(filters, allocations, [][]storage.MetricBucket{runtime[storage.GoMemoryAllocationsName]}, 1)
 		if pauses := runtime[storage.GoGCPauseDurationName]; len(pauses) > 0 {
 			gc = Chart{Label: "metrics.gc_pause", Unit: "metrics.ms"}

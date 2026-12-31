@@ -70,23 +70,47 @@ func (a *Aggregation) AddHistogramRate(point *Point, elapsed float64, missingBas
 	return 0, false
 }
 
-// Buckets renders the calculated readings and their coverage in query order.
-func (a *Aggregation) Buckets(combine bool, seriesCount int) []storage.MetricBucket {
+// CombinedBuckets returns one result per period and accounts for missing reporters.
+func (a *Aggregation) CombinedBuckets(seriesCount int) []storage.MetricBucket {
 	buckets := make([]storage.MetricBucket, len(a.periods))
 	for i := range buckets {
-		buckets[i] = a.Bucket(i, combine, seriesCount)
+		buckets[i] = a.CombinedBucket(i, seriesCount)
 	}
 	return buckets
 }
 
-// Bucket renders one period using the number of series expected to report in that period.
-func (a *Aggregation) Bucket(index int, combine bool, seriesCount int) storage.MetricBucket {
+// CombinedBucket combines one period using the number of series expected to report in it.
+func (a *Aggregation) CombinedBucket(index, seriesCount int) storage.MetricBucket {
 	total := &a.totals[index]
-	bucket := total.bucket(a.calculation, a.periods[index], combine)
-	if combine && bucket.Coverage == storage.Observed && total.reportingSeries < seriesCount {
+	bucket := total.bucket(a.calculation, a.periods[index])
+	if a.calculation == storage.LastValue && bucket.Coverage.HasValue() {
+		value := total.value
+		bucket.DoubleValue = &value
+	}
+	if bucket.Coverage == storage.Observed && total.reportingSeries < seriesCount {
 		bucket.Coverage = storage.Partial
 	}
 	return bucket
+}
+
+// IndividualBuckets preserves the original numeric type of each last value.
+func (a *Aggregation) IndividualBuckets() []storage.MetricBucket {
+	buckets := make([]storage.MetricBucket, len(a.periods))
+	for i, period := range a.periods {
+		total := &a.totals[i]
+		buckets[i] = total.bucket(a.calculation, period)
+		if a.calculation == storage.LastValue && buckets[i].Coverage.HasValue() {
+			buckets[i].IntValue, buckets[i].DoubleValue = total.latestInt, total.latestDouble
+		}
+	}
+	return buckets
+}
+
+// Reset discards the previous series's totals so the same window can serve the next series.
+func (a *Aggregation) Reset() {
+	for i := range a.totals {
+		a.totals[i] = bucketTotals{nonnegative: a.totals[i].nonnegative}
+	}
 }
 
 // markGap records time omitted between delta intervals or across a cumulative reset.
@@ -186,14 +210,18 @@ func (s *Bucket) setLatest(point *Point) {
 func (s *Bucket) addInterval(point, previous *Point, a *Aggregation) {
 	if a.calculation == storage.Percentiles {
 		total := &a.totals[s.index]
-		if !point.hasUsableDistribution(previous, a.cutoffNS) || !total.addHistogram(point, previous) {
+		usable := point.hasUsableDistribution(previous, a.cutoffNS)
+		if !usable || !total.addHistogram(point, previous) {
 			s.coverage = s.coverage.Merge(storage.Unavailable)
 		}
 		return
 	}
 
 	duration, valid := point.ElapsedNS(previous, a.cutoffNS)
-	if !valid || (a.requireCounterBaseline && !point.hasCounterBaseline(previous)) {
+	if valid && a.requireCounterBaseline {
+		valid = point.hasCounterBaseline(previous)
+	}
+	if !valid {
 		s.coverage = s.coverage.Merge(storage.Unavailable)
 		return
 	}
@@ -257,18 +285,14 @@ type bucketTotals struct {
 	hasGap bool
 }
 
-func (t *bucketTotals) bucket(calculation storage.Calculation, period query.ActivityBucket, combine bool) storage.MetricBucket {
+func (t *bucketTotals) bucket(calculation storage.Calculation, period query.ActivityBucket) storage.MetricBucket {
 	bucket := storage.MetricBucket{StartTime: period.StartTime, EndTime: period.EndTime, Coverage: t.coverage}
 	switch {
 	case calculation == storage.Percentiles:
 		percentiles, coverage := t.percentiles()
 		bucket.Percentiles = percentiles
 		bucket.Coverage = bucket.Coverage.Merge(coverage)
-	case calculation == storage.LastValue && !combine:
-		if t.coverage.HasValue() {
-			bucket.IntValue, bucket.DoubleValue = t.latestInt, t.latestDouble
-		}
-	case t.coverage.HasValue():
+	case calculation == storage.Rate && t.coverage.HasValue():
 		value := t.value
 		bucket.DoubleValue = &value
 	}

@@ -1,23 +1,10 @@
 package service
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/series"
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
 	"github.com/alexfalkowski/go-service/v4/database/sql"
 )
-
-func newInstrumentGroup(point *servicePoint, window *queryWindow) instrumentGroup {
-	if point.Histogram != nil {
-		return instrumentGroup{values: series.NewDurationAggregation(window.Window)}
-	}
-	var calculation storage.Calculation
-	if point.isRate() {
-		calculation = storage.Rate
-	} else {
-		calculation = storage.LastValue
-	}
-	return instrumentGroup{values: series.NewAggregation(window.Window, calculation)}
-}
 
 type instrumentGroup struct {
 	values  *series.Aggregation
@@ -28,12 +15,12 @@ func (g *instrumentGroup) read(rows *sql.Rows, first *servicePoint) (*servicePoi
 	point := first
 	for point != nil && point.sameInstrument(first) {
 		g.streams++
-		key := point.SeriesKey
+		key := point.seriesKey
 		var (
 			bucket   series.Bucket
 			previous *series.Point
 		)
-		for point != nil && point.SeriesKey == key {
+		for point != nil && point.seriesKey == key {
 			if point.elapsedSeconds.Valid {
 				g.values.AddDistribution(&point.Point, point.missingBaseline)
 			} else {
@@ -53,5 +40,5 @@ func (g *instrumentGroup) read(rows *sql.Rows, first *servicePoint) (*servicePoi
 }
 
 func (g *instrumentGroup) metricBuckets() []storage.MetricBucket {
-	return g.values.Buckets(true, g.streams)
+	return g.values.CombinedBuckets(g.streams)
 }
