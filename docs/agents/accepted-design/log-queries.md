@@ -14,7 +14,7 @@ Use one [tooltip style](../../../internal/site/assets/tooltip/tooltip.css) acros
 
 ## Browser sessions
 
-Require a go-service session and a matching Casbin grant for every investigation route, including fragments and the home redirect. The shared HTTP transport checks access before MVC runs a query. Missing session configuration must never expose telemetry. The site owns the sign-in form, sign-out action and redirects. The framework owns credentials, cookies, CSRF checks and session lifetime. [Browser access](../../configuration.md#-browser-access)
+Require a go-service session and a matching Casbin grant for every investigation route. Reuse the page permission for searches and activity fragments because the page already serves the same data. The home redirect uses the Logs permission. Sign-out has its own permission. The shared HTTP transport checks access before MVC runs a query. Missing session configuration must never expose telemetry. The site owns the sign-in form, sign-out action and redirects. The framework owns credentials, cookies, CSRF checks and session lifetime. [Browser access](../../configuration.md#-browser-access)
 
 ## Shared browser layout
 

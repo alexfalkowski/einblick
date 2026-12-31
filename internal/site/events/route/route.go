@@ -1,6 +1,7 @@
 package route
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/permission"
 	"github.com/alexfalkowski/einblick/v2/internal/site/errors"
 	"github.com/alexfalkowski/einblick/v2/internal/site/events/controller"
 	"github.com/alexfalkowski/einblick/v2/internal/site/events/model"
@@ -12,7 +13,7 @@ import (
 func Register(server *mvc.Server, events *controller.Events) {
 	full, partial := server.NewViewPair("events/view/events.tmpl")
 	fullError, partialError := server.NewViewPair("events/view/error.tmpl")
-	viewer := session.Viewer()
+	viewer := session.Viewer(permission.SiteEvents)
 
 	server.Get("/events", mvc.Action[model.Page]{
 		Handle: events.Controller(full), OnFailure: errors.NewPageHandler[model.Page](fullError),

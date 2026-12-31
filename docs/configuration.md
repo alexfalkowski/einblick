@@ -15,32 +15,44 @@ transport:
   http:
     session:
       users:
-        - name: operator
-          password_hash: file:/etc/secrets/einblick/operator-password-hash
+        - name: alice
+          password_hash: file:/etc/secrets/einblick/alice-password-hash
       idle_timeout: 30m
       lifetime: 8h
       store:
         kind: ttlcache
 ```
 
-Use the [access model](../test/fixtures/access_model.conf) and add the `user:viewer` rows from the [example policy](../test/fixtures/access_policy.csv) to your policy, replacing `user:viewer` with `user:operator`. Keep the exact home pattern `GET /{$}`. Include the PUT and activity routes for in-page queries and `POST /sign-out` for logout. Restart Einblick after account or policy changes.
+Go-service embeds the Casbin RBAC model. **Before upgrading**, remove `transport.access.model` and replace each operation and trailing `invoke` in your policy with a named permission. Browser sessions and API tokens share the [policy file](#-query-api-authentication).
 
-The in-memory store loses sessions on restart. In this example, a session expires after 30 minutes of inactivity or 8 hours total. Automatic refresh counts as activity. The browser needs JavaScript to send the CSRF header on sign-in and sign-out. [go-service browser sessions](https://github.com/alexfalkowski/go-service/blob/v4.8.0/docs/tokens.md#browser-sessions)
+Each page uses one permission for the page, searches and activity fragments. The home redirect and the landing page after sign-in use `site:logs`. Sign-out requires `site:sign-out`.
+
+Copy the role definitions from the [example policy](../test/fixtures/access_policy.csv) and replace the test memberships with your own. A `p` row grants a permission to a role or subject. A `g` row assigns a role to a subject.
+
+```csv
+g, user:alice, role:viewer
+g, service:reports, role:query
+g, service:collector, role:exporter
+```
+
+| Role | Permissions |
+| --- | --- |
+| `role:viewer` | `site:logs`, `site:metrics`, `site:traces`, `site:events`, `site:sign-out` |
+| `role:query` | `logs:read`, `metrics:read`, `traces:read` |
+| `role:exporter` | `logs:write`, `metrics:write`, `traces:write` |
+
+The in-memory store loses sessions on restart. In this example, a session expires after 30 minutes of inactivity or 8 hours total. Automatic refresh counts as activity. The browser needs JavaScript to send the CSRF header on sign-in and sign-out. [go-service browser sessions](https://github.com/alexfalkowski/go-service/blob/v4.11.0/docs/tokens.md#browser-sessions)
 
 ## 🔑 Query API authentication
 
-When HTTP is enabled, Einblick requires `transport.http.token.kind: opaque` at startup. Each HTTP query also needs a Casbin grant for the verified token subject and method. If you already have a token registry, add `transport.access` before upgrading. Without it, even valid tokens receive HTTP 403.
-
-Copy the [access model](../test/fixtures/access_model.conf) and adapt the [query policy](../test/fixtures/access_policy.csv) to your installation. Replace `service:test` with the registry subject and keep only the methods that subject may call. Merge these settings into your private configuration using the paths to both files and the hexadecimal SHA-256 hash of the complete token.
+When HTTP is enabled, Einblick requires `transport.http.token.opaque` at startup. Remove the old `transport.http.token.kind` and `transport.access.model` keys. Set `transport.access.policy` to the shared CSV file and use the hexadecimal SHA-256 hash of the complete token in your private registry. Without a matching grant, a valid token receives HTTP 403.
 
 ```yaml
 transport:
   access:
-    model: file:/etc/einblick/access_model.conf
     policy: file:/etc/einblick/access_policy.csv
   http:
     token:
-      kind: opaque
       opaque:
         tokens:
           - id: reports
@@ -48,15 +60,17 @@ transport:
             hash: "<issued hash>"
 ```
 
-For example, this policy line allows the subject above to list logs.
+**Review existing grants before restarting.** Each read permission covers every query for that signal over HTTP and authenticated gRPC. If both token registries identify the same subject, the grant applies on both transports. For example, `traces:read` allows both `ListTraces` and `GetTrace`.
+
+To restrict `service:reports` to log queries, omit its `role:query` membership and grant it only this permission in `access_policy.csv`.
 
 ```csv
-p, service:reports, http:POST /einblick.v1.Service/ListLogs, invoke
+p, service:reports, logs:read
 ```
 
-Use `tokens: []` to deny all HTTP API queries. Keep the bearer token with the client. The service name and ID must match the issued token. Restart Einblick after changing the registry, model or policy. [Calling the API](queries.md#-authenticate-api-requests)
+Use `tokens: []` to deny all HTTP API queries. Keep the bearer token with the client. The service name and ID must match the issued token. Restart Einblick after changing accounts, the registry or the policy. [Calling the API](queries.md#-authenticate-api-requests)
 
-Keep the gRPC listener internal. It accepts queries and OTLP ingestion without the HTTP token.
+Keep the gRPC listener internal. By default, queries and OTLP ingestion require no token. If you enable gRPC authentication, configure `transport.grpc.token.opaque`. Grant OTLP exporters write access only for the signals they send. For example, a logs-only collector needs just `logs:write`.
 
 ## 🦆 Local database
 

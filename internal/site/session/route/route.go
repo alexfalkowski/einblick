@@ -1,6 +1,7 @@
 package route
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/permission"
 	"github.com/alexfalkowski/einblick/v2/internal/site/session/controller"
 	"github.com/alexfalkowski/einblick/v2/internal/site/session/model"
 	"github.com/alexfalkowski/go-service/v4/net/http/mvc"
@@ -17,7 +18,7 @@ func Register(server *mvc.Server, session *controller.Session) {
 	}
 
 	public := mvc.WithRouteAuth(auth.None)
-	private := mvc.WithRouteAuth(auth.Session)
+	private := mvc.WithRouteAuth(auth.Session, permission.SiteSignOut)
 	noStore := mvc.WithRouteCacheControl("no-store")
 	form := server.NewFullView("session/view/sign-in.tmpl")
 

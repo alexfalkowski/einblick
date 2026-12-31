@@ -1,17 +1,17 @@
-p, service:test, http:POST /einblick.v1.Service/ListLogs, invoke
-p, service:test, http:POST /einblick.v1.Service/ListTraces, invoke
-p, service:test, http:POST /einblick.v1.Service/GetTrace, invoke
-p, service:test, http:POST /einblick.v1.Service/ListMetrics, invoke
-p, service:test, http:POST /einblick.v1.Service/QueryMetrics, invoke
-p, user:viewer, http:GET /{$}, invoke
-p, user:viewer, http:GET /logs, invoke
-p, user:viewer, http:PUT /logs, invoke
-p, user:viewer, http:GET /logs/activity, invoke
-p, user:viewer, http:GET /metrics, invoke
-p, user:viewer, http:PUT /metrics, invoke
-p, user:viewer, http:GET /traces, invoke
-p, user:viewer, http:PUT /traces, invoke
-p, user:viewer, http:GET /traces/activity, invoke
-p, user:viewer, http:GET /events, invoke
-p, user:viewer, http:PUT /events, invoke
-p, user:viewer, http:POST /sign-out, invoke
+p, role:viewer, site:logs
+p, role:viewer, site:metrics
+p, role:viewer, site:traces
+p, role:viewer, site:events
+p, role:viewer, site:sign-out
+
+p, role:query, logs:read
+p, role:query, metrics:read
+p, role:query, traces:read
+
+p, role:exporter, logs:write
+p, role:exporter, metrics:write
+p, role:exporter, traces:write
+
+g, user:viewer, role:viewer
+g, service:test, role:query
+g, service:collector, role:exporter

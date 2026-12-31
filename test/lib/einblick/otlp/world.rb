@@ -35,12 +35,17 @@ module Einblick
         e
       end
 
-      def export_without_required_token
+      # Use the same test subject for authenticated gRPC queries and exports.
+      def with_grpc_auth(permission: nil, &)
         config = YAML.safe_load_file(Startup.config_path)
-        config.dig('transport', 'grpc')['token'] = { 'opaque' => { 'tokens' => [] } }
-        with_config_file(config) do |path|
-          with_server_config(path) { @response = export_telemetry(@signal, @payload) }
-        end
+        transport = config.fetch('transport')
+        transport.fetch('grpc')['token'] = transport.dig('http', 'token')
+        transport.fetch('access')['policy'] = "p, service:test, #{permission}" if permission
+        with_config_file(config) { |path| with_server_config(path, &) }
+      end
+
+      def export_with_grpc_auth(metadata: {}, permission: nil)
+        with_grpc_auth(permission:) { @response = export_telemetry(@signal, @payload, metadata:) }
       end
 
       def local_diagnostics(offset)

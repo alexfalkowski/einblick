@@ -54,7 +54,7 @@ Look up distinct point identities and insert new points in sets within one DuckD
 
 ## Pre-release query API
 
-Use go-service's opaque token verification and Casbin access checks for HTTP API queries. The access controller is shared across transports. Keep internal gRPC queries and OTLP ingestion independent of HTTP grants when no gRPC token verifier is configured. Browser routes remain accessible without a query token. Deployment events retain webhook verification. [API authentication](../../configuration.md#-query-api-authentication)
+Use go-service's opaque token verification and Casbin access checks for HTTP API queries. Grant read access per signal across HTTP and authenticated gRPC. A subject with the same identity on both transports can use every query method for that signal on either transport. Authenticated OTLP ingestion requires a separate write grant per signal. Keep internal gRPC queries and OTLP ingestion independent of HTTP grants when no gRPC token verifier is configured. Browser routes remain accessible without a query token. Deployment events retain webhook verification. [API authentication](../../configuration.md#-query-api-authentication)
 
 Until the query API goes live, refine the protobuf contract directly. Update the Go and Ruby bindings and in-repository callers together. Superseded fields and their compatibility paths can be removed.
 
