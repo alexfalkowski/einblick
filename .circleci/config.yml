@@ -36,12 +36,33 @@ executors:
   go:
     docker:
       - image: &go_image alexfalkowski/go:5.46
+  go-with-otel:
+    docker:
+      - image: *go_image
+      - &collector
+        image: otel/opentelemetry-collector
+        command: ["--config=env:OTEL_CONFIG"]
+        environment:
+          OTEL_CONFIG: |
+            receivers:
+              otlp:
+                protocols:
+                  grpc: {endpoint: "0.0.0.0:4317"}
+                  http: {endpoint: "0.0.0.0:4318"}
+            exporters:
+              nop: {}
+            service:
+              pipelines:
+                logs: {receivers: [otlp], exporters: [nop]}
+                metrics: {receivers: [otlp], exporters: [nop]}
+                traces: {receivers: [otlp], exporters: [nop]}
   go-backup:
     docker:
       - image: *go_image
       - image: floci/floci:2.5.0
         environment:
           FLOCI_AUTH_VALIDATE_SIGNATURES: "true"
+      - *collector
   release:
     docker:
       - image: alexfalkowski/release:8.71
@@ -96,13 +117,14 @@ jobs:
     parameters:
       runtime:
         type: executor
-        default: go
+        default: go-with-otel
       group:
         type: string
     executor: << parameters.runtime >>
     working_directory: ~/einblick
     steps:
       - prepare-service
+      - run: dockerize -wait tcp://localhost:4318 -timeout 1m
       - run: make features-<< parameters.group >>
       - store_test_results:
           path: test/reports
