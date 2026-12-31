@@ -5,6 +5,7 @@ import (
 	"github.com/alexfalkowski/einblick/v2/internal/api/v1/logs"
 	"github.com/alexfalkowski/einblick/v2/internal/api/v1/metrics"
 	"github.com/alexfalkowski/einblick/v2/internal/api/v1/traces"
+	"github.com/alexfalkowski/einblick/v2/internal/permission"
 	"github.com/alexfalkowski/go-service/v4/net/http"
 	"github.com/alexfalkowski/go-service/v4/net/http/rpc"
 	"github.com/alexfalkowski/go-service/v4/transport/auth"
@@ -12,11 +13,15 @@ import (
 
 // Register exposes the generated query methods on the shared HTTP RPC server.
 func Register(server *Server) {
-	server.Route(v1.Service_ListLogs_FullMethodName, server.ListLogs, http.WithRouteAuth(auth.Opaque))
-	server.Route(v1.Service_ListTraces_FullMethodName, server.ListTraces, http.WithRouteAuth(auth.Opaque))
-	server.Route(v1.Service_GetTrace_FullMethodName, server.GetTrace, http.WithRouteAuth(auth.Opaque))
-	server.Route(v1.Service_ListMetrics_FullMethodName, server.ListMetrics, http.WithRouteAuth(auth.Opaque))
-	server.Route(v1.Service_QueryMetrics_FullMethodName, server.QueryMetrics, http.WithRouteAuth(auth.Opaque))
+	readLogs := http.WithRouteAuth(auth.Opaque, permission.LogsRead)
+	readTraces := http.WithRouteAuth(auth.Opaque, permission.TracesRead)
+	readMetrics := http.WithRouteAuth(auth.Opaque, permission.MetricsRead)
+
+	server.Route(v1.Service_ListLogs_FullMethodName, server.ListLogs, readLogs)
+	server.Route(v1.Service_ListTraces_FullMethodName, server.ListTraces, readTraces)
+	server.Route(v1.Service_GetTrace_FullMethodName, server.GetTrace, readTraces)
+	server.Route(v1.Service_ListMetrics_FullMethodName, server.ListMetrics, readMetrics)
+	server.Route(v1.Service_QueryMetrics_FullMethodName, server.QueryMetrics, readMetrics)
 }
 
 // NewServer delegates query behavior to the shared versioned operation.

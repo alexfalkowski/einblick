@@ -7,6 +7,6 @@ import (
 )
 
 // Viewer requires a session and a grant for the requested page or fragment.
-func Viewer() []mvc.RouteOption {
-	return []mvc.RouteOption{mvc.WithRouteAuth(auth.Session), mvc.WithSessionRedirect(route.SignInPath)}
+func Viewer(permission string) []mvc.RouteOption {
+	return []mvc.RouteOption{mvc.WithRouteAuth(auth.Session, permission), mvc.WithSessionRedirect(route.SignInPath)}
 }

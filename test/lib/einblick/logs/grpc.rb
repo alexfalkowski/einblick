@@ -8,17 +8,24 @@ module Einblick
         @grpc_response = execute_grpc_query(grpc_log_query_operation(@query.merge(overrides)))
       end
 
+      def query_logs_with_grant(permission)
+        with_grpc_auth(permission:) do
+          query_logs
+          @grpc_response = execute_grpc_query(grpc_log_query_operation(@query, metadata: QUERY_AUTH))
+        end
+      end
+
       def execute_grpc_query(operation)
         operation.execute
       rescue GRPC::BadStatus => e
         e
       end
 
-      def grpc_log_query_operation(query, deadline: Time.now + 3)
+      def grpc_log_query_operation(query, deadline: Time.now + 3, metadata: {})
         client = Einblick::V1::Service::Stub.new('localhost:12000', :this_channel_is_insecure, channel_args: Einblick.user_agent)
         request = Einblick::V1::ListLogsRequest.decode_json(JSON.generate(query))
         @query_request_id = SecureRandom.uuid
-        client.list_logs(request, deadline: deadline, metadata: { 'request-id' => @query_request_id }, return_op: true)
+        client.list_logs(request, deadline:, metadata: metadata.merge('request-id' => @query_request_id), return_op: true)
       end
 
       def continue_logs_using_grpc(first_page = @first_log_page, page_size: 2)

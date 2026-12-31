@@ -1,6 +1,7 @@
 package route
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/permission"
 	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
 	"github.com/alexfalkowski/einblick/v2/internal/site/errors"
 	"github.com/alexfalkowski/einblick/v2/internal/site/logs/controller"
@@ -16,7 +17,7 @@ func Register(server *mvc.Server, logs *controller.Logs) {
 	fullError, partialError := view.NewQueryError(server)
 	chartView := server.NewPartialView("activity/view/activity.tmpl")
 
-	viewer := session.Viewer()
+	viewer := session.Viewer(permission.SiteLogs)
 
 	server.Get("/logs", mvc.Action[model.LogPage]{
 		Handle:    logs.Controller(full),

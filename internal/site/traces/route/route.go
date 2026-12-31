@@ -1,6 +1,7 @@
 package route
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/permission"
 	"github.com/alexfalkowski/einblick/v2/internal/site/activity"
 	"github.com/alexfalkowski/einblick/v2/internal/site/errors"
 	"github.com/alexfalkowski/einblick/v2/internal/site/session"
@@ -15,7 +16,7 @@ func Register(server *mvc.Server, traces *controller.Traces) {
 	fullError, partialError := server.NewViewPair("traces/view/error.tmpl")
 	chartView := server.NewPartialView("activity/view/activity.tmpl")
 
-	viewer := session.Viewer()
+	viewer := session.Viewer(permission.SiteTraces)
 
 	server.Get("/traces", mvc.Action[model.TracePage]{
 		Handle:    traces.Controller(full),

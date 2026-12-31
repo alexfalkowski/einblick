@@ -16,8 +16,16 @@ When('a client calls ListMetrics over HTTP with a valid token for an unlisted su
   query_with_unlisted_subject
 end
 
+When('the client queries logs over HTTP and authenticated gRPC with only {string}') do |permission|
+  query_logs_with_grant(permission)
+end
+
 When('the client exports logs without a token while gRPC authentication is enabled') do
-  export_without_required_token
+  export_with_grpc_auth
+end
+
+When('the client exports logs with a valid gRPC token granted {string}') do |permission|
+  export_with_grpc_auth(metadata: Einblick::QUERY_AUTH, permission:)
 end
 
 When('the server starts without the HTTP token configuration') do
@@ -38,6 +46,10 @@ end
 
 Then('the HTTP query should be forbidden') do
   expect(@response).to have_attributes(code: 403, body: "http: forbidden\n")
+end
+
+Then('the gRPC query should be forbidden') do
+  expect(@grpc_response).to be_a(GRPC::PermissionDenied)
 end
 
 Then('startup should fail query token validation') do

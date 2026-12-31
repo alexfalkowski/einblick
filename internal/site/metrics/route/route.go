@@ -1,6 +1,7 @@
 package route
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/permission"
 	"github.com/alexfalkowski/einblick/v2/internal/site/errors"
 	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/controller"
 	"github.com/alexfalkowski/einblick/v2/internal/site/metrics/model"
@@ -13,7 +14,7 @@ func Register(server *mvc.Server, metrics *controller.Metrics) {
 	full, partial := server.NewViewPair("metrics/view/metrics.tmpl")
 	fullError, partialError := server.NewViewPair("metrics/view/error.tmpl")
 
-	viewer := session.Viewer()
+	viewer := session.Viewer(permission.SiteMetrics)
 
 	server.Get("/metrics", mvc.Action[model.Dashboard]{
 		Handle:    metrics.Controller(full),
