@@ -13,15 +13,24 @@ import (
 
 // List reads matching deployments with the shared query deadline and retention cutoff.
 func (r *repository) List(ctx context.Context, filters storage.Query) (*storage.Events, error) {
-	events, _, err := r.read(ctx, filters, false)
-	return events, err
+	if err := filters.Prepare(r.config); err != nil {
+		return nil, err
+	}
+
+	var events *storage.Events
+	err := r.admission.Run(ctx, filters.EndTime, func(ctx context.Context, cutoff time.Time) error {
+		var err error
+		events, err = r.events(ctx, r.db, filters, effectiveStart(filters, cutoff), cutoff)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return events, nil
 }
 
+// ListWithActivity reads matching deployments and their activity from one snapshot.
 func (r *repository) ListWithActivity(ctx context.Context, filters storage.Query) (*storage.Events, *query.Activity, error) {
-	return r.read(ctx, filters, true)
-}
-
-func (r *repository) read(ctx context.Context, filters storage.Query, includeActivity bool) (*storage.Events, *query.Activity, error) {
 	if err := filters.Prepare(r.config); err != nil {
 		return nil, nil, err
 	}
@@ -31,16 +40,7 @@ func (r *repository) read(ctx context.Context, filters storage.Query, includeAct
 		activity *query.Activity
 	)
 	err := r.admission.Run(ctx, filters.EndTime, func(ctx context.Context, cutoff time.Time) error {
-		var err error
-		start := filters.StartTime
-		if start.Before(cutoff) {
-			start = cutoff
-		}
-		if !includeActivity {
-			events, err = r.events(ctx, r.db, filters, start, cutoff)
-			return err
-		}
-
+		start := effectiveStart(filters, cutoff)
 		tx, err := r.db.BeginTx(ctx, nil)
 		if err != nil {
 			return err
@@ -65,6 +65,13 @@ func (r *repository) read(ctx context.Context, filters storage.Query, includeAct
 	return events, activity, nil
 }
 
+func effectiveStart(filters storage.Query, cutoff time.Time) time.Time {
+	if filters.StartTime.Before(cutoff) {
+		return cutoff
+	}
+	return filters.StartTime
+}
+
 type deploymentIdentity struct {
 	// Source scopes the ID to the producing system.
 	Source string `json:"source"`
@@ -81,7 +88,8 @@ func (r *repository) events(ctx context.Context, db duck.Reader, filters storage
 		return nil, err
 	}
 
-	if !strings.IsEmpty(token) && (strings.IsEmpty(position.ID.Source) || strings.IsEmpty(position.ID.EventID)) {
+	missingIdentity := strings.IsEmpty(position.ID.Source) || strings.IsEmpty(position.ID.EventID)
+	if !strings.IsEmpty(token) && missingIdentity {
 		return nil, query.ErrInvalidQuery
 	}
 

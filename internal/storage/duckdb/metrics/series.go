@@ -1,8 +1,9 @@
 package metrics
 
 import (
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/series"
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/points"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v4/context"
 	"github.com/alexfalkowski/go-service/v4/strings"
@@ -19,7 +20,7 @@ func (r *repository) Query(ctx context.Context, filters storage.MetricQuery) (*s
 	err = r.admission.Run(ctx, filters.EndTime, func(ctx context.Context, cutoff time.Time) error {
 		window := series.NewWindow(filters.StartTime, filters.EndTime, cutoff, 0)
 		metric := filters.Metric
-		args := append(window.Arguments(), metric.Service, filters.ServiceInstanceID, metric.ScopeName, metric.ScopeVersion,
+		args := append(points.Arguments(window), metric.Service, filters.ServiceInstanceID, metric.ScopeName, metric.ScopeVersion,
 			metric.Name, metric.Unit, metric.Kind, int32(metric.Temporality), metric.Monotonic,
 			filters.Calculation != storage.LastValue, filters.Combine, cursor.after, filters.PageSize+1)
 
@@ -29,7 +30,7 @@ func (r *repository) Query(ctx context.Context, filters storage.MetricQuery) (*s
 		}
 		defer rows.Close()
 
-		results, key, err := window.Read(rows, filters)
+		results, key, err := points.Read(rows, window, filters)
 		if err != nil {
 			return err
 		}

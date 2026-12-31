@@ -2,6 +2,7 @@ package ingest
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/otlp"
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
 
@@ -51,6 +52,13 @@ type metricHeader struct {
 
 	// monotonic is the producer's monotonicity flag for sums.
 	monotonic bool
+}
+
+func (m *metricHeader) isValid() bool {
+	instrument := storage.Metric{
+		Name: m.metric.GetName(), Kind: m.kind, Temporality: m.temporality, Monotonic: m.monotonic,
+	}
+	return instrument.IsValid()
 }
 
 // descriptor preserves the instrument metadata without copying its data points.

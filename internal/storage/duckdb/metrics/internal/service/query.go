@@ -2,15 +2,16 @@ package service
 
 import (
 	events "github.com/alexfalkowski/einblick/v2/internal/events/storage"
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/pool"
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/series"
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/service"
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/pool"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
+	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/points"
 	duck "github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/sql"
 	"github.com/alexfalkowski/einblick/v2/internal/storage/query"
 	"github.com/alexfalkowski/go-service/v4/context"
 	"github.com/alexfalkowski/go-service/v4/database/sql"
 	"github.com/alexfalkowski/go-service/v4/strings"
-	"github.com/alexfalkowski/go-service/v4/telemetry/metrics"
 	"github.com/alexfalkowski/go-service/v4/time"
 	v1 "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
@@ -37,7 +38,7 @@ func NewReader(db *duck.DB, statements duck.Statements, config *query.Config, ad
 	)
 	return &Reader{
 		db: db, statements: statements, config: config, admission: admission,
-		serviceInstances: serviceInstances, servicePoints: servicePoints,
+		serviceInstances: serviceInstances, servicePoints: servicePoints, profile: serviceProfile(),
 	}
 }
 
@@ -49,6 +50,7 @@ type Reader struct {
 	admission        *query.Admission
 	serviceInstances string
 	servicePoints    string
+	profile          []map[string]any
 }
 
 // Query reads one service's measurements, instance IDs and deployments in the same transaction.
@@ -73,8 +75,8 @@ func (r *Reader) Query(ctx context.Context, filters storage.ServiceQuery) (*stor
 			return err
 		}
 
-		args := append(window.Arguments(), filters.Service, filters.Instance, strings.Join(",", filters.Transports...),
-			v1.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE, reporters, len(window.Periods())-1, metrics.ScopeName)
+		args := append(points.Arguments(window.Window), filters.Service, filters.Instance, strings.Join(",", filters.Transports...),
+			v1.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE, reporters, len(window.Periods())-1, r.profile)
 		rows, err := tx.QueryContext(ctx, r.servicePoints, args...)
 		if err != nil {
 			return err
@@ -118,7 +120,8 @@ func (r *Reader) deployments(ctx context.Context, tx *sql.Tx, service string, st
 			deployment events.Metadata
 			occurred   uint64
 		)
-		if err := rows.Scan(&occurred, &deployment.Type, &deployment.EnvironmentID, &deployment.ArtifactID); err != nil {
+		err := rows.Scan(&occurred, &deployment.Type, &deployment.EnvironmentID, &deployment.ArtifactID)
+		if err != nil {
 			return nil, err
 		}
 
@@ -134,7 +137,7 @@ type queryWindow struct {
 
 func (w *queryWindow) readInstances(ctx context.Context, tx *sql.Tx, statement, service string) ([]string, []map[string]any, error) {
 	// The effective start already accounts for retention. Include every instance in the picker.
-	args := w.Arguments()[1:]
+	args := points.Arguments(w.Window)[1:]
 	args = append(args, service)
 	rows, err := tx.QueryContext(ctx, statement, args...)
 	if err != nil {
@@ -178,30 +181,32 @@ func (w *queryWindow) readServiceMetrics(rows *sql.Rows, s *storage.ServiceMetri
 
 	periods := w.Periods()
 	var filesystems filesystemMounts
-	runtime := runtimeInstruments{metrics: s}
-	sqlPools, redisPools := pool.NewOverview(periods), pool.NewOverview(periods)
+	var runtime service.Runtime
+	sqlPools := pool.NewOverview(storage.SQLPoolGroup, periods)
+	redisPools := pool.NewOverview(storage.RedisPoolGroup, periods)
 	for point != nil {
 		switch point.group {
-		case "filesystem":
-			filesystems.add(point, len(periods))
+		case storage.FilesystemGroup:
+			filesystems.add(point, periods)
 			point, err = nextServicePoint(rows)
-		case "host":
+		case storage.HostGroup:
 			point, err = w.readHostReporter(rows, point, s)
-		case "sql_pool":
+		case storage.SQLPoolGroup:
 			point, err = w.readPool(rows, point, sqlPools)
-		case "redis_pool":
+		case storage.RedisPoolGroup:
 			point, err = w.readPool(rows, point, redisPools)
-		case "service":
+		case storage.RequestGroup:
 			point, err = w.readRequests(rows, point, s)
-		default:
-			point, err = runtime.read(rows, point, w)
+		case storage.RuntimeGroup:
+			point, err = w.readRuntime(rows, point, &runtime)
 		}
 		if err != nil {
 			return err
 		}
 	}
 
-	s.Filesystems = filesystems.series(periods)
+	s.Runtime = runtime.Metrics
+	s.Filesystems = filesystems.series()
 	s.SQL.Pool, s.Redis.Pool = sqlPools.Metrics(), redisPools.Metrics()
 	return nil
 }

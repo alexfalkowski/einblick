@@ -5,28 +5,17 @@ import (
 	"github.com/alexfalkowski/go-service/v4/time"
 )
 
+// NewReadings prepares the measurements of a single pool.
+func NewReadings() Readings {
+	return Readings{Measurements: make(map[storage.Measurement][]storage.MetricBucket)}
+}
+
 // Readings contains the measurements and wait intervals from one pool.
 type Readings struct {
 	// Measurements holds the aligned buckets returned for each measurement.
-	Measurements map[string][]storage.MetricBucket
+	Measurements map[storage.Measurement][]storage.MetricBucket
 
 	waits map[interval]waitPair
-}
-
-// WaitInterval contains the increase from one wait counter over a collection interval.
-type WaitInterval struct {
-	// StartNS is the start of the collection interval in Unix nanoseconds.
-	StartNS uint64
-	// EndNS is the end of the collection interval in Unix nanoseconds.
-	EndNS uint64
-	// Increase counts events or measures elapsed wait in milliseconds.
-	Increase float64
-	// Bucket is the index of the period containing the observation.
-	Bucket int
-	// Coverage describes whether the increase could be calculated.
-	Coverage storage.Coverage
-	// CountsEvents distinguishes the event count from the elapsed wait.
-	CountsEvents bool
 }
 
 type interval struct {
@@ -48,25 +37,24 @@ type waitBucket struct {
 	coverage                      storage.Coverage
 }
 
-// AddWait pairs the count and elapsed wait increases from the same interval.
-func (r *Readings) AddWait(sample WaitInterval) {
+// addWait pairs the count and elapsed wait increases from the same interval.
+func (r *Readings) addWait(key interval, measurement storage.Measurement, bucket int, sample waitIncrease) {
 	if r.waits == nil {
 		r.waits = make(map[interval]waitPair)
 	}
-	key := interval{start: sample.StartNS, end: sample.EndNS}
 	pair := r.waits[key]
 	// Assign matched pairs to the wait-event bucket even when individual instruments straddle its boundary.
-	if sample.CountsEvents || pair.events.coverage == storage.NoData {
-		pair.bucket = sample.Bucket
+	if measurement == storage.PoolWaits || pair.events.coverage == storage.NoData {
+		pair.bucket = bucket
 	}
 	var dest *waitIncrease
-	if sample.CountsEvents {
+	if measurement == storage.PoolWaits {
 		dest = &pair.events
 	} else {
 		dest = &pair.milliseconds
 	}
 	if dest.coverage == storage.NoData {
-		*dest = waitIncrease{increase: sample.Increase, coverage: sample.Coverage}
+		*dest = sample
 	} else {
 		*dest = waitIncrease{coverage: storage.Unavailable}
 	}
@@ -92,7 +80,7 @@ func (r *Readings) waitBuckets(count int) []waitBucket {
 }
 
 func (p *Overview) recordMissingWaits(readings Readings) {
-	missingCount := readings.Measurements["waits"] == nil
+	missingCount := readings.Measurements[storage.PoolWaits] == nil
 	missingPair := len(readings.waits) == 0
 	if !missingCount && !missingPair {
 		return
@@ -110,7 +98,7 @@ func (p *Overview) recordMissingWaits(readings Readings) {
 	}
 }
 
-func (p *Overview) addWaits(waits []waitBucket, measurements map[string][]storage.MetricBucket) {
+func (p *Overview) addWaits(waits []waitBucket, measurements map[storage.Measurement][]storage.MetricBucket) {
 	if p.metrics.AverageWait == nil {
 		p.metrics.AverageWait = make([]storage.MetricBucket, len(p.periods))
 	}
@@ -120,7 +108,7 @@ func (p *Overview) addWaits(waits []waitBucket, measurements map[string][]storag
 		if coverage.HasValue() {
 			pools.waitsPerSecond += wait.events / wait.seconds
 			pools.millisecondsPerSecond += wait.milliseconds / wait.seconds
-			for _, name := range []string{"waits", "wait_ms", "wait_ns"} {
+			for _, name := range []storage.Measurement{storage.PoolWaits, storage.PoolWaitMilliseconds, storage.PoolWaitNanoseconds} {
 				if bucketAt(measurements[name], i).Coverage == storage.Partial {
 					coverage = storage.Partial
 				}

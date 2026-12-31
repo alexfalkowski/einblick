@@ -46,11 +46,11 @@ reporter_activity AS (
            dense_rank() OVER (PARTITION BY m.mount_key ORDER BY d.reporter, s.device) AS source_key
     FROM filesystem_streams s JOIN filesystem_mounts m USING (mountpoint) JOIN descriptors d ON d.id = s.descriptor_id
 ), pool_attributes AS (
-    SELECT a.stream_identity, d.reporter, d.pool_measurement,
+    SELECT a.stream_identity, d.reporter, d.instrument_measurement AS pool_measurement,
            CASE WHEN d.series_group = 'sql_pool' THEN 'status' ELSE 'state' END AS state_key,
            json_transform(m.content, '{"attributes":[{"key":"VARCHAR","value":"JSON"}]}').attributes AS attributes
     FROM observed_streams a
-    JOIN descriptors d ON d.id = a.descriptor_id AND d.pool_measurement IS NOT NULL
+    JOIN descriptors d ON d.id = a.descriptor_id AND d.series_group IN ('sql_pool', 'redis_pool')
     JOIN metric_points m ON m.id = a.point_id
 ), pool_streams AS (
     -- The connection state distinguishes readings within a pool. The remaining attributes identify the pool.

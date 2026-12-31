@@ -1,2 +1,2 @@
-// Package otlp provides OTLP metric metadata shared by the storage reader and writer.
+// Package otlp provides metric metadata and validates OTLP data points.
 package otlp

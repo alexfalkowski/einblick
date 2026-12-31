@@ -136,14 +136,15 @@ func (b *exportTx) collectNumbers(ctx context.Context, metric *metricHeader, poi
 			return err
 		}
 
-		start, end := point.GetStartTimeUnixNano(), point.GetTimeUnixNano()
+		if !otlp.IsNumberValid(metric.kind, point) {
+			b.counts.Invalid++
+			continue
+		}
+
+		start := point.GetStartTimeUnixNano()
 		if metric.kind == otlp.Gauge {
 			// The row key uses collection time alone. The point still carries its original start.
 			start = 0
-		}
-		if end == 0 || start > end || (point.GetValue() == nil && !otlp.NoRecordedValue(point.GetFlags())) {
-			b.counts.Invalid++
-			continue
 		}
 
 		if err := b.collectPoint(metric, start, point); err != nil {
@@ -159,13 +160,12 @@ func (b *exportTx) collectHistograms(ctx context.Context, metric *metricHeader, 
 			return err
 		}
 
-		start, end := point.GetStartTimeUnixNano(), point.GetTimeUnixNano()
-		if end == 0 || start > end || (!otlp.NoRecordedValue(point.GetFlags()) && !isHistogramValid(point)) {
+		if !otlp.IsHistogramValid(point) {
 			b.counts.Invalid++
 			continue
 		}
 
-		if err := b.collectPoint(metric, start, point); err != nil {
+		if err := b.collectPoint(metric, point.GetStartTimeUnixNano(), point); err != nil {
 			return err
 		}
 	}

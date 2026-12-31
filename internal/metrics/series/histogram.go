@@ -14,7 +14,8 @@ const (
 
 // A delta histogram reports its distribution even when the interval duration is unknown.
 func (p *Point) hasUsableDistribution(previous *Point, cutoff uint64) bool {
-	if p.Temporality == metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_DELTA && p.StartNS == 0 {
+	delta := p.Temporality == metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_DELTA
+	if delta && p.StartNS == 0 {
 		return p.Recorded()
 	}
 	_, valid := p.ElapsedNS(previous, cutoff)
@@ -79,7 +80,8 @@ func (t *bucketTotals) percentiles() (*storage.HistogramPercentiles, storage.Cov
 	if percentiles.IsEmpty() {
 		return nil, storage.Unavailable
 	}
-	if percentiles.P50 == nil || percentiles.P95 == nil || percentiles.P99 == nil {
+	missingTail := percentiles.P95 == nil || percentiles.P99 == nil
+	if percentiles.P50 == nil || missingTail {
 		return percentiles, storage.Partial
 	}
 	return percentiles, storage.Observed
@@ -90,7 +92,8 @@ func (t *bucketTotals) quantile(rank float64) *float64 {
 	for i, upper := range t.bounds {
 		count := t.counts[i]
 		if count > 0 && before+count >= rank {
-			if i == 0 && (!t.nonnegative || upper < 0) {
+			unknownLowerBound := !t.nonnegative || upper < 0
+			if i == 0 && unknownLowerBound {
 				return nil // Only known duration instruments have a zero lower bound.
 			}
 
@@ -112,7 +115,8 @@ func (t *bucketTotals) quantile(rank float64) *float64 {
 
 func canSubtractHistogram(current, previous *metrics.HistogramDataPoint) bool {
 	counts, prior := current.GetBucketCounts(), previous.GetBucketCounts()
-	if len(counts) != len(prior) || !slices.Equal(current.GetExplicitBounds(), previous.GetExplicitBounds()) {
+	bounds, priorBounds := current.GetExplicitBounds(), previous.GetExplicitBounds()
+	if len(counts) != len(prior) || !slices.Equal(bounds, priorBounds) {
 		return false
 	}
 	for i, count := range counts {

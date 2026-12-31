@@ -5,46 +5,11 @@ import (
 	"math/big"
 
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/otlp"
-	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/go-service/v4/bytes"
-	"github.com/alexfalkowski/go-service/v4/database/sql"
-	"github.com/alexfalkowski/go-service/v4/encoding/proto"
 	"github.com/alexfalkowski/go-service/v4/time"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
 
-// nextStoredPoint advances the query and returns nil at the end of the rows.
-func nextStoredPoint(rows *sql.Rows, kind string) (*Point, error) {
-	if !rows.Next() {
-		return nil, rows.Err()
-	}
-
-	var (
-		point   Point
-		content []byte
-	)
-	err := rows.Scan(&point.SeriesKey, &point.StartNS, &point.EndNS, &point.Temporality,
-		&content, &point.Bucket, &point.Ambiguous, &point.resource, &point.scope)
-	if err != nil {
-		return nil, err
-	}
-	return &point, point.decode(content, kind)
-}
-
-func (p *Point) decode(content []byte, kind string) error {
-	var target proto.Message
-	if kind == otlp.Histogram {
-		p.Histogram = &metrics.HistogramDataPoint{}
-		target = p.Histogram
-	} else {
-		p.Number = &metrics.NumberDataPoint{}
-		target = p.Number
-	}
-
-	return proto.NewJSON().Decode(bytes.NewReader(content), target)
-}
-
-// Point contains one stored observation and its position in the query window.
+// Point contains one observation and its position in the query window.
 type Point struct {
 	// Number holds the numeric reading for a gauge or sum.
 	Number *metrics.NumberDataPoint
@@ -52,16 +17,7 @@ type Point struct {
 	// Histogram holds the reading for an explicit histogram.
 	Histogram *metrics.HistogramDataPoint
 
-	// SeriesKey identifies points with matching source, instrument and attributes.
-	SeriesKey string
-
-	// resource is the encoded resource header for a per-series response.
-	resource []byte
-
-	// scope is the encoded instrumentation scope header for a per-series response.
-	scope []byte
-
-	// StartNS is the stored interval start in Unix nanoseconds, zero for gauges.
+	// StartNS is the interval start in Unix nanoseconds, zero for gauges.
 	StartNS uint64
 
 	// EndNS is the collection timestamp in Unix nanoseconds.
@@ -77,20 +33,6 @@ type Point struct {
 	Ambiguous bool
 }
 
-func (p *Point) timeSeries() storage.TimeSeries {
-	// The SQL query omits source headers for combined results.
-	if len(p.resource) == 0 {
-		return storage.TimeSeries{}
-	}
-	series := storage.TimeSeries{Resource: p.resource, Scope: p.scope}
-	if p.Histogram != nil {
-		series.Attributes = p.Histogram.GetAttributes()
-	} else {
-		series.Attributes = p.Number.GetAttributes()
-	}
-	return series
-}
-
 // Recorded reports whether the observation is present, current and unambiguous.
 func (p *Point) Recorded() bool {
 	return p != nil && !p.Ambiguous && !p.Stale()
@@ -104,7 +46,8 @@ func (p *Point) Stale() bool {
 
 // ElapsedNS finds the elapsed time covered by a usable observation.
 func (p *Point) ElapsedNS(previous *Point, cutoff uint64) (uint64, bool) {
-	if !p.Recorded() || p.StartNS == 0 || p.StartNS >= p.EndNS {
+	hasRecordedStart := p.Recorded() && p.StartNS != 0
+	if !hasRecordedStart || p.StartNS >= p.EndNS {
 		return 0, false
 	}
 	if p.SameCumulativeStart(previous) {
@@ -115,7 +58,9 @@ func (p *Point) ElapsedNS(previous *Point, cutoff uint64) (uint64, bool) {
 	}
 
 	cumulative := p.Temporality == metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE
-	if (cumulative && p.StartNS < cutoff) || (previous != nil && p.StartNS < previous.EndNS) {
+	beforeRetention := cumulative && p.StartNS < cutoff
+	overlapsPrevious := previous != nil && p.StartNS < previous.EndNS
+	if beforeRetention || overlapsPrevious {
 		return 0, false
 	}
 	return p.EndNS - p.StartNS, true
@@ -123,8 +68,11 @@ func (p *Point) ElapsedNS(previous *Point, cutoff uint64) (uint64, bool) {
 
 // SameCumulativeStart reports whether the earlier point shares this cumulative start.
 func (p *Point) SameCumulativeStart(previous *Point) bool {
-	return previous != nil && p.StartNS == previous.StartNS &&
-		p.Temporality == metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE
+	if previous == nil {
+		return false
+	}
+	cumulative := p.Temporality == metrics.AggregationTemporality_AGGREGATION_TEMPORALITY_CUMULATIVE
+	return cumulative && p.StartNS == previous.StartNS
 }
 
 func (p *Point) hasCounterBaseline(previous *Point) bool {
@@ -177,7 +125,9 @@ func numericValue(point *metrics.NumberDataPoint) (float64, bool) {
 func numericDifference(current, previous *metrics.NumberDataPoint) (float64, bool) {
 	value, currentOK := numericValue(current)
 	prior, priorOK := numericValue(previous)
-	if !currentOK || !priorOK || prior < 0 || value < prior {
+	invalidReading := !currentOK || !priorOK
+	invalidCounter := prior < 0 || value < prior
+	if invalidReading || invalidCounter {
 		return 0, false
 	}
 

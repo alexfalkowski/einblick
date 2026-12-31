@@ -2,8 +2,9 @@ package service
 
 import (
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/otlp"
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/request"
+	"github.com/alexfalkowski/einblick/v2/internal/metrics/series"
 	"github.com/alexfalkowski/einblick/v2/internal/metrics/storage"
-	"github.com/alexfalkowski/einblick/v2/internal/storage/duckdb/metrics/internal/series"
 	"github.com/alexfalkowski/go-service/v4/database/sql"
 	"github.com/duckdb/duckdb-go/v2"
 	metrics "go.opentelemetry.io/proto/otlp/metrics/v1"
@@ -24,10 +25,10 @@ func nextServicePoint(rows *sql.Rows) (*servicePoint, error) {
 		bounds      duckdb.Composite[[]float64]
 		counts      duckdb.Composite[[]uint64]
 	)
-	err := rows.Scan(&point.SeriesKey, &point.StartNS, &point.EndNS, &point.Temporality,
+	err := rows.Scan(&point.seriesKey, &point.StartNS, &point.EndNS, &point.Temporality,
 		&point.Bucket, &point.Ambiguous, &point.name, &kind, &point.instanceKey,
 		&flags, &intValue, &doubleValue, &count, &bounds, &counts,
-		&point.outcome.httpCode, &point.outcome.rpcCode, &point.outcome.redisStatus, &point.outcome.errorType, &point.outcome.overflow,
+		&point.status.HTTPCode, &point.status.RPCCode, &point.status.RedisStatus, &point.status.ErrorType, &point.status.Overflow,
 		&point.mountKey, &point.mountSourceKey, &point.mountpoint, &point.measurement, &point.group,
 		&point.elapsedSeconds, &point.missingBaseline, &point.firstExpectedBucket, &point.lastExpectedBucket,
 		&point.capacitySinceNS, &point.collectionNS)
@@ -55,11 +56,14 @@ type servicePoint struct {
 	// mountpoint holds the mounted directory for a filesystem reading.
 	mountpoint string
 	// measurement identifies the reading within a host, filesystem or pool.
-	measurement string
+	measurement storage.Measurement
 	// group identifies the part of the dashboard that owns the instrument.
-	group string
-	// outcome holds the status attributes on the first row of a histogram stream.
-	outcome serviceOutcome
+	group storage.InstrumentGroup
+	// status holds the status attributes on the first row of a histogram stream.
+	status request.Status
+	// seriesKey groups rows from one stored stream.
+	seriesKey string
+	// Point holds the numeric or histogram observation.
 	series.Point
 	// instanceKey groups observations from the same instance or pool within a panel.
 	instanceKey int64
@@ -81,21 +85,8 @@ type servicePoint struct {
 	missingBaseline bool
 }
 
-func (p *servicePoint) isRate() bool {
-	switch p.group {
-	case "host":
-		return p.measurement != "available"
-	case "sql_pool", "redis_pool":
-		switch p.measurement {
-		case "waits", "wait_ms", "wait_ns", "timeouts":
-			return true
-		}
-		return false
-	default:
-		return p.name == storage.GoMemoryAllocationsName || p.name == storage.GoMemoryAllocatedName
-	}
-}
-
 func (p *servicePoint) sameInstrument(first *servicePoint) bool {
-	return p.name == first.name && p.group == first.group && p.instanceKey == first.instanceKey && p.measurement == first.measurement
+	sameSource := p.group == first.group && p.instanceKey == first.instanceKey
+	sameMeasurement := p.name == first.name && p.measurement == first.measurement
+	return sameSource && sameMeasurement
 }

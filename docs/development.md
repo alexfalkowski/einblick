@@ -18,6 +18,10 @@ The gem detects Homebrew without extra build flags. The configured [CI image](..
 
 From the Einblick repository root, run `make start` when you need the shared Floci emulator for R2 scenarios or test profiles that export traces to the OpenTelemetry collector. The quickstart exports logs, traces and metrics to Einblick's own gRPC listener. Run `make stop` when you are done using the stack. [Shared local dependencies](https://github.com/alexfalkowski/docker#-local-dependencies)
 
+### Upgrade metric instrumentation
+
+When upgrading go-service or OpenTelemetry, check the versioned `semconv` imports in the [dashboard profile](../internal/metrics/storage/profile.go). Updating the Go module alone leaves those imports on their existing versions. Compare the names, scopes and units with the instruments reported by `ListMetrics`, especially the SQL and Redis pool metrics. Redis uses older connection names and omits units for usage and timeouts. A change to any of these fields can exclude previously stored readings from the dashboard. Run `make features-site-metrics` to check the charts against the retained telemetry fixtures.
+
 ## 🥒 Tests and checks
 
 Run commands from the repository root. The Cucumber/Nonnative harness starts the server with [test/.config/server.yaml](../test/.config/server.yaml). Choose the feature group you are changing.
@@ -53,6 +57,12 @@ Use `make lint` for Go, Ruby, protobuf and JavaScript checks. Install Oxlint loc
 ### Try a storage backend
 
 Replace `duckdb.Module` and its import in [`cmd.Module`](../internal/cmd/module.go) with the backend's module and rebuild. The module supplies the shared config and the log, metric, trace and deployment event repositories. Configure `hooks` in the test profile so the service can start. The module calls `health.Register` with its database check. Register any storage hooks that must run before the listeners start in the backend's own `signal.Register` callback. Repository constructors run when a consumer first requests them. Give the executable disposable storage and the HTTP and gRPC listeners from the [default test profile](../test/nonnative.yml), so the OTLP fixtures, public query clients and browser scenarios can reach it.
+
+For metric ingestion, use [`Metric.IsValid`](../internal/metrics/storage/metric.go) to check instrument metadata and [`otlp`](../internal/metrics/otlp/point.go) to validate numeric and histogram points. Keep the stored point identity and replay handling in the backend.
+
+When implementing `ServiceMetrics`, use [`storage.ServiceProfile()`](../internal/metrics/storage/profile.go) for the dashboard's instrument names, scopes and matching rules. Translate the profile into the backend's query parameters when constructing the reader. The [DuckDB reader](../internal/storage/duckdb/metrics/internal/service/profile.go) shows how to preserve the distinction between an explicit monotonicity requirement and a pool instrument that accepts either value.
+
+Use [`series`](../internal/metrics/series) to align the query window and calculate rates and percentiles. Supply each stream in chronological order, with a negative bucket index for a reading before the window that establishes a baseline. The dashboard shares calculations for [requests](../internal/metrics/request), [connection pools](../internal/metrics/pool) and [runtime, host and filesystem readings](../internal/metrics/service). The backend groups readings by reporter, matches pool counters from the same collection and identifies periods of unchanged filesystem capacity.
 
 Copy the Nonnative test profile and set its server command and `-config file:<path>` argument. Keep `SERVICE_NAME: einblick` in the server environment so the readiness probes work with a renamed executable. Use the `go` section for an instrumented Go test binary or a `command` argv array for a regular executable. Relative paths resolve from `test/`. Use the directory of the selected service config for the query-timeout and query-range profiles used by restart scenarios. Keep the backend settings in each profile and match the query settings in the [DuckDB test configs](../test/.config).
 
