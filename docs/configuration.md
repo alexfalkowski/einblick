@@ -8,15 +8,19 @@ Use [test/.config/server.yaml](../test/.config/server.yaml) as a complete exampl
 
 **Before upgrading**, serve the site over HTTPS and add browser accounts, a session store and Casbin grants. Without a store, investigation routes return HTTP 401 and no sign-in page is registered. A signed-in user without a matching grant receives HTTP 403.
 
-Merge this example into the existing `transport.http` settings. Keep the [query API token](#-query-api-authentication) configuration. Mount a file containing only the bcrypt password hash for each account. The minimum cost is 10.
+Replace the inline `session.users` list with a private htpasswd file. For each account, read the existing `password_hash` source and write one `name:bcrypt-hash` line. Keep the usernames unchanged so the existing Casbin grants still apply. An empty file denies all sign-ins.
+
+Use bcrypt with a cost of at least 10. Check each account after provisioning because the server can start with an unusable hash. [Manage go-service accounts](https://github.com/alexfalkowski/go-service/blob/v4.13.0/docs/tokens.md#add-reset-or-revoke-an-account)
+
+Merge this example into the existing `transport.http` settings. Keep the [query API token](#-query-api-authentication) configuration.
 
 ```yaml
 transport:
   http:
     session:
       users:
-        - name: alice
-          password_hash: file:/etc/secrets/einblick/alice-password-hash
+        kind: htpasswd
+        source: file:/etc/secrets/einblick/users.htpasswd
       idle_timeout: 30m
       lifetime: 8h
       store:
@@ -41,11 +45,11 @@ g, service:collector, role:exporter
 | `role:query` | `logs:read`, `metrics:read`, `traces:read` |
 | `role:exporter` | `logs:write`, `metrics:write`, `traces:write` |
 
-The in-memory store loses sessions on restart. In this example, a session expires after 30 minutes of inactivity or 8 hours total. Automatic refresh counts as activity. The browser needs JavaScript to send the CSRF header on sign-in and sign-out. [go-service browser sessions](https://github.com/alexfalkowski/go-service/blob/v4.11.0/docs/tokens.md#browser-sessions)
+The in-memory store loses sessions on restart. In this example, a session expires after 30 minutes of inactivity or 8 hours total. Automatic refresh counts as activity. The browser needs JavaScript to send the CSRF header on sign-in and sign-out. [go-service browser sessions](https://github.com/alexfalkowski/go-service/blob/v4.13.0/docs/tokens.md#browser-sessions)
 
 ## 🔑 Query API authentication
 
-When HTTP is enabled, Einblick requires `transport.http.token.opaque` at startup. Remove the old `transport.http.token.kind` and `transport.access.model` keys. Set `transport.access.policy` to the shared CSV file and use the hexadecimal SHA-256 hash of the complete token in your private registry. Without a matching grant, a valid token receives HTTP 403.
+When HTTP is enabled, Einblick requires an opaque token registry at startup. Replace the inline `transport.http.token.opaque.tokens` list with a private CSV registry. Remove the old `transport.http.token.kind` and `transport.access.model` keys. Keep the Casbin policy separate from the registry. Without a matching grant, a valid token receives HTTP 403.
 
 ```yaml
 transport:
@@ -54,11 +58,19 @@ transport:
   http:
     token:
       opaque:
-        tokens:
-          - id: reports
-            subject: service:reports
-            hash: "<issued hash>"
+        registry:
+          kind: csv
+          source: file:/etc/secrets/einblick/http-tokens.csv
 ```
+
+Use this exact header in `http-tokens.csv`. Copy each ID and subject and replace `<issued hash>` with the 64 hexadecimal characters of the complete token's SHA-256 digest. Keep the service name, IDs and digests unchanged so clients can keep their existing tokens.
+
+```csv
+id,subject,hash,expires_at
+reports,service:reports,<issued hash>,
+```
+
+Preserve each expiry as an RFC 3339 timestamp in UTC ending in `Z`. Keep the trailing comma for tokens without an expiry. To migrate `tokens: []`, use a file containing only the header. This denies all HTTP API queries.
 
 **Review existing grants before restarting.** Each read permission covers every query for that signal over HTTP and authenticated gRPC. If both token registries identify the same subject, the grant applies on both transports. For example, `traces:read` allows both `ListTraces` and `GetTrace`.
 
@@ -68,9 +80,9 @@ To restrict `service:reports` to log queries, omit its `role:query` membership a
 p, service:reports, logs:read
 ```
 
-Use `tokens: []` to deny all HTTP API queries. Keep the bearer token with the client. The service name and ID must match the issued token. Restart Einblick after changing accounts, the registry or the policy. [Calling the API](queries.md#-authenticate-api-requests)
+Keep the bearer token with the client. Restart Einblick after changing accounts, the registry or the policy. [Calling the API](queries.md#-authenticate-api-requests)
 
-Keep the gRPC listener internal. By default, queries and OTLP ingestion require no token. If you enable gRPC authentication, configure `transport.grpc.token.opaque`. Grant OTLP exporters write access only for the signals they send. For example, a logs-only collector needs just `logs:write`.
+Keep the gRPC listener internal. By default, queries and OTLP ingestion require no token. If you enable gRPC authentication, configure a separate CSV registry under `transport.grpc.token.opaque.registry` using the same format. Grant OTLP exporters write access only for the signals they send. For example, a logs-only collector needs just `logs:write`.
 
 ## 🦆 Local database
 

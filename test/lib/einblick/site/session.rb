@@ -114,7 +114,7 @@ module Einblick
 
       def open_logs_without_grant
         config = YAML.safe_load_file(Startup.config_path)
-        config.dig('transport', 'http', 'session', 'users').first['name'] = 'unlisted'
+        config.dig('transport', 'http', 'session', 'users')['source'] = 'file:fixtures/unlisted.htpasswd'
         with_config_file(config) do |path|
           with_server_config(path) do
             browser = anonymous_browser

@@ -34,15 +34,17 @@ transport:
   http:
     session:
       users:
-        - name: viewer
-          password_hash: file:fixtures/viewer-password-hash
+        kind: htpasswd
+        source: file:fixtures/users.htpasswd
       idle_timeout: 30m
       lifetime: 8h
       store:
         kind: ttlcache
     token:
       opaque:
-        tokens: []
+        registry:
+          kind: csv
+          source: file:fixtures/empty_tokens.csv
     address: tcp://:11000
     limiter:
       kind: service-method
