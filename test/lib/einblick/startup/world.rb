@@ -77,11 +77,11 @@ module Einblick
       end
 
       def query_with_revoked_token
-        query_with_token_registry(&:clear)
+        query_with_token_registry('empty_tokens.csv')
       end
 
       def query_with_unlisted_subject
-        query_with_token_registry { |tokens| tokens.first['subject'] = 'service:guest' }
+        query_with_token_registry('guest_tokens.csv')
       end
 
       def request_query(method, headers)
@@ -141,9 +141,9 @@ module Einblick
 
       private
 
-      def query_with_token_registry
+      def query_with_token_registry(filename)
         config = YAML.safe_load_file(Startup.config_path)
-        yield config.dig('transport', 'http', 'token', 'opaque', 'tokens')
+        config.dig('transport', 'http', 'token', 'opaque', 'registry')['source'] = "file:fixtures/#{filename}"
         with_config_file(config) do |path|
           with_server_config(path) { request_query('ListMetrics', QUERY_AUTH) }
         end

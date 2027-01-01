@@ -85,7 +85,9 @@ Use the [project container build](development.md#-container-builds) to package D
 
 Deployment settings live in the [application definitions](https://github.com/alexfalkowski/infraops/blob/master/area/apps/apps.hjson) and [Einblick configuration](https://github.com/alexfalkowski/infraops/blob/master/area/apps/lean/einblick.yaml). See [CircleCI](../.circleci/config.yml) for the release workflow.
 
-Set up [browser access](configuration.md#-browser-access) as part of the upgrade. Before starting the new version, enable HTTPS, mount the password hash files and configure the session store and Casbin grants. Without a store, Einblick can pass readiness checks while investigation routes return HTTP 401 and sign-in is unavailable.
+Deploy the new binary together with the updated configuration and private credential files. Inline account and token lists prevent startup. Move [browser accounts](configuration.md#-browser-access) to htpasswd and [API tokens](configuration.md#-query-api-authentication) to a CSV registry for each authenticated transport.
+
+Enable HTTPS and configure the session store and Casbin grants. Without a store, Einblick can pass readiness checks while investigation routes return HTTP 401 and sign-in is unavailable.
 
 Before upgrading, add `metrics_interval` to each [service catalog entry](configuration.md#-service-catalog). Use the export interval configured on the corresponding service. Einblick rejects entries without a positive interval at startup.
 

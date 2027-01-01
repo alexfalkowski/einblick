@@ -32,7 +32,9 @@ transport:
   http:
     token:
       opaque:
-        tokens: []
+        registry:
+          kind: csv
+          source: file:fixtures/empty_tokens.csv
     address: tcp://:0
     limiter:
       kind: service-method
