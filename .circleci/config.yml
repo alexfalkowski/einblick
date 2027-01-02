@@ -124,7 +124,7 @@ jobs:
     working_directory: ~/einblick
     steps:
       - prepare-service
-      - run: dockerize -wait tcp://localhost:4318 -timeout 1m
+      - run: dockerize -wait tcp://localhost:4317 -wait tcp://localhost:4318 -timeout 1m
       - run: make features-<< parameters.group >>
       - store_test_results:
           path: test/reports
@@ -293,7 +293,7 @@ workflows:
           matrix:
             alias: feature-groups
             parameters:
-              group: [storage, queries, site, service]
+              group: [storage, queries, site-logs-events, site-metrics-traces, service]
           requires:
             - build-features
       - features:

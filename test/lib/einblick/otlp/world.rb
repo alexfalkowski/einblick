@@ -30,6 +30,7 @@ module Einblick
 
       # Returns the response or gRPC failure for scenario assertions.
       def export_telemetry(signal, payload, **)
+        Startup.ensure_running
         Einblick::OTLP.export(signal, payload, **)
       rescue GRPC::BadStatus => e
         e
@@ -37,7 +38,7 @@ module Einblick
 
       # Use the same test subject for authenticated gRPC queries and exports.
       def with_grpc_auth(permission: nil, &)
-        config = YAML.safe_load_file(Startup.config_path)
+        config = Startup.server_config
         transport = config.fetch('transport')
         transport.fetch('grpc')['token'] = transport.dig('http', 'token')
         transport.fetch('access')['policy'] = "p, service:test, #{permission}" if permission

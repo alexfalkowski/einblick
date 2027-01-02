@@ -6,7 +6,7 @@ When('the system requests the {string} with HTTP') do |name|
     read_timeout: 10, open_timeout: 10
   }
 
-  @response = Nonnative.observability.send(name, opts)
+  @response = Einblick.health_http.send(name, opts)
 end
 
 When('I observe a scheduled DuckDB health check') do

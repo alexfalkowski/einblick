@@ -13,11 +13,11 @@ module Einblick
       end
 
       def with_unavailable_event_storage
-        with_stopped_server { log_database { |connection| connection.query('ALTER TABLE events RENAME TO unavailable_events') } }
+        with_log_database { |connection| connection.query('ALTER TABLE events RENAME TO unavailable_events') }
         begin
           yield
         ensure
-          with_stopped_server { log_database { |connection| connection.query('ALTER TABLE unavailable_events RENAME TO events') } }
+          with_log_database { |connection| connection.query('ALTER TABLE unavailable_events RENAME TO events') }
         end
       end
 
@@ -30,6 +30,7 @@ module Einblick
           acknowledge_deployment(@retained_deployment)
           File.size('reports/server.log')
         end
+        Nonnative.start
         wait_for_backup_log(offset, 'expired events removed')
         read_deployment_rows(older, @retained_deployment)
       end
@@ -43,13 +44,13 @@ module Einblick
                  service_name, environment_id, environment_source, artifact_id, content
           FROM events WHERE id IN (#{placeholders}) ORDER BY source
         SQL
-        with_stopped_server { log_database { |connection| @deployment_rows = connection.query(sql, *ids).to_a } }
+        with_log_database { |connection| @deployment_rows = connection.query(sql, *ids).to_a }
       end
 
       private
 
       def with_extended_event_retention(&)
-        config = YAML.safe_load_file(Startup.config_path)
+        config = Startup.server_config
         config.fetch('queries')['retention'] = '192h'
         with_config_file(config) { |path| with_server_config(path, &) }
       end

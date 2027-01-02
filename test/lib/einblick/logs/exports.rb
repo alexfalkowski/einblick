@@ -42,7 +42,8 @@ module Einblick
 
       def prepare_log_export_on_empty_database(event_time: nil)
         path = Einblick.config.duckdb.path
-        with_stopped_server { FileUtils.rm_f([path, "#{path}.wal"]) }
+        stop_server
+        FileUtils.rm_f([path, "#{path}.wal"])
         export_representative_logs(event_time: event_time)
         expect(@response).to be_a(Einblick::OTLP.response_type('logs')).and have_attributes(partial_success: nil)
       end
@@ -50,7 +51,7 @@ module Einblick
       def prepare_record_free_log_export(context)
         request = Einblick::OTLP.request_type('logs').new
         request = request.class.decode_json(File.read('fixtures/log_empty_contexts.json')) if context == 'resource and scope context'
-        with_log_database { |connection| @storage_snapshot_before = client_storage_data(connection) }
+        capture_log_storage_before_export
         prepare_export('logs', request)
       end
 
@@ -76,11 +77,17 @@ module Einblick
         request = representative_export('logs')
         bodies = Einblick::OTLP.request_type('logs').decode_json(File.read('fixtures/log_body_types.json'))
         request.resource_logs.concat(bodies.resource_logs.to_a)
-        with_log_database { |connection| @storage_snapshot_before = client_storage_data(connection) }
+        capture_log_storage_before_export
         prepare_export('logs', request)
       end
 
       private
+
+      # Let startup expire old timestamps from earlier scenarios before counting rows.
+      def capture_log_storage_before_export
+        Startup.ensure_running
+        with_log_database { |connection| @storage_snapshot_before = client_storage_data(connection) }
+      end
 
       def set_export_query(resource, records)
         service = "ingestion-#{@export_marker}"

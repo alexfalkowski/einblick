@@ -13,12 +13,9 @@ module Einblick
       end
 
       def reopen_current_schema
-        with_log_database do |connection|
-          @schema_data_before, @migration_history_before = migration_snapshot(connection)
-        end
-        with_log_database do |connection|
-          @schema_data_after, @migration_history_after = migration_snapshot(connection)
-        end
+        with_log_database { |connection| @schema_data_before, @migration_history_before = migration_snapshot(connection) }
+        Nonnative.start
+        with_log_database { |connection| @schema_data_after, @migration_history_after = migration_snapshot(connection) }
       end
 
       def upgrade_telemetry_schema
@@ -26,6 +23,7 @@ module Einblick
           @schema_data_before = schema_data(connection)
           connection.query('DROP TABLE events; DELETE FROM goose_db_version WHERE version = 4')
         end
+        Nonnative.start
         inspect_migrated_database { |connection| @stored_events_after_upgrade = connection.query('SELECT source, id FROM events').to_a }
       end
 
@@ -42,7 +40,7 @@ module Einblick
       end
 
       def attempt_future_migration
-        Nonnative.stop
+        stop_server
         change_schema_version(4, 5)
         log_database { |connection| @schema_data_before, @migration_history_before = migration_snapshot(connection) }
         attempt_database_start('server.yaml')
@@ -57,7 +55,7 @@ module Einblick
       end
 
       def attempt_conflicting_migration
-        Nonnative.stop
+        stop_server
         log_database do |connection|
           connection.query(File.read('fixtures/log_schema.sql'))
           connection.query(File.read('fixtures/migration_conflict.sql'))

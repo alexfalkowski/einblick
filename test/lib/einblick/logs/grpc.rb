@@ -21,10 +21,11 @@ module Einblick
         e
       end
 
-      def grpc_log_query_operation(query, deadline: Time.now + 3, metadata: {})
-        client = Einblick::V1::Service::Stub.new('localhost:12000', :this_channel_is_insecure, channel_args: Einblick.user_agent)
+      def grpc_log_query_operation(query, deadline: nil, metadata: {})
+        client = Einblick.query_grpc
         request = Einblick::V1::ListLogsRequest.decode_json(JSON.generate(query))
         @query_request_id = SecureRandom.uuid
+        deadline ||= Time.now + 3
         client.list_logs(request, deadline:, metadata: metadata.merge('request-id' => @query_request_id), return_op: true)
       end
 

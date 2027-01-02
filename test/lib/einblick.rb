@@ -27,6 +27,7 @@ module Einblick
   # Calls the versioned query methods with protobuf JSON.
   class QueryClient < Nonnative::HTTPClient
     def query(method, filters, headers = QUERY_AUTH)
+      Startup.ensure_running
       post("einblick.v1.Service/#{method}", JSON.generate(filters),
            headers: headers.merge(accept: 'application/pbjson', content_type: 'application/pbjson'),
            read_timeout: 10, open_timeout: 10)
@@ -43,8 +44,19 @@ module Einblick
       require 'zstd-ruby'
     end
 
+    def health_http
+      Startup.ensure_running
+      Nonnative.observability
+    end
+
     def health_grpc
+      Startup.ensure_running
       @health_grpc ||= Nonnative.grpc_health(host: 'localhost', port: 12_000, service: 'einblick')
+    end
+
+    def query_grpc
+      Startup.ensure_running
+      V1::Service::Stub.new('localhost:12000', :this_channel_is_insecure, channel_args: user_agent)
     end
 
     def user_agent

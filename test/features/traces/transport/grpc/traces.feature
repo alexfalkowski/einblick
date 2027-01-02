@@ -15,7 +15,7 @@ Feature: Durable trace ingestion
       | none        |
       | gzip        |
 
-  @duckdb
+  @duckdb @self_telemetry
   Scenario: Trace a client export and retain Einblick's own spans without a loop
     Given a client trace has been exported with its active trace context
     When a browser request continues that trace in Einblick

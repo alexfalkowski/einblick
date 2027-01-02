@@ -83,7 +83,7 @@ module Einblick
       end
 
       def with_one_http_request_per_minute(&)
-        config = YAML.safe_load_file(Startup.config_path)
+        config = Startup.server_config
         limiter = config.fetch('transport').fetch('http').fetch('limiter')
         limiter.merge!('kind' => 'ip', 'tokens' => 1, 'interval' => '1m')
         limiter['paths'] = { 'GET /sign-in' => { 'tokens' => 2 }, 'POST /sign-in' => { 'tokens' => 1 } }
@@ -91,7 +91,7 @@ module Einblick
       end
 
       def with_expired_query_budget(retention_hours = nil, &)
-        config = YAML.safe_load_file(Startup.config_path)
+        config = Startup.server_config
         config.fetch('queries')['timeout'] = '1ns'
         config.fetch('queries')['retention'] = "#{retention_hours}h" if retention_hours
         with_config_file(config) { |path| with_server_config(path, &) }

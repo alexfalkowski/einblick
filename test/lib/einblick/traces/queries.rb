@@ -117,7 +117,7 @@ module Einblick
       end
 
       def query_trace_grpc(method, type, filters)
-        client = Einblick::V1::Service::Stub.new('localhost:12000', :this_channel_is_insecure, channel_args: Einblick.user_agent)
+        client = Einblick.query_grpc
         client.public_send(method, type.decode_json(JSON.generate(filters)), deadline: Time.now + 3)
       end
 
