@@ -9,7 +9,8 @@ Given('expired logs, spans, metric points and deployments') do
 end
 
 When('the server starts with an unusable database file') do
-  with_stopped_server { attempt_database_start('unusable_database.yaml') }
+  stop_server
+  attempt_database_start('unusable_database.yaml')
 end
 
 When('the server starts with configuration {string}') do |config|

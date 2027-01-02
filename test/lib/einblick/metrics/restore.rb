@@ -67,14 +67,12 @@ module Einblick
       private
 
       def with_held_metric_resource
-        with_stopped_server do
-          hold_metric_resource
-          yield
-        ensure
-          with_log_database do |connection|
-            connection.query('DROP TABLE IF EXISTS held_resources')
-            @points_after_expiration = stored_metric_points(connection)
-          end
+        hold_metric_resource
+        yield
+      ensure
+        with_log_database do |connection|
+          connection.query('DROP TABLE IF EXISTS held_resources')
+          @points_after_expiration = stored_metric_points(connection)
         end
       end
 

@@ -16,6 +16,38 @@ module Einblick
         @config_path = source.delete_prefix('file:')
       end
 
+      def configure_run(services)
+        return if ENV.key?('EINBLICK_TEST_PROFILE') && services.empty?
+
+        config = server_config
+        config.fetch('services').concat(services) unless services.empty?
+        file = Tempfile.new(['einblick-', '.yaml'])
+        YAML.dump(config, file)
+        file.close
+        Nonnative.configuration.process_by_name('server').command = -> { server_command(file.path) }
+      end
+
+      # The collector stays up while Einblick drains its exporters on shutdown.
+      # Self-telemetry scenarios use the original profile directly.
+      def server_config
+        config = YAML.safe_load_file(config_path)
+        return config if ENV.key?('EINBLICK_TEST_PROFILE')
+
+        config.fetch('telemetry').each_value { |exporter| exporter['endpoint'] = 'localhost:4317' }
+        config
+      end
+
+      # Nonnative clears the memory handle on stop and the pool on a failed start.
+      def server_pid
+        Nonnative.pool.process_by_name('server').memory&.pid if Nonnative.pool
+      end
+
+      # A file inspection or temporary profile can leave the server stopped
+      # until the next client needs it. Keep unexpected exits visible to clients.
+      def ensure_running
+        Nonnative.start unless server_pid
+      end
+
       def profile_config(profile)
         File.join(File.dirname(config_path), "#{profile}.yaml")
       end
@@ -35,7 +67,7 @@ module Einblick
     # Runs the failing startup independently of the suite's healthy server.
     module World
       def restart_server(mode)
-        Process.kill('KILL', Nonnative.pool.process_by_name('server').memory.pid) if mode == 'interrupted'
+        Process.kill('KILL', Startup.server_pid) if mode == 'interrupted'
         Nonnative.stop
         Nonnative.start
       end
@@ -62,14 +94,13 @@ module Einblick
       def with_server_config(path, before_start: nil)
         process = Nonnative.configuration.process_by_name('server')
         original = process.command
-        with_stopped_server do
-          process.command = -> { Startup.server_command(path) }
-          before_start&.call
-          yield start_server_and_measure
-        ensure
-          process.command = original
-          Nonnative.stop
-        end
+        stop_server
+        process.command = -> { Startup.server_command(path) }
+        before_start&.call
+        yield start_server_and_measure
+      ensure
+        process.command = original
+        stop_server
       end
 
       def attempt_database_start(config)
@@ -128,21 +159,14 @@ module Einblick
         end
       end
 
-      # A normal stop clears the process memory handle. A failed start can clear
-      # the whole pool, in which case fixture cleanup must restart the server.
-      def with_stopped_server
-        pool = Nonnative.pool
-        already_stopped = pool && pool.process_by_name('server').memory.nil?
-        Nonnative.stop unless already_stopped
-        yield
-      ensure
-        Nonnative.start unless already_stopped
+      def stop_server
+        Nonnative.stop if Startup.server_pid
       end
 
       private
 
       def query_with_token_registry(filename)
-        config = YAML.safe_load_file(Startup.config_path)
+        config = Startup.server_config
         config.dig('transport', 'http', 'token', 'opaque', 'registry')['source'] = "file:fixtures/#{filename}"
         with_config_file(config) do |path|
           with_server_config(path) { request_query('ListMetrics', QUERY_AUTH) }

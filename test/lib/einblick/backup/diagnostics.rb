@@ -5,25 +5,21 @@ module Einblick
     # Searches application diagnostics through the deployed log query API.
     module World
       def publish_snapshot_and_find_diagnostics
-        with_config_file(backup_trace_config) do |path|
-          with_mirrored_backup_diagnostics(path) do
-            collect_mirrored_backup_diagnostics do
-              export_ordinary_and_marked_logs
-              @diagnostic_query = search_diagnostics
-              @invalid_diagnostic_query = search_diagnostics('severity' => 'unsupported')
-            end
-            @backup_trace = site_client.open(wait_for_backup_trace, 'en')
+        with_mirrored_backup_diagnostics do
+          collect_mirrored_backup_diagnostics do
+            export_ordinary_and_marked_logs
+            @diagnostic_query = search_diagnostics
+            @invalid_diagnostic_query = search_diagnostics('severity' => 'unsupported')
           end
+          @backup_trace = site_client.open(wait_for_backup_trace, 'en')
         end
       end
 
       def reject_export_and_find_diagnostics
         prepare_conflicting_log_export
-        with_stopped_server do
-          with_log_write_conflict do
-            with_mirrored_backup_diagnostics do
-              collect_mirrored_backup_diagnostics { export_ordinary_and_marked_logs }
-            end
+        with_log_write_conflict do
+          with_mirrored_backup_diagnostics do
+            collect_mirrored_backup_diagnostics { export_ordinary_and_marked_logs }
           end
         end
       end
@@ -41,9 +37,10 @@ module Einblick
 
       private
 
-      def backup_trace_config
+      def backup_diagnostics_config
         config = YAML.safe_load_file(BACKUP_CONFIG)
-        config.fetch('telemetry')['tracer'] = YAML.safe_load_file(Startup.config_path).fetch('telemetry').fetch('tracer')
+        telemetry = YAML.safe_load_file(Startup.config_path).fetch('telemetry')
+        config.fetch('telemetry').merge!(telemetry.slice('logger', 'tracer'))
         config
       end
 
@@ -65,10 +62,10 @@ module Einblick
         link
       end
 
-      def with_mirrored_backup_diagnostics(config_path = BACKUP_CONFIG, &)
+      def with_mirrored_backup_diagnostics(&)
         with_floci do
           @floci.hold_listing
-          with_server_config(config_path, &)
+          with_config_file(backup_diagnostics_config) { |path| with_server_config(path, &) }
         end
       end
 

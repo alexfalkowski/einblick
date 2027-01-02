@@ -58,10 +58,8 @@ module Einblick
       end
 
       def attempt_restore
-        with_stopped_server do
-          yield if block_given?
-          attempt_server_start(@restore_config)
-        end
+        yield if block_given?
+        attempt_server_start(@restore_config)
         @live_file_after_failure = File.exist?(@restore_path)
         @staged_restore_files = Dir.glob("#{@restore_path}.restore")
       end

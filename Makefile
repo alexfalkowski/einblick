@@ -10,7 +10,8 @@ include bin/build/make/codex.mak
 .PHONY: features-storage features-storage-logs features-storage-metrics features-storage-traces features-storage-events features-storage-migrations \
 	features-backup features-backup-publication features-backup-restore features-backup-scheduling features-backup-staging features-backup-verification \
 	features-queries features-queries-logs features-queries-metrics features-queries-traces \
-	features-site features-site-logs features-site-metrics features-site-traces features-service \
+	features-site features-site-logs-events features-site-metrics-traces \
+	features-site-logs features-site-metrics features-site-traces features-service \
 	coverage-workspace-stage coverage-workspace-restore
 
 override export partition := $(value partition)
@@ -82,6 +83,14 @@ features-queries-traces:
 # Run Logs, Metrics, Traces, and Events site features.
 features-site:
 	@$(MAKE) features tags="@site"
+
+# Run Logs, Events and browser session features.
+features-site-logs-events:
+	@$(MAKE) features tags="@site and not (@metrics or @traces)"
+
+# Run Metrics and Traces site features.
+features-site-metrics-traces:
+	@$(MAKE) features tags="@site and (@metrics or @traces)"
 
 # Run Logs site features.
 features-site-logs:

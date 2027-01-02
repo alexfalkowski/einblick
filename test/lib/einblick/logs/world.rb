@@ -71,18 +71,19 @@ module Einblick
       end
 
       def with_unwritable_log_directory
+        Startup.ensure_running
         directory = File.dirname(Einblick.config.duckdb.path)
         permissions = File.stat(directory).mode & 0o777
         File.chmod(0o500, directory)
         yield
       ensure
-        File.chmod(permissions, directory)
+        File.chmod(permissions, directory) if permissions
       end
 
       # Reset the disposable log schema/history, leaving unrelated data to
       # verify that initialization affects only the application's tables.
       def prepare_log_database
-        Nonnative.stop
+        stop_server
         log_database do |connection|
           connection.query(File.read('fixtures/log_schema.sql'))
         end

@@ -99,6 +99,7 @@ module Einblick
       end
 
       def export_metrics_concurrently(requests)
+        Startup.ensure_running
         start = Queue.new
         clients = requests.map do |request|
           Thread.new do

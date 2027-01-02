@@ -16,7 +16,17 @@ The gem detects Homebrew without extra build flags. The configured [CI image](..
 
 ## 🧱 Local dependencies
 
-From the Einblick repository root, run `make start` when you need the shared Floci emulator for R2 scenarios or test profiles that export traces to the OpenTelemetry collector. The quickstart exports logs, traces and metrics to Einblick's own gRPC listener. Run `make stop` when you are done using the stack. [Shared local dependencies](https://github.com/alexfalkowski/docker#-local-dependencies)
+For R2 scenarios, run `make start` from the Einblick repository root to start the shared Floci emulator. Run `make stop` when you are done with the [shared stack](https://github.com/alexfalkowski/docker#-local-dependencies).
+
+For faster feature runs, keep an OpenTelemetry collector listening on localhost for OTLP over gRPC on port 4317 and HTTP on port 4318. It accepts final exports while Einblick shuts down between scenarios. The quickstart and scenarios that inspect Einblick's own telemetry still use Einblick's gRPC listener.
+
+If you do not have a collector running, start one in another terminal from the repository root. This uses the [CircleCI configuration](../.circleci/config.yml) to discard the received telemetry. Stop it with Ctrl-C.
+
+```sh
+OTEL_CONFIG=$(ruby -ryaml -e 'puts YAML.safe_load_file(".circleci/config.yml", aliases: true).dig("executors", "go-with-otel", "docker", 1, "environment", "OTEL_CONFIG")')
+docker run --rm -p 127.0.0.1:4317:4317 -p 127.0.0.1:4318:4318 \
+  -e OTEL_CONFIG="$OTEL_CONFIG" otel/opentelemetry-collector --config=env:OTEL_CONFIG
+```
 
 ### Upgrade metric instrumentation
 
@@ -36,7 +46,9 @@ make features-service
 
 `make features-backup` uses Floci from the shared stack on port `4566` and a test relay on `4567`. Set `EINBLICK_FLOCI_PORT` if the emulator listens on a different port. The tests create and remove a disposable bucket. The [backup executor](../.circleci/config.yml) pins the CI image.
 
-CircleCI runs storage, queries, site, service, and the five backup groups in parallel. For a focused local run, use a narrower target such as `make features-storage-events`, `make features-storage-migrations`, `make features-queries-logs`, or `make features-site-metrics`. Find the other targets with `make help`. The five backup groups use Floci. The [backup test configuration](../test/.config/backup.yaml) uses a short retry delay so backup scenarios can exercise consecutive passes in one service run.
+CircleCI runs two site jobs in parallel with storage, queries, service and the five backup groups. To reproduce a site job locally, run `make features-site-logs-events` for Logs, Events and browser sessions or `make features-site-metrics-traces` for Metrics and Traces. Run groups one at a time locally because they share ports and the test database. Use `make features-site` for the entire site suite.
+
+For a focused local run, use a narrower target such as `make features-storage-events`, `make features-storage-migrations`, `make features-queries-logs`, or `make features-site-metrics`. Find the other targets with `make help`. The five backup groups use Floci. The [backup test configuration](../test/.config/backup.yaml) uses a short retry delay so backup scenarios can exercise consecutive passes in one service run.
 
 | Make target | Scenarios |
 | --- | --- |
@@ -46,7 +58,7 @@ CircleCI runs storage, queries, site, service, and the five backup groups in par
 | `make features-backup-staging` | Staging failures, upload retries, and cleanup (`@backup_staging`) |
 | `make features-backup-verification` | Verification failures and object changes (`@backup_verification`) |
 
-Put new scenarios in at most one of `@storage`, `@backup`, `@queries`, and `@site`. Within storage, queries, or site, use at most one more specific tag for the focused local targets. Use `@metrics` or `@traces` for the corresponding signal, `@events` for HTTP deployment event storage and `@migration` for storage schema tests. Events browser scenarios also use `@events` and can be run with `make features feature=features/site/events.feature`. Scenarios without a more specific tag run with logs in those three areas. Give backup scenarios at most one of `@backup_restore`, `@backup_scheduling`, `@backup_staging`, and `@backup_verification`. The publication group covers the other backup scenarios. The service group covers scenarios outside the four main tags. Use the public OTLP and query APIs for shared storage guarantees, including reading acknowledged records after a restart. Apply `@duckdb` when setup or verification needs native SQL, a DuckDB file, or a DuckDB-specific diagnostic. `make features` runs every scenario. Use `make features feature=features/metrics/transport/grpc` or `make features feature=features/migrate` to narrow a local run. Run groups one at a time locally because they share ports and the test database. Run `make coverage` to merge the profiles in `test/reports/` and write `coverage.html` in that directory.
+Put new scenarios in at most one of `@storage`, `@backup`, `@queries`, and `@site`. Within storage, queries, or site, use at most one more specific tag for the focused local targets. Use `@metrics` or `@traces` for the corresponding signal, `@events` for HTTP deployment event storage and `@migration` for storage schema tests. Events browser scenarios also use `@events` and can be run with `make features feature=features/site/events.feature`. Scenarios without a more specific tag run with logs in those three areas. Give backup scenarios at most one of `@backup_restore`, `@backup_scheduling`, `@backup_staging`, and `@backup_verification`. The publication group covers the other backup scenarios. The service group covers scenarios outside the four main tags. Use the public OTLP and query APIs for shared storage guarantees, including reading acknowledged records after a restart. Apply `@duckdb` when setup or verification needs native SQL, a DuckDB file, or a DuckDB-specific diagnostic. `make features` runs every scenario. Use `make features feature=features/metrics/transport/grpc` or `make features feature=features/migrate` to narrow a local run. Run `make coverage` to merge the profiles in `test/reports/` and write `coverage.html` in that directory.
 
 Each feature job stores its test reports and passes its raw Go coverage profiles to the coverage job, which merges them for a single Codecov upload. [CircleCI configuration](../.circleci/config.yml)
 

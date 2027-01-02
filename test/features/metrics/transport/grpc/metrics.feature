@@ -2,6 +2,7 @@
 Feature: Durable metric ingestion
   Clients receive acknowledgement after their accepted metric points commit.
 
+  @self_telemetry
   Scenario: Einblick retains its own metrics without tracing their delivery
     When Einblick collects a batch of its own metrics
     And a client exports metrics with its active trace context

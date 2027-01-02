@@ -69,7 +69,7 @@ module Einblick
           @snapshot_completion_method = @floci.completion_method
           @interrupted_snapshot_keys = @floci.keys
           yield
-          Process.kill('KILL', Nonnative.pool.process_by_name('server').memory.pid)
+          Process.kill('KILL', Startup.server_pid)
         end
       end
 
@@ -77,10 +77,9 @@ module Einblick
       def with_floci
         @floci = Floci.new
         @floci.start
-        with_stopped_server do
-          refresh_expected_snapshot_rows if @signal == 'logs'
-          yield
-        end
+        stop_server
+        refresh_expected_snapshot_rows if @signal == 'logs'
+        yield
       ensure
         @floci.stop
       end

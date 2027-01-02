@@ -10,24 +10,11 @@ module Einblick
     }.freeze
 
     # Give each selected catalog scenario its own service before Nonnative starts.
-    def self.configure_catalog(cases)
-      services = cases.filter_map do |scenario|
+    def self.catalog_services(cases)
+      cases.filter_map do |scenario|
         tag = CATALOG_SERVICES.keys.find { |name| scenario.match_tags?(name) }
         CATALOG_SERVICES.fetch(tag).merge('id' => scenario.id) if tag
       end
-      return if services.empty?
-
-      file = catalog_config(services)
-      Nonnative.configuration.process_by_name('server').command = -> { Startup.server_command(file.path) }
-    end
-
-    def self.catalog_config(services)
-      config = YAML.safe_load_file(Startup.config_path)
-      config.fetch('services').concat(services)
-      file = Tempfile.new(['site-catalog-', '.yaml'])
-      file.write(YAML.dump(config))
-      file.close
-      file
     end
 
     # Selects services and follows navigation in the investigation forms.
@@ -91,7 +78,7 @@ module Einblick
       end
 
       def with_service_choices(services, max_results: nil, &)
-        config = YAML.safe_load_file(Startup.config_path)
+        config = Startup.server_config
         config['services'] = services + config.fetch('services')
         config.fetch('queries')['max_results'] = max_results if max_results
         with_config_file(config) { |path| with_server_config(path, &) }

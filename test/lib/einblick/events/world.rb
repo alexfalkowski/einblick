@@ -16,9 +16,8 @@ module Einblick
       def start_without_event_hooks
         config = YAML.safe_load_file(Startup.config_path)
         config.fetch('transport').delete('hooks')
-        with_config_file(config) do |path|
-          with_stopped_server { attempt_server_start(path) }
-        end
+        stop_server
+        with_config_file(config) { |path| attempt_server_start(path) }
       end
 
       def deployment_event(action: 'deployed', spec_version: '0.5.1', id: SecureRandom.uuid,
@@ -34,6 +33,7 @@ module Einblick
       end
 
       def deliver_deployment_event(event, signed: true)
+        Startup.ensure_running
         body = JSON.generate(event)
         headers = { content_type: 'application/cloudevents+json' }
         headers.merge!(event_signature(body)) if signed

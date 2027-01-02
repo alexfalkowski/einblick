@@ -6,7 +6,8 @@ module Einblick
     class HTTP
       # Ordinary investigations share a viewer until Nonnative replaces the server.
       def self.viewer
-        pid = Nonnative.pool.process_by_name('server').memory.pid
+        Startup.ensure_running
+        pid = Startup.server_pid
         return @viewer if @viewer_pid == pid
 
         browser = new('http://localhost:11000')
@@ -101,7 +102,7 @@ module Einblick
       end
 
       def open_logs_without_sessions
-        config = YAML.safe_load_file(Startup.config_path)
+        config = Startup.server_config
         config.dig('transport', 'http', 'session').delete('store')
         with_config_file(config) do |path|
           with_server_config(path) do
@@ -113,7 +114,7 @@ module Einblick
       end
 
       def open_logs_without_grant
-        config = YAML.safe_load_file(Startup.config_path)
+        config = Startup.server_config
         config.dig('transport', 'http', 'session', 'users')['source'] = 'file:fixtures/unlisted.htpasswd'
         with_config_file(config) do |path|
           with_server_config(path) do
@@ -127,6 +128,7 @@ module Einblick
       private
 
       def anonymous_browser
+        Startup.ensure_running
         HTTP.new('http://localhost:11000')
       end
 

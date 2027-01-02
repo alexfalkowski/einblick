@@ -18,7 +18,7 @@ telemetry:
     kind: otlp
     level: debug
     protocol: grpc
-    endpoint: localhost:12000
+    endpoint: localhost:4317
     export_timeout: 1s
     headers:
       log-origin: einblick

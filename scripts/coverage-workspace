@@ -12,7 +12,7 @@ case "${1:-}" in
       storage | storage-logs | storage-metrics | storage-traces | storage-migrations) ;;
       backup | backup-publication | backup-restore | backup-scheduling | backup-staging | backup-verification) ;;
       queries | queries-logs | queries-metrics | queries-traces) ;;
-      site | site-logs | site-metrics | site-traces | service) ;;
+      site | site-logs-events | site-metrics-traces | site-logs | site-metrics | site-traces | service) ;;
       *)
         printf 'unknown coverage partition: %s\n' "${2:-}" >&2
         exit 1
