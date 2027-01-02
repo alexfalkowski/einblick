@@ -45,7 +45,7 @@ module Einblick
       # A file inspection or temporary profile can leave the server stopped
       # until the next client needs it. Keep unexpected exits visible to clients.
       def ensure_running
-        Nonnative.start unless server_pid
+        Nonnative.start unless Nonnative.started?
       end
 
       def profile_config(profile)
@@ -160,7 +160,7 @@ module Einblick
       end
 
       def stop_server
-        Nonnative.stop if Startup.server_pid
+        Nonnative.stop if Nonnative.started?
       end
 
       private
